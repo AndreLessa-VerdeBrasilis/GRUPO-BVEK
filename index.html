@@ -228,6 +228,10 @@ body.tela-larga .conteudo{max-width:none}
 .pd-resp .pilula{display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:3px 10px}
 .barra-cheia{transition:width .6s ease}
 .barra-linha.clicavel{cursor:pointer}.barra-linha.clicavel:hover .nome{color:var(--verde);text-decoration:underline}
+.im-tab td{padding-top:4px;padding-bottom:4px}.im-tab .im-ed{font:inherit;font-size:13px;border:1px solid transparent;background:transparent;border-radius:5px;padding:4px 6px;width:100%}
+.im-tab .im-ed:hover{border-color:var(--borda);background:#fff}.im-tab .im-ed:focus{border-color:var(--verde);background:#fff;outline:none}
+.im-tab input[type=date].im-ed{width:132px}.im-tab .im-desc{min-width:220px}.im-tab .im-parc{width:64px}.im-tab .im-valor{width:104px;text-align:right;font-variant-numeric:tabular-nums}.im-tab .im-cart{max-width:230px;font-size:12px}
+.im-tab tr.im-editada td{background:#fffbea}
 /* v86: gráficos das saídas */
 .sd-graf{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
 .sd-graf .painel h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -3736,6 +3740,7 @@ th[data-ord] .seta{opacity:.35;margin-left:4px}th[data-ord].ord-ativa .seta{opac
       <div class="campo" id="sd-m-linha-cartao"><label>Cartão</label><select id="sd-m-cartao"></select></div>
       <div class="campo"><label>Data *</label><input type="date" id="sd-m-data"></div>
       <div class="campo"><label>Valor (R$) *</label><input type="text" inputmode="numeric" id="sd-m-valor" oninput="mascaraMoeda(this)" placeholder="0,00"></div>
+      <div class="campo full" id="sd-m-linha-descext" style="display:none"><label>Descrição no extrato</label><input type="text" id="sd-m-descext"><div class="dica">Só o financeiro corrige: use quando a leitura da fatura veio errada (data, valor ou nome da loja).</div></div>
       <div class="campo"><label>Categoria *</label><select id="sd-m-categoria"></select></div>
       <div class="campo"><label>Fornecedor / loja</label><input type="text" id="sd-m-fornecedor" list="dl-fornecedores" placeholder="Ex.: Leroy Merlin"></div>
       <div class="campo full"><label>Para que foi a compra? *</label><input type="text" id="sd-m-descricao" placeholder="Ex.: cimento e areia para a obra da Vibra"></div>
@@ -13194,6 +13199,7 @@ function abrirSaida(id){
   $('sd-m-nota-atual').innerHTML=s&&s.nota_path?`Nota anexada · <button class="btn-link" onclick="abrirNotaSaida('${esc(s.id)}')">abrir</button> (escolha outro arquivo para trocar)`:'';
   // o que veio do extrato só o financeiro altera
   const travaExtrato=(doExtrato&&!PERM.saidasTodas)||doPag;
+  $('sd-m-linha-descext').style.display=doExtrato&&PERM.saidasTodas?'':'none';$('sd-m-descext').value=doExtrato?(s.descricao_extrato||''):'';$('sd-m-descext').disabled=false;
   ['sd-m-forma','sd-m-cartao','sd-m-data','sd-m-valor'].forEach(i=>{$(i).disabled=travaExtrato;$(i).closest('.campo').style.display='';});
   mudouFormaSaida();
   // quem justifica uma compra do extrato não precisa ver (nem mexer) em cartão, data e valor: já estão no quadro acima
@@ -13227,6 +13233,7 @@ async function salvarSaida(conferir){
   if(conferir===true){if(!dados.categoria||!dados.descricao||!destinoSaidaOk(dados)){alert('Para conferir, preencha a categoria, para que foi a compra e o cliente/projeto (ou escritório).');return;}dados.situacao='conferida';dados.conferido_por=quemSou();dados.conferido_em=new Date().toISOString();}
   if(conferir==='reabrir'){dados.situacao=situacaoAuto(dados);dados.conferido_por=null;dados.conferido_em=null;}
   if(atual&&((atual.origem==='extrato'&&!PERM.saidasTodas)||atual.origem==='pagamento')){delete dados.forma;delete dados.cartao_id;delete dados.data;delete dados.valor;}
+  if(atual&&atual.origem==='extrato'&&PERM.saidasTodas&&$('sd-m-descext').value.trim())dados.descricao_extrato=$('sd-m-descext').value.trim();
   const btn=$('sd-m-salvar');btn.disabled=true;
   try{
     let id=saidaEditandoId;
@@ -13416,7 +13423,7 @@ async function lerPdfExtrato(arquivo,faturaISO){
         if(CABECALHO_EXTRATO.test(d[5])){desc=d[1].trim();vTxt=d[3];neg=!!(d[2]||d[4]);corrigida=true;}
         else conferir=true;// dois valores na linha sem motivo claro: deixa para conferir
       }
-      if(IGNORAR_EXTRATO.test(desc)||CABECALHO_EXTRATO.test(desc.split(' ')[0])||/^\d+$/.test(desc))continue;
+      if(IGNORAR_EXTRATO.test(desc)||CABECALHO_EXTRATO.test(desc.split(' ')[0])||!/[A-Za-zÀ-ú]/.test(desc))continue;
       const data=dataExtrato(m[1],faturaISO);let valor=numExtrato(vTxt);if(!data||valor==null)continue;
       if(neg)valor=-Math.abs(valor);
       // cartão: o "final" escrito ANTES desta compra na linha; senão o que vinha das linhas anteriores
@@ -13455,7 +13462,7 @@ function montarPreviaImportacao(){
   const fixo=$('im-cartao').value;
   const cont={};
   I.linhas.forEach(l=>{
-    const c=fixo?cartaoPorId(fixo):todosCartoes.find(x=>x.final&&x.final===l.final);
+    const c=l.cartaoManual?cartaoPorId(l.cartaoManual):fixo?cartaoPorId(fixo):todosCartoes.find(x=>x.final&&x.final===l.final);
     l.cartao=c||null;
     const base=[c?c.id:'?',l.data,l.valor.toFixed(2),norm(l.descricao).replace(/\s+/g,' '),l.parcela||''].join('|');
     cont[base]=(cont[base]||0)+1;l.hash=base+'|'+cont[base];
@@ -13468,19 +13475,48 @@ function montarPreviaImportacao(){
   });
   const semCartao=I.linhas.filter(l=>!l.cartao).length,finais=[...new Set(I.linhas.filter(l=>!l.cartao).map(l=>l.final||'?'))];
   const st=l=>l.existe?'<span class="badge badge-cinza">já importada</span>':l.parecida?'<span class="badge badge-hoje" title="Mesmo cartão, data e valor de uma linha já importada">parece repetida</span>':!l.cartao?'<span class="badge badge-atraso">cartão?</span>':l.ignorar?'<span class="badge badge-cinza">pagamento/saldo</span>':l.juntar?`<span class="badge badge-ok" title="Lançada à mão por ${esc(l.juntar.criado_por||'')}">junta com lançamento de ${esc(fmtData(l.juntar.data))}</span>`:l.conferir?'<span class="badge badge-atraso" title="A linha do PDF tem mais de um valor: confira o valor antes de marcar">conferir valor</span>':l.valor<0?'<span class="badge badge-hoje">estorno/crédito</span>':l.corrigida?'<span class="badge badge-ok" title="O total do cartão estava na mesma linha do PDF e foi separado">nova · total separado</span>':'<span class="badge badge-ok">nova</span>';
-  $('im-previa').innerHTML=`<div class="tabela-wrap" style="max-height:52vh;overflow:auto"><table class="tabela"><thead><tr><th><input type="checkbox" id="im-todos" title="Marcar/desmarcar todas"></th><th>Data</th><th>Descrição</th><th>Parcela</th><th class="num">Valor</th><th>Cartão</th><th>Situação</th></tr></thead><tbody>${I.linhas.map((l,i)=>`<tr style="${l.existe||l.ignorar?'opacity:.55':''}"><td><input type="checkbox" data-im="${i}" ${l.incluir?'checked':''} ${l.cartao&&!l.existe?'':'disabled'}></td>
-    <td>${esc(fmtData(l.data))}</td><td>${esc(l.descricao)}</td><td>${esc(l.parcela||'')}</td><td class="num ${l.valor<0?'menos':''}">${esc(fmtMoeda(l.valor))}</td><td style="font-size:12px">${l.cartao?esc(rotuloCartao(l.cartao)):`final ${esc(l.final||'?')}`}</td><td>${st(l)}</td></tr>`).join('')}</tbody></table></div>`;
+  // v86.1: cada linha pode ser corrigida antes de importar (data, descrição, parcela, valor e cartão)
+  const optsCartao=todosCartoes.filter(c=>c.ativo!==false).map(c=>[c.id,rotuloCartao(c)]);
+  const edita=l=>!l.existe;
+  $('im-previa').innerHTML=`<div class="tabela-wrap" style="max-height:52vh;overflow:auto"><table class="tabela im-tab"><thead><tr><th><input type="checkbox" id="im-todos" title="Marcar/desmarcar todas"></th><th>Data</th><th>Descrição</th><th>Parcela</th><th class="num">Valor</th><th>Cartão</th><th>Situação</th></tr></thead><tbody>${I.linhas.map((l,i)=>edita(l)?`<tr class="${l.editada?'im-editada':''}" style="${l.ignorar?'opacity:.55':''}"><td><input type="checkbox" data-im="${i}" ${l.incluir?'checked':''} ${l.cartao?'':'disabled'}></td>
+    <td><input type="date" class="im-ed" data-im-i="${i}" data-im-c="data" value="${esc(l.data||'')}"></td>
+    <td><input type="text" class="im-ed im-desc" data-im-i="${i}" data-im-c="descricao" value="${esc(l.descricao)}"></td>
+    <td><input type="text" class="im-ed im-parc" data-im-i="${i}" data-im-c="parcela" value="${esc(l.parcela||'')}" placeholder="—"></td>
+    <td class="num"><input type="text" class="im-ed im-valor ${l.valor<0?'menos':''}" data-im-i="${i}" data-im-c="valor" value="${esc(fmtMoeda(l.valor))}" inputmode="decimal"></td>
+    <td><select class="im-ed im-cart" data-im-i="${i}" data-im-c="cartao"><option value="">final ${esc(l.final||'?')} (não reconhecido)</option>${optsCartao.map(([id,r])=>`<option value="${esc(id)}" ${l.cartao&&l.cartao.id===id?'selected':''}>${esc(r)}</option>`).join('')}</select></td>
+    <td>${st(l)}${l.editada?' <span class="badge badge-cinza" title="Você corrigiu esta linha">corrigida</span>':''}</td></tr>`
+    :`<tr style="opacity:.55"><td><input type="checkbox" disabled></td><td>${esc(fmtData(l.data))}</td><td>${esc(l.descricao)}</td><td>${esc(l.parcela||'')}</td><td class="num">${esc(fmtMoeda(l.valor))}</td><td style="font-size:12px">${l.cartao?esc(rotuloCartao(l.cartao)):''}</td><td>${st(l)}</td></tr>`).join('')}</tbody></table></div>
+    <div style="margin-top:8px"><button class="btn-sec" type="button" onclick="acrescentarLinhaImportacao()">+ Acrescentar linha que faltou</button> <span class="dica" style="display:inline">Corrija direto na tabela: data, descrição, parcela, valor (use - para estorno) e cartão.</span></div>`;
   $('im-previa').querySelectorAll('[data-im]').forEach(c=>c.onchange=()=>{I.linhas[+c.dataset.im].incluir=c.checked;resumoImportacao();});
+  $('im-previa').querySelectorAll('[data-im-c]').forEach(el=>el.onchange=()=>editarLinhaImportacao(+el.dataset.imI,el.dataset.imC,el));
   $('im-todos').onchange=e=>{I.linhas.forEach(l=>{if(l.cartao&&!l.existe)l.incluir=e.target.checked;});montarPreviaImportacao();};
   I.avisoCartao=semCartao?`${semCartao} linha(s) sem cartão reconhecido (final ${finais.join(', ')}): escolha o cartão acima ou cadastre o final em Cartões.`:'';
   resumoImportacao();
+}
+function editarLinhaImportacao(i,campo,el){
+  const I=importacao,l=I&&I.linhas[i];if(!l)return;
+  if(campo==='valor'){const v=parseMoeda(el.value);if(v==null||v===0){alert('Valor inválido. Use o formato 1.234,56 (com - na frente para estorno).');el.value=fmtMoeda(l.valor);return;}l.valor=v;}
+  else if(campo==='data'){if(!el.value){el.value=l.data;return;}l.data=el.value;}
+  else if(campo==='descricao'){const t=el.value.trim();if(!t){el.value=l.descricao;return;}l.descricao=t;l.ignorar=false;}
+  else if(campo==='parcela'){const t=el.value.trim();if(t&&!/^\d{1,2}\/\d{1,2}$/.test(t)){alert('Parcela no formato 01/03.');el.value=l.parcela||'';return;}l.parcela=t?t.split('/').map(pad2).join('/'):null;}
+  else if(campo==='cartao'){l.cartaoManual=el.value||null;}
+  l.editada=true;l.conferir=false;l.corrigida=false;
+  l.incluir=undefined;// recalcula: linha corrigida volta a ser marcada se for nova
+  montarPreviaImportacao();
+}
+function acrescentarLinhaImportacao(){
+  const I=importacao;if(!I)return;
+  const fixo=$('im-cartao').value,ult=I.linhas[I.linhas.length-1];
+  I.linhas.push({data:(ult&&ult.data)||I.fatura,descricao:'LANÇAMENTO MANUAL',valor:0.01,parcela:null,final:ult?ult.final:null,cartaoManual:fixo||(ult&&ult.cartao?ult.cartao.id:null),editada:true,incluir:false});
+  montarPreviaImportacao();
+  const ins=$('im-previa').querySelectorAll('.im-desc');const el=ins[ins.length-1];if(el){el.scrollIntoView({block:'center'});el.select();}
 }
 function resumoImportacao(){
   const I=importacao;const sel=I.linhas.filter(l=>l.incluir);
   const novas=sel.filter(l=>!l.juntar).length,juntas=sel.filter(l=>l.juntar).length,ja=I.linhas.filter(l=>l.existe).length;
   $('im-resumo').innerHTML=`<strong>${esc(I.arquivo)}</strong> (${esc(I.tipo)}) · ${I.linhas.length} linha(s) lida(s) · <strong>${novas}</strong> nova(s) a importar${juntas?` · <strong>${juntas}</strong> juntada(s) com lançamentos já feitos`:''}${ja?` · ${ja} já importada(s) antes (ignoradas)`:''} · total marcado R$ ${esc(fmtMoeda(sel.reduce((s,l)=>s+l.valor,0)))}${I.avisoCartao?`<div style="color:var(--laranja);margin-top:6px">${esc(I.avisoCartao)}</div>`:''}`;
   // v86: a soma lida de cada cartão precisa bater com o total do cartão escrito na fatura
-  const difs=Object.entries(I.totais||{}).map(([fin,tot])=>{const soma=I.linhas.filter(l=>l.final===fin&&!l.ignorar).reduce((s,l)=>s+l.valor,0);return{fin,tot,soma};}).filter(x=>x.tot!=null&&Math.abs(x.soma-x.tot)>0.05);
+  const difs=Object.entries(I.totais||{}).map(([fin,tot])=>{const soma=I.linhas.filter(l=>(l.cartao?l.cartao.final:l.final)===fin&&!l.ignorar).reduce((s,l)=>s+l.valor,0);return{fin,tot,soma};}).filter(x=>x.tot!=null&&Math.abs(x.soma-x.tot)>0.05);
   const okTot=Object.keys(I.totais||{}).length&&!difs.length;
   $('im-resumo').insertAdjacentHTML('beforeend',difs.length?`<div style="color:var(--vermelho);margin-top:6px"><strong>Atenção:</strong> ${difs.map(x=>`no cartão final ${esc(x.fin)} a soma lida (R$ ${esc(fmtMoeda(x.soma))}) não bate com o total da fatura (R$ ${esc(fmtMoeda(x.tot))}), diferença de R$ ${esc(fmtMoeda(x.soma-x.tot))}`).join('; ')}. Confira os valores antes de importar (ou baixe a fatura em OFX/Excel).</div>`:okTot?'<div style="color:var(--verde);margin-top:6px">Soma conferida com o total de cada cartão na fatura.</div>':'');
   $('im-aplicar').disabled=!sel.length;
