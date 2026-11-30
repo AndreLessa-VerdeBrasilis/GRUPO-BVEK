@@ -13489,7 +13489,9 @@ async function lerArquivoImportacao(){
   importacao={arquivo:f.name,fatura,tipo:r.tipo,totais:r.totais||{},linhas:r.linhas.map(l=>Object.assign(l,separarParcela(l.descricao),{descricao:separarParcela(l.descricao).desc}))};
   montarPreviaImportacao();
 }
-function montarPreviaImportacao(){
+// v87.1: o cálculo (cartão, repetida, situação) fica separado do desenho da tabela; corrigir uma linha só
+// atualiza a situação na tela, sem redesenhar (antes a lista voltava para o topo a cada correção)
+function calcularPreviaImportacao(){
   const I=importacao;if(!I)return;
   const fixo=$('im-cartao').value;
   const cont={};
@@ -13506,27 +13508,51 @@ function montarPreviaImportacao(){
     if(!c||l.existe)l.incluir=false;
   });
   const semCartao=I.linhas.filter(l=>!l.cartao).length,finais=[...new Set(I.linhas.filter(l=>!l.cartao).map(l=>l.final||'?'))];
-  const st=l=>l.existe?'<span class="badge badge-cinza">já importada</span>':l.parecida?'<span class="badge badge-hoje" title="Mesmo cartão, data e valor de uma linha já importada">parece repetida</span>':!l.cartao?'<span class="badge badge-atraso">cartão?</span>':l.ignorar?'<span class="badge badge-cinza">pagamento/saldo</span>':l.juntar?`<span class="badge badge-ok" title="Lançada à mão por ${esc(l.juntar.criado_por||'')}">junta com lançamento de ${esc(fmtData(l.juntar.data))}</span>`:l.conferir?'<span class="badge badge-atraso" title="A linha do PDF tem mais de um valor: confira o valor antes de marcar">conferir valor</span>':l.valor<0?'<span class="badge badge-hoje">estorno/crédito</span>':l.corrigida?'<span class="badge badge-ok" title="O total do cartão estava na mesma linha do PDF e foi separado">nova · total separado</span>':'<span class="badge badge-ok">nova</span>';
+  I.avisoCartao=semCartao?`${semCartao} linha(s) sem cartão reconhecido (final ${finais.join(', ')}): escolha o cartão acima ou cadastre o final em Cartões.`:'';
+}
+function situacaoLinhaImportacao(l){return stLinhaImportacao(l)+(l.editada&&!l.existe?' <span class="badge badge-cinza" title="Você corrigiu esta linha">corrigida</span>':'');}
+function montarPreviaImportacao(){
+  const I=importacao;if(!I)return;
+  calcularPreviaImportacao();
+  const wrapAntes=$('im-previa').querySelector('.tabela-wrap'),rolagem=wrapAntes?wrapAntes.scrollTop:0;
+  desenharPreviaImportacao(rolagem);
+}
+function stLinhaImportacao(l){
+  return l.existe?'<span class="badge badge-cinza">já importada</span>':l.parecida?'<span class="badge badge-hoje" title="Mesmo cartão, data e valor de uma linha já importada">parece repetida</span>':!l.cartao?'<span class="badge badge-atraso">cartão?</span>':l.ignorar?'<span class="badge badge-cinza">pagamento/saldo</span>':l.juntar?`<span class="badge badge-ok" title="Lançada à mão por ${esc(l.juntar.criado_por||'')}">junta com lançamento de ${esc(fmtData(l.juntar.data))}</span>`:l.conferir?'<span class="badge badge-atraso" title="A linha do PDF tem mais de um valor: confira o valor antes de marcar">conferir valor</span>':l.valor<0?'<span class="badge badge-hoje">estorno/crédito</span>':l.corrigida?'<span class="badge badge-ok" title="O total do cartão estava na mesma linha do PDF e foi separado">nova · total separado</span>':'<span class="badge badge-ok">nova</span>';
+}
+function desenharPreviaImportacao(rolagem){
+  const I=importacao,st=situacaoLinhaImportacao;
   // v86.1: cada linha pode ser corrigida antes de importar (data, descrição, parcela, valor e cartão)
   const optsCartao=todosCartoes.filter(c=>c.ativo!==false).map(c=>[c.id,rotuloCartao(c)]);
   const edita=l=>!l.existe;
-  $('im-previa').innerHTML=`<div class="tabela-wrap" style="max-height:52vh;overflow:auto"><table class="tabela im-tab"><thead><tr><th><input type="checkbox" id="im-todos" title="Marcar/desmarcar todas"></th><th>Data</th><th>Descrição</th><th>Parcela</th><th class="num">Valor</th><th>Cartão</th><th>Situação</th></tr></thead><tbody>${I.linhas.map((l,i)=>edita(l)?`<tr class="${l.editada?'im-editada':''}" style="${l.ignorar?'opacity:.55':''}"><td><input type="checkbox" data-im="${i}" ${l.incluir?'checked':''} ${l.cartao?'':'disabled'}></td>
+  $('im-previa').innerHTML=`<div class="tabela-wrap" style="max-height:52vh;overflow:auto"><table class="tabela im-tab"><thead><tr><th><input type="checkbox" id="im-todos" title="Marcar/desmarcar todas"></th><th>Data</th><th>Descrição</th><th>Parcela</th><th class="num">Valor</th><th>Cartão</th><th>Situação</th></tr></thead><tbody>${I.linhas.map((l,i)=>edita(l)?`<tr data-im-row="${i}" class="${l.editada?'im-editada':''}" style="${l.ignorar?'opacity:.55':''}"><td><input type="checkbox" data-im="${i}" ${l.incluir?'checked':''} ${l.cartao?'':'disabled'}></td>
     <td><input type="date" class="im-ed" data-im-i="${i}" data-im-c="data" value="${esc(l.data||'')}"></td>
     <td><input type="text" class="im-ed im-desc" data-im-i="${i}" data-im-c="descricao" value="${esc(l.descricao)}"></td>
     <td><input type="text" class="im-ed im-parc" data-im-i="${i}" data-im-c="parcela" value="${esc(l.parcela||'')}" placeholder="—"></td>
     <td class="num"><input type="text" class="im-ed im-valor ${l.valor<0?'menos':''}" data-im-i="${i}" data-im-c="valor" value="${esc(fmtMoeda(l.valor))}" inputmode="decimal"></td>
     <td><select class="im-ed im-cart" data-im-i="${i}" data-im-c="cartao"><option value="">final ${esc(l.final||'?')} (não reconhecido)</option>${optsCartao.map(([id,r])=>`<option value="${esc(id)}" ${l.cartao&&l.cartao.id===id?'selected':''}>${esc(r)}</option>`).join('')}</select></td>
-    <td>${st(l)}${l.editada?' <span class="badge badge-cinza" title="Você corrigiu esta linha">corrigida</span>':''}</td></tr>`
+    <td class="im-st">${st(l)}</td></tr>`
     :`<tr style="opacity:.55"><td><input type="checkbox" disabled></td><td>${esc(fmtData(l.data))}</td><td>${esc(l.descricao)}</td><td>${esc(l.parcela||'')}</td><td class="num">${esc(fmtMoeda(l.valor))}</td><td style="font-size:12px">${l.cartao?esc(rotuloCartao(l.cartao)):''}</td><td>${st(l)}</td></tr>`).join('')}</tbody></table></div>
     <div style="margin-top:8px"><button class="btn-sec" type="button" onclick="acrescentarLinhaImportacao()">+ Acrescentar linha que faltou</button> <span class="dica" style="display:inline">Corrija direto na tabela: data, descrição, parcela, valor (use - para estorno) e cartão.</span></div>`;
-  $('im-previa').querySelectorAll('[data-im]').forEach(c=>c.onchange=()=>{I.linhas[+c.dataset.im].incluir=c.checked;const sel=I.linhas.filter(l=>l.cartao&&!l.existe),n=sel.filter(l=>l.incluir).length,t=$('im-todos');t.checked=!!sel.length&&n===sel.length;t.indeterminate=n>0&&n<sel.length;resumoImportacao();});
+  $('im-previa').querySelectorAll('[data-im]').forEach(c=>c.onchange=()=>{I.linhas[+c.dataset.im].incluir=c.checked;atualizarPreviaNoLugar(false);});
   $('im-previa').querySelectorAll('[data-im-c]').forEach(el=>el.onchange=()=>editarLinhaImportacao(+el.dataset.imI,el.dataset.imC,el));
-  // v86.2: a caixa do título marca tudo ou desmarca tudo (e mostra se está tudo, nada ou parte marcada)
-  const selecionaveis=I.linhas.filter(l=>l.cartao&&!l.existe),marcadas=selecionaveis.filter(l=>l.incluir).length;
-  const todos=$('im-todos');todos.checked=!!selecionaveis.length&&marcadas===selecionaveis.length;todos.indeterminate=marcadas>0&&marcadas<selecionaveis.length;
-  todos.title=todos.checked?'Desmarcar todas':'Marcar todas';
-  todos.onchange=()=>{const marcar=!(marcadas===selecionaveis.length);selecionaveis.forEach(l=>l.incluir=marcar);montarPreviaImportacao();};
-  I.avisoCartao=semCartao?`${semCartao} linha(s) sem cartão reconhecido (final ${finais.join(', ')}): escolha o cartão acima ou cadastre o final em Cartões.`:'';
+  $('im-todos').onchange=()=>{const sel=I.linhas.filter(l=>l.cartao&&!l.existe),marcar=!sel.every(l=>l.incluir);sel.forEach(l=>l.incluir=marcar);atualizarPreviaNoLugar(false);};
+  const w=$('im-previa').querySelector('.tabela-wrap');if(w&&rolagem)w.scrollTop=rolagem;
+  atualizarPreviaNoLugar(false);
+}
+// atualiza caixas, situação e destaque de cada linha sem redesenhar a tabela (a rolagem e o campo em edição ficam onde estão)
+function atualizarPreviaNoLugar(recalcular=true){
+  const I=importacao;if(!I)return;
+  if(recalcular)calcularPreviaImportacao();
+  $('im-previa').querySelectorAll('tr[data-im-row]').forEach(tr=>{
+    const l=I.linhas[+tr.dataset.imRow];if(!l)return;
+    const cb=tr.querySelector('[data-im]');if(cb){cb.checked=!!l.incluir;cb.disabled=!l.cartao;}
+    tr.classList.toggle('im-editada',!!l.editada);tr.style.opacity=l.ignorar?'.55':'';
+    const stc=tr.querySelector('.im-st');if(stc)stc.innerHTML=situacaoLinhaImportacao(l);
+    const v=tr.querySelector('[data-im-c="valor"]');if(v)v.classList.toggle('menos',l.valor<0);
+  });
+  const sel=I.linhas.filter(l=>l.cartao&&!l.existe),n=sel.filter(l=>l.incluir).length,t=$('im-todos');
+  if(t){t.checked=!!sel.length&&n===sel.length;t.indeterminate=n>0&&n<sel.length;t.title=t.checked?'Desmarcar todas':'Marcar todas';}
   resumoImportacao();
 }
 function editarLinhaImportacao(i,campo,el){
@@ -13538,7 +13564,10 @@ function editarLinhaImportacao(i,campo,el){
   else if(campo==='cartao'){l.cartaoManual=el.value||null;}
   l.editada=true;l.conferir=false;l.corrigida=false;
   l.incluir=undefined;// recalcula: linha corrigida volta a ser marcada se for nova
-  montarPreviaImportacao();
+  if(campo==='valor')el.value=fmtMoeda(l.valor);
+  if(campo==='parcela')el.value=l.parcela||'';
+  if(campo==='descricao')el.value=l.descricao;
+  atualizarPreviaNoLugar();
 }
 function acrescentarLinhaImportacao(){
   const I=importacao;if(!I)return;
