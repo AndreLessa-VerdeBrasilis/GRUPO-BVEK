@@ -13344,7 +13344,8 @@ function dataExtrato(v,faturaISO){
   return`${ano}-${pad2(mes)}-${pad2(dia)}`;
 }
 function separarParcela(desc){
-  const m=String(desc).match(/\s(?:PARC(?:ELA)?\.?\s*)?(\d{1,2})\s*(?:\/|DE)\s*(\d{1,2})\s*$/i);
+  // v86.2: a parcela pode vir grudada no nome da loja (o Itaú corta o nome): "MA02/10", "L04/06"
+  const m=String(desc).match(/(?:\s|(?<=[A-Za-zÀ-ú.*-]))(?:PARC(?:ELA)?\.?\s*)?(\d{1,2})\s*(?:\/|\sDE\s)\s*(\d{1,2})\s*$/i);
   if(m&&+m[1]>=1&&+m[1]<=+m[2]&&+m[2]<=48)return{desc:String(desc).slice(0,m.index).trim(),parcela:pad2(m[1])+'/'+pad2(m[2])};
   return{desc:String(desc).trim(),parcela:null};
 }
@@ -13399,40 +13400,71 @@ async function lerPlanilhaExtrato(arquivo,faturaISO){
   linhas.forEach(l=>{if(!l.final)l.final=final;});
   return{linhas,final,tipo:'Planilha'};
 }
-// v86: a fatura do Itaú em PDF tem duas colunas; a leitura junta na mesma linha uma compra de uma coluna
-// e o total do cartão da outra ("CASA NOSSA 180,00 Lançamentos no cartão (final 9849) 17.378,06").
-// Antes o CRM pegava o último valor da linha (o total). Agora: o valor da compra é o primeiro valor depois da
-// descrição; texto de cabeçalho/total que vier depois é descartado; e a soma lida é comparada com o total do cartão.
+// v86.2: lê a fatura coluna por coluna (o Itaú imprime duas colunas por página): cada página é cortada no
+// começo da coluna da direita e as linhas saem na ordem de leitura (esquerda inteira, depois direita)
+async function textoDoPdfColunas(arquivo){
+  const lib=await carregarPdfJs();
+  const pdf=await lib.getDocument({data:await arquivo.arrayBuffer()}).promise;
+  const linhas=[];
+  for(let n=1;n<=Math.min(pdf.numPages,40);n++){
+    const pg=await pdf.getPage(n);const larg=pg.getViewport({scale:1}).width;const tc=await pg.getTextContent();
+    const itens=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>({x:it.transform[4],y:Math.round(it.transform[5]),t:it.str}));
+    // começo da coluna da direita = menor x de uma data dd/mm (ou de um título) depois do meio da página
+    // (a parcela "02/03" da coluna da esquerda fica antes do meio e não conta)
+    const marcas=itens.filter(it=>it.x>larg*0.5&&(/^\d{2}\/\d{2}\b/.test(it.t.trim())||/^Lan[cç]amentos/i.test(it.t.trim()))).map(it=>it.x);
+    const corte=marcas.length?Math.min(...marcas)-4:larg/2;
+    [itens.filter(it=>it.x<corte),itens.filter(it=>it.x>=corte)].forEach(col=>{
+      const porY={};
+      col.forEach(it=>{const k=Object.keys(porY).find(v=>Math.abs(v-it.y)<=2)||it.y;(porY[k]=porY[k]||[]).push(it);});
+      Object.keys(porY).map(Number).sort((a,b)=>b-a).forEach(y=>{
+        const l=porY[y].sort((a,b)=>a.x-b.x).map(i=>i.t).join(' ').replace(/\s+/g,' ').trim();
+        if(l)linhas.push(l);
+      });
+    });
+  }
+  return linhas;
+}
+// A fatura do Itaú em PDF: só valem as linhas dentro de "Lançamentos: compras e saques" (ou outro "Lançamentos ...");
+// "Compras parceladas - próximas faturas", limites, encargos e o resumo (pagamento anterior) ficam de fora.
+// Quando ainda assim uma compra e o total do cartão caem na mesma linha ("CASA NOSSA 180,00 Lançamentos no cartão
+// (final 9849) 17.378,06"), vale o primeiro valor; a soma lida é comparada com o total de cada cartão.
 const CABECALHO_EXTRATO=/LAN[CÇ]AMENTOS|SUBTOTAL|TOTAL|\(?\s*FINAL\s*\d{4}|CART[AÃ]O|TITULAR|PR[OÓ]XIMAS FATURAS|ENCARGOS|LIMITE/i;
 const MOEDA_ESTRANGEIRA=/US\$|USD|EUR|€|D[OÓ]LAR|COTA[CÇ][AÃ]O/i;
+const ABRE_SECAO_EXTRATO=/^lan[cç]amentos\s*:|^lan[cç]amentos\s+(internacionais|nacionais|produtos)/i;
+const FECHA_SECAO_EXTRATO=/compras\s+parceladas|pr[oó]ximas\s+faturas|limites?\s+de\s+cr[eé]dito|encargos\s+cobrados|resumo\s+da\s+fatura|total\s+dos\s+lan[cç]amentos/i;
 async function lerPdfExtrato(arquivo,faturaISO){
-  const txt=await textoDoPdf(arquivo);
+  const txt=await textoDoPdfColunas(arquivo);
   const linhas=[],totais={};let final=null;
+  // se a fatura tem títulos de seção, só lê dentro deles; senão (outro banco) lê tudo como antes
+  const temSecao=txt.some(l=>ABRE_SECAO_EXTRATO.test(l));let ativa=!temSecao;
   const re=/(\d{2}\/\d{2}(?:\/\d{2,4})?)\s+(.+?)\s+(-\s?)?(?:R\$\s?)?(-?\d{1,3}(?:\.\d{3})*,\d{2})(\s?-)?(?=\s+\d{2}\/\d{2}\s|\s*$)/g;
   const reTotal=/lan[cç]amentos\s+no\s+cart[aã]o\s*\(?\s*final\s*(\d{4})\s*\)?\s*(?:R\$\s?)?(-?\d{1,3}(?:\.\d{3})*,\d{2})/ig;
-  // valor de dinheiro DENTRO da descrição, seguido de mais texto
   const reDentro=/^(.*?\S)\s+(-\s?)?(?:R\$\s?)?(\d{1,3}(?:\.\d{3})*,\d{2})(\s?-)?\s+(.+)$/;
   txt.forEach(l=>{
     let t;reTotal.lastIndex=0;while((t=reTotal.exec(l)))totais[t[1]]=numExtrato(t[2]);
+    if(ABRE_SECAO_EXTRATO.test(l))ativa=true;
+    else if(FECHA_SECAO_EXTRATO.test(l)&&!/^\d{2}\/\d{2}/.test(l)){ativa=false;}
     const finais=[...l.matchAll(/final\s*(\d{4})/ig)].filter(x=>!/lan[cç]amentos\s+no\s+cart[aã]o\s*\(?\s*$/i.test(l.slice(0,x.index))).map(x=>({pos:x.index,f:x[1]}));
-    let m;re.lastIndex=0;
-    while((m=re.exec(l))){
-      let desc=m[2].trim(),vTxt=m[4],neg=!!(m[3]||m[5]),corrigida=false,conferir=false;
-      const d=desc.match(reDentro);
-      if(d&&!MOEDA_ESTRANGEIRA.test(desc)){
-        if(CABECALHO_EXTRATO.test(d[5])){desc=d[1].trim();vTxt=d[3];neg=!!(d[2]||d[4]);corrigida=true;}
-        else conferir=true;// dois valores na linha sem motivo claro: deixa para conferir
+    if(ativa){
+      let m;re.lastIndex=0;
+      while((m=re.exec(l))){
+        let desc=m[2].trim(),vTxt=m[4],neg=!!(m[3]||m[5]),corrigida=false,conferir=false;
+        const d=desc.match(reDentro);
+        if(d&&!MOEDA_ESTRANGEIRA.test(desc)){
+          if(CABECALHO_EXTRATO.test(d[5])){desc=d[1].trim();vTxt=d[3];neg=!!(d[2]||d[4]);corrigida=true;}
+          else conferir=true;
+        }
+        if(IGNORAR_EXTRATO.test(desc)||CABECALHO_EXTRATO.test(desc.split(' ')[0])||!/[A-Za-zÀ-ú]/.test(desc))continue;
+        const data=dataExtrato(m[1],faturaISO);let valor=numExtrato(vTxt);if(!data||valor==null)continue;
+        if(neg)valor=-Math.abs(valor);
+        const antes=finais.filter(x=>x.pos<m.index).pop();
+        linhas.push({data,descricao:desc,valor,final:antes?antes.f:final,corrigida,conferir});
       }
-      if(IGNORAR_EXTRATO.test(desc)||CABECALHO_EXTRATO.test(desc.split(' ')[0])||!/[A-Za-zÀ-ú]/.test(desc))continue;
-      const data=dataExtrato(m[1],faturaISO);let valor=numExtrato(vTxt);if(!data||valor==null)continue;
-      if(neg)valor=-Math.abs(valor);
-      // cartão: o "final" escrito ANTES desta compra na linha; senão o que vinha das linhas anteriores
-      const antes=finais.filter(x=>x.pos<m.index).pop();
-      linhas.push({data,descricao:desc,valor,final:antes?antes.f:final,corrigida,conferir});
     }
-    // o "final" que segue valendo para as próximas linhas é o último cabeçalho de cartão (não o do total)
     if(finais.length)final=finais[finais.length-1].f;else if(!final){const k=Object.keys(totais);if(k.length)final=k[k.length-1];}
   });
+  // linhas lidas antes de aparecer o "final" do cartão ficam com o primeiro cartão encontrado
+  const primeiro=Object.keys(totais)[0]||final;linhas.forEach(l=>{if(!l.final)l.final=primeiro;});
   return{linhas,final,tipo:'PDF',totais};
 }
 function abrirImportacao(){
@@ -13468,7 +13500,7 @@ function montarPreviaImportacao(){
     cont[base]=(cont[base]||0)+1;l.hash=base+'|'+cont[base];
     l.ignorar=IGNORAR_EXTRATO.test(l.descricao);
     l.existe=c?todasSaidas.find(s=>s.hash_extrato===l.hash):null;
-    l.parecida=!l.existe&&c?todasSaidas.find(s=>s.origem==='extrato'&&s.cartao_id===c.id&&s.data===l.data&&Math.abs(Number(s.valor)-l.valor)<0.005&&(s.parcela||'')===(l.parcela||'')):null;
+    l.parecida=!l.existe&&c?todasSaidas.find(s=>s.origem==='extrato'&&s.cartao_id===c.id&&s.data===l.data&&Math.abs(Number(s.valor)-l.valor)<0.005&&((s.parcela||'')===(l.parcela||'')||norm((s.descricao_extrato||'')+(s.parcela||''))===norm(l.descricao+(l.parcela||'')))):null;
     l.juntar=!l.existe&&!l.parecida&&c&&l.valor>0?todasSaidas.find(s=>s.origem==='manual'&&!s.conciliada&&s.cartao_id===c.id&&Math.abs(Number(s.valor)-l.valor)<0.005&&Math.abs(new Date(s.data)-new Date(l.data))<=7*86400000&&!I.linhas.some(o=>o!==l&&o.juntar===s)):null;
     if(l.incluir===undefined)l.incluir=!!c&&!l.existe&&!l.parecida&&!l.ignorar&&!l.conferir;
     if(!c||l.existe)l.incluir=false;
@@ -13487,9 +13519,13 @@ function montarPreviaImportacao(){
     <td>${st(l)}${l.editada?' <span class="badge badge-cinza" title="Você corrigiu esta linha">corrigida</span>':''}</td></tr>`
     :`<tr style="opacity:.55"><td><input type="checkbox" disabled></td><td>${esc(fmtData(l.data))}</td><td>${esc(l.descricao)}</td><td>${esc(l.parcela||'')}</td><td class="num">${esc(fmtMoeda(l.valor))}</td><td style="font-size:12px">${l.cartao?esc(rotuloCartao(l.cartao)):''}</td><td>${st(l)}</td></tr>`).join('')}</tbody></table></div>
     <div style="margin-top:8px"><button class="btn-sec" type="button" onclick="acrescentarLinhaImportacao()">+ Acrescentar linha que faltou</button> <span class="dica" style="display:inline">Corrija direto na tabela: data, descrição, parcela, valor (use - para estorno) e cartão.</span></div>`;
-  $('im-previa').querySelectorAll('[data-im]').forEach(c=>c.onchange=()=>{I.linhas[+c.dataset.im].incluir=c.checked;resumoImportacao();});
+  $('im-previa').querySelectorAll('[data-im]').forEach(c=>c.onchange=()=>{I.linhas[+c.dataset.im].incluir=c.checked;const sel=I.linhas.filter(l=>l.cartao&&!l.existe),n=sel.filter(l=>l.incluir).length,t=$('im-todos');t.checked=!!sel.length&&n===sel.length;t.indeterminate=n>0&&n<sel.length;resumoImportacao();});
   $('im-previa').querySelectorAll('[data-im-c]').forEach(el=>el.onchange=()=>editarLinhaImportacao(+el.dataset.imI,el.dataset.imC,el));
-  $('im-todos').onchange=e=>{I.linhas.forEach(l=>{if(l.cartao&&!l.existe)l.incluir=e.target.checked;});montarPreviaImportacao();};
+  // v86.2: a caixa do título marca tudo ou desmarca tudo (e mostra se está tudo, nada ou parte marcada)
+  const selecionaveis=I.linhas.filter(l=>l.cartao&&!l.existe),marcadas=selecionaveis.filter(l=>l.incluir).length;
+  const todos=$('im-todos');todos.checked=!!selecionaveis.length&&marcadas===selecionaveis.length;todos.indeterminate=marcadas>0&&marcadas<selecionaveis.length;
+  todos.title=todos.checked?'Desmarcar todas':'Marcar todas';
+  todos.onchange=()=>{const marcar=!(marcadas===selecionaveis.length);selecionaveis.forEach(l=>l.incluir=marcar);montarPreviaImportacao();};
   I.avisoCartao=semCartao?`${semCartao} linha(s) sem cartão reconhecido (final ${finais.join(', ')}): escolha o cartão acima ou cadastre o final em Cartões.`:'';
   resumoImportacao();
 }
