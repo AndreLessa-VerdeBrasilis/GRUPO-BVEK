@@ -3195,6 +3195,7 @@ th[data-ord] .seta{opacity:.35;margin-left:4px}th[data-ord].ord-ativa .seta{opac
     <div class="info-box" id="dio-m-status" style="display:none;line-height:1.5"></div>
     <div id="dio-m-corpo"></div>
     <div class="modal-btns">
+      <button class="btn-excluir" id="dio-m-excluir" style="display:none" onclick="excluirDiario()" title="Só o administrador">Excluir diário</button>
       <button class="btn-excluir" id="dio-m-reabrir" style="display:none" onclick="fecharDiario(false)">Reabrir</button>
       <button class="btn-sec" id="dio-m-pdf" onclick="pdfDiarioDia()">PDF do dia</button>
       <button class="btn-cancelar" onclick="fecharModal('modal-diario')">Fechar</button>
@@ -3955,7 +3956,9 @@ const ETAPAS=[
   {id:'concluida',label:'Concluídas ',cls:'col-concluida'},
   {id:'perdida',label:'Perdidas ',cls:'col-perdida'},
 ];
-const ETAPA_LABEL=Object.assign({nutricao2:'Nutrição 2ª fase',entrada:'Entrada',contato:'Contato',nutricao1:'Nutrição 1ª fase',orcamento:'Orçamento',negociacao:'Em Negociação'},Object.fromEntries(ETAPAS.map(e=>[e.id,e.label])));
+// v88: proposta substituída por uma nova revisão — sai do funil (não é perdida) e fica no histórico de versões
+const ETAPA_REVISADA={id:'revisada',label:'Revisada (substituída)'};
+const ETAPA_LABEL=Object.assign({revisada:ETAPA_REVISADA.label,nutricao2:'Nutrição 2ª fase',entrada:'Entrada',contato:'Contato',nutricao1:'Nutrição 1ª fase',orcamento:'Orçamento',negociacao:'Em Negociação'},Object.fromEntries(ETAPAS.map(e=>[e.id,e.label])));
 // Cobrança de retorno: dias até a próxima cobrança ao entrar em cada etapa (o banco calcula igual)
 const CADENCIA_COBRANCA={enviada:3,cobranca1:4,cobranca2:7,negociacao:7};
 const ETAPAS_COBRANCA=Object.keys(CADENCIA_COBRANCA);
@@ -4151,7 +4154,7 @@ async function iniciarApp(){
     gsSub='iso';await carregarEmpresas();await carregarGestao();abrirTab('gestao');return;
   }
   $('btn-montador').style.display='';mostrarBotaoAvisos();
-  preencherSelect($('card-etapa-select'),ETAPAS.map(e=>[e.id,e.label]));
+  preencherSelect($('card-etapa-select'),ETAPAS.concat([ETAPA_REVISADA]).map(e=>[e.id,e.label]));
   preencherSelect($('card-motivo-perda'),MOTIVOS_PERDA.map(m=>[m,m]),'Selecione');
   preencherSelect($('mp-motivo'),MOTIVOS_PERDA.map(m=>[m,m]),'Selecione');
   ['ca-tipo','mca-tipo','ma-tipo'].forEach(id=>preencherSelect($(id),TIPOS_ATIV));
@@ -5719,7 +5722,7 @@ async function abrirModalCard(id=null){
     $('projeto-display').innerHTML=proj?`Contrato <span class="cod">${esc(proj.codigo)}</span>`:'';
     if(proj){$('numero-box').style.display='flex';}
     $('btn-projeto').style.display=(card.etapa==='fechada'&&!card.projeto_id)?'inline-block':'none';
-    $('card-etapa-select').value=ETAPAS.some(e=>e.id===card.etapa)?card.etapa:'elaboracao';
+    $('card-etapa-select').value=ETAPAS.concat([ETAPA_REVISADA]).some(e=>e.id===card.etapa)?card.etapa:'elaboracao';
     preencherAceite(card);
     $('etapa-desde').textContent=card.etapa_desde?`(desde ${fmtData(card.etapa_desde)})`:'';
     $('card-motivo-perda').value=card.motivo_perda||'';$('card-motivo-detalhe').value=card.motivo_perda_detalhe||'';
@@ -5917,13 +5920,20 @@ async function salvarCard(){
   }finally{btn.disabled=false;}
 }
 
+// v88: ao criar uma revisão, as versões anteriores ainda em aberto saem do funil como "Revisada"
+async function marcarVersoesRevisadas(origemId,novoId){
+  const o=todosCards.find(c=>c.id===origemId);const raiz=(o&&o.card_pai_id)||origemId;
+  const{error}=await sb.from('cards').update({etapa:'revisada',atualizado_em:new Date().toISOString()})
+    .or(`id.eq.${raiz},card_pai_id.eq.${raiz}`).neq('id',novoId).in('etapa',ABERTAS.concat(['nutricao2']));
+  if(error)console.warn('Não foi possível marcar as versões anteriores como revisadas',error);
+}
 async function criarNovaVersao(){
   if(!cardEditandoId)return;
   // v36: o banco copia a proposta, os itens e o inventário (valores não passam pelo navegador)
   if(v36Ok!==false){
     const r=await sb.rpc('bvek_nova_versao',{p_card:cardEditandoId});
-    if(!r.error){const novo=r.data;fecharModal('modal-card');await carregarCards();renderTabAtual();
-      const n=todosCards.find(c=>c.id===novo);toast('Nova versão criada'+(n?': '+numeroProposta(n):''));setTimeout(()=>abrirModalCard(novo),250);return;}
+    if(!r.error){const novo=r.data;await marcarVersoesRevisadas(cardEditandoId,novo);fecharModal('modal-card');await carregarCards();renderTabAtual();
+      const n=todosCards.find(c=>c.id===novo);toast('Nova versão criada'+(n?': '+numeroProposta(n):'')+' — a anterior saiu do funil como Revisada');setTimeout(()=>abrirModalCard(novo),250);return;}
     if(!naoTemFuncao(r.error)){erroSB(r.error);return;}
   }
   const{data:o}=await sb.from('cards').select('*').eq('id',cardEditandoId).single();
@@ -5942,8 +5952,9 @@ async function criarNovaVersao(){
   // v30: os itens do inventário separados para a OS vão junto
   const{data:inv}=await sb.from('inventario_os').select('item_id,quantidade,observacao').eq('card_id',cardEditandoId);
   if(inv&&inv.length)await sb.from('inventario_os').insert(inv.map(x=>({...x,card_id:nova.id,criado_por:quemSou()})));
+  await marcarVersoesRevisadas(o.id,nova.id);
   fecharModal('modal-card');await carregarCards();renderTabAtual();
-  toast(`Nova versão criada: ${numeroProposta(o,novaVersao)}`);
+  toast(`Nova versão criada: ${numeroProposta(o,novaVersao)} — a anterior saiu do funil como Revisada`);
   setTimeout(()=>abrirModalCard(nova.id),250);
 }
 async function excluirCard(){
@@ -8374,6 +8385,7 @@ async function abrirDiario(id){
   $('dio-m-salvar').style.display=fechado?'none':'';
   $('dio-m-fechar').style.display=!fechado&&PERM.diarioFechar?'':'none';
   $('dio-m-reabrir').style.display=fechado&&PERM.diarioFechar?'':'none';
+  $('dio-m-excluir').style.display=PERM.admin?'':'none';
   abrirModal('modal-diario');
 }
 async function salvarDiario(fechar){
@@ -8391,6 +8403,16 @@ async function fecharDiario(fechar){
   const{error}=await sb.from('diarios_obra').update({situacao:'preenchido',fechado_por:null,fechado_em:null}).eq('id',dioAtual.d.id);
   if(erroSB(error))return;fecharModal('modal-diario');toast('Diário reaberto');abrirDiarios();
 }
+// v88: excluir o diário (só administrador). O Cronograma não recria aquele dia; uma cópia fica guardada no banco.
+async function excluirDiario(){
+  if(!dioAtual||!PERM.admin)return;const d=dioAtual.d,p=todosProjetos.find(x=>x.id===d.projeto_id);
+  const temConteudo=d.atividades||(d.registros||[]).length||(d.fotos||[]).length;
+  if(!confirm(`Excluir o diário de ${fmtData(d.data)} — ${projetoRotulo(p)}?${temConteudo?'\n\nEste diário tem relatos/fotos registrados.':''}\n\nEle sai da lista e o Cronograma não cria este dia de novo (se precisar, use "+ Diário avulso").`))return;
+  const{data,error}=await sb.rpc('bvek_diario_excluir',{p_id:d.id});
+  if(error){if(naoTemFuncao(error))alert('Falta atualizar o banco: rode a migração v88 no Supabase.');else erroSB(error,'Não foi possível excluir o diário');return;}
+  if(data===false)toast('Este diário já tinha sido excluído');else toast('Diário excluído');
+  fecharModal('modal-diario');dioAtual=null;await abrirDiarios();
+}
 // diário avulso (dia sem alocação no Cronograma, ou projeto antigo)
 function novoDiarioAvulso(){
   if(!v51DiarioOk){alert(MSG_V51);return;}
@@ -8402,7 +8424,7 @@ function novoDiarioAvulso(){
     <div class="campo"><label>Dia *</label><input type="date" id="dio-a-data" value="${hojeISO()}" max="${hojeISO()}"></div>
     <div class="campo full"><label>Equipe (quem pode preencher pelo celular)</label><div style="display:flex;gap:6px 16px;flex-wrap:wrap;max-height:180px;overflow:auto">${ativos.map(f=>`<label class="campo-check" style="margin:0"><input type="checkbox" data-dio-a="${esc(f.id)}"> ${esc(f.nome)}</label>`).join('')}</div></div></div>`;
   modoLeitura('modal-diario',false);
-  $('dio-m-salvar').style.display='none';$('dio-m-fechar').style.display='none';$('dio-m-reabrir').style.display='none';
+  $('dio-m-salvar').style.display='none';$('dio-m-fechar').style.display='none';$('dio-m-reabrir').style.display='none';$('dio-m-excluir').style.display='none';
   $('dio-m-corpo').insertAdjacentHTML('beforeend','<div class="modal-btns"><button class="btn-salvar" onclick="criarDiarioAvulso()">Criar o diário</button></div>');
   abrirModal('modal-diario');
 }
@@ -8410,6 +8432,8 @@ async function criarDiarioAvulso(){
   const pid=$('dio-a-proj').value,dia=$('dio-a-data').value;
   if(!pid||!dia){alert('Escolha o contrato e o dia.');return;}
   const equipe=[...document.querySelectorAll('[data-dio-a]')].filter(c=>c.checked).map(c=>c.dataset.dioA);
+  // v88: um dia excluído antes volta a valer quando o administrador cria o avulso de propósito
+  if(PERM.admin)await sb.from('diarios_excluidos').delete().eq('projeto_id',pid).eq('data',dia);
   const{data:ja}=await sb.from('diarios_obra').select('id').eq('projeto_id',pid).eq('data',dia).maybeSingle();
   let id=ja&&ja.id;
   if(!id){const{data,error}=await sb.from('diarios_obra').insert({projeto_id:pid,data:dia,equipe,criado_por:(meuPerfil&&meuPerfil.nome)||(usuario&&usuario.email)}).select().single();if(erroSB(error))return;id=data.id;}
@@ -10200,7 +10224,8 @@ async function enviarFichaRegistro(f){
 function renderFichaUniformes(){
   const l=todasEntregas.filter(e=>e.funcionario_id===fichaId);
   if(!$('fu-data').value)$('fu-data').value=hojeISO();
-  $('fi-uniformes-lista').innerHTML=l.length?`<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Data</th><th>Item</th><th>Tam.</th><th class="num">Qtd</th><th>Motivo</th><th>Recibo</th><th></th></tr></thead><tbody>${l.map(e=>`<tr><td>${esc(fmtData(e.data))}</td><td>${esc(e.item)}${e.observacoes?`<div class="dica" style="margin:0">${esc(e.observacoes)}</div>`:''}</td><td>${esc(e.tamanho||'—')}</td><td class="num">${esc(e.quantidade)}</td><td>${esc(e.motivo||'')}</td>
+  $('fi-uniformes-lista').innerHTML=l.length?`<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Data</th><th>Item</th><th>Tam.</th><th class="num">Qtd</th><th>Motivo</th><th>Termo</th><th>Recibo</th><th></th></tr></thead><tbody>${l.map(e=>`<tr><td>${esc(fmtData(e.data))}</td><td>${esc(e.item)}${e.observacoes?`<div class="dica" style="margin:0">${esc(e.observacoes)}</div>`:''}</td><td>${esc(e.tamanho||'—')}</td><td class="num">${esc(e.quantidade)}</td><td>${esc(e.motivo||'')}</td>
+    <td>${e.documento_id?`<button class="btn-link" onclick="abrirTermoUniformes('${esc(e.documento_id)}')">abrir</button>`:PERM.rhEditar?`<button class="btn-link" onclick="gerarTermoUniformesDia('${esc(e.funcionario_id)}','${esc(e.data)}')">gerar</button>`:'—'}</td>
     <td>${e.arquivo?`<button class="btn-link" onclick="abrirArquivoRH('${esc(e.arquivo)}')">abrir</button>`:'—'}</td><td>${PERM.rhEditar?`<button class="btn-link" style="color:var(--vermelho)" onclick="excluirEntrega('${esc(e.id)}')">excluir</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="vazio">Nenhuma entrega registrada.</p>';
 }
 function sugerirTamanhoUniforme(){const it=ITENS_UNIFORME.find(i=>i[0]===$('fu-item').value);const r=rhPorFunc(fichaId)||{};$('fu-tamanho').value=(it&&it[1]&&r['tam_'+it[1]])||'';}
@@ -10215,22 +10240,94 @@ async function salvarEntregaUniforme(){
   if(!data||!item){alert('Informe a data e o item.');return;}
   if(!(qtd>0)){alert('Quantidade inválida.');return;}
   const arq=$('fu-arquivo').files[0];let caminho=null;
+  if(arq&&!/\.(pdf|jpe?g|png)$/i.test(arq.name)){alert('Recibo: envie PDF, JPG ou PNG.');return;}
+  const win=window.open('','_blank'); // v88: abre o termo de entrega para imprimir (aberto já no clique para o navegador não bloquear)
+  if(win)win.document.write('<p style="font-family:Arial;padding:30px">Gerando o termo de entrega…</p>');
   if(arq){
-    if(!/\.(pdf|jpe?g|png)$/i.test(arq.name)){alert('Recibo: envie PDF, JPG ou PNG.');return;}
     caminho=`uniformes/${fichaId}/${Date.now()}_${nomeArquivoSeguro(arq.name)}`;
     const up=await sb.storage.from(BUCKET_RH).upload(caminho,arq,{contentType:arq.type||undefined});
-    if(erroSB(up.error,'Não foi possível enviar o recibo'))return;
+    if(up.error){if(win)win.close();erroSB(up.error,'Não foi possível enviar o recibo');return;}
   }
   const{error}=await sb.from('uniforme_entregas').insert({funcionario_id:fichaId,data,item,tamanho:$('fu-tamanho').value.trim()||null,quantidade:qtd,motivo:$('fu-motivo').value||null,arquivo:caminho,arquivo_nome:arq?arq.name:null,observacoes:$('fu-obs').value.trim()||null,criado_por:quemSou()});
-  if(erroSB(error))return;
+  if(error){if(win)win.close();erroSB(error);return;}
   $('fu-item').value='';$('fu-tamanho').value='';$('fu-qtd').value=1;$('fu-obs').value='';$('fu-arquivo').value='';
   const{data:l}=await sb.from('uniforme_entregas').select('*').order('data',{ascending:false});todasEntregas=l||todasEntregas;
-  renderFichaUniformes();toast('Entrega registrada');
+  renderFichaUniformes();
+  try{const r=await guardarTermoUniformes(fichaId,data);renderFichaUniformes();
+    if(r&&win)win.location.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));else if(win)win.close();
+    toast('Entrega registrada — termo de entrega guardado em Documentos');}
+  catch(e){if(win)win.close();console.error(e);alert('A entrega foi registrada, mas o termo de entrega não foi gerado: '+(e.message||e));}
 }
 async function excluirEntrega(id){
-  if(!PERM.rhEditar||!confirm('Excluir este registro de entrega?'))return;
+  if(!PERM.rhEditar||!confirm('Excluir este registro de entrega?\n\nO termo de entrega deste dia é refeito sem este item.'))return;
+  const e=todasEntregas.find(x=>x.id===id);
   const{error}=await sb.from('uniforme_entregas').delete().eq('id',id);if(erroSB(error))return;
-  todasEntregas=todasEntregas.filter(e=>e.id!==id);renderFichaUniformes();
+  todasEntregas=todasEntregas.filter(x=>x.id!==id);
+  if(e){const resto=todasEntregas.filter(x=>x.funcionario_id===e.funcionario_id&&x.data===e.data);
+    try{if(resto.length)await guardarTermoUniformes(e.funcionario_id,e.data);
+      else if(e.documento_id){await sb.from('documentos').update({situacao:'substituido',atualizado_em:new Date().toISOString()}).eq('id',e.documento_id);await carregarDocumentos();}}
+    catch(err){console.error(err);alert('O registro foi excluído, mas o termo de entrega não foi atualizado: '+(err.message||err));}}
+  renderFichaUniformes();
+}
+/* v88: termo de entrega de uniformes — um por funcionário e dia, gerado sozinho ao registrar a entrega,
+   guardado em Documentos (documento do funcionário) e copiado para a pasta dele no SharePoint */
+const TERMO_UNIF_TIPO_NOME='Termo de entrega de uniformes';
+const ITENS_EPI_UNIF=['Bota / botina de segurança','Capacete','Luva','Óculos de proteção','Protetor auricular','Colete refletivo'];
+function textoTermoUniformes(f,data,itens){
+  const E=TERMO_EMPREGADORA,temEPI=itens.some(e=>ITENS_EPI_UNIF.includes(e.item));
+  const cl=[['1. Uso.','Comprometo-me a usar os itens recebidos durante o trabalho, conforme as orientações da EMPREGADORA, e somente em serviço.'],
+    ['2. Conservação.','Comprometo-me a zelar pela guarda, limpeza e conservação dos itens e a comunicar ao RH qualquer dano, desgaste ou extravio, para a devida troca.'],
+    ['3. Troca.','A troca por desgaste natural é feita sem custo para mim, mediante a devolução da peça usada.'],
+    ['4. Devolução.','No desligamento, ou quando solicitado pela EMPREGADORA, devolverei os itens em meu poder.'],
+    ['5. Dano ou extravio.','Em caso de dano ou extravio causado intencionalmente ou por descuido meu, autorizo o desconto do valor correspondente no meu salário, nos termos do art. 462, § 1º, da CLT.']];
+  if(temEPI)cl.push(['6. Equipamentos de proteção (EPI).','Declaro ter recebido orientação sobre o uso correto, a guarda e a conservação dos equipamentos de proteção individual entregues, e que estou ciente da obrigação de usá-los durante a atividade a que se destinam, nos termos da NR-6.']);
+  return{
+    titulo:'TERMO DE ENTREGA DE UNIFORMES',
+    sub:temEPI?'Uniformes e equipamentos de proteção individual fornecidos gratuitamente':'Uniformes fornecidos gratuitamente pela empresa',
+    partes:[[['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ, integrante do Grupo BVEK.`,false]],
+      [['EMPREGADO(A): ',true],[`${String(f.nome||'').toUpperCase()}, CPF nº ${f.cpf?fmtCPF(f.cpf):'______________________'}, função ${f.cargo||'______________________________'}, admitido(a) em ${f.data_admissao?fmtData(f.data_admissao):'____/____/________'}.`,false]]],
+    abertura:`Eu, EMPREGADO(A) acima qualificado(a), declaro que recebi da EMPREGADORA, em ${fmtData(data)}, gratuitamente e em perfeito estado, os itens relacionados abaixo:`,
+    tabela:{cab:['Item','Tamanho','Qtd.','Motivo','Observação'],larg:[.32,.12,.08,.2,.28],alinhar:['esq','centro','centro','esq','esq'],
+      linhas:itens.map(e=>[e.item,e.tamanho||'-',String(e.quantidade),e.motivo||'-',e.observacoes||''])},
+    clausulas:cl,
+    fecho:'Por estar de acordo, assino o presente termo.',
+    dataLocal:data};
+}
+async function guardarTermoUniformes(fid,data){
+  const f=funcPorId(fid);if(!f)throw new Error('funcionário não encontrado');
+  const tipo=todosTipos.find(t=>norm(t.nome)===norm(TERMO_UNIF_TIPO_NOME));
+  if(!tipo)throw new Error('tipo de documento "'+TERMO_UNIF_TIPO_NOME+'" não existe (rode a migração v88)');
+  const itens=todasEntregas.filter(e=>e.funcionario_id===fid&&e.data===data).sort((a,b)=>String(a.criado_em||'').localeCompare(String(b.criado_em||'')));
+  if(!itens.length)return null;
+  const bytes=await pdfDocTimbrado(textoTermoUniformes(f,data,itens),f);
+  const ins=await sb.from('documentos').insert({tipo_id:tipo.id,funcionario_id:f.id,empresa_id:f.empresa_id||null,orgao:'RH',
+    descricao:`Termo de entrega de uniformes — ${fmtData(data)} — ${itens.map(e=>`${e.quantidade}× ${e.item}`).join(', ')} (entregar ao funcionário para assinar)`,
+    data_emissao:data,data_validade:null,dias_aviso:0,situacao:'vigente',criado_por:usuario?usuario.email:null}).select().single();
+  if(ins.error)throw ins.error;
+  const nomeArq=nomeArquivoPadrao({emp:'BVK',area:'RH',tipo:'DOC',desc:'TERMO_ENTREGA_UNIFORMES_'+f.nome,data:aaaammdd(data)})+'.pdf';
+  const emp=empresaPorId(f.empresa_id),caminho=`${(emp&&emp.sigla)||'GERAL'}/${ins.data.id}/${Date.now()}_${nomeArq}`;
+  const up=await sb.storage.from(BUCKET_DOCS).upload(caminho,new Blob([bytes],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false});
+  if(up.error){await sb.from('documentos').delete().eq('id',ins.data.id);throw up.error;}
+  await sb.from('documentos').update({arquivo:caminho,arquivo_nome:nomeArq}).eq('id',ins.data.id);
+  // o termo anterior do mesmo dia (antes de entrar mais um item) vai para o histórico
+  const antigos=[...new Set(itens.map(e=>e.documento_id).filter(Boolean))];
+  if(antigos.length)await sb.from('documentos').update({situacao:'substituido',substituido_por:ins.data.id,atualizado_em:new Date().toISOString()}).in('id',antigos);
+  const r=await sb.from('uniforme_entregas').update({documento_id:ins.data.id}).in('id',itens.map(e=>e.id));
+  if(r.error)console.warn('termo de uniformes: não ligou às entregas',r.error);
+  else itens.forEach(e=>e.documento_id=ins.data.id);
+  await carregarDocumentos();
+  // cópia na pasta do funcionário no SharePoint (quando a integração estiver ligada)
+  enviarAoSharePoint({bucket:BUCKET_DOCS,caminho,pasta:pastaColaborador(f),nome:nomeArq});
+  return{bytes,documento_id:ins.data.id};
+}
+function abrirTermoUniformes(docId){const d=todosDocumentos.find(x=>x.id===docId);if(d&&d.arquivo)abrirArquivoDoc(d.arquivo);else alert('Termo não encontrado em Documentos.');}
+async function gerarTermoUniformesDia(fid,data){
+  if(!PERM.rhEditar)return;
+  const win=window.open('','_blank');
+  try{const r=await guardarTermoUniformes(fid,data);renderFichaUniformes();
+    if(r&&win)win.location.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));else if(win)win.close();
+    toast('Termo de entrega guardado em Documentos');}
+  catch(e){if(win)win.close();console.error(e);alert('Não foi possível gerar o termo: '+(e.message||e));}
 }
 
 /* contracheques: PDF com cabeçalho (nome, CPF, admissão, função) */
@@ -14807,7 +14904,7 @@ function itemInvPorId(id){return todoInventario.find(i=>i.id===id);}
 function rotuloItemInv(i){return i?`${i.codigo||''} — ${i.nome}${i.marca_modelo?' ('+i.marca_modelo+')':''}`:'';}
 function itemInvPorRotulo(t){const k=norm(t);if(!k)return null;return todoInventario.find(i=>norm(rotuloItemInv(i))===k)||todoInventario.find(i=>norm(i.codigo)===k)||todoInventario.find(i=>norm(i.nome)===k);}
 function qtdEmPropostas(itemId){
-  const perdidos=new Set(todosCards.filter(c=>c.etapa==='perdida').map(c=>c.id));
+  const perdidos=new Set(todosCards.filter(c=>c.etapa==='perdida'||c.etapa==='revisada').map(c=>c.id));
   return todoInvOS.filter(x=>x.item_id===itemId&&!perdidos.has(x.card_id)).reduce((s,x)=>s+Number(x.quantidade||0),0);
 }
 const estoqueBaixo=i=>i.ativo!==false&&i.quantidade_minima!=null&&Number(i.quantidade)<=Number(i.quantidade_minima);
@@ -15567,8 +15664,20 @@ async function pdfDocTimbrado(t,f,assinaturaEletronica){
   if(t.sub)par([[t.sub,true]],{tam:10,alinhar:'centro',depois:12});
   (t.partes||[]).forEach((r,i,a)=>par(r,{depois:i===a.length-1?8:3}));
   par([[t.abertura,false]],{depois:8});
+  // v88: tabela opcional (ex.: itens do termo de entrega de uniformes) — {cab:[...],larg:[frações],linhas:[[...]],alinhar:['esq'|'centro',...]}
+  if(t.tabela&&t.tabela.linhas&&t.tabela.linhas.length){
+    const T=t.tabela,tam=9,lh=15,ws=T.larg.map(f=>f*larg),cinza=L.rgb(.93,.93,.93),borda=L.rgb(.6,.6,.6);
+    const linhaT=(cels,cab)=>{if(y-lh<RODAPE){novaPg();if(!cab)linhaT(T.cab,true);}
+      let x=M;cels.forEach((tx,i)=>{const fo=cab?fb:fn;let v=lim(tx==null?'':tx);while(v.length>1&&fo.widthOfTextAtSize(v,tam)>ws[i]-8)v=v.slice(0,-1);
+        if(cab)pg.drawRectangle({x,y:y-lh,width:ws[i],height:lh,color:cinza});
+        pg.drawRectangle({x,y:y-lh,width:ws[i],height:lh,borderColor:borda,borderWidth:.5});
+        const al=(T.alinhar||[])[i],wt=fo.widthOfTextAtSize(v,tam);
+        pg.drawText(v,{x:al==='centro'?x+(ws[i]-wt)/2:x+4,y:y-lh+4.5,size:tam,font:fo,color:cor});x+=ws[i];});
+      y-=lh;};
+    linhaT(T.cab,true);T.linhas.forEach(l=>linhaT(l,false));y-=10;
+  }
   (t.clausulas||[]).forEach(([a,b])=>par([[a+' ',true],[b,false]]));
-  const hoje=new Date(),ms=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const hoje=t.dataLocal?new Date(t.dataLocal+'T12:00:00'):new Date(),ms=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   const fecho=[[t.fecho,false]],local=[[assinaturaEletronica?`Rio de Janeiro, ${fmtData(String(assinaturaEletronica.assinado_em).slice(0,10))}.`:`Rio de Janeiro, ${hoje.getDate()} de ${ms[hoje.getMonth()]} de ${hoje.getFullYear()}.`,false]];
   // v69: o fecho, o local/data e as assinaturas ficam sempre na mesma página (assinatura nunca sozinha nem colada no rodapé)
   if(y-par(fecho,{depois:10,medir:true})-par(local,{alinhar:'centro',depois:6,medir:true})-ESPACO_ASS-40<RODAPE)novaPg();
