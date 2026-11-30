@@ -228,6 +228,30 @@ body.tela-larga .conteudo{max-width:none}
 .pd-resp .pilula{display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:3px 10px}
 .barra-cheia{transition:width .6s ease}
 .barra-linha.clicavel{cursor:pointer}.barra-linha.clicavel:hover .nome{color:var(--verde);text-decoration:underline}
+/* v86: gráficos das saídas */
+.sd-graf{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.sd-graf .painel h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sd-sub{font-size:11.5px;font-weight:400;color:var(--texto2)}
+.sd-rosca{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.sd-rosca svg{flex:0 0 auto}
+.sd-c1{font-size:19px;font-weight:700;fill:var(--texto)}.sd-c2{font-size:12px;fill:var(--texto2)}.sd-c3{font-size:11px;fill:var(--texto2)}
+.sd-legenda{flex:1;min-width:200px}
+.sd-leg{display:grid;grid-template-columns:12px 1fr auto auto;gap:8px;align-items:center;font-size:12.5px;padding:5px 6px;border-radius:6px;cursor:pointer}
+.sd-leg:hover,.sd-leg.ativo{background:var(--verde-claro)}.sd-leg.apagado{opacity:.45}
+.sd-leg .cor{width:12px;height:12px;border-radius:3px}.sd-leg .pc{color:var(--texto2);font-variant-numeric:tabular-nums}.sd-leg .vl{font-weight:600;font-variant-numeric:tabular-nums;min-width:84px;text-align:right}
+.sd-lista{max-height:300px;overflow:auto;padding-right:4px}
+.sd-barra{display:grid;grid-template-columns:170px 1fr 92px;gap:10px;align-items:center;font-size:12.5px;padding:4px;border-radius:6px;cursor:pointer}
+.sd-barra:hover,.sd-barra.ativo{background:var(--verde-claro)}.sd-barra.apagado{opacity:.45}
+.sd-barra .nome{color:var(--texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sd-barra .nome small{display:block;font-size:11px;color:var(--texto2)}
+.sd-barra .trilho{height:12px;display:flex;background:#f1f3f5;border-radius:0 4px 4px 0;overflow:hidden}
+.sd-barra .trilho>div{height:100%;border-radius:0 4px 4px 0}.sd-barra .trilho.pilha>div{border-radius:0;box-shadow:inset -2px 0 0 #fff}.sd-barra .trilho.pilha>div:last-child{border-radius:0 4px 4px 0;box-shadow:none}
+.sd-barra .vl{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.sd-user .trilho{height:16px}
+.sd-grade{stroke:#eceff1;stroke-width:1}.sd-base{stroke:#c9ced3;stroke-width:1}
+.sd-eixo{font-size:12px;fill:var(--texto2)}.sd-eixo.forte{font-weight:700;fill:var(--texto)}.sd-rot{font-size:11.5px;fill:var(--texto);font-weight:600}
+.sd-chips{margin:0 0 10px;font-size:12.5px;color:var(--texto2)}.sd-chip{display:inline-flex;align-items:center;gap:4px;background:var(--verde-claro);color:var(--verde);border-radius:14px;padding:3px 4px 3px 10px;margin-left:6px;font-weight:600}
+.sd-chip button{border:0;background:none;color:var(--verde);font-size:15px;cursor:pointer;line-height:1;padding:0 4px}
+.sd-tip{position:fixed;z-index:9999;background:#1f2933;color:#fff;font-size:12px;line-height:1.45;padding:7px 10px;border-radius:6px;pointer-events:none;max-width:280px;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none}
+@media(max-width:900px){.sd-graf{grid-template-columns:1fr}.sd-barra{grid-template-columns:110px 1fr 80px}}
 .lista-mini .item{padding:8px 0;border-bottom:1px solid #f0f0f0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;cursor:pointer}
 .lista-mini .item:last-child{border-bottom:none}
 .lista-mini .item:hover{background:#fafafa}
@@ -12934,8 +12958,8 @@ function filtrosSaidasIniciais(){
   if($('sd-mes').value)return;
   $('sd-mes').value=hojeISO().slice(0,7);
 }
-function saidasFiltradas(){
-  const mes=$('sd-mes').value,cart=$('sd-cartao').value,sit=$('sd-situacao').value,cat=$('sd-categoria').value,q=norm($('sd-busca').value||'');
+function saidasFiltradas(op={}){
+  const mes=op.semMes?'':$('sd-mes').value,cart=$('sd-cartao').value,sit=$('sd-situacao').value,cat=$('sd-categoria').value,q=norm($('sd-busca').value||'');
   return filtraEmpresa(todasSaidas).filter(s=>{
     if(mes&&String(s.fatura||s.data).slice(0,7)!==mes&&String(s.data).slice(0,7)!==mes)return false;
     if(cart==='sem'&&s.cartao_id)return false;
@@ -12943,6 +12967,8 @@ function saidasFiltradas(){
     if(sit&&s.situacao!==sit)return false;
     if(cat&&(s.categoria||'')!==cat)return false;
     if(q){const c=clientePorId(s.cliente_id);const txt=norm([s.descricao_extrato,s.descricao,s.fornecedor,s.categoria,s.comprador,c&&rotuloCliente(c)].filter(Boolean).join(' '));if(!txt.includes(q))return false;}
+    if(!op.semSel&&sdSel.grupo&&grupoSaida(s)!==sdSel.grupo)return false;
+    if(!op.semSel&&sdSel.usuario&&usuarioSaida(s)!==sdSel.usuario)return false;
     return true;
   });
 }
@@ -12963,10 +12989,7 @@ function renderSaidas(){
     ['Sem nota anexada',String(semNota),semNota?'anexe a foto da nota':'—'],
     ['Conferidas',String(lista.filter(s=>s.situacao==='conferida').length),'pelo financeiro'],
   ].map(([r,v,s])=>`<div class="kpi"><div class="rot">${esc(r)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
-  // resumo por categoria
-  const porCat={};lista.forEach(s=>{const k=s.categoria||'(sem categoria)';porCat[k]=(porCat[k]||0)+Number(s.valor||0);});
-  const cats=Object.entries(porCat).sort((a,b)=>b[1]-a[1]),max=Math.max(1,...cats.map(c=>c[1]));
-  $('sd-categorias').innerHTML=cats.length?`<div class="painel" style="margin-bottom:16px"><h3 style="font-size:14px;margin-bottom:10px">Por categoria</h3>${cats.map(([n,v])=>`<div class="barra-linha"><span class="nome" title="${esc(n)}">${esc(n)}</span><div class="barra-trilho"><div class="barra-cheia" style="width:${Math.round(v/max*100)}%"></div></div><span class="num">${esc(fmtCurto(v))}</span></div>`).join('')}</div>`:'';
+  renderGraficosSaidas();
   $('sd-info').innerHTML=PERM.saidasTodas
     ?'<strong>Como funciona:</strong> 1) no fim do mês (ou quando quiser), baixe a fatura/extrato do cartão no Itaú Empresas (OFX, Excel ou PDF) e clique em <em>Importar fatura</em> — o que já foi importado é ignorado e o que a pessoa lançou na hora é juntado; 2) quem comprou completa a justificativa; 3) o financeiro clica em <em>✔️ Conferir</em>.'
     :'<strong>Suas compras:</strong> as compras dos seus cartões aparecem aqui quando o financeiro importa a fatura. Clique em <em>justificar</em> e diga a categoria, para que foi e o cliente/projeto — ou <em>Escritório</em> (e anexe a foto da nota). Se preferir, lance na hora da compra em <em>+ Lançar compra</em> — quando a fatura chegar, o sistema junta sozinho.';
@@ -12994,6 +13017,128 @@ function renderSaidas(){
   t.querySelectorAll('[data-sd-conf]').forEach(b=>b.onclick=()=>conferirSaidas([b.dataset.sdConf]));
   t.querySelectorAll('[data-sd-nota]').forEach(b=>b.onclick=()=>abrirNotaSaida(b.dataset.sdNota));
 }
+/* v86: gráficos das saídas — onde está o gasto (tipo e categoria), por usuário do cartão e últimos 6 meses.
+   Clicar numa fatia, numa barra ou num nome filtra a tabela; clicar de novo (ou no "x") tira o filtro. */
+const GRUPOS_SAIDA=[
+  ['Materiais',['Material de obra','Material de limpeza']],
+  ['Serviços',['Serviço de terceiros','Transporte e frete','Descarte de resíduos / caçamba']],
+  ['Insumos',['Mudas, adubo e insumos de jardinagem','EPI e uniforme']],
+  ['Equipamentos e ferramentas',['Ferramentas e equipamentos','Aluguel de equipamento']],
+  ['Veículos e deslocamento',['Combustível','Pedágio e estacionamento','Manutenção de veículos']],
+  ['Alimentação e hospedagem',['Alimentação','Hospedagem']],
+  ['Administrativo',['Escritório e papelaria','Software e assinaturas','Taxas, documentos e impostos']],
+  ['Outros',['Outros']],
+];
+const CORES_GRUPO=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647'];
+const SEM_JUST='Sem justificativa',COR_SEM='#b8b8b8',SEM_CARTAO='Pix / boleto / dinheiro';
+const ORDEM_GRUPOS=[...GRUPOS_SAIDA.map(g=>g[0]),SEM_JUST];
+let sdSel={grupo:null,usuario:null};
+function grupoSaida(s){if(!s.categoria)return SEM_JUST;const g=GRUPOS_SAIDA.find(g=>g[1].includes(s.categoria));return g?g[0]:'Outros';}
+function corGrupo(n){const i=GRUPOS_SAIDA.findIndex(g=>g[0]===n);return i>=0?CORES_GRUPO[i]:COR_SEM;}
+function usuarioSaida(s){
+  const c=cartaoPorId(s.cartao_id);if(!c)return SEM_CARTAO;
+  const p=(typeof todosPerfis!=='undefined'?todosPerfis:[]).find(x=>x.id===c.usuario_id);
+  return(p&&(p.nome||p.email))||c.titular||c.nome;
+}
+function somaPor(lista,chave){const r={};lista.forEach(s=>{const k=chave(s);r[k]=(r[k]||0)+Number(s.valor||0);});return r;}
+function pct(v,t){return t>0?(v/t*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'0%';}
+function sdTip(ev,html){
+  let t=$('sd-tip');if(!t){t=document.createElement('div');t.id='sd-tip';t.className='sd-tip';document.body.appendChild(t);}
+  if(!html){t.style.display='none';return;}
+  t.innerHTML=html;t.style.display='block';
+  const w=t.offsetWidth,h=t.offsetHeight;let x=ev.clientX+14,y=ev.clientY+14;
+  if(x+w>innerWidth-8)x=ev.clientX-w-14;if(y+h>innerHeight-8)y=ev.clientY-h-14;
+  t.style.left=x+'px';t.style.top=y+'px';
+}
+function sdLigarTips(raiz){
+  raiz.querySelectorAll('[data-tip]').forEach(el=>{
+    el.addEventListener('mousemove',e=>sdTip(e,el.dataset.tip));
+    el.addEventListener('mouseleave',e=>sdTip(e,null));
+  });
+}
+function sdEscolher(tipo,valor){sdSel[tipo]=sdSel[tipo]===valor?null:valor;sdTip(null,null);renderSaidas();}
+function arcoDonut(cx,cy,r1,r2,a0,a1){
+  const p=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];
+  if(a1-a0>=Math.PI*2-1e-6)a1=a0+Math.PI*2-1e-4;
+  const g=a1-a0>Math.PI?1:0,[x0,y0]=p(r2,a0),[x1,y1]=p(r2,a1),[x2,y2]=p(r1,a1),[x3,y3]=p(r1,a0);
+  return`M${x0.toFixed(2)},${y0.toFixed(2)}A${r2},${r2} 0 ${g} 1 ${x1.toFixed(2)},${y1.toFixed(2)}L${x2.toFixed(2)},${y2.toFixed(2)}A${r1},${r1} 0 ${g} 0 ${x3.toFixed(2)},${y3.toFixed(2)}Z`;
+}
+function renderGraficosSaidas(){
+  const box=$('sd-categorias');if(!box)return;
+  const base=saidasFiltradas({semSel:true});
+  if(!base.length){box.innerHTML='';return;}
+  // cada gráfico respeita a escolha feita no OUTRO gráfico (filtro cruzado)
+  const paraTipos=base.filter(s=>!sdSel.usuario||usuarioSaida(s)===sdSel.usuario);
+  const paraUsuarios=base.filter(s=>!sdSel.grupo||grupoSaida(s)===sdSel.grupo);
+  const tip=(t,l)=>esc(`<strong>${esc(t)}</strong><br>${l}`);
+
+  /* 1) rosca por tipo de gasto */
+  const porG=somaPor(paraTipos,grupoSaida);
+  const grupos=ORDEM_GRUPOS.filter(g=>porG[g]>0).map(g=>[g,porG[g]]);
+  const totG=grupos.reduce((s,g)=>s+g[1],0);
+  let ang=0;const cx=110,cy=110;
+  const fatias=grupos.map(([n,v])=>{const a0=ang,a1=ang+v/totG*Math.PI*2;ang=a1;
+    const sel=sdSel.grupo===n,apagada=sdSel.grupo&&!sel;
+    return`<path d="${arcoDonut(cx,cy,sel?60:62,sel?104:98,a0,a1)}" fill="${corGrupo(n)}" stroke="#fff" stroke-width="2" opacity="${apagada?.28:1}" style="cursor:pointer" data-sd-g="${esc(n)}" data-tip="${tip(n,`R$ ${fmtMoeda(v)} · ${pct(v,totG)}`)}"></path>`;}).join('');
+  const centro=sdSel.grupo&&porG[sdSel.grupo]>0?[sdSel.grupo,porG[sdSel.grupo],pct(porG[sdSel.grupo],totG)]:['Total',totG,grupos.length+' tipo(s)'];
+  const legenda=grupos.map(([n,v])=>`<div class="sd-leg ${sdSel.grupo===n?'ativo':''} ${sdSel.grupo&&sdSel.grupo!==n?'apagado':''}" data-sd-g="${esc(n)}"><span class="cor" style="background:${corGrupo(n)}"></span><span class="nome">${esc(n)}</span><span class="pc">${pct(v,totG)}</span><span class="vl">${esc(fmtCurto(v))}</span></div>`).join('');
+
+  /* 2) categorias (do tipo escolhido, ou todas) */
+  const listaCat=sdSel.grupo?paraTipos.filter(s=>grupoSaida(s)===sdSel.grupo):paraTipos;
+  const porC=somaPor(listaCat,s=>s.categoria||SEM_JUST);
+  const cats=Object.entries(porC).filter(c=>c[1]>0).sort((a,b)=>b[1]-a[1]);
+  const maxC=Math.max(1,...cats.map(c=>c[1])),totC=cats.reduce((s,c)=>s+c[1],0);
+  const barrasCat=cats.map(([n,v])=>{const g=n===SEM_JUST?SEM_JUST:grupoSaida({categoria:n});
+    return`<div class="sd-barra" data-sd-g="${esc(g)}" data-tip="${tip(n,`${esc(g)}<br>R$ ${fmtMoeda(v)} · ${pct(v,totC)}`)}"><span class="nome" title="${esc(n)}">${esc(n)}</span><div class="trilho"><div style="width:${Math.max(1.5,v/maxC*100)}%;background:${corGrupo(g)}"></div></div><span class="vl">${esc(fmtCurto(v))}</span></div>`;}).join('');
+
+  /* 3) por usuário do cartão, empilhado por tipo */
+  const porU={};paraUsuarios.forEach(s=>{const u=usuarioSaida(s),g=grupoSaida(s);(porU[u]=porU[u]||{_t:0});porU[u][g]=(porU[u][g]||0)+Number(s.valor||0);porU[u]._t+=Number(s.valor||0);});
+  const users=Object.entries(porU).filter(u=>u[1]._t>0).sort((a,b)=>b[1]._t-a[1]._t);
+  const maxU=Math.max(1,...users.map(u=>u[1]._t)),totU=users.reduce((s,u)=>s+u[1]._t,0);
+  const barrasU=users.map(([u,o])=>{
+    const segs=ORDEM_GRUPOS.filter(g=>o[g]>0).map(g=>`<div style="width:${o[g]/maxU*100}%;background:${corGrupo(g)}" data-tip="${tip(u,`${esc(g)}: R$ ${fmtMoeda(o[g])} (${pct(o[g],o._t)} do que ${esc(u.split(' ')[0])} gastou)`)}"></div>`).join('');
+    const n=paraUsuarios.filter(s=>usuarioSaida(s)===u).length;
+    return`<div class="sd-barra sd-user ${sdSel.usuario===u?'ativo':''} ${sdSel.usuario&&sdSel.usuario!==u?'apagado':''}" data-sd-u="${esc(u)}"><span class="nome" title="${esc(u)}">${esc(u)}<small>${n} compra(s) · ${pct(o._t,totU)}</small></span><div class="trilho pilha">${segs}</div><span class="vl">${esc(fmtCurto(o._t))}</span></div>`;}).join('');
+
+  /* 4) últimos 6 meses, empilhado por tipo */
+  const fim=($('sd-mes').value||hojeISO().slice(0,7));
+  const meses=[];{let y=+fim.slice(0,4),m=+fim.slice(5,7);for(let i=0;i<6;i++){meses.unshift(`${y}-${pad2(m)}`);m--;if(!m){m=12;y--;}}}
+  const hist=saidasFiltradas({semMes:true});
+  const porM={};hist.forEach(s=>{const k=String(s.fatura||s.data).slice(0,7);if(!meses.includes(k))return;const g=grupoSaida(s);(porM[k]=porM[k]||{_t:0});porM[k][g]=(porM[k][g]||0)+Number(s.valor||0);porM[k]._t+=Number(s.valor||0);});
+  const maxM=Math.max(1,...meses.map(k=>porM[k]?porM[k]._t:0));
+  const W=560,H=230,L=8,B=30,T=22,colW=(W-L*2)/6,bw=Math.min(54,colW*0.55),alt=H-B-T;
+  const abrev=k=>['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+k.slice(5,7)-1]+'/'+k.slice(2,4);
+  let colunas='';
+  meses.forEach((k,i)=>{
+    const o=porM[k]||{_t:0},x=L+colW*i+(colW-bw)/2;let y=H-B;
+    ORDEM_GRUPOS.filter(g=>o[g]>0).forEach(g=>{const h=Math.max(1,o[g]/maxM*alt);y-=h;
+      colunas+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0.5,h-2).toFixed(1)}" fill="${corGrupo(g)}" data-tip="${tip(abrev(k)+' · '+g,`R$ ${fmtMoeda(o[g])} (${pct(o[g],o._t)} do mês)`)}"></rect>`;});
+    colunas+=`<text x="${(x+bw/2).toFixed(1)}" y="${H-B+18}" text-anchor="middle" class="sd-eixo ${k===fim?'forte':''}">${abrev(k)}</text>`;
+    if(o._t>0)colunas+=`<text x="${(x+bw/2).toFixed(1)}" y="${(y-6).toFixed(1)}" text-anchor="middle" class="sd-rot">${esc(fmtCurtoK(o._t))}</text>`;
+  });
+  const grade=[0.5,1].map(f=>`<line x1="${L}" x2="${W-L}" y1="${(H-B-alt*f).toFixed(1)}" y2="${(H-B-alt*f).toFixed(1)}" class="sd-grade"></line>`).join('')+`<line x1="${L}" x2="${W-L}" y1="${H-B}" y2="${H-B}" class="sd-base"></line>`;
+
+  /* chips do filtro em uso */
+  const chips=[sdSel.grupo&&['grupo',sdSel.grupo],sdSel.usuario&&['usuario',sdSel.usuario]].filter(Boolean);
+  box.innerHTML=`${chips.length?`<div class="sd-chips">Tabela filtrada por: ${chips.map(([t,v])=>`<span class="sd-chip">${esc(v)} <button data-sd-x="${t}" title="Tirar este filtro">×</button></span>`).join('')}</div>`:''}
+  <div class="sd-graf">
+    <div class="painel"><h3>Onde está o gasto <span class="sd-sub">por tipo${sdSel.usuario?' · '+esc(sdSel.usuario):''}</span></h3>
+      <div class="sd-rosca"><svg viewBox="0 0 220 220" width="210" height="210" role="img" aria-label="Gastos por tipo">${fatias}
+        <text x="${cx}" y="${cy-6}" text-anchor="middle" class="sd-c1">${esc(fmtCurtoK(centro[1]))}</text>
+        <text x="${cx}" y="${cy+14}" text-anchor="middle" class="sd-c2">${esc(centro[0].length>20?centro[0].slice(0,19)+'…':centro[0])}</text>
+        <text x="${cx}" y="${cy+30}" text-anchor="middle" class="sd-c3">${esc(centro[2])}</text></svg>
+        <div class="sd-legenda">${legenda}</div></div></div>
+    <div class="painel"><h3>${sdSel.grupo?'Categorias de '+esc(sdSel.grupo):'Por categoria'} <span class="sd-sub">${cats.length} categoria(s)</span></h3><div class="sd-lista">${barrasCat||'<div class="vazio">Nada neste tipo.</div>'}</div></div>
+    <div class="painel"><h3>Por usuário do cartão <span class="sd-sub">${sdSel.grupo?esc(sdSel.grupo):'cores = tipo de gasto'}</span></h3><div class="sd-lista">${barrasU||'<div class="vazio">Nada.</div>'}</div></div>
+    <div class="painel"><h3>Últimos 6 meses <span class="sd-sub">${sdSel.grupo||sdSel.usuario?esc([sdSel.grupo,sdSel.usuario].filter(Boolean).join(' · ')):'mês da fatura'}</span></h3>
+      <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Gastos dos últimos 6 meses">${grade}${colunas}</svg></div>
+  </div>`;
+  box.querySelectorAll('[data-sd-g]').forEach(el=>el.onclick=()=>sdEscolher('grupo',el.dataset.sdG));
+  box.querySelectorAll('[data-sd-u]').forEach(el=>el.onclick=()=>sdEscolher('usuario',el.dataset.sdU));
+  box.querySelectorAll('[data-sd-x]').forEach(el=>el.onclick=()=>{sdSel[el.dataset.sdX]=null;renderSaidas();});
+  sdLigarTips(box);
+}
+function fmtCurtoK(v){v=Number(v||0);const a=Math.abs(v);if(a>=1e6)return'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi';if(a>=1e4)return'R$ '+(v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil';return'R$ '+v.toLocaleString('pt-BR',{maximumFractionDigits:0});}
 /* lançar / justificar */
 // v38: "Escritório" no cliente ou no projeto = compra do escritório (sem cliente/projeto)
 const ROT_ESCRITORIO='Escritório',PJ_ESCRITORIO='__escritorio';
@@ -13196,7 +13341,7 @@ function separarParcela(desc){
   if(m&&+m[1]>=1&&+m[1]<=+m[2]&&+m[2]<=48)return{desc:String(desc).slice(0,m.index).trim(),parcela:pad2(m[1])+'/'+pad2(m[2])};
   return{desc:String(desc).trim(),parcela:null};
 }
-const IGNORAR_EXTRATO=/PAGAMENTO\s*(EFETUADO|RECEBIDO|DE FATURA|FATURA)?|PGTO\s*FATURA|SALDO\s*(ANTERIOR|DA FATURA)|TOTAL\s*(DA FATURA|DOS LAN|NACIONAL|A PAGAR)|LIMITE/i;
+const IGNORAR_EXTRATO=/LAN[CÇ]AMENTOS\s+NO\s+CART|PAGAMENTO\s*(EFETUADO|RECEBIDO|DE FATURA|FATURA)?|PGTO\s*FATURA|SALDO\s*(ANTERIOR|DA FATURA)|TOTAL\s*(DA FATURA|DOS LAN|NACIONAL|A PAGAR)|LIMITE/i;
 function lerOFX(txt){
   const linhas=[];let final=null;
   const acct=txt.match(/<ACCTID>\s*([^<\r\n]+)/i);if(acct){const d=acct[1].replace(/\D/g,'');if(d.length>=4)final=d.slice(-4);}
@@ -13247,21 +13392,41 @@ async function lerPlanilhaExtrato(arquivo,faturaISO){
   linhas.forEach(l=>{if(!l.final)l.final=final;});
   return{linhas,final,tipo:'Planilha'};
 }
+// v86: a fatura do Itaú em PDF tem duas colunas; a leitura junta na mesma linha uma compra de uma coluna
+// e o total do cartão da outra ("CASA NOSSA 180,00 Lançamentos no cartão (final 9849) 17.378,06").
+// Antes o CRM pegava o último valor da linha (o total). Agora: o valor da compra é o primeiro valor depois da
+// descrição; texto de cabeçalho/total que vier depois é descartado; e a soma lida é comparada com o total do cartão.
+const CABECALHO_EXTRATO=/LAN[CÇ]AMENTOS|SUBTOTAL|TOTAL|\(?\s*FINAL\s*\d{4}|CART[AÃ]O|TITULAR|PR[OÓ]XIMAS FATURAS|ENCARGOS|LIMITE/i;
+const MOEDA_ESTRANGEIRA=/US\$|USD|EUR|€|D[OÓ]LAR|COTA[CÇ][AÃ]O/i;
 async function lerPdfExtrato(arquivo,faturaISO){
   const txt=await textoDoPdf(arquivo);
-  const linhas=[];let final=null;
+  const linhas=[],totais={};let final=null;
   const re=/(\d{2}\/\d{2}(?:\/\d{2,4})?)\s+(.+?)\s+(-\s?)?(?:R\$\s?)?(-?\d{1,3}(?:\.\d{3})*,\d{2})(\s?-)?(?=\s+\d{2}\/\d{2}\s|\s*$)/g;
+  const reTotal=/lan[cç]amentos\s+no\s+cart[aã]o\s*\(?\s*final\s*(\d{4})\s*\)?\s*(?:R\$\s?)?(-?\d{1,3}(?:\.\d{3})*,\d{2})/ig;
+  // valor de dinheiro DENTRO da descrição, seguido de mais texto
+  const reDentro=/^(.*?\S)\s+(-\s?)?(?:R\$\s?)?(\d{1,3}(?:\.\d{3})*,\d{2})(\s?-)?\s+(.+)$/;
   txt.forEach(l=>{
-    const fm=l.match(/final\s*(\d{4})/i);if(fm)final=fm[1];
+    let t;reTotal.lastIndex=0;while((t=reTotal.exec(l)))totais[t[1]]=numExtrato(t[2]);
+    const finais=[...l.matchAll(/final\s*(\d{4})/ig)].filter(x=>!/lan[cç]amentos\s+no\s+cart[aã]o\s*\(?\s*$/i.test(l.slice(0,x.index))).map(x=>({pos:x.index,f:x[1]}));
     let m;re.lastIndex=0;
     while((m=re.exec(l))){
-      const desc=m[2].trim();if(IGNORAR_EXTRATO.test(desc)||/^\d+$/.test(desc))continue;
-      const data=dataExtrato(m[1],faturaISO);let valor=numExtrato(m[4]);if(!data||valor==null)continue;
-      if(m[3]||m[5])valor=-Math.abs(valor);
-      linhas.push({data,descricao:desc,valor,final});
+      let desc=m[2].trim(),vTxt=m[4],neg=!!(m[3]||m[5]),corrigida=false,conferir=false;
+      const d=desc.match(reDentro);
+      if(d&&!MOEDA_ESTRANGEIRA.test(desc)){
+        if(CABECALHO_EXTRATO.test(d[5])){desc=d[1].trim();vTxt=d[3];neg=!!(d[2]||d[4]);corrigida=true;}
+        else conferir=true;// dois valores na linha sem motivo claro: deixa para conferir
+      }
+      if(IGNORAR_EXTRATO.test(desc)||CABECALHO_EXTRATO.test(desc.split(' ')[0])||/^\d+$/.test(desc))continue;
+      const data=dataExtrato(m[1],faturaISO);let valor=numExtrato(vTxt);if(!data||valor==null)continue;
+      if(neg)valor=-Math.abs(valor);
+      // cartão: o "final" escrito ANTES desta compra na linha; senão o que vinha das linhas anteriores
+      const antes=finais.filter(x=>x.pos<m.index).pop();
+      linhas.push({data,descricao:desc,valor,final:antes?antes.f:final,corrigida,conferir});
     }
+    // o "final" que segue valendo para as próximas linhas é o último cabeçalho de cartão (não o do total)
+    if(finais.length)final=finais[finais.length-1].f;else if(!final){const k=Object.keys(totais);if(k.length)final=k[k.length-1];}
   });
-  return{linhas,final,tipo:'PDF'};
+  return{linhas,final,tipo:'PDF',totais};
 }
 function abrirImportacao(){
   if(!PERM.saidasTodas)return;if(!v21Ok){avisarMigracaoV21();alert('Rode antes a migração v21 no Supabase.');return;}
@@ -13282,7 +13447,7 @@ async function lerArquivoImportacao(){
     else r=await lerPlanilhaExtrato(f,fatura);
   }catch(e){console.error(e);$('im-resumo').innerHTML=`<span style="color:var(--vermelho)">Não consegui ler este arquivo (${esc(e.message||e)}). Tente baixar a fatura em outro formato (OFX ou Excel).</span>`;return;}
   if(!r.linhas.length){$('im-resumo').innerHTML='<span style="color:var(--vermelho)">Nenhum lançamento encontrado neste arquivo. Se for PDF escaneado (imagem), baixe a fatura em OFX ou Excel no Itaú Empresas.</span>';return;}
-  importacao={arquivo:f.name,fatura,tipo:r.tipo,linhas:r.linhas.map(l=>Object.assign(l,separarParcela(l.descricao),{descricao:separarParcela(l.descricao).desc}))};
+  importacao={arquivo:f.name,fatura,tipo:r.tipo,totais:r.totais||{},linhas:r.linhas.map(l=>Object.assign(l,separarParcela(l.descricao),{descricao:separarParcela(l.descricao).desc}))};
   montarPreviaImportacao();
 }
 function montarPreviaImportacao(){
@@ -13298,11 +13463,11 @@ function montarPreviaImportacao(){
     l.existe=c?todasSaidas.find(s=>s.hash_extrato===l.hash):null;
     l.parecida=!l.existe&&c?todasSaidas.find(s=>s.origem==='extrato'&&s.cartao_id===c.id&&s.data===l.data&&Math.abs(Number(s.valor)-l.valor)<0.005&&(s.parcela||'')===(l.parcela||'')):null;
     l.juntar=!l.existe&&!l.parecida&&c&&l.valor>0?todasSaidas.find(s=>s.origem==='manual'&&!s.conciliada&&s.cartao_id===c.id&&Math.abs(Number(s.valor)-l.valor)<0.005&&Math.abs(new Date(s.data)-new Date(l.data))<=7*86400000&&!I.linhas.some(o=>o!==l&&o.juntar===s)):null;
-    if(l.incluir===undefined)l.incluir=!!c&&!l.existe&&!l.parecida&&!l.ignorar;
+    if(l.incluir===undefined)l.incluir=!!c&&!l.existe&&!l.parecida&&!l.ignorar&&!l.conferir;
     if(!c||l.existe)l.incluir=false;
   });
   const semCartao=I.linhas.filter(l=>!l.cartao).length,finais=[...new Set(I.linhas.filter(l=>!l.cartao).map(l=>l.final||'?'))];
-  const st=l=>l.existe?'<span class="badge badge-cinza">já importada</span>':l.parecida?'<span class="badge badge-hoje" title="Mesmo cartão, data e valor de uma linha já importada">parece repetida</span>':!l.cartao?'<span class="badge badge-atraso">cartão?</span>':l.ignorar?'<span class="badge badge-cinza">pagamento/saldo</span>':l.juntar?`<span class="badge badge-ok" title="Lançada à mão por ${esc(l.juntar.criado_por||'')}">junta com lançamento de ${esc(fmtData(l.juntar.data))}</span>`:l.valor<0?'<span class="badge badge-hoje">estorno/crédito</span>':'<span class="badge badge-ok">nova</span>';
+  const st=l=>l.existe?'<span class="badge badge-cinza">já importada</span>':l.parecida?'<span class="badge badge-hoje" title="Mesmo cartão, data e valor de uma linha já importada">parece repetida</span>':!l.cartao?'<span class="badge badge-atraso">cartão?</span>':l.ignorar?'<span class="badge badge-cinza">pagamento/saldo</span>':l.juntar?`<span class="badge badge-ok" title="Lançada à mão por ${esc(l.juntar.criado_por||'')}">junta com lançamento de ${esc(fmtData(l.juntar.data))}</span>`:l.conferir?'<span class="badge badge-atraso" title="A linha do PDF tem mais de um valor: confira o valor antes de marcar">conferir valor</span>':l.valor<0?'<span class="badge badge-hoje">estorno/crédito</span>':l.corrigida?'<span class="badge badge-ok" title="O total do cartão estava na mesma linha do PDF e foi separado">nova · total separado</span>':'<span class="badge badge-ok">nova</span>';
   $('im-previa').innerHTML=`<div class="tabela-wrap" style="max-height:52vh;overflow:auto"><table class="tabela"><thead><tr><th><input type="checkbox" id="im-todos" title="Marcar/desmarcar todas"></th><th>Data</th><th>Descrição</th><th>Parcela</th><th class="num">Valor</th><th>Cartão</th><th>Situação</th></tr></thead><tbody>${I.linhas.map((l,i)=>`<tr style="${l.existe||l.ignorar?'opacity:.55':''}"><td><input type="checkbox" data-im="${i}" ${l.incluir?'checked':''} ${l.cartao&&!l.existe?'':'disabled'}></td>
     <td>${esc(fmtData(l.data))}</td><td>${esc(l.descricao)}</td><td>${esc(l.parcela||'')}</td><td class="num ${l.valor<0?'menos':''}">${esc(fmtMoeda(l.valor))}</td><td style="font-size:12px">${l.cartao?esc(rotuloCartao(l.cartao)):`final ${esc(l.final||'?')}`}</td><td>${st(l)}</td></tr>`).join('')}</tbody></table></div>`;
   $('im-previa').querySelectorAll('[data-im]').forEach(c=>c.onchange=()=>{I.linhas[+c.dataset.im].incluir=c.checked;resumoImportacao();});
@@ -13314,6 +13479,10 @@ function resumoImportacao(){
   const I=importacao;const sel=I.linhas.filter(l=>l.incluir);
   const novas=sel.filter(l=>!l.juntar).length,juntas=sel.filter(l=>l.juntar).length,ja=I.linhas.filter(l=>l.existe).length;
   $('im-resumo').innerHTML=`<strong>${esc(I.arquivo)}</strong> (${esc(I.tipo)}) · ${I.linhas.length} linha(s) lida(s) · <strong>${novas}</strong> nova(s) a importar${juntas?` · <strong>${juntas}</strong> juntada(s) com lançamentos já feitos`:''}${ja?` · ${ja} já importada(s) antes (ignoradas)`:''} · total marcado R$ ${esc(fmtMoeda(sel.reduce((s,l)=>s+l.valor,0)))}${I.avisoCartao?`<div style="color:var(--laranja);margin-top:6px">${esc(I.avisoCartao)}</div>`:''}`;
+  // v86: a soma lida de cada cartão precisa bater com o total do cartão escrito na fatura
+  const difs=Object.entries(I.totais||{}).map(([fin,tot])=>{const soma=I.linhas.filter(l=>l.final===fin&&!l.ignorar).reduce((s,l)=>s+l.valor,0);return{fin,tot,soma};}).filter(x=>x.tot!=null&&Math.abs(x.soma-x.tot)>0.05);
+  const okTot=Object.keys(I.totais||{}).length&&!difs.length;
+  $('im-resumo').insertAdjacentHTML('beforeend',difs.length?`<div style="color:var(--vermelho);margin-top:6px"><strong>Atenção:</strong> ${difs.map(x=>`no cartão final ${esc(x.fin)} a soma lida (R$ ${esc(fmtMoeda(x.soma))}) não bate com o total da fatura (R$ ${esc(fmtMoeda(x.tot))}), diferença de R$ ${esc(fmtMoeda(x.soma-x.tot))}`).join('; ')}. Confira os valores antes de importar (ou baixe a fatura em OFX/Excel).</div>`:okTot?'<div style="color:var(--verde);margin-top:6px">Soma conferida com o total de cada cartão na fatura.</div>':'');
   $('im-aplicar').disabled=!sel.length;
 }
 async function aplicarImportacao(){
