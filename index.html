@@ -16181,7 +16181,7 @@ function textoLocalISO(r){
 const mesmoMunicipio=(r,l)=>r.esfera==='municipal'&&slugLex(r.municipio)===slugLex(l.municipio)&&String(r.uf||'RJ').toUpperCase()===String(l.uf||'').toUpperCase();
 const leisDoLocal=l=>todosRequisitos.filter(r=>r.ativo!==false&&mesmoMunicipio(r,l));
 const locaisSemLei=()=>isoLocais.filter(l=>l.ativo!==false&&!leisDoLocal(l).length);
-function checksEmpresas(el,sel){el.innerHTML=todasEmpresas.map(e=>`<label style="display:inline-flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" value="${esc(e.id)}" ${sel.has(e.id)?'checked':''}> ${esc(e.sigla)} — ${esc(e.nome)}</label>`).join('');}
+function checksEmpresasIds(el,sel){el.innerHTML=todasEmpresas.map(e=>`<label style="display:inline-flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" value="${esc(e.id)}" ${sel.has(e.id)?'checked':''}> ${esc(e.sigla)} — ${esc(e.nome)}</label>`).join('');}
 const siglasEmpresas=ids=>(ids||[]).length?(ids||[]).map(id=>(empresaPorId(id)||{}).sigla||'').filter(Boolean).join(', '):'Todas';
 
 /* campos de local e prazo na janela da lei */
@@ -16230,7 +16230,7 @@ function abrirObrigacaoISO(id){
   $('ob-artigo').value=v('artigo');$('ob-sit').value=v('situacao','avaliar');$('ob-obrig').value=v('obrigacao');$('ob-aplica').value=v('aplicavel_a');
   $('ob-como').value=v('como_atende');$('ob-evid').value=v('evidencia');$('ob-resp').value=v('responsavel',r.responsavel||'');$('ob-freq').value=v('frequencia');
   $('ob-aval').value=v('ultima_avaliacao');$('ob-ativo').checked=!o||o.ativo!==false;
-  checksEmpresas($('ob-empresas'),new Set(o&&o.empresas||[]));
+  checksEmpresasIds($('ob-empresas'),new Set(o&&o.empresas||[]));
   // validação
   const ativos=isoValid.filter(x=>x.ativo!==false||(o&&x.id===o.validador_id));
   $('ob-validador').innerHTML='<option value="">— ainda não validada —</option>'+ativos.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)} — ${esc(ISO_VAL_TIPO[x.tipo]||x.tipo)}${x.registro?' ('+esc(x.registro)+')':''}</option>`).join('');
@@ -16292,11 +16292,11 @@ function abrirLocaisISO(){
   limparLocalISO();renderLocaisISO();abrirModal('modal-iso-locais');
 }
 function limparLocalISO(){lcEditId=null;$('lc-mun').value='';$('lc-uf').value='RJ';$('lc-obs').value='';$('lc-ativo').checked=true;
-  const vb=todasEmpresas.find(e=>e.sigla==='VB');checksEmpresas($('lc-empresas'),new Set(vb?[vb.id]:[]));}
+  const vb=todasEmpresas.find(e=>e.sigla==='VB');checksEmpresasIds($('lc-empresas'),new Set(vb?[vb.id]:[]));}
 function editarLocalISO(id,base){
   const l=id?isoLocais.find(x=>x.id===id):base;if(!l)return;lcEditId=id||null;
   $('lc-mun').value=l.municipio||'';$('lc-uf').value=(l.uf||'RJ').toUpperCase();$('lc-obs').value=l.observacoes||'';$('lc-ativo').checked=l.ativo!==false;
-  if(id)checksEmpresas($('lc-empresas'),new Set(l.empresas||[]));
+  if(id)checksEmpresasIds($('lc-empresas'),new Set(l.empresas||[]));
   $('lc-mun').focus();
 }
 async function salvarLocalISO(){
