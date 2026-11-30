@@ -13440,8 +13440,22 @@ async function lerPdfExtrato(arquivo,faturaISO){
   const re=/(\d{2}\/\d{2}(?:\/\d{2,4})?)\s+(.+?)\s+(-\s?)?(?:R\$\s?)?(-?\d{1,3}(?:\.\d{3})*,\d{2})(\s?-)?(?=\s+\d{2}\/\d{2}\s|\s*$)/g;
   const reTotal=/lan[cç]amentos\s+no\s+cart[aã]o\s*\(?\s*final\s*(\d{4})\s*\)?\s*(?:R\$\s?)?(-?\d{1,3}(?:\.\d{3})*,\d{2})/ig;
   const reDentro=/^(.*?\S)\s+(-\s?)?(?:R\$\s?)?(\d{1,3}(?:\.\d{3})*,\d{2})(\s?-)?\s+(.+)$/;
+  // v87.2: "Lançamentos internacionais" — a linha da compra pode trazer US$ e R$ (vale o R$, o último);
+  // as linhas sem data logo abaixo (site, valor na moeda original, "Dólar de Conversão") viram observação
+  // e a linha de IOF da compra internacional entra como lançamento próprio (faz parte do total do cartão)
+  let inter=false,ultInter=null;
+  const DIN='-?\\d{1,3}(?:\\.\\d{3})*,\\d{2}';
   txt.forEach(l=>{
     let t;reTotal.lastIndex=0;while((t=reTotal.exec(l)))totais[t[1]]=numExtrato(t[2]);
+    if(ABRE_SECAO_EXTRATO.test(l)){inter=/internacion/i.test(l);ultInter=null;}
+    if(ativa&&inter&&!/^\d{2}\/\d{2}/.test(l)&&ultInter){
+      const cot=l.match(new RegExp('d[oó]lar\\s+de\\s+convers[aã]o\\s*(?:R\\$)?\\s*('+DIN+')','i'));
+      if(cot){ultInter.obs=(ultInter.obs?ultInter.obs+' · ':'')+'Dólar de conversão R$ '+cot[1];return;}
+      const iof=l.match(new RegExp('^(?!.*total).*\\bIOF\\b.*?(?:R\\$)?\\s*('+DIN+')\\s*$','i'));
+      if(iof){linhas.push({data:ultInter.data,descricao:'IOF COMPRA INTERNACIONAL',valor:numExtrato(iof[1]),final:ultInter.final,obs:'IOF de: '+ultInter.descricao});return;}
+      const orig=l.match(new RegExp('^(\\S+)\\s+('+DIN+')\\s+([A-Z]{3})\\s+('+DIN+')\\s*$'));
+      if(orig){ultInter.obs=(ultInter.obs?ultInter.obs+' · ':'')+`${orig[1]}: ${orig[3]} ${orig[2]} = US$ ${orig[4]}`;return;}
+    }
     if(ABRE_SECAO_EXTRATO.test(l))ativa=true;
     else if(FECHA_SECAO_EXTRATO.test(l)&&!/^\d{2}\/\d{2}/.test(l)){ativa=false;}
     const finais=[...l.matchAll(/final\s*(\d{4})/ig)].filter(x=>!/lan[cç]amentos\s+no\s+cart[aã]o\s*\(?\s*$/i.test(l.slice(0,x.index))).map(x=>({pos:x.index,f:x[1]}));
@@ -13458,7 +13472,13 @@ async function lerPdfExtrato(arquivo,faturaISO){
         const data=dataExtrato(m[1],faturaISO);let valor=numExtrato(vTxt);if(!data||valor==null)continue;
         if(neg)valor=-Math.abs(valor);
         const antes=finais.filter(x=>x.pos<m.index).pop();
-        linhas.push({data,descricao:desc,valor,final:antes?antes.f:final,corrigida,conferir});
+        const nova={data,descricao:desc,valor,final:antes?antes.f:final,corrigida,conferir};
+        if(inter){
+          // tira do nome os valores em US$ que vieram antes do R$
+          let us;while((us=nova.descricao.match(new RegExp('^(.*\\S)\\s+('+DIN+')$')))){nova.obs=(nova.obs?nova.obs+' · ':'')+'US$ '+us[2];nova.descricao=us[1].trim();}
+          nova.conferir=false;nova.obs=nova.obs?'Compra internacional · '+nova.obs:'Compra internacional';ultInter=nova;
+        }
+        linhas.push(nova);
       }
     }
     if(finais.length)final=finais[finais.length-1].f;else if(!final){const k=Object.keys(totais);if(k.length)final=k[k.length-1];}
@@ -13527,7 +13547,7 @@ function desenharPreviaImportacao(rolagem){
   const edita=l=>!l.existe;
   $('im-previa').innerHTML=`<div class="tabela-wrap" style="max-height:52vh;overflow:auto"><table class="tabela im-tab"><thead><tr><th><input type="checkbox" id="im-todos" title="Marcar/desmarcar todas"></th><th>Data</th><th>Descrição</th><th>Parcela</th><th class="num">Valor</th><th>Cartão</th><th>Situação</th></tr></thead><tbody>${I.linhas.map((l,i)=>edita(l)?`<tr data-im-row="${i}" class="${l.editada?'im-editada':''}" style="${l.ignorar?'opacity:.55':''}"><td><input type="checkbox" data-im="${i}" ${l.incluir?'checked':''} ${l.cartao?'':'disabled'}></td>
     <td><input type="date" class="im-ed" data-im-i="${i}" data-im-c="data" value="${esc(l.data||'')}"></td>
-    <td><input type="text" class="im-ed im-desc" data-im-i="${i}" data-im-c="descricao" value="${esc(l.descricao)}"></td>
+    <td><input type="text" class="im-ed im-desc" data-im-i="${i}" data-im-c="descricao" value="${esc(l.descricao)}"${l.obs?` title="${esc(l.obs)}"`:''}>${l.obs?`<div class="dica" style="margin:0 6px">${esc(l.obs)}</div>`:''}</td>
     <td><input type="text" class="im-ed im-parc" data-im-i="${i}" data-im-c="parcela" value="${esc(l.parcela||'')}" placeholder="—"></td>
     <td class="num"><input type="text" class="im-ed im-valor ${l.valor<0?'menos':''}" data-im-i="${i}" data-im-c="valor" value="${esc(fmtMoeda(l.valor))}" inputmode="decimal"></td>
     <td><select class="im-ed im-cart" data-im-i="${i}" data-im-c="cartao"><option value="">final ${esc(l.final||'?')} (não reconhecido)</option>${optsCartao.map(([id,r])=>`<option value="${esc(id)}" ${l.cartao&&l.cartao.id===id?'selected':''}>${esc(r)}</option>`).join('')}</select></td>
@@ -13592,7 +13612,7 @@ async function aplicarImportacao(){
   const btn=$('im-aplicar');btn.disabled=true;let erros=0;
   try{
     const novas=sel.filter(l=>!l.juntar).map(l=>({cartao_id:l.cartao.id,forma:'cartao',data:l.data,valor:Math.round(l.valor*100)/100,descricao_extrato:l.descricao,parcela:l.parcela,fatura:I.fatura,
-      origem:'extrato',hash_extrato:l.hash,conciliada:true,empresa_id:l.cartao.empresa_id||null,comprador:l.cartao.titular||null,situacao:l.valor<0?'justificada':'pendente',categoria:l.valor<0?'Outros':null,descricao:l.valor<0?'Estorno / crédito na fatura':null,criado_por:quemSou()}));
+      origem:'extrato',hash_extrato:l.hash,conciliada:true,observacoes:l.obs||null,empresa_id:l.cartao.empresa_id||null,comprador:l.cartao.titular||null,situacao:l.valor<0?'justificada':'pendente',categoria:l.valor<0?'Outros':null,descricao:l.valor<0?'Estorno / crédito na fatura':null,criado_por:quemSou()}));
     for(let i=0;i<novas.length;i+=200){
       const{error}=await sb.from('saidas').upsert(novas.slice(i,i+200),{onConflict:'hash_extrato',ignoreDuplicates:true});
       if(error){console.error(error);erros++;}
