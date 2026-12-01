@@ -451,6 +451,22 @@ table.tabela td.num{text-align:right;font-variant-numeric:tabular-nums;white-spa
 .card-lista{background:#fff;border:1.5px solid var(--borda);border-radius:10px;padding:16px 20px;margin-bottom:10px}
 .vazio{color:var(--texto2);font-size:13px;padding:12px 0}
 .sub-lista{border:1.5px solid var(--borda);border-radius:10px;overflow:hidden}
+.wam-wrap{display:grid;grid-template-columns:300px 1fr;gap:12px;min-height:420px}
+.wam-lista{border:1px solid var(--borda);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+.wam-lista input{border:none;border-bottom:1px solid var(--borda);padding:10px;font-size:13px;outline:none}
+#wam-conversas{overflow-y:auto;max-height:460px}
+.wam-item{padding:9px 12px;border-bottom:1px solid #eee;cursor:pointer;font-size:13px}
+.wam-item:hover{background:var(--cinza)}.wam-item.ativo{background:var(--verde-claro)}
+.wam-item .wam-l1{display:flex;justify-content:space-between;gap:6px}.wam-item .wam-l2{color:var(--texto2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wam-conversa{border:1px solid var(--borda);border-radius:10px;display:flex;flex-direction:column;padding:10px;min-width:0}
+.wam-cab{font-weight:600;padding-bottom:8px;border-bottom:1px solid #eee;font-size:14px}
+.wam-msgs{flex:1;overflow-y:auto;max-height:400px;padding:10px 2px;display:flex;flex-direction:column;gap:6px;background:#fafafa}
+.wam-b{max-width:78%;padding:7px 10px;border-radius:10px;font-size:13px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word}
+.wam-b.rec{align-self:flex-start;background:#fff;border:1px solid #e3e3e3}.wam-b.env{align-self:flex-end;background:#dcf2e3}
+.wam-b .wam-h{font-size:11px;color:var(--texto2);margin-top:3px;text-align:right}
+.wam-b img{max-width:240px;max-height:240px;border-radius:6px;display:block;margin-bottom:4px;cursor:pointer}
+.wam-resp{display:flex;gap:8px;margin-top:8px}.wam-resp textarea{flex:1;border:1px solid var(--borda);border-radius:8px;padding:8px;font-family:inherit;font-size:13px;resize:vertical}
+@media(max-width:700px){.wam-wrap{grid-template-columns:1fr}#wam-conversas{max-height:200px}}
 .sub-item{padding:10px 14px;border-bottom:1px solid #eee;font-size:13px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .sub-item:last-child{border-bottom:none}
 .sub-item.clicavel{cursor:pointer}
@@ -1087,6 +1103,7 @@ th[data-ord] .seta{opacity:.35;margin-left:4px}th[data-ord].ord-ativa .seta{opac
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn-sec" id="crg-btn-sync" onclick="sincronizarOutlook(false)">Sincronizar com Outlook</button>
           <button class="btn-sec" id="crg-btn-wa" onclick="abrirConfigConvocacao()" style="display:none" title="WhatsApp da convocação (só administrador)">WhatsApp</button>
+          <button class="btn-sec" id="crg-btn-wamsg" onclick="abrirMensagensWhats()" style="display:none" title="Mensagens que as pessoas mandaram para o número do WhatsApp da empresa (só administrador)">Mensagens recebidas<span class="badge badge-atraso" id="wamsg-badge" style="display:none;margin-left:6px"></span></button>
           <button class="btn-sec" id="crg-btn-esc" onclick="abrirEventoEscritorio()">+ Evento do escritório</button>
           <button class="btn-novo" id="crg-btn-novo" onclick="abrirAlocacao()">+ Nova alocação</button>
         </div>
@@ -3413,6 +3430,51 @@ th[data-ord] .seta{opacity:.35;margin-left:4px}th[data-ord].ord-ativa .seta{opac
     </div>
   </div>
 </div>
+<!-- v90: MENSAGENS RECEBIDAS NO WHATSAPP DA EMPRESA (só administrador) -->
+<div class="modal-overlay" id="modal-wa-msg">
+  <div class="modal" style="max-width:1000px">
+    <h2>Mensagens recebidas no WhatsApp</h2>
+    <p class="modal-sub">O que as pessoas mandam para o número do WhatsApp da empresa (API oficial da Meta), inclusive as respostas às convocações e aos lembretes. Dá para responder por aqui até 24 horas depois da última mensagem da pessoa; depois disso a Meta só aceita mensagem com modelo aprovado.</p>
+    <div class="info-box" id="wam-aviso" style="display:none;line-height:1.5"></div>
+    <div class="wam-wrap">
+      <div class="wam-lista"><input type="search" id="wam-busca" placeholder="Buscar nome, número ou texto" oninput="renderListaWhats()"><div id="wam-conversas"></div></div>
+      <div class="wam-conversa">
+        <div id="wam-cab" class="wam-cab">Escolha uma conversa</div>
+        <div id="wam-msgs" class="wam-msgs"></div>
+        <div id="wam-resp" class="wam-resp" style="display:none">
+          <textarea id="wam-texto" rows="2" placeholder="Escreva a resposta" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();responderWhats();}"></textarea>
+          <button class="btn-salvar" id="wam-btn-enviar" onclick="responderWhats()">Enviar</button>
+        </div>
+        <div id="wam-janela" class="dica" style="margin-top:4px"></div>
+      </div>
+    </div>
+    <details id="wam-config" style="margin-top:16px">
+      <summary style="cursor:pointer;font-weight:600">Configurar o recebimento na Meta</summary>
+      <div class="form-grid" style="margin-top:10px">
+        <div class="campo full"><div class="info-box" style="display:block;line-height:1.6">
+          <strong>1.</strong> Publique a função <code>whatsapp-webhook</code> no Supabase <strong>com a verificação de JWT desligada</strong> (a Meta não faz login).<br>
+          <strong>2.</strong> No painel de desenvolvedor da Meta (developers.facebook.com → seu app → WhatsApp → Configuração), em <strong>Webhook</strong> clique em Editar e cole a <strong>URL de retorno</strong> e o <strong>Token de verificação</strong> abaixo. Clique em Verificar e salvar.<br>
+          <strong>3.</strong> Ainda em Webhook, nos campos, ative <strong>messages</strong> (Assinar).<br>
+          <strong>4.</strong> Clique em <strong>Conferir ligação</strong> aqui embaixo: o CRM confere se o app está inscrito na conta do WhatsApp e, se não estiver, inscreve. Sem isso a Meta valida a URL mas não manda as mensagens.<br>
+          <strong>5.</strong> Opcional, recomendado: cole a <strong>Chave secreta do app</strong> (Configurações do app → Básico → Chave secreta do app). Com ela, o CRM só aceita avisos assinados pela Meta.</div></div>
+        <div class="campo full"><label>URL de retorno (Callback URL)</label><div class="linha-flex"><input type="text" id="wam-url" readonly><button class="btn-sec" onclick="copiarCampoWhats('wam-url')">Copiar</button></div></div>
+        <div class="campo full"><label>Token de verificação (Verify token)</label><div class="linha-flex"><input type="text" id="wam-token" readonly><button class="btn-sec" onclick="copiarCampoWhats('wam-token')">Copiar</button></div></div>
+        <div class="campo full"><label>Chave secreta do app (App secret)</label><input type="password" id="wam-secret" autocomplete="off" placeholder="opcional"></div>
+        <div class="campo full campo-check"><input type="checkbox" id="wam-notificar"><label for="wam-notificar">Avisar os administradores no celular/computador quando chegar mensagem (precisa ter clicado em "Ativar avisos" no CRM)</label></div>
+        <div class="campo full dica" id="wam-ultimo"></div>
+        <div class="campo full" id="wam-ligar-res" style="display:none"></div>
+      </div>
+      <div class="modal-btns" style="margin-top:8px">
+        <button class="btn-sec" onclick="ligarWebhookWhats()">Conferir ligação</button>
+        <button class="btn-salvar" onclick="salvarConfigWebhookWhats()">Salvar configuração</button>
+      </div>
+    </details>
+    <div class="modal-btns">
+      <button class="btn-sec" onclick="carregarMensagensWhats(true)">Atualizar</button>
+      <button class="btn-cancelar" onclick="fecharModal('modal-wa-msg')">Fechar</button>
+    </div>
+  </div>
+</div>
 <!-- v45: EVENTO DA AGENDA DO ESCRITÓRIO -->
 <div class="modal-overlay" id="modal-escritorio">
   <div class="modal">
@@ -4646,6 +4708,7 @@ async function carregarTudo(){
   renderTabAtual();
   verificarAlertas();
   verificarPedidosUrgentes();   // v85: aviso vermelho — pedido do cliente sem nota fiscal
+  verificarMensagensWhats(true);  // v90: mensagens novas no WhatsApp da empresa
 }
 async function carregarPerfis(){
   if(!v11Ok){todosPerfis=[];return;}
@@ -12049,7 +12112,7 @@ async function abrirCronograma(){
 function renderCronograma(){
   if(tabAtual!=='cronograma')return;
   const ed=PERM.cronograma;
-  $('crg-btn-novo').style.display=ed&&v41Ok?'':'none';$('crg-btn-sync').style.display=ed&&v41Ok?'':'none';$('crg-btn-esc').style.display=ed&&v45Ok?'':'none';$('crg-btn-wa').style.display=PERM.admin&&v41Ok?'':'none';
+  $('crg-btn-novo').style.display=ed&&v41Ok?'':'none';$('crg-btn-sync').style.display=ed&&v41Ok?'':'none';$('crg-btn-esc').style.display=ed&&v45Ok?'':'none';$('crg-btn-wa').style.display=PERM.admin&&v41Ok?'':'none';$('crg-btn-wamsg').style.display=PERM.admin?'':'none';
   $('crg-quem-inter').hidden=!PERM.rhPessoal;
   if(!v41Ok){
     $('crg-info').innerHTML='<strong>Falta atualizar o banco de dados (v41).</strong> No Supabase, abra <em>SQL Editor → New query</em>, cole o conteúdo do arquivo <code>supabase/migracao_crm_v41_cronograma_outlook.sql</code> e clique em <em>Run</em>. Depois recarregue esta página.';
@@ -12416,6 +12479,115 @@ async function diagnosticarConvocacao(){
     box.innerHTML=`<div class="info-box" style="display:block;line-height:1.55"><strong>Resultado do diagnóstico</strong>${it.map(x=>`<div style="margin-top:6px">${ic(x.ok)} <strong>${esc(x.item)}:</strong> ${esc(x.texto)}</div>`).join('')}${it.some(x=>x.ok===false)?'<div style="margin-top:8px">Corrija os itens com e clique de novo em Diagnosticar.</div>':'<div style="margin-top:8px">Nada bloqueando do lado da Meta. Se ainda falhar, clique em Enviar teste e copie a mensagem de erro.</div>'}</div>`;
   }catch(e){console.warn(e);box.innerHTML='<div class="info-box" style="display:block;color:var(--vermelho)">Não foi possível conferir agora.</div>';}
 }
+/* v90: mensagens recebidas no WhatsApp da empresa (tabela whatsapp_mensagens, função whatsapp-webhook) */
+let waMsgs=[],waMsgSel=null,waMsgOk=true,waMsgNaoLidas=-1,waCfgWebhook=null;
+const fone55=f=>{const d=String(f||'').replace(/\D/g,'');return d.startsWith('55')&&d.length>=12?d.slice(2):d;};
+function nomeConversaWhats(m){
+  if(m.funcionario_id){const f=funcPorId(m.funcionario_id);if(f)return f.nome+' (funcionário)';}
+  return m.nome||fmtTel(fone55(m.fone));
+}
+async function verificarMensagensWhats(aoAbrir){
+  if(typeof PERM==='undefined'||!PERM.admin||!waMsgOk)return;
+  const{count,error}=await sb.from('whatsapp_mensagens').select('id',{count:'exact',head:true}).eq('direcao','recebida').is('lida_em',null);
+  if(error){if(/whatsapp_mensagens|schema cache|does not exist/i.test(error.message||''))waMsgOk=false;return;}
+  const b=$('wamsg-badge');if(b){b.textContent=count||'';b.style.display=count?'':'none';}
+  if(count&&(aoAbrir||count>waMsgNaoLidas))toast(`${count} mensagem(ns) nova(s) no WhatsApp da empresa — Cronograma → Mensagens recebidas`);
+  if(count>waMsgNaoLidas&&$('modal-wa-msg').classList.contains('aberto'))carregarMensagensWhats(false);
+  waMsgNaoLidas=count||0;
+}
+setInterval(()=>{if(!document.hidden)verificarMensagensWhats(false);},5*60*1000);
+async function abrirMensagensWhats(){
+  if(!PERM.admin)return;
+  waMsgSel=null;$('wam-busca').value='';$('wam-config').open=false;$('wam-ligar-res').style.display='none';
+  abrirModal('modal-wa-msg');
+  await Promise.all([carregarMensagensWhats(false),carregarConfigWebhookWhats()]);
+}
+async function carregarMensagensWhats(avisar){
+  const desde=new Date(Date.now()-180*86400000).toISOString();
+  const{data,error}=await sb.from('whatsapp_mensagens').select('id,wamid,direcao,fone,nome,funcionario_id,contato_id,tipo,texto,midia_mime,midia_nome,arquivo,contexto_wamid,data,lida_em,enviada_por').gte('data',desde).order('data',{ascending:true}).limit(3000);
+  const av=$('wam-aviso');
+  if(error){if(/whatsapp_mensagens|schema cache|does not exist/i.test(error.message||'')){waMsgOk=false;av.style.display='block';av.innerHTML='Falta atualizar o banco de dados: rode no Supabase a migração v90 (<code>supabase/migracao_crm_v90_whatsapp_mensagens_recebidas.sql</code>).';}else alert(error.message);return;}
+  waMsgOk=true;waMsgs=data||[];av.style.display='none';
+  if(!waMsgs.length){av.style.display='block';av.innerHTML='Nenhuma mensagem recebida ainda. Se você já configurou o recebimento (abaixo), mande uma mensagem de teste para o número da empresa e clique em Atualizar.';}
+  renderListaWhats();if(waMsgSel)renderConversaWhats();
+  if(avisar)toast('Mensagens atualizadas');
+}
+function conversasWhats(){
+  const mp=new Map();
+  for(const m of waMsgs){let c=mp.get(m.fone);if(!c){c={fone:m.fone,msgs:[],nome:''};mp.set(m.fone,c);}c.msgs.push(m);if(m.direcao==='recebida'||!c.nome)c.nome=nomeConversaWhats(m);}
+  return[...mp.values()].map(c=>{c.ult=c.msgs[c.msgs.length-1];c.naoLidas=c.msgs.filter(m=>m.direcao==='recebida'&&!m.lida_em).length;return c;}).sort((a,b)=>String(b.ult.data).localeCompare(String(a.ult.data)));
+}
+function resumoMsgWhats(m){
+  if(m.texto)return m.texto;
+  return{image:'[foto]',audio:'[áudio]',video:'[vídeo]',document:'[documento'+(m.midia_nome?': '+m.midia_nome:'')+']',sticker:'[figurinha]'}[m.tipo]||'['+(m.tipo||'mensagem')+']';
+}
+function renderListaWhats(){
+  const q=semAcento($('wam-busca').value||'').toLowerCase();
+  const cs=conversasWhats().filter(c=>!q||semAcento(c.nome+' '+c.fone+' '+c.msgs.map(m=>m.texto||'').join(' ')).toLowerCase().includes(q));
+  $('wam-conversas').innerHTML=cs.length?cs.map(c=>`<div class="wam-item${c.fone===waMsgSel?' ativo':''}" data-fone="${esc(c.fone)}"><div class="wam-l1"><strong>${esc(c.nome)}</strong>${c.naoLidas?`<span class="badge badge-atraso">${c.naoLidas}</span>`:''}</div><div class="wam-l2">${c.ult.direcao==='enviada'?'Você: ':''}${esc(resumoMsgWhats(c.ult))}</div><div class="wam-l2">${esc(fmtDataHora(c.ult.data))}</div></div>`).join(''):'<div class="dica" style="padding:12px">Nada encontrado.</div>';
+  $('wam-conversas').querySelectorAll('.wam-item').forEach(d=>d.onclick=()=>{waMsgSel=d.dataset.fone;renderListaWhats();renderConversaWhats();marcarLidasWhats(waMsgSel);});
+}
+function renderConversaWhats(){
+  const c=conversasWhats().find(x=>x.fone===waMsgSel);
+  if(!c){$('wam-cab').textContent='Escolha uma conversa';$('wam-msgs').innerHTML='';$('wam-resp').style.display='none';$('wam-janela').textContent='';return;}
+  const porWamid=new Map(waMsgs.filter(m=>m.wamid).map(m=>[m.wamid,m]));
+  $('wam-cab').innerHTML=`${esc(c.nome)} <span class="dica" style="display:inline;margin:0;font-weight:400">· ${esc(fmtTel(fone55(c.fone)))}${c.ult&&c.msgs.find(m=>m.nome)?' · no WhatsApp: '+esc(c.msgs.find(m=>m.nome).nome):''}</span>`;
+  $('wam-msgs').innerHTML=c.msgs.map(m=>{
+    const ctx=m.contexto_wamid&&porWamid.get(m.contexto_wamid);
+    const respondeu=m.contexto_wamid&&!ctx&&m.tipo!=='reaction'?'<div class="dica" style="margin:0 0 3px">respondendo a uma mensagem enviada pelo CRM</div>':ctx?`<div class="dica" style="margin:0 0 3px;border-left:3px solid #ccc;padding-left:6px">${esc(resumoMsgWhats(ctx).slice(0,120))}</div>`:'';
+    let midia='';
+    if(m.arquivo){midia=/^image\//.test(m.midia_mime||'')?`<img data-wa-arq="${esc(m.arquivo)}" alt="foto">`:/^audio\//.test(m.midia_mime||'')?`<audio controls data-wa-arq="${esc(m.arquivo)}" style="max-width:260px"></audio>`:`<a href="#" class="btn-link" data-wa-baixar="${esc(m.arquivo)}">Abrir ${esc(m.midia_nome||({video:'vídeo',document:'documento',sticker:'figurinha'}[m.tipo]||'arquivo'))}</a>`;}
+    else if(['image','audio','video','document','sticker'].includes(m.tipo))midia=`<div class="dica" style="margin:0">${esc(resumoMsgWhats({tipo:m.tipo,midia_nome:m.midia_nome}))} — não foi possível baixar</div>`;
+    return`<div class="wam-b ${m.direcao==='enviada'?'env':'rec'}">${respondeu}${midia}${m.texto?esc(m.texto):''}<div class="wam-h">${esc(fmtDataHora(m.data))}${m.enviada_por?' · '+esc(m.enviada_por):''}</div></div>`;}).join('');
+  const box=$('wam-msgs');box.scrollTop=box.scrollHeight;
+  box.querySelectorAll('[data-wa-arq]').forEach(async el=>{const{data}=await sb.storage.from('whatsapp').createSignedUrl(el.dataset.waArq,3600);if(data){el.src=data.signedUrl;if(el.tagName==='IMG'){el.onclick=()=>window.open(data.signedUrl,'_blank');el.onload=()=>{box.scrollTop=box.scrollHeight;};}}});
+  box.querySelectorAll('[data-wa-baixar]').forEach(a=>a.onclick=async e=>{e.preventDefault();const{data,error}=await sb.storage.from('whatsapp').createSignedUrl(a.dataset.waBaixar,600);if(error){alert(error.message);return;}window.open(data.signedUrl,'_blank');});
+  const ultRec=[...c.msgs].reverse().find(m=>m.direcao==='recebida');
+  const resta=ultRec?24*3600000-(Date.now()-new Date(ultRec.data).getTime()):-1;
+  $('wam-resp').style.display=resta>0?'':'none';
+  $('wam-janela').textContent=resta>0?`Pode responder por aqui por mais ${Math.floor(resta/3600000)}h${String(Math.floor(resta%3600000/60000)).padStart(2,'0')}.`:'Passaram 24 horas desde a última mensagem desta pessoa: a Meta só aceita mensagem com modelo aprovado. Fale com ela por outro meio ou espere ela escrever de novo.';
+}
+async function marcarLidasWhats(fone){
+  const ids=waMsgs.filter(m=>m.fone===fone&&m.direcao==='recebida'&&!m.lida_em).map(m=>m.id);
+  if(!ids.length)return;
+  const agora=new Date().toISOString(),quem=(meuPerfil&&(meuPerfil.nome||meuPerfil.email))||(usuario&&usuario.email)||'';
+  const{error}=await sb.from('whatsapp_mensagens').update({lida_em:agora,lida_por:quem}).in('id',ids);
+  if(error){console.warn(error);return;}
+  waMsgs.forEach(m=>{if(ids.includes(m.id)){m.lida_em=agora;m.lida_por=quem;}});
+  renderListaWhats();verificarMensagensWhats(false);
+}
+async function responderWhats(){
+  const texto=$('wam-texto').value.trim();if(!texto||!waMsgSel)return;
+  const b=$('wam-btn-enviar');b.disabled=true;b.textContent='Enviando…';
+  try{
+    const{data,error}=await sb.functions.invoke('whatsapp-webhook',{body:{acao:'responder',fone:waMsgSel,texto}});
+    if(error||!data||!data.ok){let m=await erroDaFuncao(error,data);if(/Failed to send|FunctionsFetchError|FunctionsRelayError|not found/i.test(m))m='a função "whatsapp-webhook" não está publicada no Supabase.';alert('A resposta não foi enviada:\n'+m);return;}
+    $('wam-texto').value='';await carregarMensagensWhats(false);
+  }catch(e){console.warn(e);alert('Não foi possível enviar agora.');}
+  finally{b.disabled=false;b.textContent='Enviar';}
+}
+async function carregarConfigWebhookWhats(){
+  $('wam-url').value=SUPABASE_URL+'/functions/v1/whatsapp-webhook';
+  const{data,error}=await sb.from('whatsapp_webhook_config').select('*').eq('id',1).maybeSingle();
+  if(error||!data){$('wam-token').value='';$('wam-ultimo').textContent=error?'Rode a migração v90 para configurar.':'';return;}
+  waCfgWebhook=data;$('wam-token').value=data.verify_token||'';$('wam-secret').value=data.app_secret||'';$('wam-notificar').checked=data.notificar!==false;
+  $('wam-ultimo').textContent=data.ultimo_aviso?'Último aviso recebido da Meta: '+fmtDataHora(data.ultimo_aviso):'A Meta ainda não mandou nenhum aviso para o CRM.';
+  if(!data.ultimo_aviso)$('wam-config').open=true;
+}
+async function salvarConfigWebhookWhats(){
+  if(!PERM.admin||!waCfgWebhook)return;
+  const{error}=await sb.from('whatsapp_webhook_config').update({app_secret:$('wam-secret').value.trim()||null,notificar:$('wam-notificar').checked,atualizado_em:new Date().toISOString()}).eq('id',1);
+  if(erroSB(error))return;toast('Configuração do recebimento salva');
+}
+async function ligarWebhookWhats(){
+  const box=$('wam-ligar-res');box.style.display='';box.innerHTML='<div class="info-box" style="display:block">Conferindo na Meta…</div>';
+  try{
+    const{data,error}=await sb.functions.invoke('whatsapp-webhook',{body:{acao:'ligar'}});
+    if(error||!data||!data.ok){let m=await erroDaFuncao(error,data);if(/Failed to send|FunctionsFetchError|FunctionsRelayError|not found/i.test(m))m='a função "whatsapp-webhook" não está publicada no Supabase.';box.innerHTML=`<div class="info-box" style="display:block;color:var(--vermelho)">${esc(m)}</div>`;return;}
+    box.innerHTML=`<div class="info-box" style="display:block">${data.ligado_agora?'Pronto: o app foi inscrito na conta do WhatsApp. Mande uma mensagem de teste para o número da empresa e clique em Atualizar.':'O app já estava inscrito na conta do WhatsApp'+(data.apps&&data.apps.length?' ('+esc(data.apps.join(', '))+')':'')+'. Se as mensagens não chegam, confira o passo 3 (campo messages assinado).'}</div>`;
+  }catch(e){console.warn(e);box.innerHTML='<div class="info-box" style="display:block;color:var(--vermelho)">Não foi possível conferir agora.</div>';}
+}
+function copiarCampoWhats(id){const i=$(id);(navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).then(()=>toast('Copiado'),()=>{i.select();document.execCommand('copy');toast('Copiado');});}
 let cronoSincronizando=false;
 async function sincronizarOutlook(silencioso){
   if(!PERM.cronograma||!v41Ok||cronoSincronizando)return;
