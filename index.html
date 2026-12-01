@@ -1806,6 +1806,7 @@ th[data-ord] .seta{opacity:.35;margin-left:4px}th[data-ord].ord-ativa .seta{opac
     <div class="modal-btns">
       <button class="btn-excluir" id="btn-excluir" style="display:none" onclick="excluirCard()">Excluir</button>
       <button class="btn-versao so-edicao" id="btn-versao" style="display:none" onclick="criarNovaVersao()">+ Nova versão</button>
+      <button class="btn-sec so-edicao" id="btn-duplicar" style="display:none" onclick="duplicarProposta()" title="Abre uma proposta nova com tudo desta copiado (itens, textos, pagamento, composição, imagens e detalhe da OS). Troque o cliente se quiser: o número novo é gerado ao salvar.">Duplicar</button>
       <button class="btn-projeto so-edicao" id="btn-projeto" style="display:none" onclick="abrirModalProjeto(null,cardEditandoId)">Gerar contrato</button>
       <button class="btn-pdf" id="btn-pdf" style="display:none" onclick="gerarPDF()" title="Abre a proposta para imprimir e guarda o PDF sozinho na proposta e na pasta do cliente">Gerar proposta</button>
       <button class="btn-sec" id="btn-email-prop" style="display:none" onclick="abrirEmailProposta()" title="Envia a proposta por e-mail com o PDF anexado">Enviar por e-mail</button>
@@ -5698,7 +5699,7 @@ async function abrirModalCard(id=null){
   document.querySelectorAll('#modal-card .campo-preenchido').forEach(e=>e.classList.remove('campo-preenchido'));
   $('card-prob').value='';$('card-origem').value='';$('card-motivo-perda').value='';
   $('card-recorrente').checked=false;$('campo-recorrencia').style.display='none';
-  ['btn-excluir','btn-versao','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto'].forEach(b=>$(b).style.display='none');
+  ['btn-excluir','btn-versao','btn-duplicar','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto'].forEach(b=>$(b).style.display='none');duplicandoDe=null;
   $('etapa-box').style.display='none';$('numero-box').style.display='none';$('perda-box').style.display='none';$('aceite-box').style.display='none';$('card-colinha').innerHTML='';
   $('card-extras').style.display='none';$('novo-contato-box').style.display='none';
   $('cobranca-box').style.display='none';$('card-prox-cobranca').value='';$('cobranca-info').textContent='';
@@ -5713,6 +5714,7 @@ async function abrirModalCard(id=null){
     $('modal-titulo').textContent='Editar proposta';
     ['btn-versao','btn-pdf','btn-os','btn-os-det'].forEach(b=>$(b).style.display='inline-block');
     $('btn-email-prop').style.display=PERM.gerarPDF?'inline-block':'none';
+    $('btn-duplicar').style.display=PERM.funil&&PERM.verValores?'inline-block':'none';
     if(!PERM.gerarPDF)$('btn-pdf').style.display='none';
     colinhaCard(card);
     $('btn-excluir').style.display=PERM.excluir?'inline-block':'none';
@@ -5896,6 +5898,8 @@ async function salvarCard(){
     }else{
       dados.numero_proposta=await gerarNumeroProposta(empId,cli.id);dados.versao=1;
       if(!dados.numero_proposta)return;
+      // v89: proposta duplicada leva as imagens já guardadas da original (o arquivo é o mesmo, não é copiado)
+      if(duplicandoDe){const ja=imagensCard.filter(im=>!im.pendente&&im.path);if(ja.length)dados.imagens=ja.map(im=>({path:im.path,nome:im.nome,legenda:(im.legenda||'').trim(),na_proposta:im.na_proposta!==false,...(im.secao?{secao:im.secao}:{})}));}
       const{data:nc,error}=await sb.from('cards').insert(dados).select('id').single();
       if(semV71(error)||erroSB(error))return;
       savedId=nc.id;cardEditandoId=savedId;
@@ -5915,7 +5919,7 @@ async function salvarCard(){
     const virouFechada=etapa==='fechada'&&cardOriginal&&cardOriginal.etapa!=='fechada'&&!cardOriginal.projeto_id;
     fecharModal('modal-card');
     await carregarCards();atualizarDatalists();renderTabAtual();verificarAlertas();
-    toast('Atendimento salvo');
+    toast(duplicandoDe?'Proposta duplicada salva: '+numeroProposta({numero_proposta:dados.numero_proposta,versao:1}):'Atendimento salvo');duplicandoDe=null;
     if(virouFechada&&confirm('Proposta fechada! \nDeseja já criar o contrato (código C###-NNNN)?'))abrirModalProjeto(null,savedId);
   }finally{btn.disabled=false;}
 }
@@ -5956,6 +5960,30 @@ async function criarNovaVersao(){
   fecharModal('modal-card');await carregarCards();renderTabAtual();
   toast(`Nova versão criada: ${numeroProposta(o,novaVersao)} — a anterior saiu do funil como Revisada`);
   setTimeout(()=>abrirModalCard(nova.id),250);
+}
+// v89: duplicar — a tela vira uma proposta NOVA (não salva) com tudo da atual; outro número (sequência nova, R00),
+// fora do histórico de versões. O cliente pode ser trocado antes de salvar: o número sai do cliente escolhido.
+var duplicandoDe=null;
+async function duplicarProposta(){
+  if(!cardEditandoId||!PERM.funil||!PERM.verValores)return;
+  const num=cardOriginal?numeroProposta(cardOriginal):'';
+  if(!confirm(`Duplicar a proposta ${num}?\n\nAbre uma proposta NOVA com os mesmos dados, itens, textos, pagamento, composição, imagens e detalhe da OS. Ela ganha número novo ao salvar (pode trocar o cliente antes).\n\nNão vão junto: o PDF enviado, as atividades, o histórico e o material separado do inventário.\nAlterações não salvas nesta proposta vão só para a cópia.`))return;
+  const origemId=cardEditandoId,origem=cardOriginal;
+  // detalhe da OS da original (gravado no novo atendimento ao salvar)
+  try{const d=await lerOSDetalhe(origemId,origem&&origem.card_pai_id);
+    if(d&&!d.falta){const o={};['condicoes_local','incluido','nao_incluido','resultado_final','pontos_parada','seguranca'].forEach(k=>{if(String(d[k]||'').trim())o[k]=d[k];});osBasePendente=Object.keys(o).length?o:null;}}catch(e){console.warn(e);}
+  cardEditandoId=null;cardOriginal=null;duplicandoDe=origemId;
+  itensLocais=itensLocais.map(i=>{const x={...i};delete x.id;delete x.card_id;delete x.criado_em;return x;});renderItens(false);
+  arquivoPdfNovo=null;$('card-arquivo').value='';
+  $('card-arquivo-info').innerHTML='Envie o PDF da proposta: o arquivo fica guardado no atendimento e o CRM tenta preencher os campos sozinho (confira os campos destacados em amarelo).';
+  imagensRemovidas=[];renderImagensCard();
+  ['btn-excluir','btn-versao','btn-duplicar','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto'].forEach(b=>$(b).style.display='none');
+  ['etapa-box','numero-box','perda-box','aceite-box','card-extras','cobranca-box','card-versoes-box'].forEach(b=>$(b).style.display='none');
+  $('card-colinha').innerHTML='';$('card-prox-cobranca').value='';$('cobranca-info').textContent='';
+  $('card-motivo-perda').value='';$('card-motivo-detalhe').value='';$('card-etapa-select').value='elaboracao';
+  $('modal-titulo').textContent='Nova proposta (cópia de '+(num||'proposta')+')';
+  const corpo=document.querySelector('#modal-card .modal');if(corpo)corpo.scrollTop=0;
+  toast('Cópia pronta — confira o cliente e o título e clique em Salvar');
 }
 async function excluirCard(){
   if(!confirm('Excluir este atendimento? Esta ação não pode ser desfeita.'))return;
