@@ -1806,6 +1806,7 @@ th[data-ord] .seta{opacity:.35;margin-left:4px}th[data-ord].ord-ativa .seta{opac
     <div class="modal-btns">
       <button class="btn-excluir" id="btn-excluir" style="display:none" onclick="excluirCard()">Excluir</button>
       <button class="btn-versao so-edicao" id="btn-versao" style="display:none" onclick="criarNovaVersao()">+ Nova versão</button>
+      <button class="btn-versao so-edicao" id="btn-reativar-rev" style="display:none;background:var(--verde)" onclick="reativarRevisao()" title="Esta revisão volta a valer no funil (com o mesmo número) e a revisão que está valendo sai como Revisada">Reativar esta revisão</button>
       <button class="btn-sec so-edicao" id="btn-duplicar" style="display:none" onclick="duplicarProposta()" title="Abre uma proposta nova com tudo desta copiado (itens, textos, pagamento, composição, imagens e detalhe da OS). Troque o cliente se quiser: o número novo é gerado ao salvar.">Duplicar</button>
       <button class="btn-projeto so-edicao" id="btn-projeto" style="display:none" onclick="abrirModalProjeto(null,cardEditandoId)">Gerar contrato</button>
       <button class="btn-pdf" id="btn-pdf" style="display:none" onclick="gerarPDF()" title="Abre a proposta para imprimir e guarda o PDF sozinho na proposta e na pasta do cliente">Gerar proposta</button>
@@ -5699,7 +5700,7 @@ async function abrirModalCard(id=null){
   document.querySelectorAll('#modal-card .campo-preenchido').forEach(e=>e.classList.remove('campo-preenchido'));
   $('card-prob').value='';$('card-origem').value='';$('card-motivo-perda').value='';
   $('card-recorrente').checked=false;$('campo-recorrencia').style.display='none';
-  ['btn-excluir','btn-versao','btn-duplicar','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto'].forEach(b=>$(b).style.display='none');duplicandoDe=null;
+  ['btn-excluir','btn-versao','btn-reativar-rev','btn-duplicar','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto'].forEach(b=>$(b).style.display='none');duplicandoDe=null;
   $('etapa-box').style.display='none';$('numero-box').style.display='none';$('perda-box').style.display='none';$('aceite-box').style.display='none';$('card-colinha').innerHTML='';
   $('card-extras').style.display='none';$('novo-contato-box').style.display='none';
   $('cobranca-box').style.display='none';$('card-prox-cobranca').value='';$('cobranca-info').textContent='';
@@ -5715,6 +5716,7 @@ async function abrirModalCard(id=null){
     ['btn-versao','btn-pdf','btn-os','btn-os-det'].forEach(b=>$(b).style.display='inline-block');
     $('btn-email-prop').style.display=PERM.gerarPDF?'inline-block':'none';
     $('btn-duplicar').style.display=PERM.funil&&PERM.verValores?'inline-block':'none';
+    $('btn-reativar-rev').style.display=PERM.funil&&card.etapa==='revisada'?'inline-block':'none';
     if(!PERM.gerarPDF)$('btn-pdf').style.display='none';
     colinhaCard(card);
     $('btn-excluir').style.display=PERM.excluir?'inline-block':'none';
@@ -5961,6 +5963,29 @@ async function criarNovaVersao(){
   toast(`Nova versão criada: ${numeroProposta(o,novaVersao)} — a anterior saiu do funil como Revisada`);
   setTimeout(()=>abrirModalCard(nova.id),250);
 }
+// v89: reativar uma revisão antiga — ela volta ao funil com o MESMO número (_R00…) e na etapa da revisão que estava
+// valendo; as outras revisões em aberto saem como "Revisada". Não reativa se alguma revisão já foi fechada/concluída.
+async function reativarRevisao(){
+  const c=cardOriginal;if(!c||c.etapa!=='revisada'||!PERM.funil)return;
+  const raiz=c.card_pai_id||c.id;
+  const{data:l,error:e1}=await lerCards({p_raiz:raiz});if(erroSB(e1))return;
+  const outras=(l||[]).filter(v=>v.id!==c.id);
+  const ganha=outras.find(v=>GANHAS.includes(v.etapa));
+  if(ganha){alert(`A ${numeroProposta(ganha)} já está como "${ETAPA_LABEL[ganha.etapa]||ganha.etapa}". Para voltar a esta revisão, mude antes a etapa daquela.`);return;}
+  const abertas=outras.filter(v=>ABERTAS.concat(['nutricao2']).includes(v.etapa)).sort((a,b)=>(b.versao||1)-(a.versao||1));
+  const ativa=abertas[0]||null;
+  const etapa=ativa&&ETAPAS.some(e=>e.id===ativa.etapa)?ativa.etapa:(c.enviada_em?'enviada':'elaboracao');
+  const msg=`Voltar para a ${numeroProposta(c)}?\n\nEla volta ao funil em "${ETAPA_LABEL[etapa]}"`+(abertas.length?` e ${abertas.map(v=>numeroProposta(v)).join(', ')} sai(em) como Revisada.`:'.')+
+    '\n\nAlterações não salvas na tela não são gravadas.';
+  if(!confirm(msg))return;
+  const agora=new Date().toISOString(),dados={etapa,atualizado_em:agora};
+  if(v11Ok&&'proxima_cobranca' in c)dados.proxima_cobranca=ETAPAS_COBRANCA.includes(etapa)?((ativa&&ativa.proxima_cobranca)||somarDias(hojeISO(),CADENCIA_COBRANCA[etapa])):null;
+  const{error}=await sb.from('cards').update(dados).eq('id',c.id);if(erroSB(error))return;
+  if(abertas.length){const{error:e2}=await sb.from('cards').update({etapa:'revisada',atualizado_em:agora}).in('id',abertas.map(v=>v.id));if(erroSB(e2,'A revisão voltou, mas as outras não saíram do funil'))return;}
+  fecharModal('modal-card');await carregarCards();renderTabAtual();verificarAlertas();
+  toast(`${numeroProposta(c)} voltou a valer`+(abertas.length?' — '+abertas.map(v=>numeroProposta(v)).join(', ')+' saiu do funil como Revisada':''));
+  setTimeout(()=>abrirModalCard(c.id),250);
+}
 // v89: duplicar — a tela vira uma proposta NOVA (não salva) com tudo da atual; outro número (sequência nova, R00),
 // fora do histórico de versões. O cliente pode ser trocado antes de salvar: o número sai do cliente escolhido.
 var duplicandoDe=null;
@@ -5977,7 +6002,7 @@ async function duplicarProposta(){
   arquivoPdfNovo=null;$('card-arquivo').value='';
   $('card-arquivo-info').innerHTML='Envie o PDF da proposta: o arquivo fica guardado no atendimento e o CRM tenta preencher os campos sozinho (confira os campos destacados em amarelo).';
   imagensRemovidas=[];renderImagensCard();
-  ['btn-excluir','btn-versao','btn-duplicar','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto'].forEach(b=>$(b).style.display='none');
+  ['btn-excluir','btn-versao','btn-reativar-rev','btn-duplicar','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto'].forEach(b=>$(b).style.display='none');
   ['etapa-box','numero-box','perda-box','aceite-box','card-extras','cobranca-box','card-versoes-box'].forEach(b=>$(b).style.display='none');
   $('card-colinha').innerHTML='';$('card-prox-cobranca').value='';$('cobranca-info').textContent='';
   $('card-motivo-perda').value='';$('card-motivo-detalhe').value='';$('card-etapa-select').value='elaboracao';
