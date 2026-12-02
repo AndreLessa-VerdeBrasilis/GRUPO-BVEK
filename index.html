@@ -2816,8 +2816,9 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
     </div>
     <div class="secao">Avaliação do RH</div>
     <div class="form-grid">
-      <div class="campo"><label>Situação</label><select id="cv-sit"></select></div>
+      <div class="campo"><label>Situação</label><select id="cv-sit" onchange="renderAdmissaoCV()"></select></div>
       <div class="campo"><label>Chamar de novo?</label><select id="cv-chamar-sel"></select></div>
+      <div class="campo full" id="cv-admissao" style="display:none"></div>
       <div class="campo"><label>Nota técnica (serviço)</label><select id="cv-nota-tec"></select></div>
       <div class="campo"><label>Nota comportamental</label><select id="cv-nota-comp"></select></div>
       <div class="campo"><label>Pontos fortes</label><textarea id="cv-fortes" rows="2"></textarea></div>
@@ -11155,9 +11156,9 @@ async function enviarContabilidade(){
 
 /* ================= CURRÍCULOS (v14) ================= */
 let todosCurriculos=[],todasAvaliacoes=[],cvEditandoId=null;
-const CV_SITUACOES=[['novo','Novo'],['analise','Em análise'],['aprovado','Aprovado (banco de talentos)'],['contratado','Contratado'],['nao_recomendado','Não recomendado'],['arquivado','Arquivado']];
+const CV_SITUACOES=[['novo','Novo'],['analise','Em análise'],['aprovado','Aprovado (banco de talentos)'],['selecionado','Selecionado (iniciar contratação)'],['contratado','Contratado'],['nao_recomendado','Não recomendado'],['arquivado','Arquivado']];
 const CV_SIT_LABEL=Object.fromEntries(CV_SITUACOES);
-const CV_SIT_CLS={novo:'badge-cinza',analise:'badge-hoje',aprovado:'badge-ok',contratado:'badge-ok',nao_recomendado:'badge-atraso',arquivado:'badge-cinza'};
+const CV_SIT_CLS={novo:'badge-cinza',analise:'badge-hoje',aprovado:'badge-ok',selecionado:'badge-hoje',contratado:'badge-ok',nao_recomendado:'badge-atraso',arquivado:'badge-cinza'};
 const CV_VINCULOS=[['freela','Freela / diária'],['clt','CLT'],['pj','PJ / empreiteiro'],['estagio','Estágio'],['qualquer','Qualquer']];
 const CV_VINC_LABEL=Object.fromEntries(CV_VINCULOS);
 const CV_ORIGENS=['Indicação de funcionário','Indicação de cliente / parceiro','Já trabalhou conosco','Veio ao escritório / obra','Site / redes sociais','LinkedIn','Agência / SINE','Outro'];
@@ -11343,7 +11344,7 @@ function abrirCurriculo(id){
   $('cv-sub').textContent=c?[c.funcao,CV_VINC_LABEL[c.vinculo],c.criado_em&&'cadastrado em '+fmtData(c.criado_em)].filter(Boolean).join(' · '):'Candidatos e freelas que já conhecemos, para não precisar avaliar de novo.';
   $('cv-excluir').style.display=c&&PERM.excluir?'inline-block':'none';
   $('cv-contratar').style.display=c&&c.situacao!=='contratado'&&!c.funcionario_id?'inline-block':'none';
-  triManual=false;entForm=null;renderTriagemCV();renderEntrevistaCV();renderPerfilCV();renderCertidoesCV();
+  triManual=false;entForm=null;renderAdmissaoCV();renderTriagemCV();renderEntrevistaCV();renderPerfilCV();renderCertidoesCV();
   abrirModal('modal-curriculo');
   if(!c)setTimeout(()=>$('cv-nome').focus(),50);
 }
@@ -11855,6 +11856,43 @@ async function salvarAnotEntrevista(){
   const r=await sb.from('entrevistas').update(upd).eq('id',e.id);if(erroSB(r.error))return;
   Object.assign(e,upd);toast('Anotações salvas');
 }
+/* ===== v93: candidato selecionado → WhatsApp de boas-vindas pedindo os documentos de admissão ===== */
+const DOCS_ADMISSAO=['Carteira de Trabalho (CTPS)','Foto 3x4','CPF','Identidade','Título de eleitor','Carteira de habilitação (CNH)',
+  'Certidão de casamento ou de nascimento','Comprovante de residência (de até 3 meses)','Comprovante de escolaridade',
+  'Cartão do PIS/PASEP ou Cartão Cidadão','Certidão de nascimento dos dependentes (até 14 anos)',
+  'Cartão de vacinação dos dependentes (até 14 anos)','Atestado de frequência escolar dos dependentes (até 14 anos)','CPF dos dependentes'];
+const EMAIL_ADMISSAO='rh@verdebrasilis.com.br';
+// usa o que está na tela (nome, função e telefone podem ter sido corrigidos sem salvar)
+function dadosAdmissaoTela(){return{nome:$('cv-nome').value.trim(),funcao:$('cv-funcao').value.trim(),telefone:$('cv-tel').value};}
+function msgAdmissao(c){
+  const p=String(c.nome||'').trim().split(/\s+/)[0]||'',n=p?p.charAt(0).toUpperCase()+p.slice(1).toLowerCase():'',vaga=vagaTxt(c.funcao);
+  return`Olá${n?', '+n:''}! Aqui é do RH do Grupo BVEK.\n\n`+
+    `Seja muito bem-vindo(a)! É com alegria que informamos que o seu perfil foi selecionado${vaga?' para a vaga de '+vaga:''} e vamos dar início à sua contratação.\n\n`+
+    `Para seguirmos com a admissão, envie fotos legíveis (ou os documentos digitalizados) por aqui ou para o e-mail ${EMAIL_ADMISSAO}:\n\n`+
+    DOCS_ADMISSAO.map(d=>'• '+d).join('\n')+
+    `\n\nOs documentos dos dependentes só são necessários se você tiver filhos ou dependentes até 14 anos. Qualquer dúvida, é só responder esta mensagem.\n\nSeja bem-vindo(a) ao Grupo BVEK!`;
+}
+function renderAdmissaoCV(){
+  const box=$('cv-admissao');if(!box)return;
+  if($('cv-sit').value!=='selecionado'){box.style.display='none';box.innerHTML='';return;}
+  box.style.display='';
+  box.innerHTML=`<div class="link-perfil" style="display:block">
+      <div style="font-size:13px;line-height:1.5"><strong>Perfil selecionado — início da contratação.</strong> Mande ao candidato a mensagem de boas-vindas com a lista de documentos para a admissão (${DOCS_ADMISSAO.length} itens; envio por WhatsApp ou para ${esc(EMAIL_ADMISSAO)}).</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn-salvar" onclick="whatsAdmissao()">WhatsApp: boas-vindas e documentos</button>
+        <button class="btn-sec" onclick="copiarTexto(msgAdmissao(dadosAdmissaoTela()))">Copiar mensagem</button>
+        <button class="btn-link" onclick="verMsgAdmissao()">ver a mensagem</button>
+      </div><div id="cv-admissao-msg"></div></div>`;
+}
+function verMsgAdmissao(){
+  const el=$('cv-admissao-msg');if(!el)return;
+  el.innerHTML=el.innerHTML?'':`<div class="resp-aberta" style="margin-top:10px;background:#fff">${esc(msgAdmissao(dadosAdmissaoTela())).replace(/\n/g,'<br>')}</div>`;
+}
+function whatsAdmissao(){
+  const c=dadosAdmissaoTela(),msg=msgAdmissao(c),tel=telCand(c);
+  if(!tel){copiarTexto(msg);alert('O candidato está sem celular na ficha. A mensagem foi copiada: envie por onde tiver contato (ou preencha o Telefone / WhatsApp e clique de novo).');return;}
+  window.open(`https://wa.me/55${tel}?text=${encodeURIComponent(msg)}`,'_blank','noopener');
+}
 async function salvarCurriculo(){
   const nome=$('cv-nome').value.trim().toUpperCase().replace(/\s+/g,' ');if(!nome){alert('Informe o nome.');return;}
   const tel=$('cv-tel').value.trim(),email=$('cv-email').value.trim();
@@ -11877,6 +11915,7 @@ async function salvarCurriculo(){
   const btn=$('cv-salvar');btn.disabled=true;
   try{
     const r=antes?await sb.from('curriculos').update(dados).eq('id',antes.id).select().single():await sb.from('curriculos').insert(Object.assign(dados,{criado_por:quemSou()})).select().single();
+    if(r.error&&dados.situacao==='selecionado'&&/curriculos_situacao_chk/.test(r.error.message||'')){alert('Falta atualizar o banco de dados para a situação "Selecionado": no Supabase, rode a migração v93 (supabase/migracao_crm_v93_curriculo_selecionado_admissao.sql) e tente de novo.');return;}
     if(erroSB(r.error))return;
     let salvo=r.data;
     if(arq){
