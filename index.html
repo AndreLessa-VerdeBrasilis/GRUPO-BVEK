@@ -1375,12 +1375,14 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
           <span class="dica">A lista inicial foi pré-cadastrada pelo CRM como ponto de partida: confira se cada item se aplica e se o texto ainda é o vigente (de preferência com a consultoria da certificação).</span></div>
         <div class="kpis" id="iso-kpis"></div>
         <div id="iso-novidades"></div>
+        <div id="iso-sugestoes"></div>
         <div class="filtros" style="margin-top:12px">
           <select id="iso-norma" onchange="renderISO()"><option value="">ISO 9001 e 14001</option><option value="9001">Só ISO 9001 (qualidade)</option><option value="14001">Só ISO 14001 (meio ambiente)</option></select>
           <select id="iso-sit" onchange="renderISO()"></select>
           <select id="iso-esfera" onchange="renderISO()"><option value="">Todas as esferas</option><option value="federal">Federal</option><option value="estadual">Estadual</option><option value="municipal">Municipal</option><option value="outro">Normas técnicas / outros</option></select>
           <select id="iso-local" onchange="renderISO()"><option value="">Todos os locais</option></select>
           <select id="iso-ativ" onchange="renderISO()"><option value="">Todas as atividades</option></select>
+          <select id="iso-aplic" onchange="renderISO()" style="display:none" title="Aplicabilidade das obrigações"><option value="">Direta, indireta e informativa</option><option value="direta">Obrigações diretas</option><option value="indireta">Obrigações indiretas</option><option value="informativa">Referências informativas</option></select>
           <input type="search" id="iso-busca" placeholder="Buscar lei, órgão, assunto" oninput="renderISO()">
           <button class="btn-novo" onclick="abrirRequisito(null)">+ Requisito</button>
           <button class="btn-sec" id="iso-btn-buscar" onclick="buscarNormasAgora()">Buscar novidades agora</button>
@@ -2253,6 +2255,7 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
         <div class="linha-flex so-edicao" style="margin-top:6px"><input type="text" id="tf-m-ck-novo" placeholder="+ item (Enter)" onkeydown="if(event.key==='Enter')addItemChecklist()"><button class="btn-sec" style="flex:0 0 auto" onclick="addItemChecklist()">+</button></div></div>
       <div class="campo full campo-check" id="tf-m-vis-linha"><input type="checkbox" id="tf-m-vis"><label for="tf-m-vis">Só administradores (o comercial e os demais perfis não veem esta tarefa)</label></div>
     </div>
+    <div class="info-box" id="tf-m-iso" style="display:none;line-height:1.5"></div>
     <div class="dica" id="tf-m-info"></div>
     <div class="modal-btns">
       <button class="btn-excluir so-edicao" id="tf-m-excluir" onclick="excluirTarefa()">Excluir</button>
@@ -3824,6 +3827,8 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
     <div class="form-grid">
       <div class="campo"><label>Artigo / trecho</label><input type="text" id="ob-artigo" placeholder="Ex.: Art. 20, § 1º"></div>
       <div class="campo"><label>Situação</label><select id="ob-sit"></select></div>
+      <div class="campo" id="ob-aplic-campo"><label>Aplicabilidade</label><select id="ob-aplic" onchange="dicaAplicISO()"></select></div>
+      <div class="campo dica" id="ob-aplic-dica" style="align-self:end;margin:0"></div>
       <div class="campo full"><label>O que a lei exige da empresa *</label><textarea id="ob-obrig" rows="3" placeholder="Ex.: emitir o MTR no SINIR antes de cada transporte de resíduo e guardar o CDF do destinador"></textarea></div>
       <div class="campo full"><label>Aplica-se a (atividade, processo, local)</label><input type="text" id="ob-aplica" placeholder="Ex.: obras com geração de entulho · oficina · escritório"></div>
       <div class="campo full" id="ob-ativ-box"><label>Atividades da empresa (nenhuma marcada = todas)</label><div id="ob-atividades" style="display:flex;gap:6px 16px;flex-wrap:wrap"></div></div>
@@ -3831,8 +3836,11 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
       <div class="campo full"><label>Como cumprimos</label><textarea id="ob-como" rows="2"></textarea></div>
       <div class="campo full"><label>Evidência (comprovante)</label><input type="text" id="ob-evid" placeholder="Ex.: pasta 00_GESTAO/ISO/14001/MTR · licença nº…"></div>
       <div class="campo"><label>Responsável</label><input type="text" id="ob-resp" list="dl-pessoas-ms"></div>
-      <div class="campo"><label>Frequência</label><input type="text" id="ob-freq" placeholder="Ex.: a cada transporte · anual · na renovação"></div>
+      <div class="campo"><label>Frequência</label><input type="text" id="ob-freq" placeholder="Ex.: a cada transporte · anual · na renovação" onchange="sugerirPeriodoISO()"></div>
+      <div class="campo" id="ob-period-campo"><label>Repetir a cada (meses) <small style="color:var(--texto2)">vazio = não repete</small></label><input type="number" id="ob-period" min="1" max="120" placeholder="Ex.: 6 (caixa d'água)"></div>
+      <div class="campo" id="ob-prox-campo"><label>Próximo vencimento</label><input type="text" id="ob-prox" disabled placeholder="calculado ao salvar"></div>
       <div class="campo"><label>Última avaliação de atendimento</label><input type="date" id="ob-aval"></div>
+      <div class="campo full" id="ob-obs-campo"><label>Observação desta avaliação <small style="color:var(--texto2)">(vai para o histórico)</small></label><input type="text" id="ob-obs-aval" placeholder="Ex.: conferido o certificado da limpeza de 15/11; falta o laudo de potabilidade"></div>
       <div class="campo campo-check" style="align-self:end"><input type="checkbox" id="ob-ativo" checked><label for="ob-ativo">Ativa</label></div>
     </div>
     <div class="secao">Validação da interpretação</div>
@@ -3844,6 +3852,11 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
       <div class="campo full"><label>Onde está o registro / parecer</label><input type="text" id="ob-parecer" placeholder="Ex.: link do SharePoint ou pasta 00_GESTAO/ISO/PARECERES"></div>
       <div class="campo full"><label>Observações da validação</label><textarea id="ob-valid-obs" rows="2"></textarea></div>
       <div class="campo full dica" id="ob-valid-info"></div>
+    </div>
+    <div id="ob-v97">
+      <div class="secao">Histórico de avaliações</div>
+      <div id="ob-hist"></div>
+      <div id="ob-tf-box"><div class="secao">Tarefas ligadas</div><div id="ob-tarefas"></div></div>
     </div>
     <div class="modal-btns">
       <button class="btn-excluir" id="ob-btn-excluir" style="display:none" onclick="excluirObrigacaoISO()">Excluir</button>
@@ -15244,6 +15257,7 @@ function abrirTarefa(id,opcoes){
   $('tf-m-vis').checked=a?a.visibilidade==='administradores':(PERM.admin&&$('tf-vis').value==='administradores');
   $('tf-m-info').textContent=a?`Criada ${a.criado_por?'por '+a.criado_por+' ':''}em ${fmtDataHora(a.criado_em)}${a.concluida_em?' · concluída em '+fmtDataHora(a.concluida_em):''}`:'';
   $('tf-m-excluir').style.display=a&&PERM.ativ?'':'none';
+  infoISOTarefa(a);
   renderEtiquetasTarefa();renderRespsTarefa();renderChecklistTarefa();
   modoLeitura('modal-tarefa',!PERM.ativ);
   abrirModal('modal-tarefa');if(!a)setTimeout(()=>$('tf-m-desc').focus(),50);
@@ -16659,7 +16673,7 @@ const isoRevisaoVencida=()=>todosRequisitos.filter(r=>r.ativo!==false&&r.situaca
 function renderISO(){
   if(!PERM.gestao)return;
   if(!v56Ok){avisoV56($('iso-novidades'));$('tabela-iso').innerHTML='';$('iso-kpis').innerHTML='';return;}
-  if(!$('iso-sit').options.length)preencherSelect($('iso-sit'),ISO_SIT.concat([['prazo','Prazo legal vencido / vencendo'],['sem_obrig','Sem obrigações cadastradas'],['sem_valid','Com obrigação a validar'],['revisar','Conferência geral vencida'],['inativos','Revogados / inativos']]),'Todas as situações');
+  if(!$('iso-sit').options.length)preencherSelect($('iso-sit'),ISO_SIT.concat([['prazo','Prazo legal vencido / vencendo'],['periodica','Obrigação periódica vencida ou vencendo (30 dias)'],['sem_obrig','Sem obrigações cadastradas'],['sem_valid','Com obrigação a validar'],['revisar','Conferência geral vencida'],['inativos','Revogados / inativos']]),'Todas as situações');
   {const sel=$('iso-local'),atual=sel.value,ufs=[...new Set(isoLocais.filter(l=>l.ativo!==false).map(l=>String(l.uf).toUpperCase()).concat(todosRequisitos.filter(r=>r.uf).map(r=>String(r.uf).toUpperCase())))].sort();
     const muns=new Map();isoLocais.filter(l=>l.ativo!==false).forEach(l=>muns.set(slugLex(l.municipio)+'|'+String(l.uf).toUpperCase(),l.municipio+'/'+String(l.uf).toUpperCase()));
     todosRequisitos.filter(r=>r.esfera==='municipal'&&r.municipio).forEach(r=>{const k=slugLex(r.municipio)+'|'+String(r.uf||'RJ').toUpperCase();if(!muns.has(k))muns.set(k,r.municipio+'/'+String(r.uf||'RJ').toUpperCase());});
@@ -16678,7 +16692,7 @@ function renderISO(){
     ['Municípios sem lei municipal',String(v79IsoOk?locaisSemLei().length:0),v79IsoOk?`de ${isoLocais.filter(l=>l.ativo!==false).length} em Locais de atuação`:'—'],
     ['Conferência geral vencida',String(rev),rev?'confira e clique Conferido hoje':'em dia '],
     ['Leis novas para avaliar',String(isoNovidades.length),'da busca automática'],
-  ].map(([r,v,s])=>`<div class="kpi"><div class="rot">${esc(r)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
+  ].concat(PERM.admin&&v97Ok()?[['Tarefas ISO abertas',String(tarefasISO().filter(a=>a.status!=='feito').length),`${sugestoesISO().filter(x=>x.marcado).length} sugerida(s) a criar`]]:[]).map(([r,v,s])=>`<div class="kpi"><div class="rot">${esc(r)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
   $('iso-ultima').textContent=isoConfig.ultima_busca?`Última busca: ${isoConfig.ultimo_resultado||fmtDataHora(isoConfig.ultima_busca)}`:'Ainda não houve busca automática. Clique em Buscar novidades agora.';
   // novidades
   const nv=isoNovidades.slice().sort((a,b)=>prazoNovidade(a).localeCompare(prazoNovidade(b)));
@@ -16691,9 +16705,11 @@ function renderISO(){
   $('iso-novidades').querySelectorAll('[data-nv-inc]').forEach(b=>b.onclick=()=>incluirNovidade(b.dataset.nvInc));
   $('iso-novidades').querySelectorAll('[data-nv-desc]').forEach(b=>b.onclick=()=>descartarNovidade(b.dataset.nvDesc));
   $('iso-novidades').querySelectorAll('[data-nv-cmp]').forEach(b=>b.onclick=()=>compararNovidadeISO(b.dataset.nvCmp));
+  renderSugestoesISO();
   // lista
   {const sa=$('iso-ativ'),at=sa.value;sa.style.display=v95IsoOk()?'':'none';
     if(sa.options.length<2)sa.innerHTML='<option value="">Todas as atividades</option>'+ISO_ATIVIDADES.map(a=>`<option value="${esc(a[0])}">${esc(a[1])}</option>`).join('');sa.value=at;}
+  $('iso-aplic').style.display=v97Ok()?'':'none';const fp=v97Ok()?$('iso-aplic').value:'';
   const fn=$('iso-norma').value,fs=$('iso-sit').value,fe=$('iso-esfera').value,fl=$('iso-local').value,fa=v95IsoOk()?$('iso-ativ').value:'',q=norm($('iso-busca').value);
   const ordemSit={nao_atendido:0,parcial:1,avaliar:2,atendido:3,nao_aplicavel:4};
   const l=todosRequisitos.filter(r=>{
@@ -16702,13 +16718,16 @@ function renderISO(){
     if(fs==='revisar'){if(!(r.proxima_revisao&&r.proxima_revisao<hojeISO()&&r.situacao!=='nao_aplicavel'))return false;}
     else if(fs==='prazo'){if(r.situacao==='nao_aplicavel'||!['vencido','alerta'].includes(prazoLegal(r).estado))return false;}
     else if(fs==='sem_obrig'){if(r.situacao==='nao_aplicavel'||obrigAtivasDe(r.id).length)return false;}
-    else if(fs==='sem_valid'){if(!obrigAtivasDe(r.id).some(o=>validacaoObrig(o)!=='ok'))return false;}
+    else if(fs==='sem_valid'){if(!obrigAtivasDe(r.id).some(o=>aplicDe(o)!=='informativa'&&validacaoObrig(o)!=='ok'))return false;}
+    else if(fs==='periodica'){}
     else if(fs&&fs!=='inativos'&&r.situacao!==fs)return false;
     if(fe&&r.esfera!==fe)return false;
     if(fl==='federal'&&r.esfera!=='federal')return false;
     if(fl.startsWith('uf:')&&!(r.esfera==='estadual'&&String(r.uf||'').toUpperCase()===fl.slice(3)))return false;
     if(fl.startsWith('mun:')){const[ms,mu]=fl.slice(4).split('|');if(!(r.esfera==='municipal'&&slugLex(r.municipio)===ms&&String(r.uf||'RJ').toUpperCase()===mu))return false;}
     if(fa&&!obrigAtivasDe(r.id).some(o=>ativDe(o).includes(fa)))return false;
+    if(fp&&!obrigAtivasDe(r.id).some(o=>aplicDe(o)===fp))return false;
+    if(fs==='periodica'&&!obrigAtivasDe(r.id).some(o=>obrigConta(o)&&o.situacao!=='nao_aplicavel'&&o.proximo_vencimento&&diasAte(o.proximo_vencimento)<=30))return false;
     return!q||norm([r.titulo,r.orgao,r.ementa,r.como_atende,r.responsavel,r.municipio,obrigDe(r.id).map(o=>[o.artigo,o.obrigacao,o.como_atende].join(' ')).join(' ')].join(' ')).includes(q);})
     .sort((a,b)=>(ordemSit[a.situacao]??9)-(ordemSit[b.situacao]??9)||String(a.titulo).localeCompare(String(b.titulo),'pt-BR'));
   const emp=r=>(r.empresas||[]).length?(r.empresas||[]).map(id=>{const e=empresaPorId(id);return e?e.sigla:'';}).filter(Boolean).join(', '):'Todas';
@@ -17013,14 +17032,18 @@ async function salvarConfigISO(){
 }
 function exportarISO(){
   // v79: uma linha por obrigação (formato da matriz que o auditor confere); lei sem obrigação sai numa linha só
-  const l=[['Lei / norma / requisito','Órgão','ISO','Tipo','Esfera','Local','Empresas','Do que trata','Publicação','Prazo para atender','Adequação concluída em','Artigo','Obrigação (o que a lei exige)','Aplica-se a','Atividades','Situação','Como cumprimos','Evidência','Responsável','Frequência','Última avaliação','Validação','Validado por','Tipo do validador','Registro','Validado em','Parecer / registro da validação','Última conferência geral','Próxima conferência geral','Link','Ativo']];
-  const d=x=>x?fmtData(x):'';
+  // v97: aplicabilidade, periodicidade, histórico de avaliações e tarefa aberta
+  const l=[['Lei / norma / requisito','Órgão','ISO','Tipo','Esfera','Local','Empresas','Do que trata','Publicação','Prazo para atender','Adequação concluída em','Artigo','Obrigação (o que a lei exige)','Aplica-se a','Atividades','Aplicabilidade','Situação','Como cumprimos','Evidência','Responsável','Frequência','Repetir a cada (meses)','Próximo vencimento','Última avaliação','Histórico de avaliações','Tarefa aberta','Validação','Validado por','Tipo do validador','Registro','Validado em','Parecer / registro da validação','Última conferência geral','Próxima conferência geral','Link','Ativo']];
+  const d=x=>x?fmtData(x):'',v97=v97Ok();
+  const hist=o=>v97?avalDe(o.id).slice(0,8).map(a=>`${d(a.data)} ${ISO_TIPO_AVAL[a.tipo]||a.tipo}${a.situacao?': '+rotuloDe(ISO_SIT,a.situacao):''}${a.observacao?' — '+a.observacao:''}${a.avaliado_por?' ('+a.avaliado_por+')':''}`).join('\n'):'';
+  const tarefa=o=>v97&&PERM.admin?tarefasAbertasObrig(o.id).map(t=>t.descricao+(t.data_prevista?' — prazo '+d(t.data_prevista):'')+(t.responsavel?' — '+t.responsavel:'')).join('\n'):'';
   todosRequisitos.slice().sort((a,b)=>String(a.titulo).localeCompare(String(b.titulo),'pt-BR')).forEach(r=>{
     const base=[r.titulo,r.orgao||'',r.norma==='ambas'?'9001 e 14001':r.norma,rotuloDe(ISO_TIPOS,r.tipo),ISO_ESF[r.esfera]||r.esfera,textoLocalISO(r),siglasEmpresas(r.empresas),r.ementa||'',d(r.data_publicacao),d(r.prazo_atender),d(r.adequado_em)];
     const fim=[d(r.ultima_revisao),d(r.proxima_revisao),r.link||'',r.ativo===false?'não':'sim'];
     const ob=obrigDe(r.id);
-    if(!ob.length)l.push(base.concat(['','','','',rotuloDe(ISO_SIT,r.situacao),r.como_atende||'',r.evidencia||'',r.responsavel||'','','','sem obrigações cadastradas','','','','',''],fim));
-    else ob.forEach(o=>l.push(base.concat([o.artigo||'',o.obrigacao,o.aplicavel_a||'',ativDe(o).length?ativDe(o).map(rotuloAtiv).join(', '):'Todas',rotuloDe(ISO_SIT,o.situacao),o.como_atende||'',o.evidencia||'',o.responsavel||'',o.frequencia||'',d(o.ultima_avaliacao),
+    if(!ob.length)l.push(base.concat(['','','','','',rotuloDe(ISO_SIT,r.situacao),r.como_atende||'',r.evidencia||'',r.responsavel||'','','','','','','','sem obrigações cadastradas','','','','',''],fim));
+    else ob.forEach(o=>l.push(base.concat([o.artigo||'',o.obrigacao,o.aplicavel_a||'',ativDe(o).length?ativDe(o).map(rotuloAtiv).join(', '):'Todas',v97?rotuloDe(ISO_APLIC,aplicDe(o)):'',rotuloDe(ISO_SIT,o.situacao),o.como_atende||'',o.evidencia||'',o.responsavel||'',o.frequencia||'',
+      o.periodicidade_meses||'',d(o.proximo_vencimento),d(o.ultima_avaliacao),hist(o),tarefa(o),
       ISO_VAL_ROT[validacaoObrig(o)],o.validado_nome||'',ISO_VAL_TIPO[o.validado_tipo]||'',o.validado_registro||'',d(o.validado_em),o.parecer||''],fim.slice(0,3),[o.ativo===false||r.ativo===false?'não':'sim'])));
   });
   planilha('BVK-GES-ISO-MATRIZ DE REQUISITOS LEGAIS','Requisitos',l);
@@ -17042,13 +17065,18 @@ function quadroAuditoriaISO(){
   const sitTxt=o=>rotuloDe(ISO_SIT,o.situacao);
   const valTxt=o=>{const v=validacaoObrig(o);return v==='ok'?`${h(o.validado_nome||'')}${o.validado_registro?' ('+h(o.validado_registro)+')':''}<br>${h(ISO_VAL_TIPO[o.validado_tipo]||'')} · ${h(d(o.validado_em))}`:`<b>${h(ISO_VAL_ROT[v])}</b>`;};
   const tabela=lst=>`<table><thead><tr><th style="width:11%">Esfera / local</th><th style="width:17%">Requisito legal</th><th style="width:7%">Artigo</th><th style="width:22%">O que exige da empresa</th><th style="width:16%">Como cumprimos</th><th style="width:11%">Evidência</th><th style="width:7%">Situação</th><th style="width:9%">Validação</th></tr></thead><tbody>${
-    lst.sort(ordena).map(({r,o})=>`<tr><td>${h(ISO_ESF[r.esfera]||r.esfera)}${r.esfera!=='federal'&&textoLocalISO(r)?'<br>'+h(textoLocalISO(r)):''}</td><td>${h(r.titulo)}${r.prazo_atender&&!r.adequado_em?`<br><i>prazo legal: ${h(d(r.prazo_atender))}</i>`:''}</td><td>${h(o.artigo||'')}</td><td>${h(o.obrigacao)}${o.frequencia?`<br><i>${h(o.frequencia)}</i>`:''}</td><td>${h(o.como_atende||'')}</td><td>${h(o.evidencia||'')}</td><td class="s-${h(o.situacao)}">${h(sitTxt(o))}</td><td>${valTxt(o)}</td></tr>`).join('')}</tbody></table>`;
+    lst.sort(ordena).map(({r,o})=>`<tr><td>${h(ISO_ESF[r.esfera]||r.esfera)}${r.esfera!=='federal'&&textoLocalISO(r)?'<br>'+h(textoLocalISO(r)):''}</td><td>${h(r.titulo)}${r.prazo_atender&&!r.adequado_em?`<br><i>prazo legal: ${h(d(r.prazo_atender))}</i>`:''}</td><td>${h(o.artigo||'')}</td><td>${h(o.obrigacao)}${o.frequencia?`<br><i>${h(o.frequencia)}</i>`:''}</td><td>${h(o.como_atende||'')}</td><td>${h(o.evidencia||'')}</td><td class="s-${h(o.situacao)}">${h(sitTxt(o))}${aplicDe(o)!=='direta'?`<br><i>${h(rotuloDe(ISO_APLIC,aplicDe(o)).toLowerCase())}</i>`:''}${o.periodicidade_meses?`<br><i>a cada ${o.periodicidade_meses} mês(es)${o.proximo_vencimento?'; próximo '+h(d(o.proximo_vencimento)):''}</i>`:''}</td><td>${valTxt(o)}</td></tr>`).join('')}</tbody></table>`;
   const resumo=ISO_ATIVIDADES.map(a=>{const l=linhas.filter(x=>ativDe(x.o).includes(a[0]));const at=l.filter(x=>x.o.situacao==='atendido').length;
     return`<tr><td><b>${h(a[1])}</b></td><td>${h(a[2])}</td><td style="text-align:center">${new Set(l.map(x=>x.r.id)).size}</td><td style="text-align:center">${l.length}</td><td style="text-align:center">${at} de ${l.length}</td></tr>`;}).join('');
   const gerais=linhas.filter(x=>!ativDe(x.o).length);
-  const pend=linhas.filter(x=>x.o.situacao!=='atendido');
+  const pend=linhas.filter(x=>x.o.situacao!=='atendido'&&aplicDe(x.o)!=='informativa');
   const prazo=leis.filter(r=>['vencido','alerta'].includes(prazoLegal(r).estado));
-  const aval=linhas.filter(x=>validacaoObrig(x.o)!=='ok');
+  const aval=linhas.filter(x=>aplicDe(x.o)!=='informativa'&&validacaoObrig(x.o)!=='ok');
+  const v97=v97Ok(),idsLinhas=new Set(linhas.map(x=>x.o.id)),umAno=somarDias(hojeISO(),-365);
+  const hist=v97?isoAval.filter(a=>idsLinhas.has(a.obrigacao_id)&&a.data>=umAno):[];
+  const obPorId=Object.fromEntries(linhas.map(x=>[x.o.id,x]));
+  const planos=v97&&PERM.admin?tarefasISO().filter(t=>t.status!=='feito'&&t.iso_tipo==='acao'&&(!t.iso_obrigacao_id||idsLinhas.has(t.iso_obrigacao_id))&&(t.iso_obrigacao_id||leis.some(r=>r.id===t.iso_requisito_id))):[];
+  const venc=v97?linhas.filter(x=>aplicDe(x.o)!=='informativa'&&x.o.situacao!=='avaliar'&&x.o.proximo_vencimento&&x.o.proximo_vencimento<hojeISO()):[];
   const muniSem=locais.filter(l=>!leisDoLocal(l).length);
   const secoes=ISO_ATIVIDADES.map((a,i)=>{const l=linhas.filter(x=>ativDe(x.o).includes(a[0]));if(!l.length)return'';
     return`<h2>4.${i+1} ${h(a[1])}</h2><p class="desc">${h(a[2])}</p>${tabela(l)}`;}).join('');
@@ -17073,7 +17101,8 @@ function quadroAuditoriaISO(){
     <ul><li>Cada lei é desdobrada em obrigações (artigo e o que exige da empresa), ligadas às atividades acima; obrigação sem atividade vale para todas.</li>
       <li>Toda segunda-feira o sistema busca no LexML leis novas federais, estaduais e dos municípios de atuação; cada lei nova ou alterada tem prazo para atendimento (padrão de 90 dias a partir da publicação, ou o prazo da própria lei).</li>
       <li>A interpretação de cada obrigação é validada por especialista técnico habilitado; casos de dúvida jurídica exigem parecer de advogado. A conferência geral da matriz é feita a cada 12 meses.</li>
-      <li>A avaliação de atendimento (ISO 14001, 9.1.2) fica registrada na data da última avaliação de cada obrigação, com a evidência correspondente.</li></ul>
+      <li>${v97?'A avaliação de atendimento (ISO 14001, 9.1.2) fica registrada no histórico de cada obrigação: data, situação, evidência, observação e quem avaliou. Obrigações periódicas (ex.: limpeza de reservatórios) têm vencimento calculado e geram tarefa com prazo para o responsável; a conclusão da tarefa entra no histórico.':'A avaliação de atendimento (ISO 14001, 9.1.2) fica registrada na data da última avaliação de cada obrigação, com a evidência correspondente.'}</li>
+      ${v97?'<li>Cada obrigação é classificada como <b>direta</b> (obriga a própria empresa), <b>indireta</b> (obrigação de terceiro — fornecedor, destinador, fabricante — que a empresa controla e exige) ou <b>informativa</b> (referência sem obrigação, fora das pendências).</li><li>Obrigação não atendida ou atendida em parte recebe plano de ação (tarefa com responsável e prazo); concluído o plano, a obrigação é reavaliada.</li>':''}</ul>
     <h2>4. Requisitos por atividade</h2>
     ${secoes}
     ${gerais.length?`<h2>4.${ISO_ATIVIDADES.length+1} Todas as atividades (requisitos gerais)</h2>${tabela(gerais)}`:''}
@@ -17081,7 +17110,10 @@ function quadroAuditoriaISO(){
     <ul><li>Obrigações não atendidas, em parte ou a avaliar: <b>${pend.length}</b> de ${linhas.length}.</li>
       <li>Obrigações aguardando validação ou parecer jurídico: <b>${aval.length}</b>.</li>
       <li>Leis com prazo legal vencido ou vencendo em até 30 dias: <b>${prazo.length}</b>${prazo.length?' — '+h(prazo.map(r=>r.titulo+' ('+d(r.prazo_atender)+')').join('; ')):''}.</li>
-      ${semObrig.length?`<li>Leis ainda sem obrigações desdobradas: ${h(semObrig.map(r=>r.titulo).join('; '))}.</li>`:''}</ul>
+      ${semObrig.length?`<li>Leis ainda sem obrigações desdobradas: ${h(semObrig.map(r=>r.titulo).join('; '))}.</li>`:''}
+      ${v97?`<li>Obrigações periódicas com vencimento passado: <b>${venc.length}</b>${venc.length?' — '+h(venc.map(x=>(x.o.artigo?x.o.artigo+' ':'')+x.r.titulo.split(' — ')[0]+' ('+d(x.o.proximo_vencimento)+')').join('; ')):''}.</li>`:''}</ul>
+    ${v97&&PERM.admin?`<h2>6. Planos de ação em andamento</h2>${planos.length?`<table><thead><tr><th style="width:40%">Ação</th><th style="width:30%">Requisito legal</th><th style="width:15%">Responsável</th><th style="width:15%">Prazo</th></tr></thead><tbody>${planos.sort((a,b)=>String(a.data_prevista||'9').localeCompare(String(b.data_prevista||'9'))).map(t=>{const x=obPorId[t.iso_obrigacao_id];const r=x?x.r:todosRequisitos.find(q=>q.id===t.iso_requisito_id);return`<tr><td>${h(String(t.descricao).replace(/^ISO[^:]*:\s*/,''))}</td><td>${h(r?r.titulo:'')}${x&&x.o.artigo?' — '+h(x.o.artigo):''}</td><td>${h(t.responsavel||'')}</td><td>${h(t.data_prevista?fmtData(t.data_prevista):'')}</td></tr>`;}).join('')}</tbody></table>`:'<p>Nenhum plano de ação em aberto.</p>'}`:''}
+    ${v97?`<h2>${PERM.admin?'7':'6'}. Histórico de avaliações (últimos 12 meses)</h2>${hist.length?`<table><thead><tr><th style="width:9%">Data</th><th style="width:25%">Requisito legal</th><th style="width:12%">Registro</th><th style="width:10%">Situação</th><th style="width:31%">Evidência / observação</th><th style="width:13%">Por</th></tr></thead><tbody>${hist.map(a=>{const x=obPorId[a.obrigacao_id];return`<tr><td>${h(d(a.data))}</td><td>${h(x?x.r.titulo:'')}${x&&x.o.artigo?' — '+h(x.o.artigo):''}</td><td>${h(ISO_TIPO_AVAL[a.tipo]||a.tipo)}</td><td>${h(a.situacao?rotuloDe(ISO_SIT,a.situacao):'')}</td><td>${h([a.evidencia,a.observacao].filter(Boolean).join(' · '))}</td><td>${h(a.avaliado_por||'')}</td></tr>`;}).join('')}</tbody></table>`:'<p>Nenhuma avaliação registrada nos últimos 12 meses.</p>'}`:''}
     </body></html>`;
   const w=window.open('','_blank');if(!w){alert('Permita pop-ups para este site.');return;}
   w.document.open();w.document.write(html);w.document.close();
@@ -17119,16 +17151,19 @@ async function carregarV79ISO(){
   const e=l.error||o.error||v.error;
   if(e){v79IsoOk=false;if(!/iso_locais|iso_obrigacoes|iso_validadores|schema cache|does not exist/i.test(e.message||''))console.warn(e);isoLocais=[];isoObrig=[];isoValid=[];return;}
   v79IsoOk=true;isoLocais=l.data||[];isoObrig=o.data||[];isoValid=v.data||[];
+  await carregarV97ISO();
 }
 const obrigDe=rid=>isoObrig.filter(o=>o.requisito_id===rid);
 const obrigAtivasDe=rid=>obrigDe(rid).filter(o=>o.ativo!==false);
 // validação da interpretação: ok · pendente · parecer (só vale com advogado)
 function validacaoObrig(o){if(!o.validado_em)return o.precisa_parecer?'parecer':'pendente';if(o.precisa_parecer&&o.validado_tipo!=='advogado')return'parecer';return'ok';}
-const isoObrigAValidar=()=>isoObrig.filter(o=>o.ativo!==false&&validacaoObrig(o)!=='ok'&&(todosRequisitos.find(r=>r.id===o.requisito_id)||{}).ativo!==false);
+const isoObrigAValidar=()=>isoObrig.filter(o=>o.ativo!==false&&aplicDe(o)!=='informativa'&&validacaoObrig(o)!=='ok'&&(todosRequisitos.find(r=>r.id===o.requisito_id)||{}).ativo!==false);
 // situação da lei a partir das obrigações
 function situacaoPelasObrig(rid){
   const l=obrigAtivasDe(rid);if(!l.length)return null;
-  const ap=l.filter(o=>o.situacao!=='nao_aplicavel');if(!ap.length)return'nao_aplicavel';
+  // v97: referência informativa não conta na situação da lei
+  const ap=l.filter(o=>o.situacao!=='nao_aplicavel'&&aplicDe(o)!=='informativa');
+  if(!ap.length)return l.every(o=>o.situacao==='nao_aplicavel')?'nao_aplicavel':null;
   const t=new Set(ap.map(o=>o.situacao));
   if(t.has('nao_atendido'))return'nao_atendido';
   if(t.size===1)return[...t][0];
@@ -17203,7 +17238,7 @@ function renderObrigacoesRequisito(rid){
   $('rq-obrig').innerHTML=l.length?`<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Artigo</th><th>O que a lei exige</th><th>Situação</th><th>Validação</th><th>Evidência</th></tr></thead><tbody>${l.map(o=>{const v=validacaoObrig(o);return`<tr class="${o.ativo===false?'inativo':''}" data-ob="${esc(o.id)}" style="cursor:pointer">
       <td style="white-space:nowrap">${esc(o.artigo||'—')}</td>
       <td>${esc(o.obrigacao)}${o.aplicavel_a?`<div class="dica" style="margin:0">Aplica-se a: ${esc(o.aplicavel_a)}</div>`:''}${v95IsoOk()?`<div style="margin-top:3px">${(ativDe(o).length?ativDe(o):['todas']).map(a=>`<span class="badge badge-cinza" style="margin:0 4px 2px 0">${esc(a==='todas'?'Todas as atividades':rotuloAtiv(a))}</span>`).join('')}</div>`:''}${o.como_atende?`<div style="font-size:12px;margin-top:2px">Como cumprimos: ${esc(o.como_atende)}</div>`:''}</td>
-      <td>${esc(rotuloDe(ISO_SIT,o.situacao))}${o.ultima_avaliacao?`<div class="dica" style="margin:0">avaliada em ${esc(fmtData(o.ultima_avaliacao))}</div>`:''}</td>
+      <td>${esc(rotuloDe(ISO_SIT,o.situacao))}${o.ultima_avaliacao?`<div class="dica" style="margin:0">avaliada em ${esc(fmtData(o.ultima_avaliacao))}</div>`:''}${htmlPeriodoObrig(o)}${aplicDe(o)!=='direta'?`<div><span class="badge badge-cinza">${esc(rotuloDe(ISO_APLIC,aplicDe(o)))}</span></div>`:''}</td>
       <td><span class="badge ${corVal[v]}">${esc(ISO_VAL_ROT[v])}</span>${o.validado_em?`<div class="dica" style="margin:0">${esc(o.validado_nome||'')} · ${esc(fmtData(o.validado_em))}</div>`:''}</td>
       <td>${esc(o.evidencia||'')}</td></tr>`;}).join('')}</tbody></table></div>`
     :'<p class="vazio">Nenhuma obrigação cadastrada. Leia a lei e cadastre o que ela exige da empresa (um item por artigo ou exigência).</p>';
@@ -17237,6 +17272,7 @@ function abrirObrigacaoISO(id){
     (st==='parecer'?'<strong>Aguardando parecer jurídico.</strong> ':'')+
     (!isoValid.length&&!consultoria?'Cadastre primeiro quem valida em <strong>Quem valida</strong>.':'');
   $('ob-btn-excluir').style.display=o&&PERM.admin?'':'none';$('ob-btn-avaliado').style.display=o?'':'none';
+  preencherV97Obrig(o);
   abrirModal('modal-iso-obrig');if(!o)setTimeout(()=>$('ob-artigo').focus(),50);
 }
 async function salvarObrigacaoISO(avaliadoHoje){
@@ -17249,6 +17285,21 @@ async function salvarObrigacaoISO(avaliadoHoje){
     frequencia:$('ob-freq').value.trim()||null,ultima_avaliacao:avaliadoHoje?hojeISO():($('ob-aval').value||null),
     precisa_parecer:$('ob-parecer-obrig').checked,validacao_obs:$('ob-valid-obs').value.trim()||null,ativo:$('ob-ativo').checked,atualizado_em:new Date().toISOString()};
   if(v95IsoOk())d.atividades=[...$('ob-atividades').querySelectorAll('input:checked')].map(i=>i.value);
+  // v97: aplicabilidade, periodicidade e registro no histórico de avaliações
+  let aval=null;
+  if(v97Ok()){
+    d.aplicabilidade=$('ob-aplic').value||'direta';
+    const pm=Math.round(Number($('ob-period').value));d.periodicidade_meses=pm>=1&&pm<=120?pm:null;
+    if($('ob-period').value&&!d.periodicidade_meses){alert('Repetir a cada: use de 1 a 120 meses (ou deixe vazio).');return;}
+    const obs=$('ob-obs-aval').value.trim()||null;
+    const sitMudou=o?o.situacao!==d.situacao:d.situacao!=='avaliar';
+    const dataMudou=o?!!(d.ultima_avaliacao&&d.ultima_avaliacao!==o.ultima_avaliacao):!!d.ultima_avaliacao;
+    if(avaliadoHoje||sitMudou||dataMudou||obs){
+      const data=dataMudou&&!avaliadoHoje?d.ultima_avaliacao:hojeISO();
+      if(!d.ultima_avaliacao||data>d.ultima_avaliacao)d.ultima_avaliacao=data;
+      aval={tipo:'avaliacao',data,situacao:d.situacao,evidencia:d.evidencia,observacao:obs,avaliado_por:quemSou(),origem:'manual'};
+    }
+  }
   const textoMudou=o&&o.validado_em&&((o.obrigacao||'')!==obrigacao||(o.artigo||'')!==(d.artigo||''));
   if(PERM.admin){
     const vid=$('ob-validador').value||null,vem=$('ob-valid-em').value||null,val=vid?isoValid.find(x=>x.id===vid):null;
@@ -17266,10 +17317,13 @@ async function salvarObrigacaoISO(avaliadoHoje){
   }else if(textoMudou&&!confirm('O texto da obrigação mudou depois de validado. A validação será retirada e o administrador terá de registrar a nova validação. Continuar?'))return;
   let r;
   if(obEditId)r=await sb.from('iso_obrigacoes').update(d).eq('id',obEditId);
-  else r=await sb.from('iso_obrigacoes').insert(Object.assign(d,{ordem:obrigDe(rid).length+1,criado_por:quemSou()}));
+  else r=await sb.from('iso_obrigacoes').insert(Object.assign(d,{ordem:obrigDe(rid).length+1,criado_por:quemSou()})).select('id').single();
   if(erroSB(r.error))return;
+  if(aval){const ra=await sb.from('iso_avaliacoes').insert(Object.assign(aval,{obrigacao_id:obEditId||r.data.id}));
+    if(ra.error)alert('A obrigação foi salva, mas a avaliação não entrou no histórico: '+(ra.error.message||ra.error));}
   fecharModal('modal-iso-obrig');
   await carregarV79ISO();await sincronizarSituacaoLei(rid);
+  if(PERM.admin&&v97Ok())await carregarAtividades();
   renderObrigacoesRequisito(rid);renderISO();atualizarBadgeGestao();toast('Obrigação salva');
 }
 function obrigacaoAvaliadaHoje(){salvarObrigacaoISO(true);}
@@ -17277,6 +17331,188 @@ async function excluirObrigacaoISO(){
   if(!PERM.admin||!obEditId||!confirm('Excluir esta obrigação? (Se deixou de valer, prefira desmarcar "Ativa" — o histórico fica para o auditor.)'))return;
   const rid=obRequisito;const{error}=await sb.from('iso_obrigacoes').delete().eq('id',obEditId);if(erroSB(error))return;
   fecharModal('modal-iso-obrig');await carregarV79ISO();await sincronizarSituacaoLei(rid);renderObrigacoesRequisito(rid);renderISO();atualizarBadgeGestao();toast('Excluída');
+}
+
+/* ---------- v97: HISTÓRICO DE AVALIAÇÕES, APLICABILIDADE, PERIODICIDADE E TAREFAS ---------- */
+// Ideias tiradas das propostas de consultoria (não contratadas): histórico das avaliações de
+// atendimento, classificação direta/indireta/informativa, obrigações periódicas com tarefa
+// sincronizada (o banco cria e recria a tarefa; concluir registra no histórico) e planos de ação
+// sugeridos a partir da matriz.
+const ISO_APLIC=[['direta','Direta'],['indireta','Indireta'],['informativa','Informativa']];
+const ISO_APLIC_DICA={direta:'Direta: a lei obriga a própria empresa (ex.: emitir o MTR, limpar a caixa d’água).',
+  indireta:'Indireta: a obrigação é de terceiro (fornecedor, destinador, fabricante, cliente); a empresa controla e exige o comprovante.',
+  informativa:'Informativa: referência ou boa prática, sem obrigação para a empresa. Não conta na situação da lei nem nas pendências.'};
+const ISO_TIPO_AVAL={avaliacao:'Avaliação',execucao:'Execução (periódica)',acao:'Plano de ação concluído'};
+const ISO_SUG_CAT={acao:['Plano de ação','badge-atraso'],prazo:['Prazo legal','badge-atraso'],reavaliar:['Reavaliar','badge-hoje'],avaliar:['Avaliar','badge-cinza'],validar:['Validar','badge-cinza']};
+let isoAval=[],v97IsoOk=true,isoSug=[],isoSugAberto=false;
+const aplicDe=o=>(o&&o.aplicabilidade)||'direta';
+const obrigConta=o=>o.ativo!==false&&aplicDe(o)!=='informativa';
+const v97Ok=()=>v79IsoOk&&v97IsoOk&&(!isoObrig.length||'aplicabilidade' in isoObrig[0]);
+const avalDe=oid=>isoAval.filter(a=>a.obrigacao_id===oid);
+const tarefasISO=()=>(Array.isArray(todasAtividades)?todasAtividades:[]).filter(a=>a.iso_obrigacao_id||a.iso_requisito_id);
+const tarefasAbertasObrig=oid=>tarefasISO().filter(a=>a.iso_obrigacao_id===oid&&a.status!=='feito');
+const curtoISO=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t;};
+const leiCurtaISO=r=>String((r&&r.titulo)||'').split(' — ')[0];
+async function carregarV97ISO(){
+  const r=await sb.from('iso_avaliacoes').select('*').order('data',{ascending:false}).order('criado_em',{ascending:false});
+  if(r.error){v97IsoOk=false;isoAval=[];return;}
+  v97IsoOk=true;isoAval=r.data||[];
+}
+function mesesDaFrequencia(t){
+  t=semAcento(String(t||'')).toLowerCase();
+  if(/mensal/.test(t))return 1;if(/trimestral/.test(t))return 3;if(/semestral/.test(t))return 6;
+  if(/2 anos|bienal/.test(t))return 24;if(/anual/.test(t))return 12;return null;
+}
+function sugerirPeriodoISO(){if(!v97Ok()||$('ob-period').value)return;const m=mesesDaFrequencia($('ob-freq').value);if(m)$('ob-period').value=m;}
+function dicaAplicISO(){$('ob-aplic-dica').textContent=ISO_APLIC_DICA[$('ob-aplic').value]||'';}
+function htmlPeriodoObrig(o){
+  if(!o.periodicidade_meses)return'';
+  const d=o.proximo_vencimento?diasAte(o.proximo_vencimento):null;
+  const aviso=o.situacao==='avaliar'||o.situacao==='nao_aplicavel'||aplicDe(o)==='informativa'?'':d!=null&&d<0?' <span class="badge badge-atraso">vencida</span>':d!=null&&d<=30?' <span class="badge badge-hoje">vence em breve</span>':'';
+  return`<div class="dica" style="margin:0">repete a cada ${o.periodicidade_meses} ${o.periodicidade_meses===1?'mês':'meses'}${o.proximo_vencimento&&o.situacao!=='avaliar'?' · próximo '+esc(fmtData(o.proximo_vencimento)):''}${aviso}</div>`;
+}
+
+/* janela da obrigação: aplicabilidade, periodicidade, histórico e tarefas */
+function preencherV97Obrig(o){
+  const ok=v97Ok();
+  ['ob-aplic-campo','ob-aplic-dica','ob-period-campo','ob-prox-campo','ob-obs-campo','ob-v97'].forEach(k=>$(k).style.display=ok?'':'none');
+  if(!ok)return;
+  preencherSelect($('ob-aplic'),ISO_APLIC);$('ob-aplic').value=aplicDe(o);dicaAplicISO();
+  $('ob-period').value=o&&o.periodicidade_meses?o.periodicidade_meses:'';
+  $('ob-prox').value=o&&o.proximo_vencimento?fmtData(o.proximo_vencimento)+(o.situacao==='avaliar'?' (depois de avaliada)':''):'';
+  $('ob-obs-aval').value='';
+  renderHistObrig(o);renderTarefasObrig(o);
+}
+function renderHistObrig(o){
+  const l=o?avalDe(o.id):[];
+  $('ob-hist').innerHTML=!o?'<p class="dica">O histórico começa na primeira avaliação desta obrigação.</p>'
+    :l.length?`<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Data</th><th>Registro</th><th>Situação</th><th>Evidência / observação</th><th>Por</th></tr></thead><tbody>${l.map(a=>`<tr>
+      <td style="white-space:nowrap">${esc(fmtData(a.data))}</td><td>${esc(ISO_TIPO_AVAL[a.tipo]||a.tipo)}${a.origem==='tarefa'?'<div class="dica" style="margin:0">pela aba Tarefas</div>':''}</td>
+      <td>${a.situacao?esc(rotuloDe(ISO_SIT,a.situacao)):'—'}</td><td>${esc([a.evidencia,a.observacao].filter(Boolean).join(' · '))}</td><td>${esc(a.avaliado_por||'')}</td></tr>`).join('')}</tbody></table></div>`
+    :'<p class="dica">Nenhuma avaliação registrada ainda. Mudar a situação, a data da última avaliação ou clicar "Avaliado hoje" registra aqui.</p>';
+}
+function renderTarefasObrig(o){
+  $('ob-tf-box').style.display=PERM.admin?'':'none';if(!PERM.admin)return;
+  if(!o){$('ob-tarefas').innerHTML='<p class="dica">Salve a obrigação para ligar tarefas a ela.</p>';return;}
+  const l=tarefasISO().filter(a=>a.iso_obrigacao_id===o.id).sort((a,b)=>(a.status==='feito')-(b.status==='feito')||String(a.data_prevista||'9').localeCompare(String(b.data_prevista||'9')));
+  const per=o.periodicidade_meses?(o.situacao==='avaliar'?'A tarefa da próxima execução é criada sozinha depois que a obrigação for avaliada (atendida, em parte ou não atendida).':aplicDe(o)==='informativa'?'Referência informativa não gera tarefa.':'A tarefa da próxima execução é criada e atualizada sozinha; ao ser concluída, entra no histórico e a seguinte é criada.'):'';
+  $('ob-tarefas').innerHTML=(per?`<p class="dica" style="margin:0 0 6px">${esc(per)}</p>`:'')+
+    (l.length?`<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Tarefa</th><th>Prazo</th><th>Responsável</th><th>Coluna</th><th></th></tr></thead><tbody>${l.map(t=>`<tr class="${t.status==='feito'?'inativo':''}">
+      <td>${esc(t.descricao)}<div class="dica" style="margin:0">${t.iso_tipo==='periodica'?'execução periódica':t.iso_tipo==='acao'?'plano de ação':'avaliação'}</div></td>
+      <td style="white-space:nowrap">${t.data_prevista?esc(fmtData(t.data_prevista)):'—'}</td><td>${esc(t.responsavel||'')}</td><td>${esc(STATUS_TAREFA_LABEL[t.status]||t.status)}</td>
+      <td><button class="btn-link" data-tf-iso="${esc(t.id)}">abrir</button></td></tr>`).join('')}</tbody></table></div>`:'')+
+    `<div style="margin-top:6px"><button class="btn-sec" onclick="novoPlanoAcaoObrig()">+ Tarefa de plano de ação</button></div>`;
+  $('ob-tarefas').querySelectorAll('[data-tf-iso]').forEach(b=>b.onclick=()=>abrirTarefaDaISO(b.dataset.tfIso));
+}
+function abrirTarefaDaISO(id){fecharModal('modal-iso-obrig');fecharModal('modal-requisito');abrirTarefa(id);}
+function sugestaoAcaoObrig(o,r){
+  const hoje=hojeISO();
+  return{cat:'acao',marcado:true,descricao:`ISO plano de ação: ${curtoISO(o.obrigacao,100)} (${leiCurtaISO(r)})`,
+    detalhes:detalhesTarefaISO(r,o)+`\nSituação: ${rotuloDe(ISO_SIT,o.situacao)}. Ao concluir, o CRM registra no histórico da obrigação e sugere reavaliá-la.`,
+    prazo:r.prazo_atender&&!r.adequado_em&&r.prazo_atender>=hoje?r.prazo_atender:somarDias(hoje,30),
+    responsavel:o.responsavel||r.responsavel||'',prioridade:o.situacao==='nao_atendido'?'alta':'normal',
+    iso_obrigacao_id:o.id,iso_requisito_id:r.id,iso_tipo:'acao',lei:r.titulo};
+}
+function detalhesTarefaISO(r,o){
+  return[`Requisito legal: ${r.titulo}`,o&&o.artigo?`Artigo: ${o.artigo}`:'',o?`O que exige: ${o.obrigacao}`:'',o&&o.como_atende?`Como cumprimos hoje: ${o.como_atende}`:'',o&&o.evidencia?`Evidência: ${o.evidencia}`:'','Detalhes em Gestão → Normas ISO.'].filter(Boolean).join('\n');
+}
+async function novoPlanoAcaoObrig(){
+  const o=isoObrig.find(x=>x.id===obEditId),r=o&&todosRequisitos.find(x=>x.id===o.requisito_id);if(!o||!r)return;
+  const c=await criarTarefasISO([sugestaoAcaoObrig(o,r)]);if(!c||!c.length)return;
+  toast('Tarefa criada — ajuste o que precisar');abrirTarefaDaISO(c[0].id);
+}
+async function criarTarefasISO(lista){
+  const linhas=lista.map((x,i)=>({tipo:'tarefa',descricao:x.descricao,detalhes:x.detalhes||null,status:'a_fazer',prioridade:x.prioridade||'normal',
+    responsavel:x.responsavel||null,data_prevista:x.prazo?localParaISO(x.prazo+'T09:00'):null,visibilidade:'equipe',etiquetas:x.etiquetas||['ISO'],
+    criado_por:usuario?usuario.email:null,ordem:Date.now()/1000+i/1000,iso_obrigacao_id:x.iso_obrigacao_id||null,iso_requisito_id:x.iso_requisito_id||null,iso_tipo:x.iso_tipo}));
+  const r=await sb.from('atividades').insert(linhas).select('id');if(erroSB(r.error))return null;
+  await carregarAtividades();return r.data||[];
+}
+
+/* sugestões de tarefas a partir da matriz */
+function sugestoesISO(){
+  if(!PERM.admin||!v97Ok())return[];
+  const abertas=tarefasISO().filter(a=>a.status!=='feito'),hoje=hojeISO(),s=[];
+  isoObrig.forEach(o=>{
+    const r=todosRequisitos.find(x=>x.id===o.requisito_id);if(!r||r.ativo===false||r.situacao==='nao_aplicavel'||!obrigConta(o))return;
+    const temAberta=t=>abertas.some(a=>a.iso_obrigacao_id===o.id&&a.iso_tipo===t);
+    const ultAcao=avalDe(o.id).find(a=>a.tipo==='acao');
+    const reavaliarAntes=ultAcao&&(!o.ultima_avaliacao||o.ultima_avaliacao<=ultAcao.data);
+    if(['nao_atendido','parcial'].includes(o.situacao)&&!temAberta('acao')&&!reavaliarAntes)s.push(sugestaoAcaoObrig(o,r));
+    if(ultAcao&&o.situacao!=='atendido'&&(!o.ultima_avaliacao||o.ultima_avaliacao<=ultAcao.data)&&!temAberta('avaliacao')&&!temAberta('acao'))
+      s.push({cat:'reavaliar',marcado:true,descricao:`ISO reavaliar: ${curtoISO(o.obrigacao,100)} (${leiCurtaISO(r)})`,
+        detalhes:detalhesTarefaISO(r,o)+`\nO plano de ação foi concluído em ${fmtData(ultAcao.data)}. Confira a evidência e registre a nova avaliação na obrigação.`,
+        prazo:somarDias(hoje,7),responsavel:o.responsavel||r.responsavel||'',iso_obrigacao_id:o.id,iso_requisito_id:r.id,iso_tipo:'avaliacao',lei:r.titulo});
+  });
+  todosRequisitos.filter(r=>r.ativo!==false&&r.situacao!=='nao_aplicavel').forEach(r=>{
+    const daLei=et=>abertas.some(a=>a.iso_requisito_id===r.id&&!a.iso_obrigacao_id&&(a.etiquetas||[]).includes(et));
+    const p=prazoLegal(r);
+    if(['vencido','alerta'].includes(p.estado)&&!daLei('Prazo legal'))
+      s.push({cat:'prazo',marcado:true,descricao:`ISO prazo legal: adequar à ${leiCurtaISO(r)}`,
+        detalhes:detalhesTarefaISO(r,null)+`\nPrazo para atender: ${fmtData(r.prazo_atender)}. Ao concluir, preencha "Adequação concluída em" na lei.`,
+        prazo:r.prazo_atender<hoje?somarDias(hoje,7):r.prazo_atender,responsavel:r.responsavel||'',prioridade:p.estado==='vencido'?'urgente':'alta',
+        iso_requisito_id:r.id,iso_tipo:'acao',etiquetas:['ISO','Prazo legal'],lei:r.titulo});
+    const ob=obrigAtivasDe(r.id).filter(obrigConta);
+    const av=ob.filter(o=>o.situacao==='avaliar');
+    if(av.length&&!daLei('Avaliação'))
+      s.push({cat:'avaliar',marcado:false,descricao:`ISO avaliar ${av.length} obrigação(ões): ${leiCurtaISO(r)}`,
+        detalhes:detalhesTarefaISO(r,null)+'\nObrigações a avaliar:\n'+av.map(o=>'• '+(o.artigo?o.artigo+' — ':'')+o.obrigacao).join('\n')+'\nPara cada uma: confirmar se se aplica, como cumprimos e a evidência, e registrar a avaliação na obrigação.',
+        prazo:somarDias(hoje,30),responsavel:r.responsavel||'',iso_requisito_id:r.id,iso_tipo:'avaliacao',etiquetas:['ISO','Avaliação'],lei:r.titulo});
+    const vl=ob.filter(o=>o.situacao!=='nao_aplicavel'&&validacaoObrig(o)!=='ok');
+    if(vl.length&&!daLei('Validação'))
+      s.push({cat:'validar',marcado:false,descricao:`ISO validar a interpretação de ${vl.length} obrigação(ões): ${leiCurtaISO(r)}`,
+        detalhes:detalhesTarefaISO(r,null)+'\nObrigações a validar:\n'+vl.map(o=>'• '+(o.artigo?o.artigo+' — ':'')+o.obrigacao+(o.precisa_parecer?' (precisa de parecer jurídico)':'')).join('\n')+'\nO especialista (ou o advogado, quando indicado) confirma a leitura; o administrador registra a validação na obrigação.',
+        prazo:somarDias(hoje,30),responsavel:'',iso_requisito_id:r.id,iso_tipo:'avaliacao',etiquetas:['ISO','Validação'],lei:r.titulo});
+  });
+  const ord={prazo:0,acao:1,reavaliar:2,avaliar:3,validar:4};
+  return s.sort((a,b)=>ord[a.cat]-ord[b.cat]||String(a.prazo).localeCompare(String(b.prazo)));
+}
+function renderSugestoesISO(){
+  const box=$('iso-sugestoes');if(!box)return;
+  if(!PERM.admin||!v97Ok()){box.innerHTML='';return;}
+  isoSug=sugestoesISO();pessoasDatalist();
+  const abertas=tarefasISO().filter(a=>a.status!=='feito').sort((a,b)=>String(a.data_prevista||'9').localeCompare(String(b.data_prevista||'9')));
+  const atras=abertas.filter(a=>a.data_prevista&&new Date(a.data_prevista)<fimDoDia()).length;
+  const marc=isoSug.filter(x=>x.marcado).length;
+  box.innerHTML=`<details class="painel" style="margin-top:10px" id="iso-sug-det" ${isoSugAberto?'open':''}><summary style="cursor:pointer"><strong>Tarefas das normas ISO</strong> — ${abertas.length} aberta(s) na aba Tarefas${atras?` · <span style="color:var(--perigo,#c0392b)">${atras} com prazo vencido ou para hoje</span>`:''} · ${isoSug.length} sugestão(ões)${marc?` (${marc} recomendada(s))`:''}</summary>
+    <div class="dica" style="margin:8px 0">O CRM sugere tarefas a partir da matriz: plano de ação para obrigação não atendida ou atendida em parte, adequação de lei nova dentro do prazo legal, reavaliação depois de um plano de ação concluído, e avaliação e validação das obrigações pendentes. As obrigações periódicas (ex.: limpeza da caixa d’água) criam a própria tarefa sozinhas depois de avaliadas. Concluir a tarefa na aba Tarefas registra no histórico da obrigação.</div>
+    ${isoSug.length?`<div class="tabela-wrap"><table class="tabela"><thead><tr><th><input type="checkbox" id="iso-sug-todas" title="Marcar / desmarcar todas"></th><th>Tipo</th><th>Tarefa sugerida</th><th>Prazo</th><th>Responsável</th></tr></thead><tbody>${isoSug.map((x,i)=>`<tr>
+      <td><input type="checkbox" data-sg="${i}" ${x.marcado?'checked':''}></td><td><span class="badge ${ISO_SUG_CAT[x.cat][1]}">${esc(ISO_SUG_CAT[x.cat][0])}</span></td>
+      <td>${esc(x.descricao)}${x.prioridade&&x.prioridade!=='normal'?` <span class="dica">· prioridade ${esc(x.prioridade)}</span>`:''}</td>
+      <td><input type="date" data-sg-pz="${i}" value="${esc(x.prazo||'')}" style="width:140px"></td>
+      <td><input type="text" data-sg-resp="${i}" value="${esc(x.responsavel||'')}" list="dl-pessoas-ms" style="width:160px"></td></tr>`).join('')}</tbody></table></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn-salvar" onclick="criarSugeridasISO()">Criar tarefas marcadas</button></div>`:'<p class="vazio">Nenhuma tarefa a sugerir agora.</p>'}
+    ${abertas.length?`<div class="secao">Abertas na aba Tarefas</div><div class="tabela-wrap"><table class="tabela"><thead><tr><th>Prazo</th><th>Tarefa</th><th>Responsável</th><th>Coluna</th><th></th></tr></thead><tbody>${abertas.slice(0,40).map(t=>`<tr>
+      <td style="white-space:nowrap">${t.data_prevista?esc(fmtData(t.data_prevista)):'—'}${t.data_prevista&&new Date(t.data_prevista)<fimDoDia()?' <span class="badge badge-atraso">vencida</span>':''}</td>
+      <td>${esc(t.descricao)}</td><td>${esc(t.responsavel||'')}</td><td>${esc(STATUS_TAREFA_LABEL[t.status]||t.status)}</td><td><button class="btn-link" data-sg-tf="${esc(t.id)}">abrir</button></td></tr>`).join('')}</tbody></table></div>${abertas.length>40?`<p class="dica">… e mais ${abertas.length-40} na aba Tarefas (etiqueta ISO).</p>`:''}`:''}
+  </details>`;
+  const det=$('iso-sug-det');det.addEventListener('toggle',()=>{isoSugAberto=det.open;});
+  const todas=$('iso-sug-todas');if(todas){const cks=[...box.querySelectorAll('[data-sg]')];const acerta=()=>{const n=cks.filter(c=>c.checked).length;todas.checked=n===cks.length;todas.indeterminate=n>0&&n<cks.length;};acerta();
+    todas.onchange=()=>{cks.forEach(c=>c.checked=todas.checked);acerta();};cks.forEach(c=>c.addEventListener('change',acerta));}
+  box.querySelectorAll('[data-sg-tf]').forEach(b=>b.onclick=()=>abrirTarefa(b.dataset.sgTf));
+}
+async function criarSugeridasISO(){
+  const box=$('iso-sugestoes');
+  const l=[...box.querySelectorAll('[data-sg]:checked')].map(c=>{const i=+c.dataset.sg;return Object.assign({},isoSug[i],{
+    prazo:(box.querySelector(`[data-sg-pz="${i}"]`)||{}).value||isoSug[i].prazo,responsavel:((box.querySelector(`[data-sg-resp="${i}"]`)||{}).value||'').trim()});});
+  if(!l.length){alert('Marque as tarefas que quer criar.');return;}
+  const c=await criarTarefasISO(l);if(!c)return;
+  renderISO();toast(`${c.length} tarefa(s) criada(s) na aba Tarefas`);
+}
+
+/* janela da tarefa: de onde ela veio */
+function infoISOTarefa(a){
+  const el=$('tf-m-iso');if(!el)return;
+  if(!a||!(a.iso_obrigacao_id||a.iso_requisito_id)){el.style.display='none';el.innerHTML='';return;}
+  const o=a.iso_obrigacao_id?isoObrig.find(x=>x.id===a.iso_obrigacao_id):null;
+  const r=todosRequisitos.find(x=>x.id===(a.iso_requisito_id||(o&&o.requisito_id)));
+  const efeito=a.iso_tipo==='periodica'?'Ao concluir, o CRM registra a execução no histórico da obrigação e cria a próxima tarefa.'
+    :a.iso_tipo==='acao'&&a.iso_obrigacao_id?'Ao concluir, o CRM registra o plano de ação no histórico da obrigação e sugere reavaliá-la.'
+    :a.iso_tipo==='avaliacao'?'A avaliação é registrada na própria obrigação, em Gestão → Normas ISO.':'';
+  el.style.display='';
+  el.innerHTML=`<strong>Requisito legal (normas ISO)</strong>${r?': '+esc(r.titulo):''}${o?`<br>${o.artigo?esc(o.artigo)+' — ':''}${esc(curtoISO(o.obrigacao,220))}`:''}${efeito?`<br>${esc(efeito)}`:''}`+
+    (PERM.gestao&&r?` <button class="btn-link" id="tf-m-iso-abrir">abrir na Gestão</button>`:'');
+  const b=$('tf-m-iso-abrir');if(b)b.onclick=()=>{fecharModal('modal-tarefa');abrirRequisito(r.id);if(o)abrirObrigacaoISO(o.id);};
 }
 
 /* locais de atuação */
