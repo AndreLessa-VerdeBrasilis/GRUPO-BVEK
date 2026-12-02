@@ -1052,6 +1052,11 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
   </div>
   <div class="conteudo">
     <div class="aviso" id="aviso-migracao" style="display:none"></div>
+    <!-- v98: relatórios novos dos clientes (Google Drive → SharePoint), só administrador -->
+    <div class="alertas-box" id="relcli-box" style="display:none">
+      <h3>Relatórios novos dos clientes</h3>
+      <div id="relcli-lista"></div>
+    </div>
     <div class="alertas-box" id="alertas-box" style="display:none">
       <h3>Propostas recorrentes com renovação próxima</h3>
       <div id="alertas-lista"></div>
@@ -2131,6 +2136,8 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
     </div>
     <div id="mc-extras" style="display:none">
       <div id="mc-sp"></div>
+      <!-- v98: relatórios que o cliente manda pelo Google Drive (só administrador) -->
+      <div id="mc-rel-box" style="display:none"><div class="secao">Relatórios do cliente <button class="btn-sec" onclick="abrirConfigRelatorios()">Configurar recebimento</button></div><div id="mc-rel"></div></div>
       <div class="secao">Contatos <button class="btn-sec so-edicao" onclick="editarContato()">+ Contato</button></div>
       <div id="mc-contatos"></div>
       <div class="secao" id="mc-cards-tit">Propostas / atendimentos</div>
@@ -2154,6 +2161,44 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
       <button class="btn-sec so-edicao" id="mc-btn-inativar" style="display:none" onclick="alternarAtivoCliente()">Inativar</button>
       <button class="btn-cancelar" onclick="fecharModal('modal-cliente')">Fechar</button>
       <button class="btn-salvar so-edicao" onclick="salvarCliente()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- v98: RECEBIMENTO AUTOMÁTICO DOS RELATÓRIOS DO CLIENTE (Google Drive) -->
+<div class="modal-overlay" id="modal-rel-config">
+  <div class="modal">
+    <h2 id="mrc-titulo">Relatórios do cliente — recebimento automático</h2>
+    <div class="info-box" style="display:block;line-height:1.55">O cliente põe o relatório numa pasta compartilhada do Google Drive. Um script do Google, instalado na conta que recebe a pasta, olha a pasta a cada 15 minutos; arquivo novo é copiado para a pasta do contrato no SharePoint, aparece aqui na ficha e os administradores recebem o aviso.</div>
+    <div class="form-grid">
+      <div class="campo"><label>Nome</label><input type="text" id="mrc-nome" placeholder="Relatório semanal"></div>
+      <div class="campo"><label>Conta Google que recebe a pasta</label><input type="email" id="mrc-conta" placeholder="nome.grupobvek@gmail.com"></div>
+      <div class="campo full"><label>Contrato (define a pasta no SharePoint) *</label><select id="mrc-projeto"></select></div>
+      <div class="campo full"><label>Subpasta dentro da pasta do contrato <small style="font-weight:400;color:var(--texto2)">(em branco = direto na pasta do contrato; é criada sozinha)</small></label><input type="text" id="mrc-subpasta" placeholder="RELATORIOS DO CLIENTE"></div>
+      <div class="campo full"><label>Link da pasta compartilhada no Google Drive *</label><input type="text" id="mrc-pasta" placeholder="https://drive.google.com/drive/folders/…"></div>
+      <div class="campo-check"><input type="checkbox" id="mrc-ativo"><label for="mrc-ativo">Recebimento ligado</label></div>
+      <div class="campo-check"><input type="checkbox" id="mrc-notificar"><label for="mrc-notificar">Avisar os administradores no celular/computador</label></div>
+    </div>
+    <div id="mrc-status" class="dica" style="margin-top:10px"></div>
+    <div id="mrc-destino" class="dica"></div>
+    <details id="mrc-passos" style="margin-top:12px">
+      <summary><strong>Instalar o script na conta Google (uma vez só)</strong></summary>
+      <ol style="margin:10px 0 10px 18px;line-height:1.6;font-size:13px">
+        <li>Preencha o contrato e o link da pasta acima e clique em <strong>Salvar</strong>.</li>
+        <li>Clique em <strong>Copiar script</strong>.</li>
+        <li>Entre em <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> <strong>com a conta Google que recebe a pasta</strong> (<span id="mrc-conta-passo"></span>) → <em>Novo projeto</em>.</li>
+        <li>Apague o que estiver no editor, cole o script (Ctrl+V) e salve (Ctrl+S). Dê o nome "CRM BVEK – relatórios".</li>
+        <li>No alto, escolha a função <strong>instalar</strong> e clique em <strong>Executar</strong>. O Google pede autorização: <em>Revisar permissões</em> → escolha a conta → <em>Avançado</em> → <em>Acessar CRM BVEK – relatórios (não seguro)</em> → <em>Permitir</em>. (O aviso aparece porque o script é seu, não publicado na loja do Google.)</li>
+        <li>Pronto: em até 1 minuto o "último contato" aqui embaixo muda, e os relatórios que já estão na pasta são copiados.</li>
+      </ol>
+      <div class="dica">O script tem o código secreto desta integração: não mande para ninguém. Se precisar trocar o código, clique em "Trocar código secreto" e cole o script de novo.</div>
+    </details>
+    <div class="modal-btns">
+      <button class="btn-sec" id="mrc-btn-token" onclick="trocarTokenRelatorios()">Trocar código secreto</button>
+      <button class="btn-sec" id="mrc-btn-verificar" onclick="verificarDestinoRelatorios()">Conferir pasta no SharePoint</button>
+      <button class="btn-sec" id="mrc-btn-copiar" onclick="copiarScriptRelatorios()">Copiar script</button>
+      <button class="btn-cancelar" onclick="fecharModal('modal-rel-config')">Fechar</button>
+      <button class="btn-salvar" onclick="salvarConfigRelatorios()">Salvar</button>
     </div>
   </div>
 </div>
@@ -4886,6 +4931,7 @@ async function carregarTudo(){
   verificarAlertas();
   verificarPedidosUrgentes();   // v85: aviso vermelho — pedido do cliente sem nota fiscal
   verificarMensagensWhats(true);  // v90: mensagens novas no WhatsApp da empresa
+  verificarRelatoriosCliente(true); // v98: relatórios novos dos clientes (Google Drive)
 }
 async function carregarPerfis(){
   if(!v11Ok){todosPerfis=[];return;}
@@ -6436,8 +6482,8 @@ async function abrirModalCliente(id=null,voltarParaCard=false){
     $('mc-btn-proj').onclick=()=>{fecharModal('modal-cliente');abrirModalProjeto(null,null,c.id);};
     $('mc-referencias').innerHTML=c.referencias_rede?`<strong>Onde estavam os arquivos antes da reorganização:</strong> ${esc(c.referencias_rede)}`:'';
     renderDetalheCliente(c);renderAcessosPortalCliente(c);
-    pastaSPCliente(c);
-  }else{$('mc-portal-box').style.display='none';$('mc-sp').innerHTML='';
+    pastaSPCliente(c);relatoriosCliente(c);
+  }else{$('mc-portal-box').style.display='none';$('mc-sp').innerHTML='';$('mc-rel-box').style.display='none';
     $('mc-titulo').textContent='Novo Cliente';
     $('mc-codigo').value='será gerado: '+await proximoCodigo();
     checksEmpresas(empresaAtual!=='todas'?(empresaPorId(empresaAtual)||{}).sigla:'');
@@ -16070,6 +16116,239 @@ function pastaSPContrato(p){
   const emp=empresaPorId(p.empresa_id),sig=(emp&&emp.sigla)||'';
   const site={EK:'Engekat › 10.2_PROJETOS',VB:'Verde Brasilis › 20.2_PROJETOS',BL:'BrasiLimp › 30.2_PROJETOS'}[sig]||'site da empresa executora › X0.2_PROJETOS';
   pastaSPCodigo('mpj-sp',{acao:'pasta_contrato',codigo:p.codigo,sigla:sig},`${site} › ${p.codigo} ${String(p.nome||'').toUpperCase()}`);
+}
+
+/* ================= v98: RELATÓRIOS DO CLIENTE RECEBIDOS PELO GOOGLE DRIVE ================= */
+// O cliente põe o relatório numa pasta compartilhada do Drive; um script do Google (Apps Script) na conta
+// que recebe a pasta manda cada arquivo novo para a função "relatorios-drive", que copia para a pasta do
+// contrato no SharePoint e grava em relatorios_cliente. Aqui: faixa de aviso no topo, lista na ficha do
+// cliente e a configuração (com o script pronto para colar). Só administrador.
+let relCliOk=true,relCliNaoLidos=-1,relNaoLidos=[],relIntegEdit=null,relListaFicha=[];
+const relFaltaMig=e=>/relatorios_|schema cache|does not exist/i.test((e&&e.message)||'');
+const MSG_MIG_V98='Falta atualizar o banco de dados: rode no Supabase a migração v98 (<code>supabase/migracao_crm_v98_relatorios_cliente_drive.sql</code>).';
+function tempoDesde(d){if(!d)return'nunca';const m=Math.round((Date.now()-new Date(d).getTime())/60000);
+  if(m<1)return'agora há pouco';if(m<60)return`há ${m} min`;const h=Math.round(m/60);if(h<48)return`há ${h} h`;return`há ${Math.round(h/24)} dias (${fmtDataHora(d)})`;}
+async function verificarRelatoriosCliente(aoAbrir){
+  if(typeof PERM==='undefined'||!PERM.admin||!relCliOk)return;
+  const{data,error}=await sb.from('relatorios_cliente').select('id,cliente_id,nome,enviado_em,recebido_em,sp_url,drive_link').is('lido_em',null).order('recebido_em',{ascending:false}).limit(50);
+  if(error){if(relFaltaMig(error))relCliOk=false;return;}
+  relNaoLidos=data||[];
+  $('relcli-box').style.display=relNaoLidos.length?'block':'none';
+  $('relcli-lista').innerHTML=relNaoLidos.map(r=>{const c=clientePorId(r.cliente_id)||{};
+    return`<div class="alerta-item"><strong>${esc(c.codigo||'')} ${esc(c.nome||'')}</strong> — ${esc(r.nome)} <span style="opacity:.75">(enviado em ${esc(fmtDataHora(r.enviado_em||r.recebido_em))})</span>
+      · <a href="#" data-rel-abrir="${esc(r.id)}">Abrir</a> · <a href="#" data-rel-cli="${esc(r.cliente_id)}">Ver no cliente</a> · <a href="#" data-rel-lido="${esc(r.id)}">Marcar como lido</a></div>`;}).join('');
+  ligarAcoesRelatorios($('relcli-lista'),relNaoLidos);
+  if(relNaoLidos.length&&(aoAbrir||relNaoLidos.length>relCliNaoLidos))toast(`${relNaoLidos.length} relatório(s) novo(s) de cliente — veja no topo da tela`);
+  relCliNaoLidos=relNaoLidos.length;
+}
+setInterval(()=>{if(!document.hidden)verificarRelatoriosCliente(false);},5*60*1000);
+function ligarAcoesRelatorios(box,lista){
+  box.querySelectorAll('[data-rel-abrir]').forEach(a=>a.onclick=e=>{e.preventDefault();const r=lista.find(x=>x.id===a.dataset.relAbrir);if(r)abrirRelatorio(r);});
+  box.querySelectorAll('[data-rel-lido]').forEach(a=>a.onclick=e=>{e.preventDefault();marcarRelatoriosLidos([a.dataset.relLido]);});
+  box.querySelectorAll('[data-rel-cli]').forEach(a=>a.onclick=e=>{e.preventDefault();abrirModalCliente(a.dataset.relCli);});
+}
+function abrirRelatorio(r){
+  const url=r.sp_url||r.drive_link;if(!url){toast('O arquivo ainda não tem link.');return;}
+  window.open(url,'_blank','noopener');
+  if(!r.lido_em)marcarRelatoriosLidos([r.id],true);
+}
+async function marcarRelatoriosLidos(ids,silencioso){
+  if(!ids.length)return;
+  const{error}=await sb.from('relatorios_cliente').update({lido_em:new Date().toISOString(),lido_por:(meuPerfil&&(meuPerfil.nome||meuPerfil.email))||''}).in('id',ids);
+  if(erroSB(error,'Não foi possível marcar como lido'))return;
+  if(!silencioso)toast(ids.length>1?'Relatórios marcados como lidos':'Relatório marcado como lido');
+  await verificarRelatoriosCliente(false);
+  if($('modal-cliente').classList.contains('aberto')&&clienteEditandoId){const c=clientePorId(clienteEditandoId);if(c)relatoriosCliente(c);}
+}
+// ficha do cliente
+async function relatoriosCliente(c){
+  const box=$('mc-rel-box');
+  if(!PERM.admin||!c||!c.id){box.style.display='none';return;}
+  box.style.display='block';const alvo=$('mc-rel');alvo.innerHTML='<p class="dica">Carregando…</p>';
+  const[ri,rr]=await Promise.all([
+    sb.from('relatorios_integracoes').select('*').eq('cliente_id',c.id).order('criado_em'),
+    sb.from('relatorios_cliente').select('id,nome,enviado_em,recebido_em,sp_url,sp_caminho,drive_link,drive_pasta,lido_em,lido_por,tamanho').eq('cliente_id',c.id).order('enviado_em',{ascending:false}).limit(300),
+  ]);
+  if(clienteEditandoId!==c.id)return; // outra ficha foi aberta no meio do caminho
+  if(ri.error||rr.error){alvo.innerHTML=relFaltaMig(ri.error||rr.error)?`<div class="aviso" style="display:block">${MSG_MIG_V98}</div>`:`<p class="vazio">Erro: ${esc((ri.error||rr.error).message)}</p>`;return;}
+  const integ=(ri.data||[])[0]||null;relListaFicha=rr.data||[];
+  let status='';
+  if(!integ)status='Nenhum recebimento automático configurado para este cliente. Clique em "Configurar recebimento".';
+  else{
+    const pj=todosProjetos.find(p=>p.id===integ.projeto_id);
+    const parado=integ.ativo&&integ.ultimo_contato_em&&(Date.now()-new Date(integ.ultimo_contato_em).getTime())>3*3600*1000;
+    status=`${esc(integ.nome||'Relatórios')}: <strong>${integ.ativo?'recebimento ligado':'recebimento desligado'}</strong>${pj?` · contrato ${esc(pj.codigo)}`:' · <span style="color:var(--vermelho)">sem contrato</span>'}`+
+      ` · script do Google: ${integ.ultimo_contato_em?'último contato '+esc(tempoDesde(integ.ultimo_contato_em)):'<span style="color:var(--vermelho)">ainda não instalado</span>'}`+
+      (parado?' · <span style="color:var(--vermelho)">o script parou de verificar a pasta? Confira na conta Google.</span>':'')+
+      (integ.ultimo_erro?`<div style="color:var(--vermelho);margin-top:4px">Último erro (${esc(fmtDataHora(integ.ultimo_erro_em))}): ${esc(integ.ultimo_erro)}</div>`:'');
+  }
+  const nl=relListaFicha.filter(r=>!r.lido_em);
+  alvo.innerHTML=`<div class="dica" style="margin-bottom:8px">${status}</div>`+
+    (relListaFicha.length?`${nl.length?`<div style="margin-bottom:6px"><button class="btn-sec" id="mc-rel-todos">Marcar ${nl.length} como lido(s)</button></div>`:''}
+    <div class="sub-lista">${relListaFicha.map(r=>`<div class="sub-item"><span>${r.lido_em?'':'<span class="badge badge-atraso">novo</span> '}<a href="#" data-rel-abrir="${esc(r.id)}" ${r.lido_em?'':'style="font-weight:600"'}>${esc(r.nome)}</a>${r.drive_pasta?` <span class="dica" style="margin:0">(${esc(r.drive_pasta)})</span>`:''}</span>
+      <span class="dica" style="margin:0">enviado ${esc(fmtDataHora(r.enviado_em||r.recebido_em))}${r.sp_url?'':' · sem cópia no SharePoint'}${r.drive_link?` · <a href="${esc(r.drive_link)}" target="_blank" rel="noopener">Drive</a>`:''}${r.lido_em?` · lido por ${esc(r.lido_por||'')} em ${esc(fmtData(r.lido_em))}`:` · <a href="#" data-rel-lido="${esc(r.id)}">marcar como lido</a>`}</span></div>`).join('')}</div>`
+    :(integ?'<p class="vazio">Nenhum relatório recebido ainda.</p>':''));
+  ligarAcoesRelatorios(alvo,relListaFicha);
+  const bt=$('mc-rel-todos');if(bt)bt.onclick=()=>marcarRelatoriosLidos(nl.map(r=>r.id));
+}
+// configuração
+function idPastaDrive(t){t=String(t||'').trim();let m=t.match(/\/folders\/([A-Za-z0-9_\-]{10,})/)||t.match(/[?&]id=([A-Za-z0-9_\-]{10,})/);
+  if(m)return m[1];return/^[A-Za-z0-9_\-]{20,}$/.test(t)?t:'';}
+async function abrirConfigRelatorios(){
+  const c=clientePorId(clienteEditandoId);if(!c||!PERM.admin)return;
+  const{data,error}=await sb.from('relatorios_integracoes').select('*').eq('cliente_id',c.id).order('criado_em').limit(1);
+  if(error){if(relFaltaMig(error))alert('Falta rodar no Supabase a migração v98 (supabase/migracao_crm_v98_relatorios_cliente_drive.sql).');else alert(error.message);return;}
+  relIntegEdit=(data||[])[0]||null;const i=relIntegEdit||{};
+  $('mrc-titulo').textContent=`Relatórios do cliente — ${c.codigo||''} ${c.nome}`;
+  $('mrc-nome').value=i.nome||'Relatório semanal (Google Drive)';$('mrc-conta').value=i.conta_google||'';
+  $('mrc-subpasta').value=relIntegEdit?(i.subpasta_sp||''):'RELATORIOS DO CLIENTE';$('mrc-pasta').value=i.pasta_drive||'';
+  $('mrc-ativo').checked=relIntegEdit?i.ativo!==false:true;$('mrc-notificar').checked=relIntegEdit?i.notificar!==false:true;
+  const pjs=todosProjetos.filter(p=>p.cliente_id===c.id).sort((a,b)=>String(b.codigo).localeCompare(String(a.codigo)));
+  $('mrc-projeto').innerHTML='<option value="">— escolha o contrato —</option>'+pjs.map(p=>{const e=empresaPorId(p.empresa_id);
+    return`<option value="${esc(p.id)}" ${p.id===i.projeto_id?'selected':''}>${esc(p.codigo)} · ${esc(p.nome||'')}${e&&e.sigla?' · '+esc(e.sigla):''}</option>`;}).join('');
+  $('mrc-destino').innerHTML='';
+  atualizarStatusConfigRel();
+  $('mrc-passos').open=!(relIntegEdit&&relIntegEdit.ultimo_contato_em);
+  abrirModal('modal-rel-config');
+}
+function atualizarStatusConfigRel(){
+  const i=relIntegEdit;
+  $('mrc-conta-passo').textContent=$('mrc-conta').value||'a conta Gmail que recebe a pasta';
+  ['mrc-btn-token','mrc-btn-verificar','mrc-btn-copiar'].forEach(b=>$(b).disabled=!i);
+  $('mrc-status').innerHTML=!i?'Salve primeiro; depois copie o script.':
+    `Script do Google: ${i.ultimo_contato_em?'último contato '+esc(tempoDesde(i.ultimo_contato_em)):'<strong>ainda não instalado</strong> (siga os passos abaixo)'}`+
+    (i.ultimo_erro?`<div style="color:var(--vermelho)">Último erro (${esc(fmtDataHora(i.ultimo_erro_em))}): ${esc(i.ultimo_erro)}</div>`:'');
+}
+async function salvarConfigRelatorios(){
+  const c=clientePorId(clienteEditandoId);if(!c)return;
+  const projeto=$('mrc-projeto').value,link=$('mrc-pasta').value.trim();
+  if(!projeto){alert('Escolha o contrato: é ele que define a pasta no SharePoint.');return;}
+  if(!idPastaDrive(link)){alert('Cole o link da pasta compartilhada do Google Drive (abra a pasta no Drive e copie o endereço do navegador).');return;}
+  const sub=$('mrc-subpasta').value.replace(/[\\/:*?"<>|#%]/g,' ').replace(/\s+/g,' ').trim();
+  const dados={nome:$('mrc-nome').value.trim()||'Relatório semanal',conta_google:$('mrc-conta').value.trim()||null,projeto_id:projeto,
+    subpasta_sp:sub,pasta_drive:link,ativo:$('mrc-ativo').checked,notificar:$('mrc-notificar').checked,atualizado_em:new Date().toISOString()};
+  const q=relIntegEdit?sb.from('relatorios_integracoes').update(dados).eq('id',relIntegEdit.id).select().single()
+    :sb.from('relatorios_integracoes').insert({...dados,cliente_id:c.id}).select().single();
+  const{data,error}=await q;if(erroSB(error,'Não foi possível salvar'))return;
+  const mudouPasta=relIntegEdit&&idPastaDrive(relIntegEdit.pasta_drive)!==idPastaDrive(link);
+  relIntegEdit=data;atualizarStatusConfigRel();relatoriosCliente(c);
+  toast(mudouPasta?'Salvo. A pasta do Drive mudou: copie o script de novo e cole na conta Google.':'Configuração salva');
+}
+async function trocarTokenRelatorios(){
+  if(!relIntegEdit)return;
+  if(!confirm('Trocar o código secreto? O script instalado na conta Google para de funcionar até você copiar o script novo e colar lá de novo.'))return;
+  const b=new Uint8Array(32);crypto.getRandomValues(b);const token=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const{data,error}=await sb.from('relatorios_integracoes').update({token,atualizado_em:new Date().toISOString()}).eq('id',relIntegEdit.id).select().single();
+  if(erroSB(error,'Não foi possível trocar o código'))return;
+  relIntegEdit=data;toast('Código trocado. Copie o script de novo e cole na conta Google.');
+}
+async function verificarDestinoRelatorios(){
+  if(!relIntegEdit)return;const box=$('mrc-destino');box.innerHTML='Procurando a pasta no SharePoint…';
+  const{data,error}=await sb.functions.invoke('relatorios-drive',{body:{acao:'verificar_pasta',integracao_id:relIntegEdit.id}});
+  if(error||!data||!data.ok){let m=(data&&data.erro)||'';if(!m&&error){try{const j=error.context&&await error.context.json();m=(j&&j.erro)||'';}catch(e){}m=m||error.message||'erro';}
+    if(/Failed to send|not found|404|desconhecida/i.test(m))m+=' — publique no Supabase a função "relatorios-drive" (supabase/functions/relatorios-drive).';
+    box.innerHTML=`<span style="color:var(--vermelho)">${esc(m)}</span>`;return;}
+  box.innerHTML=`Os relatórios vão para: <a href="${esc(data.url||'#')}" target="_blank" rel="noopener">${esc(data.caminho)}</a>${data.falta_subpasta?' (a subpasta será criada no primeiro relatório)':''}`;
+}
+function scriptRelatorios(i,c){
+  const cfg={url:SUPABASE_URL+'/functions/v1/relatorios-drive',chave:SUPABASE_KEY,token:i.token,pasta:idPastaDrive(i.pasta_drive),cliente:`${c.codigo||''} ${c.nome}`.trim()};
+  return[
+'// CRM Grupo BVEK — recebimento automático dos relatórios do cliente (v98)',
+'// Cliente: '+cfg.cliente+' · gerado pelo CRM em '+new Date().toLocaleString('pt-BR'),
+'// Instalar: escolha a função "instalar" no alto e clique em Executar (uma vez só).',
+'// Depois disso o Google roda "verificarPasta" sozinho a cada 15 minutos.',
+'// NÃO compartilhe este script: ele tem o código secreto desta integração.',
+'const CRM = '+JSON.stringify(cfg,null,2)+';',
+'',
+'function instalar() {',
+'  ScriptApp.getProjectTriggers().forEach(function (t) {',
+'    if (t.getHandlerFunction() === "verificarPasta") ScriptApp.deleteTrigger(t);',
+'  });',
+'  ScriptApp.newTrigger("verificarPasta").timeBased().everyMinutes(15).create();',
+'  verificarPasta();',
+'  Logger.log("Instalado. A pasta é verificada a cada 15 minutos.");',
+'}',
+'',
+'function verificarPasta() {',
+'  var trava = LockService.getScriptLock();',
+'  if (!trava.tryLock(5000)) return;',
+'  try {',
+'    var arquivos = [];',
+'    listar(DriveApp.getFolderById(CRM.pasta), "", arquivos, 0);',
+'    var r = chamar({ acao: "pendentes", ids: arquivos.map(function (a) { return a.id; }), limpar_erro: true });',
+'    if (r.pausado) return;',
+'    var novos = {};',
+'    (r.novos || []).forEach(function (id) { novos[id] = true; });',
+'    var inicio = Date.now(), enviados = 0;',
+'    for (var k = 0; k < arquivos.length; k++) {',
+'      if (!novos[arquivos[k].id]) continue;',
+'      if (Date.now() - inicio > 4 * 60 * 1000) break; // o resto vai na próxima rodada',
+'      enviar(arquivos[k]);',
+'      enviados++;',
+'    }',
+'    Logger.log(arquivos.length + " arquivo(s) na pasta, " + enviados + " enviado(s) ao CRM.");',
+'  } catch (e) {',
+'    try { chamar({ acao: "erro", texto: String((e && e.message) || e) }); } catch (x) {}',
+'    throw e;',
+'  } finally {',
+'    trava.releaseLock();',
+'  }',
+'}',
+'',
+'var NAO_ENVIA = ["application/vnd.google-apps.folder", "application/vnd.google-apps.shortcut", "application/vnd.google-apps.form",',
+'  "application/vnd.google-apps.site", "application/vnd.google-apps.map", "application/vnd.google-apps.script"];',
+'',
+'function listar(pasta, caminho, saida, nivel) {',
+'  var fs = pasta.getFiles();',
+'  while (fs.hasNext()) {',
+'    var f = fs.next();',
+'    if (NAO_ENVIA.indexOf(f.getMimeType()) >= 0) continue;',
+'    saida.push({ id: f.getId(), pasta: caminho });',
+'  }',
+'  if (nivel >= 3) return;',
+'  var ps = pasta.getFolders();',
+'  while (ps.hasNext()) {',
+'    var p = ps.next();',
+'    listar(p, caminho ? caminho + " / " + p.getName() : p.getName(), saida, nivel + 1);',
+'  }',
+'}',
+'',
+'function enviar(a) {',
+'  var f = DriveApp.getFileById(a.id), mime = f.getMimeType(), nome = f.getName(), blob;',
+'  if (mime.indexOf("application/vnd.google-apps.") === 0) { // Documento/Planilha/Apresentação do Google → PDF',
+'    blob = f.getAs("application/pdf"); mime = "application/pdf"; nome = nome + ".pdf";',
+'  } else blob = f.getBlob();',
+'  var meta = { id: a.id, nome: nome, mime: mime, link: f.getUrl(), pasta: a.pasta, criado: f.getDateCreated().toISOString() };',
+'  var resp = UrlFetchApp.fetch(CRM.url, {',
+'    method: "post", contentType: mime, payload: blob.getBytes(), muteHttpExceptions: true,',
+'    headers: { Authorization: "Bearer " + CRM.chave, apikey: CRM.chave, "x-bvek-token": CRM.token,',
+'      "x-arquivo": encodeURIComponent(JSON.stringify(meta)) }',
+'  });',
+'  var j = {};',
+'  try { j = JSON.parse(resp.getContentText()); } catch (e) {}',
+'  if (resp.getResponseCode() !== 200 || !j.ok) throw new Error("CRM recusou " + nome + ": " + (j.erro || resp.getResponseCode()));',
+'}',
+'',
+'function chamar(corpo) {',
+'  var resp = UrlFetchApp.fetch(CRM.url, {',
+'    method: "post", contentType: "application/json", payload: JSON.stringify(corpo), muteHttpExceptions: true,',
+'    headers: { Authorization: "Bearer " + CRM.chave, apikey: CRM.chave, "x-bvek-token": CRM.token }',
+'  });',
+'  var j = {};',
+'  try { j = JSON.parse(resp.getContentText()); } catch (e) {}',
+'  if (resp.getResponseCode() !== 200) throw new Error("CRM respondeu " + resp.getResponseCode() + ": " + (j.erro || resp.getContentText().slice(0, 200)));',
+'  return j;',
+'}',
+''].join('\n');
+}
+function copiarScriptRelatorios(){
+  const c=clientePorId(clienteEditandoId),i=relIntegEdit;if(!c||!i)return;
+  if(!idPastaDrive(i.pasta_drive)){alert('Salve primeiro o link da pasta do Google Drive.');return;}
+  const txt=scriptRelatorios(i,c);
+  const fallback=()=>{const t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();
+    let ok=false;try{ok=document.execCommand('copy');}catch(e){}t.remove();toast(ok?'Script copiado — cole no script.google.com':'Não consegui copiar: tente de novo');};
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Script copiado — cole no script.google.com'),fallback);
+  $('mrc-passos').open=true;
 }
 
 /* ================= v34: PREMIAÇÃO / EXTRA NO CONTRACHEQUE ================= */
