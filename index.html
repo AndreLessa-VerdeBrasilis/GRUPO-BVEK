@@ -16243,12 +16243,19 @@ async function trocarTokenRelatorios(){
   relIntegEdit=data;toast('Código trocado. Copie o script de novo e cole na conta Google.');
 }
 async function verificarDestinoRelatorios(){
-  if(!relIntegEdit)return;const box=$('mrc-destino');box.innerHTML='Procurando a pasta no SharePoint…';
-  const{data,error}=await sb.functions.invoke('relatorios-drive',{body:{acao:'verificar_pasta',integracao_id:relIntegEdit.id}});
-  if(error||!data||!data.ok){let m=(data&&data.erro)||'';if(!m&&error){try{const j=error.context&&await error.context.json();m=(j&&j.erro)||'';}catch(e){}m=m||error.message||'erro';}
-    if(/Failed to send|not found|404|desconhecida/i.test(m))m+=' — publique no Supabase a função "relatorios-drive" (supabase/functions/relatorios-drive).';
-    box.innerHTML=`<span style="color:var(--vermelho)">${esc(m)}</span>`;return;}
-  box.innerHTML=`Os relatórios vão para: <a href="${esc(data.url||'#')}" target="_blank" rel="noopener">${esc(data.caminho)}</a>${data.falta_subpasta?' (a subpasta será criada no primeiro relatório)':''}`;
+  if(!relIntegEdit){alert('Salve a configuração primeiro.');return;}
+  const box=$('mrc-destino'),bt=$('mrc-btn-verificar'),txt=bt.textContent;
+  const mostrar=(html,erro)=>{box.style.display='block';box.innerHTML=`<div class="info-box" style="display:block;margin-top:10px;${erro?'color:var(--vermelho)':''}">${html}</div>`;box.scrollIntoView({block:'nearest',behavior:'smooth'});};
+  bt.disabled=true;bt.textContent='Procurando…';mostrar('Procurando a pasta no SharePoint… (pode levar até 30 segundos)');
+  try{
+    const espera=new Promise((_,falha)=>setTimeout(()=>falha(new Error('O SharePoint demorou mais de 60 segundos para responder. Tente de novo.')),60000));
+    const{data,error}=await Promise.race([sb.functions.invoke('relatorios-drive',{body:{acao:'verificar_pasta',integracao_id:relIntegEdit.id}}),espera]);
+    if(error||!data||!data.ok){let m=(data&&data.erro)||'';if(!m&&error){try{const j=error.context&&await error.context.json();m=(j&&j.erro)||'';}catch(e){}m=m||error.message||'erro';}
+      if(/Failed to send|fetch|not found|404|desconhecida|CORS/i.test(m))m+=' — a função "relatorios-drive" ainda não foi publicada no Supabase (Edge Functions → Deploy new function, nome relatorios-drive, conteúdo de supabase/functions/relatorios-drive/index.ts).';
+      mostrar('Não foi possível conferir: '+esc(m),true);return;}
+    mostrar(`Os relatórios vão para: <a href="${esc(data.url||'#')}" target="_blank" rel="noopener"><strong>${esc(data.caminho)}</strong></a>${data.falta_subpasta?'<br>(a subpasta ainda não existe: será criada no primeiro relatório)':''}`);
+  }catch(e){mostrar('Não foi possível conferir: '+esc(e.message||e),true);}
+  finally{bt.disabled=false;bt.textContent=txt;}
 }
 function scriptRelatorios(i,c){
   const cfg={url:SUPABASE_URL+'/functions/v1/relatorios-drive',chave:SUPABASE_KEY,token:i.token,pasta:idPastaDrive(i.pasta_drive),cliente:`${c.codigo||''} ${c.nome}`.trim()};
