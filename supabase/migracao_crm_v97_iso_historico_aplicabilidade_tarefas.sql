@@ -288,25 +288,33 @@ create policy bvek_isoc_inserir on public.iso_avaliacoes for insert to authentic
 grant select, insert, update, delete on public.iso_avaliacoes to authenticated;
 
 -- 7. DECISÕES DO ANDRÉ: NÃO SE APLICAM (com justificativa; nada é apagado)
-create temporary table v97_nao_aplica (chave text, motivo text) on commit drop;
-insert into v97_nao_aplica values
+-- (lista escrita dentro de cada comando: o SQL Editor do Supabase pode rodar os
+--  comandos em conexões diferentes, então não dá para usar tabela temporária)
+with n(chave, motivo) as (values
   ('Lei Municipal Rio 1.353/1988%', 'Não se aplica: a empresa não presta serviço de controle de pragas (desinsetização, desratização) e o escritório é de uso particular, não aberto ao público (decisão da direção, dez/2026).'),
   ('Lei Estadual RJ 7.806/2017%',   'Não se aplica: a empresa não presta serviço de controle de vetores e pragas urbanas e o escritório é de uso particular (decisão da direção, dez/2026).'),
   ('RDC ANVISA 622/2022%',          'Não se aplica: a empresa não é prestadora de serviço de controle de vetores e pragas urbanas (decisão da direção, dez/2026).'),
   ('Lei 13.589/2018%',              'Não se aplica: o escritório é de uso particular, não é ambiente climatizado de uso público e coletivo, a que a lei se aplica (decisão da direção, dez/2026).'),
   ('Portaria MS 3.523/1998%',       'Não se aplica: o escritório é de uso particular, não é ambiente climatizado de uso público e coletivo (decisão da direção, dez/2026).'),
   ('ABNT NBR 17037%',               'Não se aplica: o escritório é de uso particular, não é ambiente climatizado de uso público e coletivo (decisão da direção, dez/2026).'),
-  ('Lei 10.711/2003%',              'Não se aplica: a empresa não é produtora rural e não produz, reembala nem comercializa sementes ou mudas (decisão da direção, dez/2026).');
-
+  ('Lei 10.711/2003%',              'Não se aplica: a empresa não é produtora rural e não produz, reembala nem comercializa sementes ou mudas (decisão da direção, dez/2026).'))
 update public.iso_obrigacoes o
    set situacao = 'nao_aplicavel', como_atende = n.motivo, atualizado_em = now()
-  from public.iso_requisitos r, v97_nao_aplica n
+  from public.iso_requisitos r, n
  where r.id = o.requisito_id and r.titulo ilike n.chave
    and (o.situacao <> 'nao_aplicavel' or coalesce(o.como_atende, '') <> n.motivo);
 
+with n(chave, motivo) as (values
+  ('Lei Municipal Rio 1.353/1988%', 'Não se aplica: a empresa não presta serviço de controle de pragas (desinsetização, desratização) e o escritório é de uso particular, não aberto ao público (decisão da direção, dez/2026).'),
+  ('Lei Estadual RJ 7.806/2017%',   'Não se aplica: a empresa não presta serviço de controle de vetores e pragas urbanas e o escritório é de uso particular (decisão da direção, dez/2026).'),
+  ('RDC ANVISA 622/2022%',          'Não se aplica: a empresa não é prestadora de serviço de controle de vetores e pragas urbanas (decisão da direção, dez/2026).'),
+  ('Lei 13.589/2018%',              'Não se aplica: o escritório é de uso particular, não é ambiente climatizado de uso público e coletivo, a que a lei se aplica (decisão da direção, dez/2026).'),
+  ('Portaria MS 3.523/1998%',       'Não se aplica: o escritório é de uso particular, não é ambiente climatizado de uso público e coletivo (decisão da direção, dez/2026).'),
+  ('ABNT NBR 17037%',               'Não se aplica: o escritório é de uso particular, não é ambiente climatizado de uso público e coletivo (decisão da direção, dez/2026).'),
+  ('Lei 10.711/2003%',              'Não se aplica: a empresa não é produtora rural e não produz, reembala nem comercializa sementes ou mudas (decisão da direção, dez/2026).'))
 update public.iso_requisitos r
    set situacao = 'nao_aplicavel', como_atende = n.motivo, atualizado_em = now()
-  from v97_nao_aplica n
+  from n
  where r.titulo ilike n.chave
    and (r.situacao <> 'nao_aplicavel' or coalesce(r.como_atende, '') <> n.motivo);
 
