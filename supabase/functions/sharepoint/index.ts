@@ -221,14 +221,26 @@ async function siteEmpresa(tok: string, sigla: string): Promise<{ id: string; ur
   if (!cfg) throw new Error("Empresa sem site no SharePoint: " + sigla);
   const host = Deno.env.get("SP_HOST") || "andrelessaverdebrasiliscom.sharepoint.com";
   const fixo = Deno.env.get(cfg.env);
+  const vistos: any[] = [];
   let achado: any = null;
   if (fixo) achado = await gget(tok, `${G}/sites/${host}:${fixo}?$select=id,webUrl,displayName`);
   else {
-    const b = await gget(tok, `${G}/sites?search=${encodeURIComponent(cfg.nome)}&$select=id,webUrl,displayName,name`);
-    const l: any[] = (b && b.value) || [], k = chave(cfg.nome);
-    achado = l.find((x) => chave(x.displayName) === k || chave(x.name) === k) || l.find((x) => chave(x.displayName).includes(k)) || null;
+    // v98.2: o site pode ter o nome junto ("Verdebrasilis") ou separado ("Verde Brasilis"):
+    // procura pelas duas formas, pela sigla e, por último, na lista de todos os sites
+    const k = chave(cfg.nome);
+    const casa = (x: any) => [x.displayName, x.name, String(x.webUrl || "").split("/").pop()].some((v) => chave(v) === k);
+    const parecido = (x: any) => [x.displayName, x.name, String(x.webUrl || "").split("/").pop()].some((v) => chave(v).includes(k));
+    for (const termo of [cfg.nome, cfg.nome.replace(/\s+/g, ""), sigla, "*"]) {
+      const b = await gget(tok, `${G}/sites?search=${encodeURIComponent(termo)}&$select=id,webUrl,displayName,name&$top=200`).catch(() => null);
+      const l: any[] = (b && b.value) || [];
+      vistos.push(...l);
+      achado = l.find(casa) || null;
+      if (achado) break;
+    }
+    if (!achado) achado = vistos.find(parecido) || null;
   }
-  if (!achado) throw new Error(`Não achei o site ${cfg.nome} no SharePoint. Informe o endereço no segredo ${cfg.env} do Supabase (ex.: /sites/${chave(cfg.nome)}).`);
+  const lista = [...new Set(vistos.map((x) => x.displayName || x.name).filter(Boolean))].slice(0, 15).join(", ");
+  if (!achado) throw new Error(`Não achei o site ${cfg.nome} no SharePoint${lista ? " (sites encontrados: " + lista + ")" : " (o aplicativo não enxergou nenhum site — confira a permissão Sites.ReadWrite.All)"}. Informe o endereço no segredo ${cfg.env} do Supabase (ex.: /sites/${chave(cfg.nome)}).`);
   return (cacheSiteEmp[sigla] = { id: achado.id, url: achado.webUrl });
 }
 // acha a pasta X0.2_PROJETOS: na raiz, ou dentro da pasta X0_… (até 2 níveis); por último, pela busca
