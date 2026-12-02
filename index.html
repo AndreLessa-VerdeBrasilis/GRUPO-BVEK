@@ -1380,6 +1380,7 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
           <select id="iso-sit" onchange="renderISO()"></select>
           <select id="iso-esfera" onchange="renderISO()"><option value="">Todas as esferas</option><option value="federal">Federal</option><option value="estadual">Estadual</option><option value="municipal">Municipal</option><option value="outro">Normas técnicas / outros</option></select>
           <select id="iso-local" onchange="renderISO()"><option value="">Todos os locais</option></select>
+          <select id="iso-ativ" onchange="renderISO()"><option value="">Todas as atividades</option></select>
           <input type="search" id="iso-busca" placeholder="Buscar lei, órgão, assunto" oninput="renderISO()">
           <button class="btn-novo" onclick="abrirRequisito(null)">+ Requisito</button>
           <button class="btn-sec" id="iso-btn-buscar" onclick="buscarNormasAgora()">Buscar novidades agora</button>
@@ -1387,6 +1388,7 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
           <button class="btn-sec" onclick="abrirValidadoresISO()">Quem valida</button>
           <button class="btn-sec" id="iso-btn-config" onclick="abrirConfigISO()">Palavras da busca</button>
           <button class="btn-sec" onclick="exportarISO()">Excel</button>
+          <button class="btn-sec" onclick="quadroAuditoriaISO()" title="Aplicabilidade legal por atividade, pronta para imprimir e apresentar ao auditor (segue a empresa escolhida no topo)">Quadro para auditoria</button>
         </div>
         <div class="dica" id="iso-ultima" style="margin:4px 0 8px"></div>
         <div class="tabela-wrap"><table class="tabela" id="tabela-iso"></table></div>
@@ -3824,6 +3826,7 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
       <div class="campo"><label>Situação</label><select id="ob-sit"></select></div>
       <div class="campo full"><label>O que a lei exige da empresa *</label><textarea id="ob-obrig" rows="3" placeholder="Ex.: emitir o MTR no SINIR antes de cada transporte de resíduo e guardar o CDF do destinador"></textarea></div>
       <div class="campo full"><label>Aplica-se a (atividade, processo, local)</label><input type="text" id="ob-aplica" placeholder="Ex.: obras com geração de entulho · oficina · escritório"></div>
+      <div class="campo full" id="ob-ativ-box"><label>Atividades da empresa (nenhuma marcada = todas)</label><div id="ob-atividades" style="display:flex;gap:6px 16px;flex-wrap:wrap"></div></div>
       <div class="campo full"><label>Empresas (nenhuma marcada = as mesmas da lei)</label><div id="ob-empresas" style="display:flex;gap:14px;flex-wrap:wrap"></div></div>
       <div class="campo full"><label>Como cumprimos</label><textarea id="ob-como" rows="2"></textarea></div>
       <div class="campo full"><label>Evidência (comprovante)</label><input type="text" id="ob-evid" placeholder="Ex.: pasta 00_GESTAO/ISO/14001/MTR · licença nº…"></div>
@@ -16689,7 +16692,9 @@ function renderISO(){
   $('iso-novidades').querySelectorAll('[data-nv-desc]').forEach(b=>b.onclick=()=>descartarNovidade(b.dataset.nvDesc));
   $('iso-novidades').querySelectorAll('[data-nv-cmp]').forEach(b=>b.onclick=()=>compararNovidadeISO(b.dataset.nvCmp));
   // lista
-  const fn=$('iso-norma').value,fs=$('iso-sit').value,fe=$('iso-esfera').value,fl=$('iso-local').value,q=norm($('iso-busca').value);
+  {const sa=$('iso-ativ'),at=sa.value;sa.style.display=v95IsoOk()?'':'none';
+    if(sa.options.length<2)sa.innerHTML='<option value="">Todas as atividades</option>'+ISO_ATIVIDADES.map(a=>`<option value="${esc(a[0])}">${esc(a[1])}</option>`).join('');sa.value=at;}
+  const fn=$('iso-norma').value,fs=$('iso-sit').value,fe=$('iso-esfera').value,fl=$('iso-local').value,fa=v95IsoOk()?$('iso-ativ').value:'',q=norm($('iso-busca').value);
   const ordemSit={nao_atendido:0,parcial:1,avaliar:2,atendido:3,nao_aplicavel:4};
   const l=todosRequisitos.filter(r=>{
     if(fs==='inativos'?r.ativo!==false:r.ativo===false)return false;
@@ -16703,6 +16708,7 @@ function renderISO(){
     if(fl==='federal'&&r.esfera!=='federal')return false;
     if(fl.startsWith('uf:')&&!(r.esfera==='estadual'&&String(r.uf||'').toUpperCase()===fl.slice(3)))return false;
     if(fl.startsWith('mun:')){const[ms,mu]=fl.slice(4).split('|');if(!(r.esfera==='municipal'&&slugLex(r.municipio)===ms&&String(r.uf||'RJ').toUpperCase()===mu))return false;}
+    if(fa&&!obrigAtivasDe(r.id).some(o=>ativDe(o).includes(fa)))return false;
     return!q||norm([r.titulo,r.orgao,r.ementa,r.como_atende,r.responsavel,r.municipio,obrigDe(r.id).map(o=>[o.artigo,o.obrigacao,o.como_atende].join(' ')).join(' ')].join(' ')).includes(q);})
     .sort((a,b)=>(ordemSit[a.situacao]??9)-(ordemSit[b.situacao]??9)||String(a.titulo).localeCompare(String(b.titulo),'pt-BR'));
   const emp=r=>(r.empresas||[]).length?(r.empresas||[]).map(id=>{const e=empresaPorId(id);return e?e.sigla:'';}).filter(Boolean).join(', '):'Todas';
@@ -17007,17 +17013,78 @@ async function salvarConfigISO(){
 }
 function exportarISO(){
   // v79: uma linha por obrigação (formato da matriz que o auditor confere); lei sem obrigação sai numa linha só
-  const l=[['Lei / norma / requisito','Órgão','ISO','Tipo','Esfera','Local','Empresas','Do que trata','Publicação','Prazo para atender','Adequação concluída em','Artigo','Obrigação (o que a lei exige)','Aplica-se a','Situação','Como cumprimos','Evidência','Responsável','Frequência','Última avaliação','Validação','Validado por','Tipo do validador','Registro','Validado em','Parecer / registro da validação','Última conferência geral','Próxima conferência geral','Link','Ativo']];
+  const l=[['Lei / norma / requisito','Órgão','ISO','Tipo','Esfera','Local','Empresas','Do que trata','Publicação','Prazo para atender','Adequação concluída em','Artigo','Obrigação (o que a lei exige)','Aplica-se a','Atividades','Situação','Como cumprimos','Evidência','Responsável','Frequência','Última avaliação','Validação','Validado por','Tipo do validador','Registro','Validado em','Parecer / registro da validação','Última conferência geral','Próxima conferência geral','Link','Ativo']];
   const d=x=>x?fmtData(x):'';
   todosRequisitos.slice().sort((a,b)=>String(a.titulo).localeCompare(String(b.titulo),'pt-BR')).forEach(r=>{
     const base=[r.titulo,r.orgao||'',r.norma==='ambas'?'9001 e 14001':r.norma,rotuloDe(ISO_TIPOS,r.tipo),ISO_ESF[r.esfera]||r.esfera,textoLocalISO(r),siglasEmpresas(r.empresas),r.ementa||'',d(r.data_publicacao),d(r.prazo_atender),d(r.adequado_em)];
     const fim=[d(r.ultima_revisao),d(r.proxima_revisao),r.link||'',r.ativo===false?'não':'sim'];
     const ob=obrigDe(r.id);
-    if(!ob.length)l.push(base.concat(['','','',rotuloDe(ISO_SIT,r.situacao),r.como_atende||'',r.evidencia||'',r.responsavel||'','','','sem obrigações cadastradas','','','','',''],fim));
-    else ob.forEach(o=>l.push(base.concat([o.artigo||'',o.obrigacao,o.aplicavel_a||'',rotuloDe(ISO_SIT,o.situacao),o.como_atende||'',o.evidencia||'',o.responsavel||'',o.frequencia||'',d(o.ultima_avaliacao),
+    if(!ob.length)l.push(base.concat(['','','','',rotuloDe(ISO_SIT,r.situacao),r.como_atende||'',r.evidencia||'',r.responsavel||'','','','sem obrigações cadastradas','','','','',''],fim));
+    else ob.forEach(o=>l.push(base.concat([o.artigo||'',o.obrigacao,o.aplicavel_a||'',ativDe(o).length?ativDe(o).map(rotuloAtiv).join(', '):'Todas',rotuloDe(ISO_SIT,o.situacao),o.como_atende||'',o.evidencia||'',o.responsavel||'',o.frequencia||'',d(o.ultima_avaliacao),
       ISO_VAL_ROT[validacaoObrig(o)],o.validado_nome||'',ISO_VAL_TIPO[o.validado_tipo]||'',o.validado_registro||'',d(o.validado_em),o.parecer||''],fim.slice(0,3),[o.ativo===false||r.ativo===false?'não':'sim'])));
   });
   planilha('BVK-GES-ISO-MATRIZ DE REQUISITOS LEGAIS','Requisitos',l);
+}
+
+/* v95: QUADRO PARA AUDITORIA — aplicabilidade legal por atividade (imprimir / salvar em PDF) */
+function quadroAuditoriaISO(){
+  if(!v95IsoOk()){alert('Rode antes as migrações v79 e v95 no Supabase.');return;}
+  const emp=empresaAtual==='todas'?null:empresaAtual;
+  const daEmpresa=ids=>!emp||!(ids||[]).length||(ids||[]).includes(emp);
+  const leis=todosRequisitos.filter(r=>r.ativo!==false&&r.situacao!=='nao_aplicavel'&&daEmpresa(r.empresas));
+  const linhas=[];leis.forEach(r=>obrigAtivasDe(r.id).filter(o=>o.situacao!=='nao_aplicavel'&&daEmpresa(o.empresas)).forEach(o=>linhas.push({r,o})));
+  const semObrig=leis.filter(r=>!obrigAtivasDe(r.id).length);
+  const ordEsf={federal:1,estadual:2,municipal:3,outro:4};
+  const ordena=(a,b)=>(ordEsf[a.r.esfera]||9)-(ordEsf[b.r.esfera]||9)||String(textoLocalISO(a.r)).localeCompare(String(textoLocalISO(b.r)),'pt-BR')||String(a.r.titulo).localeCompare(String(b.r.titulo),'pt-BR')||(a.o.ordem||0)-(b.o.ordem||0);
+  const locais=isoLocais.filter(l=>l.ativo!==false&&daEmpresa(l.empresas));
+  const nomeEmp=emp?((empresaPorId(emp)||{}).nome||''):'Grupo BVEK (todas as empresas)';
+  const h=esc,d=x=>x?fmtData(x):'';
+  const sitTxt=o=>rotuloDe(ISO_SIT,o.situacao);
+  const valTxt=o=>{const v=validacaoObrig(o);return v==='ok'?`${h(o.validado_nome||'')}${o.validado_registro?' ('+h(o.validado_registro)+')':''}<br>${h(ISO_VAL_TIPO[o.validado_tipo]||'')} · ${h(d(o.validado_em))}`:`<b>${h(ISO_VAL_ROT[v])}</b>`;};
+  const tabela=lst=>`<table><thead><tr><th style="width:11%">Esfera / local</th><th style="width:17%">Requisito legal</th><th style="width:7%">Artigo</th><th style="width:22%">O que exige da empresa</th><th style="width:16%">Como cumprimos</th><th style="width:11%">Evidência</th><th style="width:7%">Situação</th><th style="width:9%">Validação</th></tr></thead><tbody>${
+    lst.sort(ordena).map(({r,o})=>`<tr><td>${h(ISO_ESF[r.esfera]||r.esfera)}${r.esfera!=='federal'&&textoLocalISO(r)?'<br>'+h(textoLocalISO(r)):''}</td><td>${h(r.titulo)}${r.prazo_atender&&!r.adequado_em?`<br><i>prazo legal: ${h(d(r.prazo_atender))}</i>`:''}</td><td>${h(o.artigo||'')}</td><td>${h(o.obrigacao)}${o.frequencia?`<br><i>${h(o.frequencia)}</i>`:''}</td><td>${h(o.como_atende||'')}</td><td>${h(o.evidencia||'')}</td><td class="s-${h(o.situacao)}">${h(sitTxt(o))}</td><td>${valTxt(o)}</td></tr>`).join('')}</tbody></table>`;
+  const resumo=ISO_ATIVIDADES.map(a=>{const l=linhas.filter(x=>ativDe(x.o).includes(a[0]));const at=l.filter(x=>x.o.situacao==='atendido').length;
+    return`<tr><td><b>${h(a[1])}</b></td><td>${h(a[2])}</td><td style="text-align:center">${new Set(l.map(x=>x.r.id)).size}</td><td style="text-align:center">${l.length}</td><td style="text-align:center">${at} de ${l.length}</td></tr>`;}).join('');
+  const gerais=linhas.filter(x=>!ativDe(x.o).length);
+  const pend=linhas.filter(x=>x.o.situacao!=='atendido');
+  const prazo=leis.filter(r=>['vencido','alerta'].includes(prazoLegal(r).estado));
+  const aval=linhas.filter(x=>validacaoObrig(x.o)!=='ok');
+  const muniSem=locais.filter(l=>!leisDoLocal(l).length);
+  const secoes=ISO_ATIVIDADES.map((a,i)=>{const l=linhas.filter(x=>ativDe(x.o).includes(a[0]));if(!l.length)return'';
+    return`<h2>4.${i+1} ${h(a[1])}</h2><p class="desc">${h(a[2])}</p>${tabela(l)}`;}).join('');
+  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Quadro de aplicabilidade legal - ${h(nomeEmp)}</title><style>
+    @page{size:A4 landscape;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;font-size:9.5pt;color:#222;margin:0}
+    h1{font-size:15pt;margin:0 0 2px;color:#1E3A5F}h2{font-size:11.5pt;color:#1E3A5F;margin:16px 0 4px;border-bottom:1px solid #c9d3df;padding-bottom:2px}
+    .sub{color:#555;margin:0 0 10px}.desc{margin:0 0 6px;color:#444}table{width:100%;border-collapse:collapse;margin:4px 0 8px}
+    th,td{border:1px solid #c9d3df;padding:3px 5px;vertical-align:top;text-align:left}th{background:#eef2f7;font-size:8.5pt}
+    td.s-atendido{color:#1b6e2e}td.s-nao_atendido{color:#b3261e;font-weight:bold}td.s-parcial,td.s-avaliar{color:#8a5a00}
+    ul{margin:4px 0 8px 18px;padding:0}.barra{position:sticky;top:0;background:#fff;padding:6px 0;margin-bottom:6px}@media print{.barra{display:none}}
+    ${CSS_QUEBRA_PAGINA}</style></head><body>
+    <div class="barra"><button onclick="window.print()">Imprimir / salvar em PDF</button></div>
+    <h1>Quadro de aplicabilidade legal por atividade</h1>
+    <p class="sub">${h(nomeEmp)} · Sistema de gestão ISO 9001 / ISO 14001 · emitido em ${h(fmtData(hojeISO()))} pelo CRM (Gestão → Normas ISO)</p>
+    <h2>1. Escopo: atividades da empresa e requisitos aplicáveis</h2>
+    <table><thead><tr><th style="width:16%">Atividade</th><th>Descrição</th><th style="width:8%">Leis / normas</th><th style="width:8%">Obrigações</th><th style="width:10%">Atendidas</th></tr></thead><tbody>${resumo}
+      <tr><td><b>Todas as atividades</b></td><td>Requisitos gerais da empresa (gestão de pessoas, saúde e segurança, cadastros e licenças).</td><td style="text-align:center">${new Set(gerais.map(x=>x.r.id)).size}</td><td style="text-align:center">${gerais.length}</td><td style="text-align:center">${gerais.filter(x=>x.o.situacao==='atendido').length} de ${gerais.length}</td></tr></tbody></table>
+    <h2>2. Locais de atuação</h2>
+    <p>${locais.length?locais.map(l=>h(l.municipio+'/'+l.uf)).join(' · '):'Nenhum município cadastrado.'}</p>
+    <p class="desc">Aplicam-se as leis federais, as do estado de cada local e as dos municípios onde a empresa tem sede, unidade ou executa serviços.${muniSem.length?` Municípios ainda sem legislação municipal cadastrada: ${h(muniSem.map(l=>l.municipio).join(', '))}.`:''}</p>
+    <h2>3. Como a aplicabilidade é definida e mantida</h2>
+    <ul><li>Cada lei é desdobrada em obrigações (artigo e o que exige da empresa), ligadas às atividades acima; obrigação sem atividade vale para todas.</li>
+      <li>Toda segunda-feira o sistema busca no LexML leis novas federais, estaduais e dos municípios de atuação; cada lei nova ou alterada tem prazo para atendimento (padrão de 90 dias a partir da publicação, ou o prazo da própria lei).</li>
+      <li>A interpretação de cada obrigação é validada por especialista técnico habilitado; casos de dúvida jurídica exigem parecer de advogado. A conferência geral da matriz é feita a cada 12 meses.</li>
+      <li>A avaliação de atendimento (ISO 14001, 9.1.2) fica registrada na data da última avaliação de cada obrigação, com a evidência correspondente.</li></ul>
+    <h2>4. Requisitos por atividade</h2>
+    ${secoes}
+    ${gerais.length?`<h2>4.${ISO_ATIVIDADES.length+1} Todas as atividades (requisitos gerais)</h2>${tabela(gerais)}`:''}
+    <h2>5. Pendências</h2>
+    <ul><li>Obrigações não atendidas, em parte ou a avaliar: <b>${pend.length}</b> de ${linhas.length}.</li>
+      <li>Obrigações aguardando validação ou parecer jurídico: <b>${aval.length}</b>.</li>
+      <li>Leis com prazo legal vencido ou vencendo em até 30 dias: <b>${prazo.length}</b>${prazo.length?' — '+h(prazo.map(r=>r.titulo+' ('+d(r.prazo_atender)+')').join('; ')):''}.</li>
+      ${semObrig.length?`<li>Leis ainda sem obrigações desdobradas: ${h(semObrig.map(r=>r.titulo).join('; '))}.</li>`:''}</ul>
+    </body></html>`;
+  const w=window.open('','_blank');if(!w){alert('Permita pop-ups para este site.');return;}
+  w.document.open();w.document.write(html);w.document.close();
 }
 
 /* ---------- v79: LOCAIS DE ATUAÇÃO, OBRIGAÇÕES, VALIDAÇÃO E PRAZO LEGAL ---------- */
@@ -17032,6 +17099,19 @@ const UF_POR_SLUG=Object.fromEntries(Object.entries(UF_NOMES).map(([uf,n])=>[slu
 const ISO_VAL_ROT={ok:'Validada',pendente:'Aguardando validação',parecer:'Aguardando parecer jurídico'};
 const ISO_VAL_TIPO={especialista:'Especialista técnico',advogado:'Advogado'};
 let isoLocais=[],isoObrig=[],isoValid=[],v79IsoOk=true,obEditId=null,obRequisito=null,lcEditId=null,vlEditId=null;
+// v95: atividades da empresa (aplicabilidade por atividade; obrigação sem atividade = todas)
+const ISO_ATIVIDADES=[
+  ['escritorio','Escritório','Escritório administrativo: atendimento, propostas, gestão de pessoas e documentos; consumo de água e energia, ar-condicionado, resíduos comuns, recicláveis e eletrônicos.'],
+  ['oficina','Oficina de apoio','Oficina interna de pequenos ajustes em equipamentos e ferramentas (aperto, troca de peças simples), sem óleos nem combustíveis; manutenção de máquinas e veículos feita por oficinas terceirizadas.'],
+  ['obras','Obras e manutenção predial','Obras, reformas e manutenção predial nos clientes: resíduos da construção civil, trabalho em altura, eletricidade, máquinas e áreas de vivência.'],
+  ['areas_verdes','Paisagismo e áreas verdes','Implantação e manutenção de áreas verdes: plantio, jardinagem, adubação, irrigação e controle de vegetação.'],
+  ['manejo_arboreo','Poda e manejo de árvores','Poda, supressão e transplante de árvores: autorizações ambientais, motosserra, trabalho em altura e fauna.'],
+  ['capina','Roçada e capina','Roçada e capina manual e mecânica; capina química só onde a lei permite e com autorização.'],
+  ['residuos','Resíduos','Separação, armazenamento, transporte e destinação dos resíduos de todas as atividades (MTR, CDF, logística reversa, coleta seletiva).']];
+const rotuloAtiv=k=>(ISO_ATIVIDADES.find(a=>a[0]===k)||[k,k])[1];
+const ativDe=o=>Array.isArray(o&&o.atividades)?o.atividades:[];
+const v95IsoOk=()=>v79IsoOk&&(!isoObrig.length||'atividades' in isoObrig[0]);
+const obrigNaAtividade=(o,a)=>!a||!ativDe(o).length||ativDe(o).includes(a);
 const AVISO_V79='<div class="info-box" style="display:block">Para usar locais de atuação, obrigações, validação e prazo legal, rode antes a migração <code>supabase/migracao_crm_v79_requisitos_legais_obrigacoes_prazo.sql</code> no Supabase.</div>';
 async function carregarV79ISO(){
   const[l,o,v]=await Promise.all([sb.from('iso_locais').select('*').order('municipio'),
@@ -17092,7 +17172,7 @@ function textoLocalISO(r){
 const mesmoMunicipio=(r,l)=>r.esfera==='municipal'&&slugLex(r.municipio)===slugLex(l.municipio)&&String(r.uf||'RJ').toUpperCase()===String(l.uf||'').toUpperCase();
 const leisDoLocal=l=>todosRequisitos.filter(r=>r.ativo!==false&&mesmoMunicipio(r,l));
 const locaisSemLei=()=>isoLocais.filter(l=>l.ativo!==false&&!leisDoLocal(l).length);
-function checksEmpresasIds(el,sel){el.innerHTML=todasEmpresas.map(e=>`<label style="display:inline-flex;gap:6px;align-items:center;font-weight:500"><input type="checkbox" value="${esc(e.id)}" ${sel.has(e.id)?'checked':''}> ${esc(e.sigla)} — ${esc(e.nome)}</label>`).join('');}
+function checksEmpresasIds(el,sel){el.innerHTML=todasEmpresas.map(e=>`<label style="display:inline-flex;gap:6px;align-items:center;font-weight:500;white-space:nowrap"><input type="checkbox" style="width:auto;flex:none;margin:0" value="${esc(e.id)}" ${sel.has(e.id)?'checked':''}> ${esc(e.sigla)} — ${esc(e.nome)}</label>`).join('');}
 const siglasEmpresas=ids=>(ids||[]).length?(ids||[]).map(id=>(empresaPorId(id)||{}).sigla||'').filter(Boolean).join(', '):'Todas';
 
 /* campos de local e prazo na janela da lei */
@@ -17122,7 +17202,7 @@ function renderObrigacoesRequisito(rid){
   const corVal={ok:'badge-ok',pendente:'badge-cinza',parecer:'badge-atraso'};
   $('rq-obrig').innerHTML=l.length?`<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Artigo</th><th>O que a lei exige</th><th>Situação</th><th>Validação</th><th>Evidência</th></tr></thead><tbody>${l.map(o=>{const v=validacaoObrig(o);return`<tr class="${o.ativo===false?'inativo':''}" data-ob="${esc(o.id)}" style="cursor:pointer">
       <td style="white-space:nowrap">${esc(o.artigo||'—')}</td>
-      <td>${esc(o.obrigacao)}${o.aplicavel_a?`<div class="dica" style="margin:0">Aplica-se a: ${esc(o.aplicavel_a)}</div>`:''}${o.como_atende?`<div style="font-size:12px;margin-top:2px">Como cumprimos: ${esc(o.como_atende)}</div>`:''}</td>
+      <td>${esc(o.obrigacao)}${o.aplicavel_a?`<div class="dica" style="margin:0">Aplica-se a: ${esc(o.aplicavel_a)}</div>`:''}${v95IsoOk()?`<div style="margin-top:3px">${(ativDe(o).length?ativDe(o):['todas']).map(a=>`<span class="badge badge-cinza" style="margin:0 4px 2px 0">${esc(a==='todas'?'Todas as atividades':rotuloAtiv(a))}</span>`).join('')}</div>`:''}${o.como_atende?`<div style="font-size:12px;margin-top:2px">Como cumprimos: ${esc(o.como_atende)}</div>`:''}</td>
       <td>${esc(rotuloDe(ISO_SIT,o.situacao))}${o.ultima_avaliacao?`<div class="dica" style="margin:0">avaliada em ${esc(fmtData(o.ultima_avaliacao))}</div>`:''}</td>
       <td><span class="badge ${corVal[v]}">${esc(ISO_VAL_ROT[v])}</span>${o.validado_em?`<div class="dica" style="margin:0">${esc(o.validado_nome||'')} · ${esc(fmtData(o.validado_em))}</div>`:''}</td>
       <td>${esc(o.evidencia||'')}</td></tr>`;}).join('')}</tbody></table></div>`
@@ -17142,6 +17222,8 @@ function abrirObrigacaoISO(id){
   $('ob-como').value=v('como_atende');$('ob-evid').value=v('evidencia');$('ob-resp').value=v('responsavel',r.responsavel||'');$('ob-freq').value=v('frequencia');
   $('ob-aval').value=v('ultima_avaliacao');$('ob-ativo').checked=!o||o.ativo!==false;
   checksEmpresasIds($('ob-empresas'),new Set(o&&o.empresas||[]));
+  $('ob-ativ-box').style.display=v95IsoOk()?'':'none';
+  {const sel=new Set(ativDe(o));$('ob-atividades').innerHTML=ISO_ATIVIDADES.map(a=>`<label style="display:inline-flex;gap:6px;align-items:center;font-weight:500;white-space:nowrap"><input type="checkbox" style="width:auto;flex:none;margin:0" value="${esc(a[0])}" ${sel.has(a[0])?'checked':''}> ${esc(a[1])}</label>`).join('');}
   // validação
   const ativos=isoValid.filter(x=>x.ativo!==false||(o&&x.id===o.validador_id));
   $('ob-validador').innerHTML='<option value="">— ainda não validada —</option>'+ativos.map(x=>`<option value="${esc(x.id)}">${esc(x.nome)} — ${esc(ISO_VAL_TIPO[x.tipo]||x.tipo)}${x.registro?' ('+esc(x.registro)+')':''}</option>`).join('');
@@ -17166,6 +17248,7 @@ async function salvarObrigacaoISO(avaliadoHoje){
     como_atende:$('ob-como').value.trim()||null,evidencia:$('ob-evid').value.trim()||null,responsavel:$('ob-resp').value.trim()||null,
     frequencia:$('ob-freq').value.trim()||null,ultima_avaliacao:avaliadoHoje?hojeISO():($('ob-aval').value||null),
     precisa_parecer:$('ob-parecer-obrig').checked,validacao_obs:$('ob-valid-obs').value.trim()||null,ativo:$('ob-ativo').checked,atualizado_em:new Date().toISOString()};
+  if(v95IsoOk())d.atividades=[...$('ob-atividades').querySelectorAll('input:checked')].map(i=>i.value);
   const textoMudou=o&&o.validado_em&&((o.obrigacao||'')!==obrigacao||(o.artigo||'')!==(d.artigo||''));
   if(PERM.admin){
     const vid=$('ob-validador').value||null,vem=$('ob-valid-em').value||null,val=vid?isoValid.find(x=>x.id===vid):null;
