@@ -86,8 +86,12 @@ async function siteEmpresa(tok: string, sigla: string): Promise<{ id: string; ur
   const fixo = Deno.env.get(cfg.env);
   const vistos: Linha[] = [];
   let achado: Linha | null = null;
-  if (fixo) achado = await gget(tok, `${G}/sites/${host}:${fixo}?$select=id,webUrl,displayName`);
-  else {
+  // v98.3: 1º o endereço do segredo; 2º o endereço com o nome junto (ex.: /sites/Verdebrasilis); 3º a busca
+  for (const cam of [fixo, "/sites/" + cfg.nome.replace(/\s+/g, "")].filter(Boolean)) {
+    achado = await gget(tok, `${G}/sites/${host}:${cam}?$select=id,webUrl,displayName`).catch(() => null);
+    if (achado) break;
+  }
+  if (!achado) {
     // v98.2: o site pode ter o nome junto ("Verdebrasilis") ou separado ("Verde Brasilis"):
     // procura pelas duas formas, pela sigla e, por último, na lista de todos os sites
     const k = chave(cfg.nome);
