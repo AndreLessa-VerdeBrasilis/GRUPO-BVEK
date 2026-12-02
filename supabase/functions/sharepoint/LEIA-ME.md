@@ -52,3 +52,25 @@ que o CRM usa para criar a pasta. A sincronização roda sozinha ao abrir a aba 
 espelho; o CRM nunca apaga nada no SharePoint.
 
 **Publicar:** depois de rodar a migração v51, publique de novo a função `sharepoint`.
+
+## Pasta do cliente e do contrato dentro do CRM (v92)
+
+A ficha do **cliente** e a do **contrato** mostram a pasta do SharePoint: botão *Abrir no
+SharePoint*, a lista dos arquivos e as subpastas (clica e entra; o caminho no topo volta).
+O CRM acha a pasta **pelo código**, mesmo que o nome esteja um pouco diferente:
+
+| Ficha    | Onde procura                                                    | Como reconhece          |
+|----------|-----------------------------------------------------------------|-------------------------|
+| Cliente  | site Grupo BVEK › `03_CLIENTES`                                 | pasta que começa com `C091` |
+| Contrato | site da empresa executora › `10.2_PROJETOS` (Engekat), `20.2_PROJETOS` (Verde Brasilis), `30.2_PROJETOS` (BrasiLimp) — na raiz do site ou dentro da pasta `10_…`/`20_…`/`30_…` | pasta que começa com `C091-0012` |
+
+Os sites das empresas são achados pelo nome (Engekat, Verde Brasilis, BrasiLimp). Se o CRM
+avisar "Não achei o site …", crie no Supabase o segredo com o endereço do site:
+`SP_SITE_EK`, `SP_SITE_VB` ou `SP_SITE_BL` (ex.: `/sites/ENGEKAT` — é o pedaço do endereço
+depois de `sharepoint.com`).
+
+Quem vê: administrador, administrativo e comercial (como as pastas dos clientes). O CRM só
+lê: nada é apagado, movido ou renomeado no SharePoint.
+
+**Publicar (uma vez):** Supabase → Edge Functions → `sharepoint` → cole o `index.ts` novo →
+*Deploy*. A permissão `Sites.ReadWrite.All` que já existe vale para os sites das empresas.

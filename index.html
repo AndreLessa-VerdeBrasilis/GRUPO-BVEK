@@ -826,6 +826,72 @@ th[data-ord]:hover{background:#eef1f5}
 @media(min-width:701px){#modal-avisos .modal-cab,#modal-notif .modal-cab,#modal-nf-urgente .modal-cab{border-radius:8px 8px 0 0}}
 /* com pop-up aberto a página do fundo fica parada */
 body.modal-aberto{overflow:hidden}
+/* ===== v92: transparência — fundo com leve degradê, topo e pop-ups de vidro (fosco) ===== */
+body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),transparent 62%),radial-gradient(900px 520px at 100% 4%,rgba(46,125,50,.07),transparent 60%),radial-gradient(800px 600px at 50% 110%,rgba(12,73,130,.06),transparent 60%),#f2f4f7;background-attachment:fixed}
+#app .topbar{background:rgba(12,73,130,.86);-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);border-bottom:1px solid rgba(255,255,255,.12)}
+.conteudo>[id^="tab-"]>.barra-acoes:first-child{background:rgba(242,244,247,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 1px 0 rgba(0,0,0,.05)}
+@media(min-width:701px){.conteudo>[id^="tab-"]>.barra-acoes:first-child{margin-top:-24px;padding-top:14px;padding-bottom:12px}}
+@media(max-width:700px){.conteudo>[id^="tab-"]>.barra-acoes:first-child{margin-top:-12px}}
+@media(min-width:901px){
+  .tabs{background:rgba(255,255,255,.66);-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);border-bottom-color:rgba(0,0,0,.06)}
+  .tab.ativo{background:rgba(12,73,130,.08)}
+}
+.painel,.kpi,.tabela-wrap,.card-lista,.ie-caixa,.legenda-perfis div,.check-lista .it,.cc-ola,.cc-item,.cc-vazio,.pt-sec{background:rgba(255,255,255,.8);border-color:rgba(15,23,42,.08)}
+.coluna{background:rgba(255,255,255,.55);border-color:rgba(15,23,42,.07)}
+.card,.tarefa{background:rgba(255,255,255,.95)}
+.subaba,.pd-aba{background:rgba(255,255,255,.7)}
+.subaba.ativo{background:rgba(12,73,130,.1)}
+.ie-sem-moldura{background:transparent}
+/* pop-ups: o fundo fica desfocado e o cabeçalho é de vidro (o conteúdo passa por baixo, embaçado) */
+.modal-overlay{background:rgba(15,23,42,.28);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.modal{background:rgba(255,255,255,.97);border:1px solid rgba(255,255,255,.6)}
+.modal-cab{background:rgba(255,255,255,.82);-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);border-bottom-color:rgba(15,23,42,.07)}
+@media(max-width:700px){.modal-btns{background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}}
+/* celular: o menu lateral continua branco (leitura) */
+@media(max-width:900px){.tabs{background:#fff}}
+.toast{background:rgba(31,41,51,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+/* v92: pasta do SharePoint na ficha do cliente e do contrato */
+.sp-box{border:1px solid rgba(15,23,42,.09);border-radius:10px;background:rgba(248,250,252,.7);margin:14px 0 6px;overflow:hidden}
+.sp-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid rgba(15,23,42,.06)}
+.sp-tit{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--verde)}
+.sp-cam{font-size:12px;color:var(--texto2);margin-top:2px;word-break:break-word}
+.sp-acoes{display:flex;gap:6px;flex:none}
+.sp-abrir{text-decoration:none}
+.sp-migalhas{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:3px;font-size:12.5px}
+.sp-mig{background:none;border:0;padding:1px 3px;border-radius:4px;font:inherit;color:var(--verde);cursor:pointer}
+.sp-mig:hover{background:var(--verde-claro)}
+.sp-mig.atual{color:var(--texto);font-weight:600;cursor:default}
+.sp-sep{color:#b0b7c0;padding:0 1px}
+.sp-lista{max-height:300px;overflow-y:auto}
+.sp-item{display:flex;align-items:center;gap:9px;width:100%;padding:8px 12px;border:0;border-bottom:1px solid rgba(15,23,42,.05);background:transparent;font:inherit;font-size:13px;color:var(--texto);text-align:left;text-decoration:none;cursor:pointer}
+.sp-item:last-child{border-bottom:0}
+.sp-item:hover{background:rgba(12,73,130,.05)}
+.sp-ico{flex:none}
+.sp-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-info{flex:none;font-size:11.5px;color:var(--texto2)}
+.sp-msg{padding:12px;font-size:13px;color:var(--texto2);line-height:1.5}
+/* v92: busca rápida (Ctrl+K) */
+.btn-busca{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:8px;padding:6px 8px 6px 11px;font-size:13px;cursor:pointer;min-width:220px;margin-left:auto;margin-right:4px}
+.btn-busca:hover{background:rgba(255,255,255,.2)}
+.btn-busca span{flex:1;text-align:left;opacity:.9}
+.btn-busca kbd{font-family:inherit;font-size:11px;background:rgba(255,255,255,.16);border-radius:4px;padding:1px 6px;opacity:.85}
+.topbar .empresa-selector+.btn-busca{margin-left:auto}
+@media(max-width:1100px){.btn-busca{min-width:0}.btn-busca kbd{display:none}}
+@media(max-width:900px){.btn-busca{flex:none;padding:8px 10px;margin:0}.btn-busca span{display:none}}
+#modal-busca>.modal{max-width:640px}
+.busca-txt{width:100%;padding:11px 12px;border:1px solid var(--borda);border-radius:8px;font-size:15px;font-family:inherit;outline:none;background:#fff}
+.busca-txt:focus{border-color:var(--verde);box-shadow:0 0 0 3px rgba(12,73,130,.1)}
+.busca-res{margin-top:10px;max-height:min(420px,55vh);overflow-y:auto}
+.busca-grupo{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--texto2);margin:2px 4px 6px}
+.busca-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;font:inherit;text-align:left;cursor:pointer}
+.busca-item.sel{background:rgba(12,73,130,.08)}
+.busca-tipo{flex:none;width:74px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--texto2)}
+.busca-tipo.t-cliente{color:#1565c0}.busca-tipo.t-contrato{color:#2e7d32}.busca-tipo.t-proposta{color:#8a5a00}.busca-tipo.t-fornecedor{color:#6a4c93}
+.busca-txts{flex:1;min-width:0;display:flex;flex-direction:column}
+.busca-tit{font-size:13.5px;color:var(--texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.busca-sub{font-size:12px;color:var(--texto2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.busca-rodape{margin-top:8px}
+@media(max-width:700px){.busca-rodape{display:none}.busca-res{max-height:none}}
 </style>
 </head>
 <body>
@@ -954,6 +1020,7 @@ body.modal-aberto{overflow:hidden}
       <label>Empresa:</label>
       <select id="select-empresa" onchange="trocarEmpresa()"><option value="todas">— Todas as empresas —</option></select>
     </div>
+    <button class="btn-busca" id="btn-busca" type="button" onclick="abrirBusca()" title="Buscar cliente, contrato, proposta, fornecedor ou tela (Ctrl+K)"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Buscar</span><kbd>Ctrl K</kbd></button>
     <div class="topbar-right">
       <span id="user-nome" style="font-size:12px;opacity:.9"></span>
       <button class="btn-topo" id="btn-avisos-sistema" style="display:none" onclick="ativarAvisosSistema()" title="Receber os avisos de tarefas e pagamentos como notificação do celular/computador">Ativar avisos</button>
@@ -2030,6 +2097,16 @@ body.modal-aberto{overflow:hidden}
   </div>
 </div>
 
+<!-- v92: BUSCA RÁPIDA (Ctrl+K) -->
+<div class="modal-overlay" id="modal-busca">
+  <div class="modal busca-box">
+    <h2>Buscar no CRM</h2>
+    <input type="search" id="busca-txt" class="busca-txt" placeholder="Nome ou código do cliente, contrato, proposta, fornecedor… ou o nome de uma tela" autocomplete="off" oninput="buscaSel=0;renderBusca()">
+    <div id="busca-res" class="busca-res"></div>
+    <div class="dica busca-rodape">Setas para escolher · Enter para abrir · Esc para fechar · atalho: Ctrl+K</div>
+  </div>
+</div>
+
 <!-- MODAL CLIENTE -->
 <div class="modal-overlay" id="modal-cliente">
   <div class="modal modal-lg">
@@ -2049,6 +2126,7 @@ body.modal-aberto{overflow:hidden}
       <div class="campo full"><label>Observações</label><textarea id="mc-obs" rows="3"></textarea></div>
     </div>
     <div id="mc-extras" style="display:none">
+      <div id="mc-sp"></div>
       <div class="secao">Contatos <button class="btn-sec so-edicao" onclick="editarContato()">+ Contato</button></div>
       <div id="mc-contatos"></div>
       <div class="secao" id="mc-cards-tit">Propostas / atendimentos</div>
@@ -2122,6 +2200,7 @@ body.modal-aberto{overflow:hidden}
       <div class="campo full"><label>Observações</label><textarea id="mpj-obs" rows="2"></textarea></div>
       <div class="campo full" id="mpj-pasta-box" style="display:none"><label>Pasta na rede</label><input type="text" id="mpj-pasta" readonly></div>
     </div>
+    <div id="mpj-sp"></div>
     <div class="modal-btns">
       <button class="btn-sec" id="mpj-resultado" style="display:none" onclick="fecharModal('modal-projeto');abrirResultadoContrato(projetoEditandoId)">Custos × recebido</button>
       <button class="btn-sec" id="mpj-nfp" style="display:none" onclick="fecharModal('modal-projeto');abrirNFP(null,projetoEditandoId)">Notas e pedidos</button>
@@ -6334,7 +6413,8 @@ async function abrirModalCliente(id=null,voltarParaCard=false){
     $('mc-btn-proj').onclick=()=>{fecharModal('modal-cliente');abrirModalProjeto(null,null,c.id);};
     $('mc-referencias').innerHTML=c.referencias_rede?`<strong>Onde estavam os arquivos antes da reorganização:</strong> ${esc(c.referencias_rede)}`:'';
     renderDetalheCliente(c);renderAcessosPortalCliente(c);
-  }else{$('mc-portal-box').style.display='none';
+    pastaSPCliente(c);
+  }else{$('mc-portal-box').style.display='none';$('mc-sp').innerHTML='';
     $('mc-titulo').textContent='Novo Cliente';
     $('mc-codigo').value='será gerado: '+await proximoCodigo();
     checksEmpresas(empresaAtual!=='todas'?(empresaPorId(empresaAtual)||{}).sigla:'');
@@ -6486,7 +6566,9 @@ function abrirModalProjeto(id=null,cardId=null,clienteId=null){
     $('mpj-nome').value=p.nome;$('mpj-local').value=p.local||'';$('mpj-ano').value=p.ano||'';$('mpj-status').value=p.status;$('mpj-empresa').value=p.empresa_id||'';$('mpj-obs').value=p.observacoes||'';
     $('mpj-pasta').value=p.pasta_rede||'';$('mpj-pasta-box').style.display='block';
     $('mpj-salvar').textContent='Salvar';
+    pastaSPContrato(p);
   }else{
+    $('mpj-sp').innerHTML='';
     $('mp-titulo').textContent='Novo Contrato';$('mp-sub').textContent='O código é gerado automaticamente: código do cliente + próximo número da sequência do grupo.';
     $('mpj-salvar').textContent='Criar projeto';
     if(cardId){
@@ -15842,6 +15924,77 @@ async function renderPastaSharePoint(f,alvo){
     <div class="sub-lista">${it.map(x=>`<div class="sub-item"><span>${x.pasta?'Pasta: ':''}<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.nome)}</a></span><span class="dica" style="margin:0">${esc(fmtData(x.alterado))}${x.tamanho&&!x.pasta?' · '+Math.max(1,Math.round(x.tamanho/1024))+' KB':''}</span></div>`).join('')||'<p class="vazio">Pasta vazia.</p>'}</div>`;
 }
 
+
+/* ================= v92: PASTA DO SHAREPOINT NA FICHA DO CLIENTE E DO CONTRATO ================= */
+// O CRM acha a pasta pelo código (C091 em 03_CLIENTES; C091-0012 em X0.2_PROJETOS do site da empresa
+// executora), mostra os arquivos e deixa entrar nas subpastas sem sair do CRM. O SharePoint continua
+// sendo o lugar oficial: aqui só se vê e se abre (nada é apagado nem movido).
+const spNav={};
+const SP_LER_CLI=['administrador','administrativo','comercial'];
+const SP_ICO_PASTA='<svg class="sp-ico" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.2c0-.8.6-1.4 1.4-1.4h3.3l1.5 1.6h5.4c.8 0 1.4.6 1.4 1.4v6.3c0 .8-.6 1.4-1.4 1.4H2.9c-.8 0-1.4-.6-1.4-1.4z" fill="#E8B84A"/></svg>';
+const SP_ICO_ARQ='<svg class="sp-ico" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.2L12.5 4.8v9a.7.7 0 0 1-.7.7H4a.7.7 0 0 1-.7-.7V2.2c0-.4.3-.7.7-.7z" fill="#fff" stroke="#9AA5B1"/><path d="M9 1.7v3.3h3.3" fill="none" stroke="#9AA5B1"/></svg>';
+function spPodeVer(){return!!(meuPerfil&&SP_LER_CLI.includes(meuPerfil.perfil));}
+async function spErro(error,data){let m=(data&&data.erro)||'';if(!m&&error){try{const j=error.context&&await error.context.json();m=(j&&j.erro)||'';}catch(e){}m=m||error.message||'erro';}
+  if(/desconhecida|inválid/i.test(m)&&!/código/i.test(m))m+=' — publique de novo a função "sharepoint" no Supabase (versão v92).';return m;}
+function spCaixa(alvo,miolo){const b=$(alvo);if(b)b.innerHTML=`<div class="sp-box">${miolo}</div>`;}
+function spAbrirLink(url,txt){return url?`<a class="btn-sec sp-abrir" href="${esc(url)}" target="_blank" rel="noopener">${esc(txt||'Abrir no SharePoint')}</a>`:'';}
+async function pastaSPCodigo(alvo,pedido,caminho){
+  if(!spPodeVer()){const b=$(alvo);if(b)b.innerHTML='';return;}
+  const cab=`<div class="sp-cab"><div><div class="sp-tit">Pasta no SharePoint</div><div class="sp-cam">${esc(caminho)}</div></div><span id="${alvo}-acoes"></span></div>`;
+  const tk=String(Date.now()+Math.random());$(alvo).dataset.spTk=tk;delete spNav[alvo];
+  const velho=()=>!$(alvo)||$(alvo).dataset.spTk!==tk; // outra ficha foi aberta no meio do caminho
+  spCaixa(alvo,cab+'<div class="sp-msg">Procurando a pasta…</div>');
+  const ligado=await sharePointLigado();if(velho())return;
+  if(!ligado){spCaixa(alvo,cab+'<div class="sp-msg">A ligação com o SharePoint ainda não está ativa. Enquanto isso, a pasta fica no caminho acima.</div>');return;}
+  const{data,error}=await sb.functions.invoke('sharepoint',{body:pedido});
+  if(velho())return;
+  if(error||!data||!data.ok){spCaixa(alvo,cab+`<div class="sp-msg">Não foi possível abrir a pasta: ${esc(await spErro(error,data))}</div>`);return;}
+  if(data.sem_site){spCaixa(alvo,cab+'<div class="sp-msg">Esta empresa não tem site de contratos no SharePoint. Escolha a empresa executora (Engekat, Verde Brasilis ou BrasiLimp).</div>');return;}
+  if(!data.existe){spCaixa(alvo,`<div class="sp-cab"><div><div class="sp-tit">Pasta no SharePoint</div><div class="sp-cam">${esc(caminho)}</div></div>${spAbrirLink(data.pai&&data.pai.url,'Abrir '+((data.pai&&data.pai.nome)||'pasta'))}</div>
+    <div class="sp-msg">${esc(data.erro_pai||'A pasta ainda não existe no SharePoint. Crie com o nome acima (o CRM acha pelo código, mesmo que o nome esteja um pouco diferente).')}</div>`);return;}
+  spNav[alvo]={site:data.site||'BVK',pilha:[{id:data.id,nome:data.nome,url:data.url,itens:data.itens}]};
+  desenharSP(alvo);
+}
+function desenharSP(alvo){
+  const n=spNav[alvo];if(!n||!$(alvo))return;const at=n.pilha[n.pilha.length-1];
+  const migalhas=n.pilha.map((p,i)=>i<n.pilha.length-1?`<button type="button" class="sp-mig" data-sp-ir="${i}">${esc(p.nome)}</button>`:`<span class="sp-mig atual">${esc(p.nome)}</span>`).join('<span class="sp-sep">›</span>');
+  const tam=b=>b==null?'':b<1024*1024?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1).replace('.',',')+' MB';
+  const lista=at.itens==null?'<div class="sp-msg">Abrindo…</div>':at.itens.length?at.itens.map(x=>x.pasta
+    ?`<button type="button" class="sp-item" data-sp-entrar="${esc(x.id)}">${SP_ICO_PASTA}<span class="sp-nome">${esc(x.nome)}</span><span class="sp-info">${x.qtd!=null?x.qtd+' item(ns)':''}</span></button>`
+    :`<a class="sp-item" href="${esc(x.url||'#')}" target="_blank" rel="noopener">${SP_ICO_ARQ}<span class="sp-nome">${esc(x.nome)}</span><span class="sp-info">${esc(fmtData(x.alterado))}${x.tamanho?' · '+tam(x.tamanho):''}</span></a>`).join('')
+    :'<div class="sp-msg">Pasta vazia.</div>';
+  $(alvo).innerHTML=`<div class="sp-box"><div class="sp-cab"><div style="min-width:0"><div class="sp-tit">Pasta no SharePoint</div><div class="sp-migalhas">${migalhas}</div></div>
+    <div class="sp-acoes"><button type="button" class="btn-sec" data-sp-atualizar title="Ler a pasta de novo">Atualizar</button>${spAbrirLink(at.url)}</div></div><div class="sp-lista">${lista}</div></div>`;
+  const box=$(alvo);
+  box.querySelectorAll('[data-sp-ir]').forEach(b=>b.onclick=()=>{n.pilha.length=+b.dataset.spIr+1;desenharSP(alvo);});
+  box.querySelectorAll('[data-sp-entrar]').forEach(b=>b.onclick=()=>{const it=at.itens.find(x=>x.id===b.dataset.spEntrar);if(it)abrirSubpastaSP(alvo,it);});
+  const at2=box.querySelector('[data-sp-atualizar]');if(at2)at2.onclick=()=>recarregarSP(alvo);
+}
+async function listarSP(n,id){
+  const{data,error}=await sb.functions.invoke('sharepoint',{body:{acao:'listar_item',site:n.site,id}});
+  if(error||!data||!data.ok)throw new Error(await spErro(error,data));
+  return data.itens;
+}
+async function abrirSubpastaSP(alvo,it){
+  const n=spNav[alvo];const nivel={id:it.id,nome:it.nome,url:it.url,itens:null};n.pilha.push(nivel);desenharSP(alvo);
+  try{nivel.itens=await listarSP(n,it.id);}catch(e){n.pilha.pop();toast('Não foi possível abrir a pasta: '+e.message);}
+  desenharSP(alvo);
+}
+async function recarregarSP(alvo){
+  const n=spNav[alvo];if(!n)return;const at=n.pilha[n.pilha.length-1];at.itens=null;desenharSP(alvo);
+  try{at.itens=await listarSP(n,at.id);}catch(e){at.itens=[];toast('Não foi possível ler a pasta: '+e.message);}
+  desenharSP(alvo);
+}
+function pastaSPCliente(c){
+  if(!c||!c.codigo){$('mc-sp').innerHTML='';$('mc-sp').dataset.spTk='';return;}
+  pastaSPCodigo('mc-sp',{acao:'pasta_cliente',codigo:c.codigo},caminhoBonito(pastaClienteSP(c)));
+}
+function pastaSPContrato(p){
+  const emp=empresaPorId(p.empresa_id),sig=(emp&&emp.sigla)||'';
+  const site={EK:'Engekat › 10.2_PROJETOS',VB:'Verde Brasilis › 20.2_PROJETOS',BL:'BrasiLimp › 30.2_PROJETOS'}[sig]||'site da empresa executora › X0.2_PROJETOS';
+  pastaSPCodigo('mpj-sp',{acao:'pasta_contrato',codigo:p.codigo,sigla:sig},`${site} › ${p.codigo} ${String(p.nome||'').toUpperCase()}`);
+}
+
 /* ================= v34: PREMIAÇÃO / EXTRA NO CONTRACHEQUE ================= */
 // O RH marca no mês quem recebeu premiação/extra (dias, valor, motivo). O CRM gera a declaração no papel
 // timbrado (guardada em Documentos) e o funcionário assina no login dele (CPF), como o ponto.
@@ -17245,6 +17398,49 @@ document.querySelectorAll('.modal-overlay').forEach(ov=>{
   document.querySelectorAll('.modal-overlay').forEach(ov=>ob.observe(ov,{attributes:true,attributeFilter:['class']}));
   sinc();
 })();
+
+/* ================= v92: BUSCA RÁPIDA (Ctrl+K) ================= */
+// Um lugar só para achar qualquer coisa: cliente, contrato, proposta, fornecedor ou tela. Mostra só o que o
+// perfil já pode ver (as listas são as que o CRM já carregou para a pessoa).
+let buscaSel=0,buscaRes=[];
+function abaVisivel(id){const t=document.querySelector(`#tabs .tab[data-tab="${id}"]`);return!!t&&t.style.display!=='none';}
+function itensBusca(){
+  const l=[];
+  document.querySelectorAll('#tabs .tab').forEach(t=>{if(t.style.display==='none')return;const nome=(t.childNodes[0]&&t.childNodes[0].textContent||t.textContent).trim();
+    l.push({tipo:'Tela',titulo:nome,sub:'Abrir a tela',ordem:0,ir:()=>abrirTab(t.dataset.tab)});});
+  if(abaVisivel('clientes'))todosClientes.filter(c=>c.ativo!==false).forEach(c=>l.push({tipo:'Cliente',titulo:rotuloCliente(c),sub:[c.razao_social||c.empresa_cliente,c.documento].filter(Boolean).join(' · '),ordem:1,ir:()=>abrirModalCliente(c.id)}));
+  if(abaVisivel('projetos'))todosProjetos.forEach(p=>{const cli=clientePorId(p.cliente_id),emp=empresaPorId(p.empresa_id);
+    l.push({tipo:'Contrato',titulo:`${p.codigo} · ${p.nome||''}`,sub:[cli&&cli.nome,emp&&emp.sigla,p.status].filter(Boolean).join(' · '),ordem:2,ir:()=>abrirModalProjeto(p.id)});});
+  if(PERM.funil)todosCards.forEach(c=>{const cli=c.clientes||clientePorId(c.cliente_id);let num='';try{num=c.numero_proposta?numeroProposta(c):'';}catch(e){}
+    l.push({tipo:'Proposta',titulo:[num,c.titulo].filter(Boolean).join(' · ')||'(sem título)',sub:[cli&&cli.nome,(ETAPAS.concat([ETAPA_REVISADA]).find(e=>e.id===c.etapa)||{}).label].filter(Boolean).join(' · '),ordem:3,ir:()=>abrirModalCard(c.id)});});
+  if(abaVisivel('fornecedores')&&typeof todosFornecedores!=='undefined')todosFornecedores.filter(f=>f.ativo!==false).forEach(f=>l.push({tipo:'Fornecedor',titulo:f.nome||'',sub:[f.razao_social,f.cidade].filter(Boolean).join(' · '),ordem:4,ir:()=>abrirFornecedor(f.id)}));
+  return l;
+}
+function renderBusca(){
+  const q=$('busca-txt').value.trim(),box=$('busca-res');
+  const toks=q.split(/\s+/).map(norm).filter(Boolean);
+  let l=itensBusca();
+  if(!toks.length)l=l.filter(x=>x.tipo==='Tela');
+  else l=l.map(x=>{const t=norm(x.titulo),txt=t+'|'+norm(x.sub)+'|'+norm(x.tipo);if(!toks.every(k=>txt.includes(k)))return null;
+      return{...x,pts:(t.startsWith(toks[0])?0:t.includes(toks[0])?1:2)*10+x.ordem};}).filter(Boolean).sort((a,b)=>a.pts-b.pts||a.titulo.localeCompare(b.titulo,'pt-BR')).slice(0,40);
+  buscaRes=l;if(buscaSel>=l.length)buscaSel=Math.max(0,l.length-1);
+  box.innerHTML=l.length?(!toks.length?'<div class="busca-grupo">Telas do CRM</div>':'')+l.map((x,i)=>`<button type="button" class="busca-item${i===buscaSel?' sel':''}" data-busca="${i}"><span class="busca-tipo t-${esc(norm(x.tipo).toLowerCase())}">${esc(x.tipo)}</span><span class="busca-txts"><span class="busca-tit">${esc(x.titulo)}</span>${x.sub?`<span class="busca-sub">${esc(x.sub)}</span>`:''}</span></button>`).join('')
+    :'<div class="sp-msg">Nada encontrado. Tente parte do nome ou o código (ex.: C091, C091-0012).</div>';
+  box.querySelectorAll('[data-busca]').forEach(b=>{b.onclick=()=>irBusca(+b.dataset.busca);b.onmousemove=()=>{if(buscaSel!==+b.dataset.busca){buscaSel=+b.dataset.busca;marcarBusca();}};});
+}
+function marcarBusca(){document.querySelectorAll('#busca-res .busca-item').forEach((b,i)=>b.classList.toggle('sel',i===buscaSel));const s=document.querySelector('#busca-res .busca-item.sel');if(s)s.scrollIntoView({block:'nearest'});}
+function irBusca(i){const x=buscaRes[i];if(!x)return;fecharModal('modal-busca');if(typeof fecharMenuCel==='function')fecharMenuCel();x.ir();}
+function abrirBusca(){
+  if(!PERM||!Object.keys(PERM).length||$('app').style.display==='none')return;
+  $('busca-txt').value='';buscaSel=0;renderBusca();abrirModal('modal-busca');setTimeout(()=>$('busca-txt').focus(),30);
+}
+$('busca-txt').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();if(buscaRes.length){buscaSel=(buscaSel+1)%buscaRes.length;marcarBusca();}}
+  else if(e.key==='ArrowUp'){e.preventDefault();if(buscaRes.length){buscaSel=(buscaSel-1+buscaRes.length)%buscaRes.length;marcarBusca();}}
+  else if(e.key==='Enter'){e.preventDefault();irBusca(buscaSel);}
+});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key==='k'||e.key==='K')){if($('app').style.display==='none')return;e.preventDefault();
+  if($('modal-busca').classList.contains('aberto'))$('busca-txt').select();else abrirBusca();}});
 /* ================= v59: COLAR ARQUIVOS (Ctrl+V ou botão direito → Colar) ================= */
 // Em cada campo de enviar arquivo aparece uma faixa "Colar aqui". Também vale Ctrl+V com o pop-up aberto:
 // o arquivo/print vai para o campo de arquivo do pop-up (ou para o último campo em que você clicou).

@@ -1,5 +1,5 @@
 // =====================================================================
-// CRM Grupo BVEK — função "sharepoint" (Supabase Edge Function) · v34 / v51
+// CRM Grupo BVEK — função "sharepoint" (Supabase Edge Function) · v34 / v51 / v92
 // Liga o CRM às pastas do SharePoint (site Grupo BVEK), pelo Microsoft Graph,
 // com os MESMOS segredos do e-mail: MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET.
 // Opcionais: SP_HOST (padrão andrelessaverdebrasiliscom.sharepoint.com)
@@ -13,6 +13,12 @@
 //   { acao: "enviar", bucket, caminho, pasta, nome }    → copia um arquivo guardado no CRM
 //                                                         para a pasta do SharePoint (substitui se já existir)
 //   { acao: "listar", pasta }                           → lista os arquivos de uma pasta
+//   v92: { acao: "pasta_cliente", codigo: "C091" }       → acha a pasta do cliente em 03_CLIENTES (pelo código)
+//        { acao: "pasta_contrato", codigo: "C091-0012", sigla: "EK" } → acha a pasta do contrato no
+//          site da empresa executora (Engekat 10.2_PROJETOS, Verde Brasilis 20.2_PROJETOS, BrasiLimp 30.2_PROJETOS)
+//        { acao: "listar_item", site: "BVK"|"EK"|"VB"|"BL", id }  → abre uma subpasta (só dentro das pastas permitidas)
+//        Os sites das empresas são achados pelo nome; se não achar, informe o endereço nos segredos
+//        SP_SITE_EK, SP_SITE_VB, SP_SITE_BL (ex.: /sites/ENGEKAT).
 //   v51: { acao: "sincronizar_colaboradores" }          → espelha no CRM (tabela documentos_sharepoint)
 //        os arquivos das pastas dos funcionários (01.2.1.1_ATIVOS e 01.2.1.2_DESLIGADOS).
 //        Sem duplicar: cada arquivo é guardado pela identificação única dele no SharePoint
@@ -169,6 +175,89 @@ async function sincronizarColaboradores(adm: any, tok: string, sid: string) {
   return res;
 }
 
+
+// ---------------------------------------------------------------------
+// v92: pasta do cliente (site Grupo BVEK) e do contrato (site da empresa executora)
+// ---------------------------------------------------------------------
+const G = "https://graph.microsoft.com/v1.0";
+const SITES_EMP: Record<string, { nome: string; pasta: string; env: string }> = {
+  EK: { nome: "Engekat", pasta: "10.2_PROJETOS", env: "SP_SITE_EK" },
+  VB: { nome: "Verde Brasilis", pasta: "20.2_PROJETOS", env: "SP_SITE_VB" },
+  BL: { nome: "BrasiLimp", pasta: "30.2_PROJETOS", env: "SP_SITE_BL" },
+};
+const LER_PROJ = ["administrador", "administrativo", "comercial"];
+const chave = (s: string) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+const SEL = "$select=id,name,size,webUrl,lastModifiedDateTime,folder,file,parentReference";
+async function gget(tok: string, url: string): Promise<any> {
+  const r = await fetch(url, { headers: { Authorization: "Bearer " + tok } });
+  if (r.status === 404) return null;
+  const b = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(b.error?.message || "SharePoint respondeu " + r.status);
+  return b;
+}
+async function filhosId(tok: string, sid: string, id: string | null): Promise<any[]> {
+  let url: string | null = `${G}/sites/${sid}/drive/${id ? "items/" + encodeURIComponent(id) : "root"}/children?$top=200&${SEL}`;
+  const out: any[] = [];
+  while (url) { const b = await gget(tok, url); if (!b) return out; out.push(...(b.value || [])); url = b["@odata.nextLink"] || null; }
+  return out;
+}
+// caminho do item a partir da raiz da biblioteca (ex.: 03_CLIENTES/C091_VIBRA/02_PROPOSTAS)
+const caminhoItem = (it: any) => {
+  const pai = decodeURIComponent(String(it?.parentReference?.path || "").replace(/^\/drive\/root:\/?/, ""));
+  return (pai ? pai + "/" : "") + it.name;
+};
+const itemTela = (x: any) => ({ id: x.id, nome: x.name, pasta: !!x.folder, qtd: x.folder ? x.folder.childCount ?? null : null,
+  tamanho: x.size ?? null, url: x.webUrl || null, alterado: x.lastModifiedDateTime || null });
+const ordenar = (l: any[]) => l.sort((a, b) => (Number(b.pasta) - Number(a.pasta)) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+// pasta cujo nome começa pelo código (C091, C091-0012), seguido de espaço, _, - ou fim
+const casaCodigo = (nome: string, cod: string) => {
+  const n = String(nome || "").toUpperCase().trim(), c = cod.toUpperCase();
+  return n === c || (n.startsWith(c) && /[\s_\-.]/.test(n.charAt(c.length)));
+};
+const cacheSiteEmp: Record<string, { id: string; url: string }> = {};
+async function siteEmpresa(tok: string, sigla: string): Promise<{ id: string; url: string }> {
+  if (cacheSiteEmp[sigla]) return cacheSiteEmp[sigla];
+  const cfg = SITES_EMP[sigla];
+  if (!cfg) throw new Error("Empresa sem site no SharePoint: " + sigla);
+  const host = Deno.env.get("SP_HOST") || "andrelessaverdebrasiliscom.sharepoint.com";
+  const fixo = Deno.env.get(cfg.env);
+  let achado: any = null;
+  if (fixo) achado = await gget(tok, `${G}/sites/${host}:${fixo}?$select=id,webUrl,displayName`);
+  else {
+    const b = await gget(tok, `${G}/sites?search=${encodeURIComponent(cfg.nome)}&$select=id,webUrl,displayName,name`);
+    const l: any[] = (b && b.value) || [], k = chave(cfg.nome);
+    achado = l.find((x) => chave(x.displayName) === k || chave(x.name) === k) || l.find((x) => chave(x.displayName).includes(k)) || null;
+  }
+  if (!achado) throw new Error(`Não achei o site ${cfg.nome} no SharePoint. Informe o endereço no segredo ${cfg.env} do Supabase (ex.: /sites/${chave(cfg.nome)}).`);
+  return (cacheSiteEmp[sigla] = { id: achado.id, url: achado.webUrl });
+}
+// acha a pasta X0.2_PROJETOS: na raiz, ou dentro da pasta X0_… (até 2 níveis); por último, pela busca
+const cachePastaProj: Record<string, any> = {};
+async function pastaProjetos(tok: string, sid: string, sigla: string): Promise<any | null> {
+  if (cachePastaProj[sigla]) return cachePastaProj[sigla];
+  const alvo = SITES_EMP[sigla].pasta, grupo = alvo.split(".")[0];
+  const fila: { id: string | null; n: number }[] = [{ id: null, n: 0 }];
+  while (fila.length) {
+    const { id, n } = fila.shift()!;
+    for (const it of await filhosId(tok, sid, id)) {
+      if (!it.folder) continue;
+      const nome = String(it.name).toUpperCase();
+      if (nome.startsWith(alvo)) return (cachePastaProj[sigla] = it);
+      if (n < 2 && nome.startsWith(grupo)) fila.push({ id: it.id, n: n + 1 });
+    }
+  }
+  const b = await gget(tok, `${G}/sites/${sid}/drive/root/search(q='${encodeURIComponent(alvo)}')?$top=50&${SEL}`);
+  const it = ((b && b.value) || []).find((x: any) => x.folder && String(x.name).toUpperCase().startsWith(alvo));
+  return it ? (cachePastaProj[sigla] = it) : null;
+}
+async function pastaPorCodigo(tok: string, sid: string, paiId: string, cod: string) {
+  const l = await filhosId(tok, sid, paiId);
+  const p = l.find((x) => x.folder && casaCodigo(x.name, cod));
+  if (!p) return { existe: false, itens: [] };
+  const itens = ordenar((await filhosId(tok, sid, p.id)).map(itemTela));
+  return { existe: true, id: p.id, nome: p.name, url: p.webUrl, itens };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ erro: "Use POST." }, 405);
@@ -193,6 +282,52 @@ Deno.serve(async (req) => {
       const res = await sincronizarColaboradores(adm, tok, sid);
       await adm.from("sharepoint_sync").upsert({ id: "colaboradores", ultima_em: new Date().toISOString(), por: user.email || null, resultado: res }, { onConflict: "id" });
       return json({ ok: true, ...res });
+    }
+
+
+    // v92: pasta do cliente / do contrato / subpasta
+    if (acao === "pasta_cliente") {
+      if (!LER["03_CLIENTES/"].includes(perfil.perfil)) return json({ erro: "Sem permissão para as pastas dos clientes." }, 403);
+      const cod = String(p.codigo || "").toUpperCase();
+      if (!/^C\d{3,}$/.test(cod)) return json({ erro: "Código de cliente inválido." }, 400);
+      const tok = await tokenM365(), sid = await siteId(tok);
+      const pai = await gget(tok, `${G}/sites/${sid}/drive/root:/03_CLIENTES?$select=id,webUrl,name`);
+      if (!pai) return json({ ok: true, existe: false, itens: [], pai: null, erro_pai: "A pasta 03_CLIENTES não foi encontrada no site Grupo BVEK." });
+      const r = await pastaPorCodigo(tok, sid, pai.id, cod);
+      return json({ ok: true, site: "BVK", pai: { nome: "03_CLIENTES", url: pai.webUrl }, ...r });
+    }
+    if (acao === "pasta_contrato") {
+      if (!LER_PROJ.includes(perfil.perfil)) return json({ erro: "Sem permissão para as pastas dos contratos." }, 403);
+      const cod = String(p.codigo || "").toUpperCase(), sigla = String(p.sigla || "").toUpperCase();
+      if (!/^C\d{3,}-\d{4}$/.test(cod)) return json({ erro: "Código de contrato inválido." }, 400);
+      if (!SITES_EMP[sigla]) return json({ ok: true, existe: false, itens: [], sem_site: true });
+      const tok = await tokenM365(), site = await siteEmpresa(tok, sigla);
+      const pai = await pastaProjetos(tok, site.id, sigla);
+      if (!pai) return json({ ok: true, existe: false, itens: [], site: sigla, pai: { nome: SITES_EMP[sigla].nome, url: site.url }, erro_pai: `Não achei a pasta ${SITES_EMP[sigla].pasta} no site ${SITES_EMP[sigla].nome}.` });
+      const r = await pastaPorCodigo(tok, site.id, pai.id, cod);
+      return json({ ok: true, site: sigla, pai: { nome: SITES_EMP[sigla].nome + " › " + pai.name, url: pai.webUrl }, ...r });
+    }
+    if (acao === "listar_item") {
+      const sigla = String(p.site || "BVK").toUpperCase(), id = String(p.id || "");
+      if (!id || !/^[A-Za-z0-9!_\-]+$/.test(id)) return json({ erro: "Pasta inválida." }, 400);
+      const tok = await tokenM365();
+      let sid: string, permitido = false;
+      if (sigla === "BVK") {
+        sid = await siteId(tok);
+        const it = await gget(tok, `${G}/sites/${sid}/drive/items/${encodeURIComponent(id)}?${SEL}`);
+        if (!it || !it.folder) return json({ erro: "Pasta não encontrada." }, 404);
+        const cam = pastaSegura(caminhoItem(it));
+        permitido = !!cam && LER[raizDe(cam)].includes(perfil.perfil);
+      } else if (SITES_EMP[sigla]) {
+        if (!LER_PROJ.includes(perfil.perfil)) return json({ erro: "Sem permissão." }, 403);
+        sid = (await siteEmpresa(tok, sigla)).id;
+        const [it, pai] = await Promise.all([gget(tok, `${G}/sites/${sid}/drive/items/${encodeURIComponent(id)}?${SEL}`), pastaProjetos(tok, sid, sigla)]);
+        if (!it || !it.folder || !pai) return json({ erro: "Pasta não encontrada." }, 404);
+        const base = caminhoItem(pai), cam = caminhoItem(it);
+        permitido = cam.startsWith(base + "/") && !cam.includes("..");
+      } else return json({ erro: "Site desconhecido." }, 400);
+      if (!permitido) return json({ erro: "Sem permissão para esta pasta." }, 403);
+      return json({ ok: true, itens: ordenar((await filhosId(tok, sid, id)).map(itemTela)) });
     }
 
     const pasta = pastaSegura(p.pasta);
