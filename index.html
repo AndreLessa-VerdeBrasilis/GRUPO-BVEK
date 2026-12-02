@@ -2238,6 +2238,7 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
       <div class="campo"><label>Prioridade</label><select id="tf-m-prio"></select></div>
       <div class="campo"><label>Responsáveis <small style="color:var(--texto2)">(pode marcar mais de um)</small></label><div id="tf-m-resps" class="chips-cat"></div>
         <div class="linha-flex so-edicao" style="margin-top:6px"><input type="text" id="tf-m-resp" list="dl-resp-tarefa" placeholder="Outra pessoa…" onkeydown="if(event.key==='Enter')addRespTarefa()" onchange="addRespTarefa()"><button class="btn-sec" style="flex:0 0 auto" onclick="addRespTarefa()">+</button></div></div>
+      <div class="campo" id="tf-m-inicio-campo"><label>Início <small style="color:var(--texto2)">(opcional)</small></label><input type="datetime-local" id="tf-m-inicio"></div>
       <div class="campo"><label>Prazo</label><input type="datetime-local" id="tf-m-prazo"></div>
       <div class="campo"><label>Tipo</label><select id="tf-m-tipo"></select></div>
       <div class="campo"><label>Cliente</label><input type="text" id="tf-m-cliente" list="dl-clientes" placeholder="Opcional" onchange="mudouClienteTarefa()"></div>
@@ -4561,7 +4562,7 @@ function renderTarefasCC(){
       return`<div class="cc-item" style="display:block;border-left-color:${t.prioridade==='urgente'?'#c0392b':t.prioridade==='alta'?'#e67e22':'var(--verde)'}">
         <div style="display:flex;gap:10px;justify-content:space-between;align-items:flex-start"><div><strong style="text-transform:none">${esc(t.descricao)}</strong>
           <div class="cc-sub">${esc([t.responsavel?'Responsável: '+t.responsavel:'Sem responsável',t.cliente,t.projeto].filter(Boolean).join(' · '))}</div>
-          <div class="cc-sub">${t.data_prevista?`Prazo: ${esc(fmtDataHora(t.data_prevista))}${atras?' <span class="badge badge-atraso">atrasada</span>':''}`:'Sem prazo'}${prio[t.prioridade]?` · <strong>${esc(prio[t.prioridade])}</strong>`:''}</div></div>
+          <div class="cc-sub">${t.data_inicio?`Início: ${esc(fmtDataHora(t.data_inicio))} · `:''}${t.data_prevista?`Prazo: ${esc(fmtDataHora(t.data_prevista))}${atras?' <span class="badge badge-atraso">atrasada</span>':''}`:'Sem prazo'}${prio[t.prioridade]?` · <strong>${esc(prio[t.prioridade])}</strong>`:''}</div></div>
           <select data-ctf-st="${esc(t.id)}" style="padding:6px;border:1.5px solid var(--borda);border-radius:8px">${STATUS_TAREFA.map(([v,r])=>`<option value="${v}" ${t.status===v?'selected':''}>${esc(r)}</option>`).join('')}</select></div>
         ${t.detalhes?`<div style="margin-top:6px;font-size:13px;white-space:pre-wrap">${esc(t.detalhes)}</div>`:''}
         ${ck.length?`<div style="margin-top:6px">${ck.map((c,i)=>`<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:3px 0"><input type="checkbox" data-ctf-ck="${esc(t.id)}" data-i="${i}" ${c.feito?'checked':''}> <span style="${c.feito?'text-decoration:line-through;color:var(--texto2)':''}">${esc(c.texto||'')}</span></label>`).join('')}</div>`:''}
@@ -4574,6 +4575,8 @@ function renderTarefasCC(){
     const{error}=await sb.from('atividades').update({checklist:ck}).eq('id',t.id);if(erroSB(error))return;t.checklist=ck;renderTarefasCC();});
   box.querySelectorAll('[data-ctf-ed]').forEach(b=>b.onclick=()=>ccNovaTarefa(b.dataset.ctfEd));
 }
+// v94: o portal só mostra o Início depois que a migração v94 devolve a data_inicio nas tarefas
+function ccV94(){return!ccTarefas.length||'data_inicio' in ccTarefas[0];}
 function ccNovaTarefa(id){
   const t=id?ccTarefas.find(x=>x.id===id):null;ccTfAberta=id||null;
   const pad=d=>{if(!d)return'';const x=new Date(d),p=n=>String(n).padStart(2,'0');return`${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`;};
@@ -4583,6 +4586,7 @@ function ccNovaTarefa(id){
     <div class="campo"><label for="ctf-desc">O que precisa ser feito *</label><input type="text" id="ctf-desc" value="${esc(t?t.descricao:'')}"></div>
     <div class="campo" style="margin-top:8px"><label for="ctf-det">Detalhes</label><textarea id="ctf-det" rows="3">${esc(t&&t.detalhes||'')}</textarea></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+      ${ccV94()?`<div class="campo" style="flex:1 1 180px"><label for="ctf-inicio">Início</label><input type="datetime-local" id="ctf-inicio" value="${esc(pad(t&&t.data_inicio))}"></div>`:''}
       <div class="campo" style="flex:1 1 180px"><label for="ctf-prazo">Prazo</label><input type="datetime-local" id="ctf-prazo" value="${esc(pad(t&&t.data_prevista))}"></div>
       <div class="campo" style="flex:1 1 140px"><label for="ctf-prio">Prioridade</label><select id="ctf-prio">${[['normal','Normal'],['alta','Alta'],['urgente','Urgente'],['baixa','Baixa']].map(([v,r])=>`<option value="${v}" ${(t?t.prioridade:'normal')===v?'selected':''}>${r}</option>`).join('')}</select></div>
       <div class="campo" style="flex:1 1 200px"><label for="ctf-resp">Responsável</label><input type="text" id="ctf-resp" list="dl-cc-pessoas" value="${esc(t?t.responsavel||'':eu)}"></div></div>
@@ -4591,7 +4595,9 @@ function ccNovaTarefa(id){
 }
 async function ccSalvarTarefa(){
   const desc=$('ctf-desc').value.trim();if(!desc){alert('Escreva o que precisa ser feito.');return;}
+  const ini=$('ctf-inicio')?$('ctf-inicio').value:'';if(!inicioPrazoOk(ini,$('ctf-prazo').value))return;
   const d={descricao:desc,detalhes:$('ctf-det').value.trim()||null,data_prevista:localParaISO($('ctf-prazo').value),prioridade:$('ctf-prio').value,responsavel:$('ctf-resp').value.trim()||null};
+  if($('ctf-inicio'))d.data_inicio=localParaISO(ini);
   const r=ccTfAberta?await sb.from('atividades').update(d).eq('id',ccTfAberta)
     :await sb.from('atividades').insert({...d,tipo:'tarefa',status:'a_fazer',visibilidade:'equipe',ordem:Date.now()/1000,criado_por:usuario?usuario.email:null});
   if(erroSB(r.error))return;$('cc-tf-form').innerHTML='';toast('Tarefa salva');carregarTarefasCC();
@@ -6261,7 +6267,7 @@ function htmlAtividade(a,mostrarContexto){
       <input type="checkbox" ${a.concluida?'checked':''} ${PERM.ativ?'':'disabled'} data-concluir="${esc(a.id)}" style="width:17px;height:17px;margin-top:2px;accent-color:var(--verde)" title="Marcar como feita">
       <div><span class="ativ-desc">${esc(TIPO_LABEL[a.tipo]||a.tipo)} ${esc(a.descricao)}</span>${ctx}</div>
     </div>
-    <div class="acoes">${a.data_prevista?`<span class="badge ${atras?'badge-atraso':hoje?'badge-hoje':a.concluida?'badge-ok':'badge-cinza'}">${esc(fmtDataHora(a.data_prevista))}</span>`:''}${a.responsavel?`<span style="font-size:12px;color:var(--texto2);display:inline-flex;gap:4px;align-items:center">${avataresResp(a.responsavel,20)} ${esc(listaResp(a.responsavel).join(', '))}</span>`:''}${v24Ok&&a.tipo!=='nota'?`<button class="btn-link" data-editar-ativ="${esc(a.id)}" title="Abrir a tarefa">abrir</button>`:''}${a.status&&!a.concluida&&a.status!=='a_fazer'?`<span class="badge badge-cinza">${esc(STATUS_TAREFA_LABEL[a.status]||a.status)}</span>`:''}${a.visibilidade==='administradores'?'<span class="badge badge-atraso">adm</span>':''}${PERM.ativ?`<button class="btn-link" data-excluir-ativ="${esc(a.id)}" style="color:var(--vermelho)">excluir</button>`:''}</div>
+    <div class="acoes">${seloInicio(a,a.concluida)}${a.data_prevista?`<span class="badge ${atras?'badge-atraso':hoje?'badge-hoje':a.concluida?'badge-ok':'badge-cinza'}" title="Prazo">${esc(fmtDataHora(a.data_prevista))}</span>`:''}${a.responsavel?`<span style="font-size:12px;color:var(--texto2);display:inline-flex;gap:4px;align-items:center">${avataresResp(a.responsavel,20)} ${esc(listaResp(a.responsavel).join(', '))}</span>`:''}${v24Ok&&a.tipo!=='nota'?`<button class="btn-link" data-editar-ativ="${esc(a.id)}" title="Abrir a tarefa">abrir</button>`:''}${a.status&&!a.concluida&&a.status!=='a_fazer'?`<span class="badge badge-cinza">${esc(STATUS_TAREFA_LABEL[a.status]||a.status)}</span>`:''}${a.visibilidade==='administradores'?'<span class="badge badge-atraso">adm</span>':''}${PERM.ativ?`<button class="btn-link" data-excluir-ativ="${esc(a.id)}" style="color:var(--vermelho)">excluir</button>`:''}</div>
   </div>`;
 }
 function ligarAtividades(raiz,depois){
@@ -15055,6 +15061,16 @@ function aplicarMudancaChat(i){
 
 /* ================= QUADRO DE TAREFAS (v24) ================= */
 // A fazer → Fazendo → Aguardando → Feito. Tarefas "só administradores" o banco esconde dos demais perfis.
+let v94Ok=true; // v94: tarefas com data de início (coluna atividades.data_inicio)
+function paraInputLocal(d){if(!d)return'';const x=new Date(d),p=n=>String(n).padStart(2,'0');return`${x.getFullYear()}-${p(x.getMonth()+1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`;}
+function fmtDataCurta(d){return fmtDataHora(d).replace(/ 00:00$/,'');}
+// v94: selo do início — 'começa hoje' / 'começa dd/mm' enquanto não chegou; depois 'início dd/mm'
+function seloInicio(a,feita){if(!a||!a.data_inicio)return'';const d=new Date(a.data_inicio);
+  if(!feita&&d>fimDoDia())return`<span class="badge badge-cinza" title="Data de início">começa ${esc(fmtDataCurta(a.data_inicio))}</span>`;
+  if(!feita&&d>=inicioDoDia()&&(a.status||'a_fazer')==='a_fazer')return'<span class="badge badge-hoje" title="Data de início">começa hoje</span>';
+  return`<span class="badge badge-cinza" title="Data de início">início ${esc(fmtDataCurta(a.data_inicio))}</span>`;}
+// v94: confere início × prazo antes de salvar
+function inicioPrazoOk(ini,prazo){if(ini&&prazo&&new Date(ini)>new Date(prazo)){alert('O início não pode ser depois do prazo.');return false;}return true;}
 let v24Ok=true,tarefaEditandoId=null,tarefaChecklist=[],tarefaEtiquetas=[],tarefaArrastada=null;
 const STATUS_TAREFA=[['a_fazer','A fazer','#eef2f7','#34495e'],['fazendo','Fazendo','#e3f2fd','#1565c0'],['aguardando','Aguardando cliente / terceiros','#fff3e0','#bf360c'],['feito','Feito ','#e8f5e9','#1b5e20']];
 const STATUS_TAREFA_LABEL=Object.fromEntries(STATUS_TAREFA.map(s=>[s[0],s[1]]));
@@ -15062,8 +15078,9 @@ const PRIORIDADES=[['urgente','Urgente'],['alta','Alta'],['normal','Normal'],['b
 const PESO_PRIO={urgente:0,alta:1,normal:2,baixa:3};
 const ETIQUETAS_TAREFA=['Proposta','Orçamento / cotação','Resposta ao cliente','Visita técnica','Cobrança','Documentação','Compra','Execução / obra','Financeiro','Interno'];
 async function verificarV24(){
-  if(todasAtividades.length){v24Ok='status' in todasAtividades[0];return;}
+  if(todasAtividades.length){v24Ok='status' in todasAtividades[0];v94Ok='data_inicio' in todasAtividades[0];return;}
   const{error}=await sb.from('atividades').select('status').limit(1);v24Ok=!error;
+  const r94=await sb.from('atividades').select('data_inicio').limit(1);v94Ok=!r94.error;
 }
 function ehAdminNome(nome){const k=norm(nome);return!!k&&todosPerfis.some(p=>p.perfil==='administrador'&&p.ativo&&norm(p.nome)===k);}
 /* v58.3: tarefa com mais de um responsável (nomes separados por vírgula na mesma coluna) e nomes iguais escritos de jeitos diferentes
@@ -15145,7 +15162,8 @@ function htmlTarefa(a){
     <div class="tarefa-titulo">${a.tipo&&a.tipo!=='tarefa'?esc((TIPO_LABEL[a.tipo]||'').split(' ')[0])+' ':''}${esc(a.descricao)}</div>
     ${cli||card?`<div class="card-cliente">${cli?`<span class="cod">${esc(cli.codigo||'')}</span> ${esc(cli.nome)}`:''}${card?`<div style="font-size:11px">${esc(card.numero_proposta||'')} ${esc(card.titulo||'')}</div>`:''}</div>`:''}
     <div class="tarefa-rodape">
-      ${a.data_prevista?`<span class="badge ${atras?'badge-atraso':hoje?'badge-hoje':'badge-cinza'}">${atras?'':''}${esc(fmtDataHora(a.data_prevista).replace(/ 00:00$/,''))}</span>`:''}
+      ${seloInicio(a,a.status==='feito')}
+      ${a.data_prevista?`<span class="badge ${atras?'badge-atraso':hoje?'badge-hoje':'badge-cinza'}" title="Prazo">${a.data_inicio?'prazo ':''}${esc(fmtDataHora(a.data_prevista).replace(/ 00:00$/,''))}</span>`:''}
       ${ck.length?`<span class="badge ${ckF===ck.length?'badge-ok':'badge-cinza'}" title="Checklist">☑ ${ckF}/${ck.length}</span>`:''}
       ${a.detalhes?'<span title="Tem detalhes">· detalhes</span>':''}
       <span style="flex:1"></span>
@@ -15211,6 +15229,7 @@ function abrirTarefa(id,opcoes){
   $('tf-m-desc').value=a?a.descricao:'';$('tf-m-tipo').value=a?(a.tipo==='nota'?'tarefa':a.tipo):'tarefa';$('tf-m-status').value=a?(a.status||'a_fazer'):(opcoes.status||'a_fazer');
   $('tf-m-prio').value=a?(a.prioridade||'normal'):'normal';tarefaResps=a?listaResp(a.responsavel):listaResp((meuPerfil&&meuPerfil.nome)||'');$('tf-m-resp').value='';
   $('tf-m-prazo').value=a&&a.data_prevista?String(new Date(new Date(a.data_prevista).getTime()-new Date().getTimezoneOffset()*60000).toISOString()).slice(0,16):'';
+  $('tf-m-inicio-campo').style.display=v94Ok?'':'none';$('tf-m-inicio').value=a?paraInputLocal(a.data_inicio):(opcoes.inicio||'');
   const card=a&&a.card_id?todosCards.find(c=>c.id===a.card_id):(opcoes.cardId?todosCards.find(c=>c.id===opcoes.cardId):null);
   const cli=a&&a.cliente_id?clientePorId(a.cliente_id):(card&&card.cliente_id?clientePorId(card.cliente_id):null);
   $('tf-m-cliente').value=cli?rotuloCliente(cli):'';mudouClienteTarefa();
@@ -15273,12 +15292,14 @@ async function salvarTarefa(){
   const desc=$('tf-m-desc').value.trim();if(!desc){alert('Escreva o que precisa ser feito.');return;}
   const cliTxt=$('tf-m-cliente').value.trim(),cli=acharClientePorRotulo(cliTxt);if(cliTxt&&!cli){alert('Cliente não encontrado. Escolha da lista.');return;}
   const card=todosCards.find(c=>c.id===$('tf-m-card').value);
+  if(!inicioPrazoOk($('tf-m-inicio').value,$('tf-m-prazo').value))return;
   const dados={descricao:desc,tipo:$('tf-m-tipo').value,status:$('tf-m-status').value,prioridade:$('tf-m-prio').value,responsavel:(()=>{if($('tf-m-resp').value.trim())addRespTarefa();return tarefaResps.length?tarefaResps.join(', '):null;})(),
     data_prevista:localParaISO($('tf-m-prazo').value),cliente_id:cli?cli.id:(card?card.cliente_id:null),card_id:card?card.id:null,projeto_id:$('tf-m-projeto').value||null,
     detalhes:$('tf-m-detalhes').value.trim()||null,checklist:tarefaChecklist.filter(x=>String(x.texto||'').trim()),etiquetas:tarefaEtiquetas,
     visibilidade:PERM.admin&&$('tf-m-vis').checked?'administradores':'equipe'};
   const a=tarefaEditandoId?todasAtividades.find(x=>x.id===tarefaEditandoId):null;
   if(!PERM.admin&&a)delete dados.visibilidade;
+  if(v94Ok)dados.data_inicio=localParaISO($('tf-m-inicio').value);
   if(!a||a.status!==dados.status)dados.ordem=Date.now()/1000;
   const r=a?await sb.from('atividades').update(dados).eq('id',a.id):await sb.from('atividades').insert({...dados,criado_por:usuario?usuario.email:null});
   if(erroSB(r.error))return;
