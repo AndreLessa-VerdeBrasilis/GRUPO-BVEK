@@ -1,7 +1,7 @@
 // CRM Grupo BVEK — service worker (v34)
 // Deixa o CRM instalável como app no Android e no iPhone e mostra os avisos do sistema.
 // Nunca guarda dados do banco: só a casca do site (para abrir rápido) e as imagens.
-const VERSAO = 'bvek-v59';
+const VERSAO = 'bvek-v99';
 const ESTATICOS = ['/', '/index.html', '/manifest.json', '/vendor/supabase-js-2.117.3.js',
   '/img/icone-192.png', '/img/icone-512.png', '/img/apple-touch-icon.png'];
 
@@ -16,7 +16,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;           // Supabase, CDNs: direto na rede
   if (req.mode === 'navigate') {                                                   // páginas: sempre a versão mais nova
-    e.respondWith(fetch(req).then((r) => { const c = r.clone(); caches.open(VERSAO).then((k) => k.put('/index.html', c)); return r; })
+    e.respondWith(fetch(req).then((r) => { if (url.pathname === '/' || url.pathname === '/index.html') { const c = r.clone(); caches.open(VERSAO).then((k) => k.put('/index.html', c)); } return r; })   // v99: só a página do CRM vai para o cache (o /gestao não)
       .catch(() => caches.match('/index.html')));
     return;
   }

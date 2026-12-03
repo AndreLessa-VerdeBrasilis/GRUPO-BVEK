@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>GRUPO-BVEK | Sistema de Gestão</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/icone-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<meta name="theme-color" content="#0C4982">
+<script src="/vendor/supabase-js-2.117.3.js"></script>
+<style>
+/* Sistema de Gestão (v99) — mesma identidade do CRM (azul #0C4982, vidro fosco, botões v91) */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--verde:#0C4982;--verde-escuro:#083463;--verde-claro:#EAF2F8;--borda:#dde2e8;--texto:#1f2933;--texto2:#66707c;--vermelho:#c0392b;--amarelo:#fff3cd;--ok:#1b5e20}
+body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--texto);font-size:14px;
+  background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),transparent 62%),radial-gradient(900px 520px at 100% 4%,rgba(46,125,50,.07),transparent 60%),#f2f4f7;background-attachment:fixed;min-height:100vh}
+body.drawer-aberto{overflow:hidden}
+button,input,select,textarea{font-family:inherit}
+a{color:var(--verde)}
+/* login */
+#tela-login{min-height:100vh;display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#0C4982,#062a4d);padding:16px}
+.login-box{background:#fff;border-radius:16px;padding:44px 38px;width:360px;max-width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.login-box h1{color:var(--verde);font-size:24px;text-align:center}
+.login-box p{color:var(--texto2);font-size:13px;text-align:center;margin:4px 0 26px}
+.erro{color:var(--vermelho);font-size:13px;margin-top:8px;text-align:center}
+/* topo */
+#app{display:none}
+.topbar{position:sticky;top:0;z-index:50;height:56px;display:flex;align-items:center;gap:14px;padding:0 20px;color:#fff;
+  background:rgba(12,73,130,.88);-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);border-bottom:1px solid rgba(255,255,255,.12)}
+.topbar-logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:1px;white-space:nowrap}
+.topbar-logo img{width:34px;height:34px;background:#fff;border-radius:8px;padding:3px}
+.topbar-logo small{font-weight:500;letter-spacing:.3px;opacity:.85}
+.topbar .esp{flex:1}
+.topbar select{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:6px 10px;font-size:13px}
+.topbar select option{color:#222}
+.btn-topo{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn-topo:hover{background:rgba(255,255,255,.2)}
+#user-nome{font-size:13px;opacity:.9;white-space:nowrap}
+/* layout */
+.layout{display:grid;grid-template-columns:230px 1fr;gap:0;min-height:calc(100vh - 56px)}
+.menu{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow:auto;padding:16px 12px;border-right:1px solid rgba(15,23,42,.06);background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.menu .grupo{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--texto2);margin:14px 10px 6px}
+.menu button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--texto);font-size:13.5px;text-align:left;cursor:pointer}
+.menu button:hover{background:rgba(12,73,130,.06)}
+.menu button.ativo{background:rgba(12,73,130,.1);color:var(--verde);font-weight:600}
+.menu .cont{font-size:11px;font-weight:600;border-radius:20px;padding:1px 7px;background:#eef1f5;color:#555}
+.menu .cont.alerta{background:#f8d7da;color:#842029}
+.menu .futuro{opacity:.6}
+.conteudo{padding:22px 28px 60px;min-width:0}
+.cab{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.cab h2{font-size:21px;font-weight:600}
+.cab .sub{font-size:13px;color:var(--texto2);margin-top:3px;max-width:760px;line-height:1.45}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+/* botões (padrão v91) */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-size:13px;font-weight:600;border-radius:8px;cursor:pointer;border:1px solid var(--borda);background:#fff;color:var(--verde);text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--verde-claro)}
+.btn-p{background:var(--verde);border-color:var(--verde);color:#fff}
+.btn-p:hover{background:var(--verde-escuro)}
+.btn-x{color:var(--vermelho)}
+.btn-link{background:none;border:0;color:var(--verde);cursor:pointer;font-size:13px;padding:0;text-decoration:underline}
+/* caixas */
+.caixa{background:rgba(255,255,255,.82);border:1px solid rgba(15,23,42,.08);border-radius:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{padding:14px 16px;cursor:default}
+.kpi b{display:block;font-size:26px;font-weight:600;margin-top:2px}
+.kpi span{font-size:12px;color:var(--texto2)}
+.kpi.vermelho b{color:var(--vermelho)}.kpi.amarelo b{color:#9a6b00}.kpi.verde b{color:var(--ok)}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filtros input,.filtros select{padding:7px 10px;border:1px solid var(--borda);border-radius:8px;font-size:13px;background:#fff}
+.filtros input[type=search]{min-width:240px;flex:1;max-width:380px}
+.aviso{padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.5;margin-bottom:14px;border:1px solid}
+.aviso.info{background:rgba(234,242,248,.85);border-color:#cfe0ef;color:#163b5c}
+.aviso.alerta{background:#fff8e1;border-color:#f3dfa1;color:#6b4e00}
+.aviso.erro{background:#fdecea;border-color:#f5c2c0;color:#7a1f1a}
+/* tabela */
+.tabela-wrap{overflow:auto}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{position:sticky;top:0;background:#f7f9fb;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--texto2);font-weight:700;padding:9px 10px;border-bottom:1px solid var(--borda);white-space:nowrap}
+table.t td{padding:9px 10px;border-bottom:1px solid rgba(15,23,42,.06);vertical-align:top}
+table.t tr.clic{cursor:pointer}
+table.t tr.clic:hover td{background:rgba(12,73,130,.04)}
+table.t tr.grupo td{background:rgba(12,73,130,.05);font-weight:600;font-size:12px;color:var(--verde);cursor:default}
+.mini{font-size:12px;color:var(--texto2);margin-top:2px;line-height:1.4}
+.vazio{padding:28px;text-align:center;color:var(--texto2)}
+/* etiquetas */
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap;margin:1px 2px 1px 0}
+.b-atendido{background:#e8f5e9;color:#1b5e20}.b-parcial{background:#fff3cd;color:#7a5a00}.b-nao_atendido{background:#f8d7da;color:#842029}
+.b-avaliar{background:#e9edf2;color:#4a5562}.b-nao_aplicavel{background:#f1f1f1;color:#888}
+.b-vencido{background:#f8d7da;color:#842029}.b-alerta{background:#fff3cd;color:#7a5a00}.b-ok{background:#e8f5e9;color:#1b5e20}.b-cinza{background:#eef1f5;color:#555}
+.b-falta{background:#f8d7da;color:#842029}.b-em_elaboracao{background:#fff3cd;color:#7a5a00}.b-vigente{background:#e8f5e9;color:#1b5e20}.b-obsoleto{background:#f1f1f1;color:#888}
+.b-em_vigor{background:#e8f5e9;color:#1b5e20}.b-a_conferir{background:#fff3cd;color:#7a5a00}.b-substituida,.b-cancelada{background:#f8d7da;color:#842029}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;background:#eef3f8;color:#2b4d6d;margin:1px 3px 1px 0;border:1px solid transparent}
+button.tag{cursor:pointer;background:#fff;border-color:var(--borda);color:#777}
+button.tag.on{background:#e3edf7;border-color:#b9cfe5;color:#163b5c;font-weight:600}
+.signif{color:var(--vermelho);font-weight:700}
+/* barras da autoauditoria */
+.barras{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.barra{padding:10px 12px}
+.barra .nome{font-size:12px;font-weight:600}
+.barra .trilho{height:7px;border-radius:7px;background:#e9edf2;margin:7px 0 4px;overflow:hidden;display:flex}
+.barra .trilho i{display:block;height:100%}
+.barra .num{font-size:11px;color:var(--texto2)}
+.seg{display:inline-flex;border:1px solid var(--borda);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:transparent;padding:7px 14px;font-size:13px;cursor:pointer;color:var(--texto2)}
+.seg button.ativo{background:var(--verde);color:#fff;font-weight:600}
+/* agenda */
+.ag-grupo{margin-bottom:18px}
+.ag-grupo h3{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--texto2);margin:0 0 8px 2px}
+.ag-item{display:grid;grid-template-columns:92px 1fr auto;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(15,23,42,.06);cursor:pointer}
+.ag-item:last-child{border-bottom:0}
+.ag-item:hover{background:rgba(12,73,130,.04)}
+.ag-data{font-size:12.5px;font-weight:600}
+.ag-tit{font-size:13.5px}
+.ag-orig{font-size:11px;color:var(--texto2);text-transform:uppercase;letter-spacing:.4px}
+/* painel lateral (no lugar de abrir várias abas) */
+#drawer-fundo{position:fixed;inset:0;background:rgba(15,23,42,.28);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);z-index:80;display:none}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(680px,100%);background:rgba(255,255,255,.98);z-index:90;box-shadow:-12px 0 40px rgba(0,0,0,.14);transform:translateX(102%);transition:transform .2s ease;display:flex;flex-direction:column}
+body.drawer-aberto #drawer{transform:none}
+body.drawer-aberto #drawer-fundo{display:block}
+.dr-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 22px 12px;border-bottom:1px solid rgba(15,23,42,.07)}
+.dr-cab h3{font-size:17px;font-weight:600;line-height:1.35}
+.dr-x{border:0;background:transparent;font-size:22px;line-height:1;width:34px;height:34px;border-radius:8px;cursor:pointer;color:#555;flex:none}
+.dr-x:hover{background:#eef1f5}
+.dr-corpo{padding:16px 22px 40px;overflow:auto;flex:1}
+.sec{margin:18px 0 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--verde)}
+.texto{font-size:13.5px;line-height:1.55;white-space:pre-wrap}
+.obrig{border:1px solid rgba(15,23,42,.09);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.obrig .top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.obrig .txt{font-size:13.5px;line-height:1.5}
+.obrig .meta{font-size:12px;color:var(--texto2);margin-top:6px;line-height:1.5}
+.hist{font-size:12px;color:var(--texto2);margin-top:8px;border-top:1px dashed #e3e7ec;padding-top:6px;line-height:1.55}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.form .full{grid-column:1/-1}
+.campo label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+.campo input,.campo select,.campo textarea{width:100%;padding:8px 10px;border:1px solid var(--borda);border-radius:8px;font-size:13.5px;background:#fff;outline:none}
+.campo input:focus,.campo select:focus,.campo textarea:focus{border-color:var(--verde)}
+.campo textarea{min-height:70px;resize:vertical}
+.campo .dica{font-size:11px;color:var(--texto2);margin-top:3px}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.checks label{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:400;border:1px solid var(--borda);border-radius:6px;padding:4px 8px;background:#fff;cursor:pointer}
+.botoes{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:rgba(31,41,51,.92);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:200;display:none}
+.carregando{padding:40px;text-align:center;color:var(--texto2)}
+/* celular */
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .menu{position:sticky;top:56px;height:auto;display:flex;gap:4px;overflow-x:auto;padding:8px;z-index:40;background:rgba(255,255,255,.92);border-right:0;border-bottom:1px solid rgba(15,23,42,.06)}
+  .menu .grupo{display:none}
+  .menu button{width:auto;white-space:nowrap}
+  .conteudo{padding:14px 12px 50px}
+  .topbar{padding:0 10px;gap:8px}.topbar-logo small,#user-nome{display:none}
+  .form{grid-template-columns:1fr}
+  .ag-item{grid-template-columns:78px 1fr}
+  .ag-item>:last-child{grid-column:2}
+  .campo input,.campo select,.campo textarea,.filtros input,.filtros select{font-size:16px}
+}
+@media print{.topbar,.menu,.acoes,.filtros{display:none!important}.layout{display:block}}
+</style>
+</head>
+<body>
+
+<div id="tela-login">
+  <div class="login-box">
+    <h1>GRUPO BVEK</h1>
+    <p>Sistema de Gestão — ISO 9001 e ISO 14001</p>
+    <div class="campo" style="margin-bottom:12px"><label>E-mail</label><input type="email" id="lg-email" autocomplete="username"></div>
+    <div class="campo"><label>Senha</label><input type="password" id="lg-senha" autocomplete="current-password"></div>
+    <button class="btn btn-p" style="width:100%;justify-content:center;margin-top:18px;padding:11px" onclick="entrar()">Entrar</button>
+    <div class="erro" id="lg-erro"></div>
+    <p style="margin:18px 0 0">É o mesmo login do CRM.</p>
+  </div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-logo"><img src="/img/icone-192.png" alt="">GRUPO BVEK <small>· Sistema de Gestão</small></div>
+    <div class="esp"></div>
+    <select id="f-norma" title="Mostrar só os itens de uma norma" onchange="G.norma=this.value;render()">
+      <option value="">ISO 9001 e 14001</option><option value="9001">Só ISO 9001</option><option value="14001">Só ISO 14001</option>
+    </select>
+    <span id="user-nome"></span>
+    <a class="btn-topo" href="/">Voltar ao CRM</a>
+    <button class="btn-topo" onclick="sair()">Sair</button>
+  </div>
+  <div class="layout">
+    <nav class="menu" id="menu"></nav>
+    <main class="conteudo" id="conteudo"><div class="carregando">Carregando…</div></main>
+  </div>
+</div>
+
+<div id="drawer-fundo" onclick="fecharDrawer()"></div>
+<aside id="drawer" aria-hidden="true">
+  <div class="dr-cab"><div id="dr-tit"></div><button class="dr-x" onclick="fecharDrawer()" title="Fechar (Esc)">×</button></div>
+  <div class="dr-corpo" id="dr-corpo"></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL='https://smusenaszgkqkjjwblyi.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNtdXNlbmFzemdrcWtqandibHlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0MTIwNTMsImV4cCI6MjA5Nzk4ODA1M30.IU1Z9ddIUpktjHvWqrSZaEWuo4gbmZfrfmYJ_NoXbWs';
+const sb=window.sbTeste||supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+/* ================= LISTAS ================= */
+const SIT=[['avaliar','A avaliar'],['atendido','Atendido'],['parcial','Atendido em parte'],['nao_atendido','Não atendido'],['nao_aplicavel','Não se aplica']];
+const TEMAS=[['ambiental','Ambiental'],['qualidade','Qualidade'],['sst','Saúde e segurança'],['trabalhista','Trabalhista'],['previdenciario','Previdenciário'],['lgpd','LGPD'],['compliance','Compliance'],['bombeiros','Corpo de Bombeiros'],['outro','Outro']];
+const TAGS=[['proibicao','Proibição'],['acao','Ação'],['documento','Documento'],['equipe','Equipe'],['estrutura','Estrutura / equipamento'],['terceirizacao','Terceirização / fornecedor'],['treinamento','Treinamento']];
+const ATIV=[['escritorio','Escritório'],['oficina','Oficina de apoio'],['obras','Obras e manutenção predial'],['areas_verdes','Paisagismo e áreas verdes'],['manejo_arboreo','Poda e manejo de árvores'],['capina','Roçada e capina'],['residuos','Resíduos']];
+const APLIC=[['direta','Direta'],['indireta','Indireta'],['informativa','Informativa']];
+const TIPOS_REQ=[['lei','Lei'],['decreto','Decreto'],['resolucao','Resolução'],['portaria','Portaria / instrução'],['nr','Norma regulamentadora (NR)'],['norma_tecnica','Norma técnica (ABNT/ISO)'],['licenca','Licença / autorização'],['requisito_cliente','Requisito de cliente'],['outro','Outro']];
+const ESFERAS=[['federal','Federal'],['estadual','Estadual'],['municipal','Municipal'],['outro','Norma / outro']];
+const NORMAS_REQ=[['ambas','ISO 9001 e 14001'],['9001','ISO 9001'],['14001','ISO 14001']];
+const NORMA_SIT=[['em_vigor','Em vigor'],['a_conferir','A conferir'],['substituida','Substituída'],['cancelada','Cancelada']];
+const DOC_TIPOS=[['politica','Política'],['manual','Manual'],['procedimento','Procedimento'],['pop','POP'],['plano','Plano'],['programa','Programa'],['registro','Registro'],['ata','Ata'],['licenca','Licença'],['certidao','Certidão'],['laudo','Laudo / certificado'],['formulario','Formulário'],['pasta','Pasta'],['outro','Outro']];
+const DOC_SIT=[['vigente','Vigente'],['em_elaboracao','Em elaboração'],['falta','Falta'],['obsoleto','Obsoleto']];
+const AG_TIPOS=[['auditoria_externa','Auditoria externa (certificadora)'],['auditoria_interna','Auditoria interna'],['analise_critica','Análise crítica pela direção'],['simulado','Simulado de emergência'],['treinamento','Treinamento'],['reuniao','Reunião'],['compromisso','Compromisso']];
+const COND=[['normal','Normal'],['anormal','Anormal'],['emergencia','Emergência']];
+const INCID=[['direta','Direta'],['indireta','Indireta']];
+const NIVEL={severidade:['','1 — baixa','2 — média','3 — alta'],frequencia:['','1 — rara','2 — ocasional','3 — frequente'],abrangencia:['','1 — no local','2 — vizinhança','3 — região']};
+const ALERTA_DIAS=30;
+
+/* ================= ESTADO ================= */
+const G={sec:'agenda',norma:'',f:{},aud:'9001',docVista:'lista',perfil:null,user:null,v99:true,
+  req:[],obr:[],aval:[],cla:[],claAval:[],laia:[],docs:[],agenda:[],certidoes:[],tarefas:[]};
+
+/* ================= UTILITÁRIOS ================= */
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rot=(l,k)=>(l.find(x=>x[0]===k)||[k,k||''])[1];
+const opts=(l,sel,vazio)=>(vazio!==undefined?`<option value="">${esc(vazio)}</option>`:'')+l.map(([k,v])=>`<option value="${esc(k)}"${k===sel?' selected':''}>${esc(v)}</option>`).join('');
+function hojeISO(){const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function dataLocal(s){if(!s)return null;const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d);}
+function fmt(s){const d=dataLocal(s);return d?d.toLocaleDateString('pt-BR'):'';}
+function diasAte(s){const d=dataLocal(s);if(!d)return null;const h=dataLocal(hojeISO());return Math.round((d-h)/864e5);}
+function somaMeses(s,n){const d=dataLocal(s);d.setMonth(d.getMonth()+n);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function somaDias(s,n){const d=dataLocal(s);d.setDate(d.getDate()+n);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function etiquetaPrazo(d){if(d===null||d===undefined)return'';return`<span class="badge ${d<0?'b-vencido':d<=ALERTA_DIAS?'b-alerta':'b-cinza'}">${d<0?'vencido há '+(-d)+' dia(s)':d===0?'hoje':'em '+d+' dia(s)'}</span>`;}
+const bSit=s=>`<span class="badge b-${esc(s)}">${esc(rot(SIT,s))}</span>`;
+const semAcento=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600);}
+function erroSB(e){if(!e)return false;console.error(e);alert('Não foi possível gravar: '+(e.message||e));return true;}
+const val=id=>{const e=$(id);if(!e)return null;const v=e.type==='checkbox'?e.checked:String(e.value).trim();return v===''?null:v;};
+const marcados=nome=>[...document.querySelectorAll(`input[name="${nome}"]:checked`)].map(i=>i.value);
+const ehAdmin=()=>G.perfil&&G.perfil.perfil==='administrador';
+const meuNome=()=>(G.perfil&&G.perfil.nome)||(G.user&&G.user.email)||'';
+const naNorma=n=>!G.norma||!n||n==='ambas'||n===G.norma;
+const clNaNorma=cs=>!G.norma||!(cs||[]).length||(cs||[]).some(c=>c.startsWith(G.norma+':'));
+
+/* ================= LOGIN ================= */
+async function entrar(){
+  $('lg-erro').textContent='';
+  const{error}=await sb.auth.signInWithPassword({email:$('lg-email').value.trim(),password:$('lg-senha').value});
+  if(error){$('lg-erro').textContent=/invalid login/i.test(error.message||'')?'E-mail ou senha incorretos.':'Não foi possível entrar: '+error.message;return;}
+  iniciar();
+}
+async function sair(){await sb.auth.signOut();location.reload();}
+async function iniciar(){
+  const{data:{user}}=await sb.auth.getUser();
+  if(!user){$('tela-login').style.display='flex';$('app').style.display='none';return;}
+  G.user=user;
+  const{data:p}=await sb.from('perfis').select('*').eq('id',user.id).maybeSingle();
+  G.perfil=p;
+  $('tela-login').style.display='none';$('app').style.display='block';
+  $('user-nome').textContent=(p&&p.nome)||user.email;
+  if(!p||p.ativo===false||!['administrador','consultoria_iso'].includes(p.perfil)){
+    $('menu').innerHTML='';$('conteudo').innerHTML=`<div class="aviso alerta">O Sistema de Gestão é só para o perfil Administrador e para a Consultoria ISO. <a href="/">Voltar ao CRM</a>.</div>`;return;
+  }
+  const s=new URLSearchParams(location.search).get('s');if(s)G.sec=s;
+  await carregar();render();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharDrawer();if(e.key==='Enter'&&$('tela-login').style.display==='flex')entrar();});
+
+/* ================= DADOS ================= */
+async function lerTudo(tab,ord,asc=true,lim){let q=sb.from(tab).select('*');if(ord)q=q.order(ord,{ascending:asc});if(lim)q=q.limit(lim);const{data,error}=await q;return{data:data||[],error};}
+async function carregar(){
+  const[r,o,a,c,ca,l,d,ag]=await Promise.all([
+    lerTudo('iso_requisitos','titulo'),lerTudo('iso_obrigacoes','ordem'),lerTudo('iso_avaliacoes','data',false,3000),
+    lerTudo('gestao_clausulas','ordem'),lerTudo('gestao_clausulas_avaliacoes','data',false,2000),lerTudo('gestao_laia','atividade'),
+    lerTudo('gestao_documentos','titulo'),lerTudo('gestao_agenda','data')]);
+  G.req=r.data;G.obr=o.data;G.aval=a.data;G.cla=c.data;G.claAval=ca.data;G.laia=l.data;G.docs=d.data;G.agenda=ag.data;
+  G.v99=!c.error&&!d.error;
+  // certidões da empresa e tarefas ISO (o perfil Consultoria ISO não lê: fica de fora sem erro)
+  const[cert,tipos,tar]=await Promise.all([
+    sb.from('documentos').select('id,descricao,data_validade,situacao,funcionario_id,tipo_id,empresa_id,numero,orgao').is('funcionario_id',null).eq('situacao','vigente').not('data_validade','is',null),
+    sb.from('tipos_documento').select('id,nome'),
+    sb.from('atividades').select('id,descricao,data_prevista,status,concluida,responsavel,iso_tipo,iso_obrigacao_id,iso_requisito_id').not('iso_tipo','is',null).eq('concluida',false)]);
+  const nomeTipo=Object.fromEntries((tipos.data||[]).map(t=>[t.id,t.nome]));
+  G.certidoes=(cert.data||[]).map(x=>Object.assign(x,{tipo_nome:nomeTipo[x.tipo_id]||'Documento'}));
+  G.tarefas=(tar.data||[]).filter(t=>t.status!=='feito');
+}
+
+/* ================= CÁLCULOS ================= */
+const reqLegais=()=>G.req.filter(r=>r.tipo!=='norma_tecnica');
+const normasTec=()=>G.req.filter(r=>r.tipo==='norma_tecnica');
+const obrigDe=rid=>G.obr.filter(o=>o.requisito_id===rid);
+const obrigAtivas=rid=>obrigDe(rid).filter(o=>o.ativo!==false);
+const avalDe=oid=>G.aval.filter(a=>a.obrigacao_id===oid);
+const aplicDe=o=>o.aplicabilidade||'direta';
+function situacaoPelasObrig(rid){
+  const l=obrigAtivas(rid);if(!l.length)return null;
+  const ap=l.filter(o=>o.situacao!=='nao_aplicavel'&&aplicDe(o)!=='informativa');
+  if(!ap.length)return l.every(o=>o.situacao==='nao_aplicavel')?'nao_aplicavel':null;
+  const t=new Set(ap.map(o=>o.situacao));
+  if(t.has('nao_atendido'))return'nao_atendido';if(t.size===1)return[...t][0];if(t.has('avaliar'))return'avaliar';return'parcial';
+}
+async function sincronizarLei(rid){
+  const s=situacaoPelasObrig(rid),r=G.req.find(x=>x.id===rid);
+  if(s&&r&&r.situacao!==s){const{error}=await sb.from('iso_requisitos').update({situacao:s,atualizado_em:new Date().toISOString()}).eq('id',rid);if(!error)r.situacao=s;}
+}
+function validacao(o){if(!o.validado_em)return o.precisa_parecer?'parecer':'pendente';if(o.precisa_parecer&&o.validado_tipo!=='advogado')return'parecer';return'ok';}
+function prazoLei(r){if(!r.prazo_atender||r.adequado_em)return null;return diasAte(r.prazo_atender);}
+const docsDaClausula=(n,c)=>G.docs.filter(d=>d.ativo!==false&&(d.clausulas||[]).includes(`${n}:${c}`));
+
+/* ---------- agenda corporativa (montada sozinha) ---------- */
+function itensAgenda(){
+  const it=[],limite=120;
+  reqLegais().filter(r=>r.ativo!==false&&r.situacao!=='nao_aplicavel'&&naNorma(r.norma)).forEach(r=>{
+    const d=prazoLei(r);if(d!==null&&d<=limite)it.push({data:r.prazo_atender,tit:`Adequar à lei: ${r.titulo}`,orig:'Prazo legal',abrir:`abrirReq('${r.id}')`});
+    if(r.proxima_revisao&&diasAte(r.proxima_revisao)<=limite)it.push({data:r.proxima_revisao,tit:`Conferência geral: ${r.titulo}`,orig:'Requisito legal',abrir:`abrirReq('${r.id}')`});
+  });
+  G.obr.filter(o=>o.ativo!==false&&o.proximo_vencimento&&aplicDe(o)!=='informativa'&&o.situacao!=='nao_aplicavel').forEach(o=>{
+    const r=G.req.find(x=>x.id===o.requisito_id);if(!r||r.ativo===false||!naNorma(r.norma))return;
+    if(diasAte(o.proximo_vencimento)<=limite)it.push({data:o.proximo_vencimento,tit:`${o.obrigacao.slice(0,110)}${o.obrigacao.length>110?'…':''}`,orig:`Obrigação periódica · ${r.titulo}`,abrir:`abrirReq('${r.id}')`});
+  });
+  normasTec().filter(r=>r.ativo!==false&&naNorma(r.norma)).forEach(r=>{
+    if(!r.norma_conferida_em)return; // nunca conferida: vai para as pendências sem data
+    const prox=somaMeses(r.norma_conferida_em,12);
+    if(diasAte(prox)<=limite)it.push({data:prox,tit:`Conferir situação da norma no catálogo da ABNT: ${r.norma_codigo||r.titulo}`,orig:'Norma técnica',abrir:`abrirNorma('${r.id}')`});
+  });
+  G.cla.filter(c=>c.ativo!==false&&c.proxima_avaliacao&&naNorma(c.norma)&&diasAte(c.proxima_avaliacao)<=limite).forEach(c=>it.push({data:c.proxima_avaliacao,tit:`Autoavaliar ${c.clausula} ${c.titulo}`,orig:`Autoauditoria ISO ${c.norma}`,abrir:`abrirClausula('${c.id}')`}));
+  G.docs.filter(d=>d.ativo!==false&&d.validade&&d.situacao!=='obsoleto'&&clNaNorma(d.clausulas)&&diasAte(d.validade)<=limite).forEach(d=>it.push({data:d.validade,tit:`Validade: ${d.titulo}`,orig:'Documento do auditor',abrir:`abrirDoc('${d.id}')`}));
+  G.certidoes.filter(c=>diasAte(c.data_validade)<=limite).forEach(c=>it.push({data:c.data_validade,tit:`${c.tipo_nome}${c.descricao?' — '+c.descricao:''}`,orig:'Certidão / documento da empresa (CRM)',abrir:`window.open('/','_self')`}));
+  G.tarefas.filter(t=>t.data_prevista).forEach(t=>it.push({data:String(t.data_prevista).slice(0,10),tit:t.descricao.split('\n')[0],orig:`Tarefa ISO (${t.iso_tipo==='periodica'?'periódica':t.iso_tipo==='acao'?'plano de ação':'avaliação'})${t.responsavel?' · '+t.responsavel:''}`,abrir:t.iso_requisito_id?`abrirReq('${t.iso_requisito_id}')`:`window.open('/','_self')`}));
+  G.agenda.filter(a=>!a.concluido).forEach(a=>it.push({data:a.data,tit:a.titulo,orig:rot(AG_TIPOS,a.tipo)+(a.responsavel?' · '+a.responsavel:''),abrir:`abrirCompromisso('${a.id}')`,manual:true}));
+  return it.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0);
+}
+function contagens(){
+  const it=itensAgenda();
+  return{atrasados:it.filter(i=>diasAte(i.data)<0).length,proximos:it.filter(i=>{const d=diasAte(i.data);return d>=0&&d<=ALERTA_DIAS;}).length,
+    obrigNao:G.obr.filter(o=>o.ativo!==false&&['nao_atendido','parcial'].includes(o.situacao)&&aplicDe(o)!=='informativa').length,
+    claPend:G.cla.filter(c=>c.ativo!==false&&['9001','14001'].includes(c.norma)&&naNorma(c.norma)&&['avaliar','nao_atendido','parcial'].includes(c.situacao)).length,
+    docsFalta:G.docs.filter(d=>d.ativo!==false&&d.situacao==='falta'&&clNaNorma(d.clausulas)).length,
+    laiaSig:G.laia.filter(l=>l.ativo!==false&&l.significativo).length,
+    normasConf:normasTec().filter(r=>r.ativo!==false&&r.norma_situacao!=='em_vigor').length};
+}
+
+/* ================= MENU E TELAS ================= */
+const SECOES=[['agenda','Agenda'],['requisitos','Requisitos legais'],['normas','Normas técnicas'],['auditoria','Autoauditoria ISO'],['laia','Aspectos ambientais (LAIA)'],['documentos','Documentos do auditor']];
+function render(){
+  const c=contagens();
+  const cont={agenda:[c.atrasados,c.atrasados>0],requisitos:[c.obrigNao,c.obrigNao>0],normas:[c.normasConf,false],auditoria:[c.claPend,false],laia:[c.laiaSig,false],documentos:[c.docsFalta,c.docsFalta>0]};
+  $('menu').innerHTML=`<div class="grupo">Gestão ISO</div>`+SECOES.map(([k,n])=>`<button class="${G.sec===k?'ativo':''}" onclick="ir('${k}')">${n}${cont[k]&&cont[k][0]?`<span class="cont${cont[k][1]?' alerta':''}">${cont[k][0]}</span>`:''}</button>`).join('')
+    +`<div class="grupo">Metas futuras</div><button class="futuro ${G.sec==='futuras'?'ativo':''}" onclick="ir('futuras')">ISO 45001 e ISO 37001</button>`;
+  const v=!G.v99?`<div class="aviso erro">Rode a migração <b>migracao_crm_v99_sistema_de_gestao.sql</b> no Supabase para liberar a autoauditoria, a LAIA, os documentos do auditor e a agenda.</div>`:'';
+  $('conteudo').innerHTML=v+({agenda:telaAgenda,requisitos:telaRequisitos,normas:telaNormas,auditoria:telaAuditoria,laia:telaLaia,documentos:telaDocumentos,futuras:telaFuturas}[G.sec]||telaAgenda)();
+}
+function ir(s){G.sec=s;G.f={};history.replaceState(null,'','?s='+s);render();window.scrollTo(0,0);}
+function setF(k,v){G.f[k]=v;render();const e=$('f-'+k);if(e&&e.type==='search'){e.focus();e.setSelectionRange(e.value.length,e.value.length);}}
+const fSel=(k,l,vazio)=>`<select id="f-${k}" onchange="setF('${k}',this.value)">${opts(l,G.f[k]||'',vazio)}</select>`;
+const fBusca=(ph)=>`<input type="search" id="f-busca" placeholder="${esc(ph)}" value="${esc(G.f.busca||'')}" oninput="setF('busca',this.value)">`;
+const casaBusca=(...t)=>!G.f.busca||semAcento(t.join(' ')).includes(semAcento(G.f.busca));
+
+/* ---------- AGENDA ---------- */
+function telaAgenda(){
+  const c=contagens(),it=itensAgenda();
+  const grupos=[['Atrasados',i=>diasAte(i.data)<0],['Próximos 30 dias',i=>{const d=diasAte(i.data);return d>=0&&d<=30;}],['De 31 a 120 dias',i=>diasAte(i.data)>30]];
+  const linha=i=>{const d=diasAte(i.data);return`<div class="ag-item" onclick="${i.abrir}"><div class="ag-data">${fmt(i.data)}</div><div><div class="ag-tit">${esc(i.tit)}</div><div class="ag-orig">${esc(i.orig)}</div></div><div>${etiquetaPrazo(d)}</div></div>`;};
+  const semData=[];
+  if(c.docsFalta)semData.push(`<div class="ag-item" onclick="ir('documentos');setF('sit','falta')"><div class="ag-data">—</div><div><div class="ag-tit">${c.docsFalta} documento(s) que o auditor vai pedir ainda não existem</div><div class="ag-orig">Documentos do auditor</div></div><div></div></div>`);
+  const naoAval=G.cla.filter(x=>x.ativo!==false&&['9001','14001'].includes(x.norma)&&naNorma(x.norma)&&!x.ultima_avaliacao).length;
+  if(naoAval)semData.push(`<div class="ag-item" onclick="ir('auditoria')"><div class="ag-data">—</div><div><div class="ag-tit">${naoAval} item(ns) da ISO ainda sem autoavaliação</div><div class="ag-orig">Autoauditoria ISO</div></div><div></div></div>`);
+  const nConf=normasTec().filter(r=>r.ativo!==false&&naNorma(r.norma)&&!r.norma_conferida_em).length;
+  if(nConf)semData.push(`<div class="ag-item" onclick="ir('normas')"><div class="ag-data">—</div><div><div class="ag-tit">${nConf} norma(s) técnica(s) ainda não conferida(s) no catálogo da ABNT</div><div class="ag-orig">Normas técnicas</div></div><div></div></div>`);
+  const obrAval=G.obr.filter(o=>o.ativo!==false&&o.situacao==='avaliar'&&aplicDe(o)!=='informativa').length;
+  if(obrAval)semData.push(`<div class="ag-item" onclick="ir('requisitos');setF('sit','avaliar')"><div class="ag-data">—</div><div><div class="ag-tit">${obrAval} obrigação(ões) legal(is) ainda a avaliar</div><div class="ag-orig">Requisitos legais</div></div><div></div></div>`);
+  return`<div class="cab"><div><h2>Agenda corporativa</h2><div class="sub">Tudo o que vence ou precisa de atenção, numa lista só: prazos de leis novas, obrigações periódicas, autoavaliações, documentos, certidões, tarefas ISO e compromissos (auditorias, análise crítica, simulados).</div></div>
+    <div class="acoes"><button class="btn btn-p" onclick="abrirCompromisso()">+ Compromisso</button></div></div>
+  <div class="kpis">
+    <div class="caixa kpi ${c.atrasados?'vermelho':'verde'}"><span>Atrasados</span><b>${c.atrasados}</b></div>
+    <div class="caixa kpi ${c.proximos?'amarelo':''}"><span>Vencem em 30 dias</span><b>${c.proximos}</b></div>
+    <div class="caixa kpi ${c.obrigNao?'vermelho':''}"><span>Obrigações legais não atendidas ou em parte</span><b>${c.obrigNao}</b></div>
+    <div class="caixa kpi"><span>Itens da ISO pendentes</span><b>${c.claPend}</b></div>
+    <div class="caixa kpi ${c.docsFalta?'amarelo':''}"><span>Documentos que faltam</span><b>${c.docsFalta}</b></div>
+  </div>
+  ${grupos.map(([n,f])=>{const l=it.filter(f);return l.length?`<div class="ag-grupo"><h3>${n} (${l.length})</h3><div class="caixa">${l.map(linha).join('')}</div></div>`:'';}).join('')}
+  ${semData.length?`<div class="ag-grupo"><h3>Pendências sem data</h3><div class="caixa">${semData.join('')}</div></div>`:''}
+  ${!it.length&&!semData.length?'<div class="caixa vazio">Nada vencendo nos próximos 120 dias.</div>':''}
+  ${G.agenda.some(a=>a.concluido)?`<div class="ag-grupo"><h3>Compromissos concluídos</h3><div class="caixa">${G.agenda.filter(a=>a.concluido).slice(-10).reverse().map(a=>`<div class="ag-item" onclick="abrirCompromisso('${a.id}')"><div class="ag-data">${fmt(a.data)}</div><div><div class="ag-tit">${esc(a.titulo)}</div><div class="ag-orig">${esc(rot(AG_TIPOS,a.tipo))}</div></div><div><span class="badge b-ok">concluído</span></div></div>`).join('')}</div></div>`:''}`;
+}
+function abrirCompromisso(id){
+  const a=id?G.agenda.find(x=>x.id===id):{data:hojeISO(),tipo:'compromisso'};if(!a)return;
+  abrirDrawer(`<h3>${id?'Compromisso':'Novo compromisso'}</h3>`,`<div class="form">
+    <div class="campo full"><label>O que</label><input id="ag-tit" value="${esc(a.titulo||'')}" placeholder="Ex.: Auditoria de certificação — 1ª fase"></div>
+    <div class="campo"><label>Data</label><input type="date" id="ag-data" value="${esc(a.data||'')}"></div>
+    <div class="campo"><label>Tipo</label><select id="ag-tipo">${opts(AG_TIPOS,a.tipo)}</select></div>
+    <div class="campo full"><label>Responsável</label><input id="ag-resp" value="${esc(a.responsavel||'')}"></div>
+    <div class="campo full"><label>Detalhes</label><textarea id="ag-desc">${esc(a.descricao||'')}</textarea></div>
+    <div class="campo full checks"><label><input type="checkbox" id="ag-ok" ${a.concluido?'checked':''}> Concluído</label></div>
+  </div><div class="botoes">${id&&ehAdmin()?`<button class="btn btn-x" onclick="excluir('gestao_agenda','${id}')">Excluir</button>`:''}<button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarCompromisso('${id||''}')">Salvar</button></div>`);
+}
+async function salvarCompromisso(id){
+  const d={titulo:val('ag-tit'),data:val('ag-data'),tipo:val('ag-tipo'),responsavel:val('ag-resp'),descricao:val('ag-desc'),concluido:$('ag-ok').checked,atualizado_em:new Date().toISOString()};
+  if(!d.titulo||!d.data){alert('Preencha o que e a data.');return;}
+  d.concluido_em=d.concluido?hojeISO():null;
+  const{error}=id?await sb.from('gestao_agenda').update(d).eq('id',id):await sb.from('gestao_agenda').insert(Object.assign(d,{criado_por:meuNome()}));
+  if(erroSB(error))return;await recarregar('Compromisso salvo');
+}
+
+/* ---------- REQUISITOS LEGAIS ---------- */
+function telaRequisitos(){
+  const f=G.f;
+  let l=reqLegais().filter(r=>(f.sit==='inativos'?r.ativo===false:r.ativo!==false)&&naNorma(r.norma));
+  l=l.filter(r=>{
+    const ob=obrigDe(r.id).filter(o=>o.ativo!==false);
+    if(f.tema&&(r.tema||'')!==f.tema)return false;
+    if(f.esfera&&r.esfera!==f.esfera)return false;
+    if(f.sit&&f.sit!=='inativos'){if(f.sit==='prazo'){const d=prazoLei(r);if(d===null||d>ALERTA_DIAS)return false;}else if(f.sit==='validar'){if(!ob.some(o=>aplicDe(o)!=='informativa'&&validacao(o)!=='ok'))return false;}else if(r.situacao!==f.sit&&!ob.some(o=>o.situacao===f.sit))return false;}
+    if(f.tag&&!ob.some(o=>(o.tags||[]).includes(f.tag)))return false;
+    if(f.ativ&&ob.length&&!ob.some(o=>!(o.atividades||[]).length||(o.atividades||[]).includes(f.ativ)))return false;
+    return casaBusca(r.titulo,r.ementa,r.orgao,r.municipio,ob.map(o=>o.obrigacao+' '+(o.artigo||'')).join(' '));
+  });
+  const linhas=l.map(r=>{const ob=obrigAtivas(r.id),d=prazoLei(r),tags=[...new Set(ob.flatMap(o=>o.tags||[]))];
+    const cont=SIT.map(([k])=>[k,ob.filter(o=>o.situacao===k&&aplicDe(o)!=='informativa').length]).filter(x=>x[1]);
+    return`<tr class="clic" onclick="abrirReq('${r.id}')"><td><b>${esc(r.titulo)}</b><div class="mini">${esc([rot(ESFERAS,r.esfera),r.municipio||r.uf,r.orgao].filter(Boolean).join(' · '))}</div></td>
+      <td>${esc(rot(TEMAS,r.tema)||'—')}</td><td>${bSit(r.situacao)}${d!==null&&d<=ALERTA_DIAS?'<br>'+etiquetaPrazo(d):''}</td>
+      <td>${ob.length?cont.map(([k,n])=>`<span class="badge b-${k}">${n} ${esc(rot(SIT,k).toLowerCase())}</span>`).join(''):'<span class="mini">sem obrigações</span>'}</td>
+      <td>${tags.map(t=>`<span class="tag">${esc(rot(TAGS,t))}</span>`).join('')}</td></tr>`;}).join('');
+  return`<div class="cab"><div><h2>Requisitos legais</h2><div class="sub">Leis, decretos, resoluções, NRs e exigências de clientes que se aplicam à empresa, com o que cada uma exige (obrigações), a situação e a evidência. Clique numa linha para ver e avaliar.</div></div>
+    <div class="acoes"><a class="btn" href="/" title="O Quadro para auditoria, o Excel da matriz, a busca de leis novas e a validação continuam no CRM, em Gestão → Normas ISO">Quadro para auditoria (CRM)</a><button class="btn btn-p" onclick="novoReq()">+ Requisito legal</button></div></div>
+  <div class="filtros">${fBusca('Buscar lei, artigo ou obrigação')}${fSel('tema',TEMAS,'Todos os temas')}${fSel('esfera',ESFERAS,'Todas as esferas')}
+    ${fSel('sit',SIT.concat([['prazo','Prazo legal vencendo'],['validar','Obrigação a validar'],['inativos','Revogados / inativos']]),'Todas as situações')}${fSel('tag',TAGS,'Todas as etiquetas')}${fSel('ativ',ATIV,'Todas as atividades')}</div>
+  <div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Requisito</th><th>Tema</th><th>Situação</th><th>Obrigações</th><th>Etiquetas</th></tr></thead><tbody>${linhas||'<tr><td colspan="5" class="vazio">Nada encontrado.</td></tr>'}</tbody></table></div>
+  <div class="mini" style="margin-top:8px">${l.length} requisito(s).</div>`;
+}
+function blocoObrigacoes(r){
+  const ob=obrigDe(r.id).filter(o=>o.ativo!==false);
+  return`<div class="sec">O que a ${r.tipo==='norma_tecnica'?'norma pede da empresa':'lei exige'} (${ob.length})</div>
+  ${ob.map(o=>{const v=validacao(o),h=avalDe(o.id).slice(0,5);
+    return`<div class="obrig" id="ob-${o.id}"><div class="top"><div class="txt">${o.artigo?`<b>${esc(o.artigo)}</b> — `:''}${esc(o.obrigacao)}</div><div>${bSit(o.situacao)}</div></div>
+      <div class="meta">${[o.aplicavel_a?'Aplica-se a: '+esc(o.aplicavel_a):'',(o.atividades||[]).length?'Atividades: '+o.atividades.map(a=>esc(rot(ATIV,a))).join(', '):'Todas as atividades',
+        'Aplicabilidade: '+esc(rot(APLIC,aplicDe(o))),o.evidencia?'Evidência: '+esc(o.evidencia):'',o.responsavel?'Responsável: '+esc(o.responsavel):'',
+        o.ultima_avaliacao?'Última avaliação: '+fmt(o.ultima_avaliacao):'Ainda não avaliada',o.proximo_vencimento?'Próxima: '+fmt(o.proximo_vencimento)+' '+etiquetaPrazo(diasAte(o.proximo_vencimento)):'',
+        aplicDe(o)==='informativa'?'':(v==='ok'?'Interpretação validada por '+esc(o.validado_nome||''):v==='parecer'?'<span style="color:#842029">Precisa de parecer de advogado (validar no CRM)</span>':'Interpretação ainda não validada (validar no CRM)')].filter(Boolean).join(' · ')}</div>
+      <div style="margin-top:8px">${TAGS.map(([k,n])=>`<button class="tag ${(o.tags||[]).includes(k)?'on':''}" onclick="alternarTag('${o.id}','${k}')">${esc(n)}</button>`).join('')}</div>
+      <div id="av-${o.id}"></div>
+      <div class="botoes" style="justify-content:flex-start;margin-top:8px"><button class="btn" onclick="formAvaliar('${o.id}')">Registrar avaliação</button><button class="btn" onclick="formObrig('${r.id}','${o.id}')">Editar</button></div>
+      ${h.length?`<div class="hist">${h.map(a=>`${fmt(a.data)} · ${a.tipo==='avaliacao'?esc(rot(SIT,a.situacao)):a.tipo==='execucao'?'Executada':'Plano de ação concluído'}${a.evidencia?' · '+esc(a.evidencia):''}${a.observacao?' — '+esc(a.observacao):''}${a.avaliado_por?' ('+esc(a.avaliado_por)+')':''}`).join('<br>')}</div>`:''}
+    </div>`;}).join('')||'<div class="mini">Nenhuma obrigação cadastrada ainda.</div>'}
+  <div id="ob-nova"></div>
+  <div class="botoes" style="justify-content:flex-start"><button class="btn btn-p" onclick="formObrig('${r.id}')">+ Obrigação</button></div>`;
+}
+function abrirReq(id){
+  const r=G.req.find(x=>x.id===id);if(!r)return;
+  if(r.tipo==='norma_tecnica'){abrirNorma(id);return;}
+  const d=prazoLei(r);
+  abrirDrawer(`<h3>${esc(r.titulo)}</h3><div class="mini">${esc([rot(TIPOS_REQ,r.tipo),rot(ESFERAS,r.esfera),r.municipio||r.uf,r.orgao,rot(NORMAS_REQ,r.norma)].filter(Boolean).join(' · '))}</div>`,
+  `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${bSit(r.situacao)}${d!==null?' Prazo para adequar: '+fmt(r.prazo_atender)+' '+etiquetaPrazo(d):''}
+    <select onchange="salvarCampoReq('${r.id}','tema',this.value)" style="margin-left:auto;padding:5px 8px;border:1px solid var(--borda);border-radius:8px">${opts(TEMAS,r.tema||'','Tema…')}</select></div>
+  ${r.ementa?`<div class="sec">Do que trata</div><div class="texto">${esc(r.ementa)}</div>`:''}
+  ${r.link?`<div style="margin-top:8px"><a href="${esc(r.link)}" target="_blank" rel="noopener">Abrir o texto oficial</a></div>`:''}
+  ${blocoObrigacoes(r)}
+  <div class="sec">Dados do requisito</div><div class="botoes" style="justify-content:flex-start"><button class="btn" onclick="formReq('${r.id}')">Editar dados</button>${ehAdmin()?`<button class="btn btn-x" onclick="desativarReq('${r.id}',${r.ativo===false})">${r.ativo===false?'Reativar':'Marcar como revogado / inativo'}</button>`:''}</div><div id="req-form"></div>`);
+}
+async function salvarCampoReq(id,campo,v){const{error}=await sb.from('iso_requisitos').update({[campo]:v||null,atualizado_em:new Date().toISOString()}).eq('id',id);if(erroSB(error))return;const r=G.req.find(x=>x.id===id);if(r)r[campo]=v||null;toast('Salvo');render();}
+async function desativarReq(id,inativo){if(!confirm(inativo?'Reativar este requisito?':'Marcar como revogado / inativo? Ele sai das listas e da auditoria, mas não é apagado.'))return;await salvarCampoReq(id,'ativo',inativo?true:false);fecharDrawer();}
+async function alternarTag(oid,tag){
+  const o=G.obr.find(x=>x.id===oid);if(!o)return;const t=new Set(o.tags||[]);t.has(tag)?t.delete(tag):t.add(tag);
+  const tags=[...t];const{error}=await sb.from('iso_obrigacoes').update({tags,atualizado_em:new Date().toISOString()}).eq('id',oid);if(erroSB(error))return;
+  o.tags=tags;document.querySelectorAll(`#ob-${oid} button.tag`).forEach(b=>{const k=TAGS.find(x=>x[1]===b.textContent)[0];b.classList.toggle('on',t.has(k));});render();
+}
+function formAvaliar(oid){
+  const o=G.obr.find(x=>x.id===oid);
+  $('av-'+oid).innerHTML=`<div class="form" style="margin-top:10px;padding-top:10px;border-top:1px dashed #e3e7ec">
+    <div class="campo"><label>Situação</label><select id="av-sit-${oid}">${opts(SIT,o.situacao==='avaliar'?'atendido':o.situacao)}</select></div>
+    <div class="campo"><label>Data</label><input type="date" id="av-data-${oid}" value="${hojeISO()}"></div>
+    <div class="campo full"><label>Evidência (link do SharePoint, número da licença, MTR…)</label><input id="av-evid-${oid}" value="${esc(o.evidencia||'')}"></div>
+    <div class="campo full"><label>Observação desta avaliação</label><input id="av-obs-${oid}"></div>
+    <div class="full botoes" style="margin-top:0"><button class="btn" onclick="$('av-${oid}').innerHTML=''">Cancelar</button><button class="btn btn-p" onclick="salvarAvaliacao('${oid}')">Gravar avaliação</button></div></div>`;
+}
+async function salvarAvaliacao(oid){
+  const o=G.obr.find(x=>x.id===oid);
+  const d={obrigacao_id:oid,requisito_id:o.requisito_id,data:val('av-data-'+oid)||hojeISO(),tipo:'avaliacao',situacao:val('av-sit-'+oid),evidencia:val('av-evid-'+oid),observacao:val('av-obs-'+oid),avaliado_por:meuNome(),origem:'manual'};
+  const{error}=await sb.from('iso_avaliacoes').insert(d);if(erroSB(error))return;
+  await recarregar('Avaliação gravada no histórico',false);await sincronizarLei(o.requisito_id);render();abrirReq(o.requisito_id);
+  setTimeout(()=>{const e=$('ob-'+oid);if(e)e.scrollIntoView({block:'center'});},50);
+}
+function formObrig(rid,oid){
+  const o=oid?G.obr.find(x=>x.id===oid):{atividades:[],tags:[],aplicabilidade:'direta'};
+  const alvo=oid?$('av-'+oid):$('ob-nova');
+  alvo.innerHTML=`<div class="obrig" style="background:#fbfcfe"><div class="form">
+    <div class="campo full"><label>O que a lei exige da empresa</label><textarea id="ob-txt">${esc(o.obrigacao||'')}</textarea>${oid&&o.validado_em?'<div class="dica">Mudar o texto tira a validação da interpretação.</div>':''}</div>
+    <div class="campo"><label>Artigo</label><input id="ob-art" value="${esc(o.artigo||'')}" placeholder="Ex.: Art. 20, § 1º"></div>
+    <div class="campo"><label>Aplicabilidade</label><select id="ob-aplic">${opts(APLIC,aplicDe(o))}</select></div>
+    <div class="campo full"><label>Aplica-se a (local / processo)</label><input id="ob-a" value="${esc(o.aplicavel_a||'')}"></div>
+    <div class="campo full"><label>Atividades (nenhuma marcada = todas)</label><div class="checks">${ATIV.map(([k,n])=>`<label><input type="checkbox" name="ob-ativ" value="${k}" ${(o.atividades||[]).includes(k)?'checked':''}>${esc(n)}</label>`).join('')}</div></div>
+    <div class="campo full"><label>Etiquetas</label><div class="checks">${TAGS.map(([k,n])=>`<label><input type="checkbox" name="ob-tag" value="${k}" ${(o.tags||[]).includes(k)?'checked':''}>${esc(n)}</label>`).join('')}</div></div>
+    <div class="campo"><label>Repetir a cada (meses)</label><input type="number" min="1" id="ob-per" value="${esc(o.periodicidade_meses||'')}" placeholder="vazio = não é periódica"></div>
+    <div class="campo"><label>Responsável</label><input id="ob-resp" value="${esc(o.responsavel||'')}"></div>
+    <div class="campo full"><label>Como cumprimos</label><textarea id="ob-como">${esc(o.como_atende||'')}</textarea></div>
+  </div><div class="botoes">${oid&&ehAdmin()?`<button class="btn btn-x" onclick="desativarObrig('${oid}')">Desativar</button>`:''}<button class="btn" onclick="this.closest('.obrig').remove()">Cancelar</button><button class="btn btn-p" onclick="salvarObrig('${rid}','${oid||''}')">Salvar obrigação</button></div></div>`;
+  alvo.scrollIntoView({block:'nearest'});
+}
+async function salvarObrig(rid,oid){
+  const d={obrigacao:val('ob-txt'),artigo:val('ob-art'),aplicabilidade:val('ob-aplic'),aplicavel_a:val('ob-a'),atividades:marcados('ob-ativ'),tags:marcados('ob-tag'),
+    periodicidade_meses:val('ob-per')?parseInt(val('ob-per'),10):null,responsavel:val('ob-resp'),como_atende:val('ob-como'),atualizado_em:new Date().toISOString()};
+  if(!d.obrigacao){alert('Escreva o que a lei exige.');return;}
+  const{error}=oid?await sb.from('iso_obrigacoes').update(d).eq('id',oid):await sb.from('iso_obrigacoes').insert(Object.assign(d,{requisito_id:rid,ordem:obrigDe(rid).length+1,criado_por:meuNome()}));
+  if(erroSB(error))return;await recarregar('Obrigação salva',false);await sincronizarLei(rid);render();abrirReq(rid);
+}
+async function desativarObrig(oid){if(!confirm('Desativar esta obrigação? Ela sai das listas mas não é apagada.'))return;const o=G.obr.find(x=>x.id===oid);const{error}=await sb.from('iso_obrigacoes').update({ativo:false}).eq('id',oid);if(erroSB(error))return;await recarregar('Desativada',false);await sincronizarLei(o.requisito_id);render();abrirReq(o.requisito_id);}
+function camposReq(r,norma){
+  return`<div class="form">
+    <div class="campo full"><label>Título</label><input id="rq-tit" value="${esc(r.titulo||'')}" placeholder="${norma?'Ex.: ABNT NBR 16246-1 — Florestas urbanas: poda':'Ex.: Lei 12.305/2010 — Política Nacional de Resíduos Sólidos'}"></div>
+    ${norma?'':`<div class="campo"><label>Tipo</label><select id="rq-tipo">${opts(TIPOS_REQ.filter(t=>t[0]!=='norma_tecnica'),r.tipo||'lei')}</select></div>
+    <div class="campo"><label>Esfera</label><select id="rq-esf">${opts(ESFERAS,r.esfera||'federal')}</select></div>
+    <div class="campo"><label>UF</label><input id="rq-uf" value="${esc(r.uf||'')}" maxlength="2"></div>
+    <div class="campo"><label>Município</label><input id="rq-mun" value="${esc(r.municipio||'')}"></div>`}
+    <div class="campo"><label>Órgão</label><input id="rq-org" value="${esc(r.orgao||(norma?'ABNT':''))}"></div>
+    <div class="campo"><label>Norma ISO</label><select id="rq-norma">${opts(NORMAS_REQ,r.norma||'ambas')}</select></div>
+    <div class="campo"><label>Tema</label><select id="rq-tema">${opts(TEMAS,r.tema||'',' ')}</select></div>
+    ${norma?'':`<div class="campo"><label>Publicação</label><input type="date" id="rq-pub" value="${esc(r.data_publicacao||'')}"></div>
+    <div class="campo"><label>Prazo para adequar</label><input type="date" id="rq-prazo" value="${esc(r.prazo_atender||'')}"><div class="dica">Vazio = publicação + 90 dias.</div></div>
+    <div class="campo"><label>Adequado em</label><input type="date" id="rq-adeq" value="${esc(r.adequado_em||'')}"></div>`}
+    <div class="campo full"><label>${norma?'Onde se aplica / o que a empresa precisa fazer (com as nossas palavras)':'Do que trata'}</label><textarea id="rq-em">${esc(r.ementa||'')}</textarea></div>
+    ${norma?'':`<div class="campo full"><label>Link do texto oficial</label><input id="rq-link" value="${esc(r.link||'')}"></div>`}
+  </div>`;
+}
+function dadosReq(norma){
+  const d={titulo:val('rq-tit'),orgao:val('rq-org'),norma:val('rq-norma'),tema:val('rq-tema'),ementa:val('rq-em'),atualizado_em:new Date().toISOString()};
+  if(!norma){Object.assign(d,{tipo:val('rq-tipo'),esfera:val('rq-esf'),uf:val('rq-uf'),municipio:val('rq-mun'),data_publicacao:val('rq-pub'),prazo_atender:val('rq-prazo'),adequado_em:val('rq-adeq'),link:val('rq-link')});
+    if(!d.prazo_atender&&d.data_publicacao)d.prazo_atender=somaDias(d.data_publicacao,90);}
+  return d;
+}
+function formReq(id){const r=G.req.find(x=>x.id===id);$('req-form').innerHTML=camposReq(r,false)+`<div class="botoes"><button class="btn btn-p" onclick="salvarReq('${id}')">Salvar dados</button></div>`;$('req-form').scrollIntoView({block:'nearest'});}
+function novoReq(){abrirDrawer('<h3>Novo requisito legal</h3>',camposReq({},false)+`<div class="botoes"><button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarReq('')">Salvar e cadastrar obrigações</button></div>`);}
+async function salvarReq(id){
+  const d=dadosReq(false);if(!d.titulo){alert('Preencha o título.');return;}
+  if(id){const{error}=await sb.from('iso_requisitos').update(d).eq('id',id);if(erroSB(error))return;await recarregar('Salvo',false);render();abrirReq(id);return;}
+  const{data,error}=await sb.from('iso_requisitos').insert(Object.assign(d,{origem:'manual',criado_por:meuNome()})).select().single();if(erroSB(error))return;
+  await recarregar('Requisito cadastrado',false);render();abrirReq(data.id);
+}
+
+/* ---------- NORMAS TÉCNICAS ---------- */
+function telaNormas(){
+  const f=G.f;
+  const l=normasTec().filter(r=>r.ativo!==false&&naNorma(r.norma)&&(!f.nsit||r.norma_situacao===f.nsit)&&(!f.copia||(f.copia==='sim')===!!r.copia_possui)&&casaBusca(r.titulo,r.norma_codigo,r.ementa));
+  return`<div class="cab"><div><h2>Normas técnicas</h2><div class="sub">ABNT NBR e ISO usadas pela empresa. O texto das normas é da ABNT/ISO e não fica no sistema: aqui fica o cadastro, a situação (em vigor ou cancelada, conferida no catálogo da ABNT), onde está a cópia comprada e o que a empresa precisa fazer para atender.</div></div>
+    <div class="acoes"><a class="btn" href="https://www.abntcatalogo.com.br/" target="_blank" rel="noopener">Catálogo da ABNT</a><button class="btn btn-p" onclick="abrirNorma()">+ Norma</button></div></div>
+  <div class="aviso info">Quando a norma for comprada, guarde o PDF numa pasta restrita do SharePoint, cole o link aqui e marque "A empresa tem a norma". Se quiser, me mande a norma que eu cadastro, com as nossas palavras, o que ela pede da empresa (sem copiar o texto).</div>
+  <div class="filtros">${fBusca('Buscar norma')}${fSel('nsit',NORMA_SIT,'Todas as situações')}${fSel('copia',[['sim','Com cópia na empresa'],['nao','Sem cópia']],'Com e sem cópia')}</div>
+  <div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Norma</th><th>Edição</th><th>Situação</th><th>Cópia</th><th>Conferida em</th><th>O que pede</th></tr></thead><tbody>
+  ${l.map(r=>`<tr class="clic" onclick="abrirNorma('${r.id}')"><td><b>${esc(r.norma_codigo||r.titulo.split(' — ')[0])}</b><div class="mini">${esc(r.titulo.split(' — ').slice(1).join(' — '))}</div></td>
+    <td>${esc(r.norma_edicao||'')}</td><td><span class="badge b-${esc(r.norma_situacao||'a_conferir')}">${esc(rot(NORMA_SIT,r.norma_situacao||'a_conferir'))}</span></td>
+    <td>${r.copia_possui?(r.copia_link?`<a href="${esc(r.copia_link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Sim — abrir</a>`:'Sim'):'<span class="mini">Não</span>'}</td>
+    <td>${fmt(r.norma_conferida_em)||'<span class="mini">nunca</span>'}</td><td>${obrigAtivas(r.id).length?obrigAtivas(r.id).length+' item(ns)':'<span class="mini">—</span>'}</td></tr>`).join('')||'<tr><td colspan="6" class="vazio">Nada encontrado.</td></tr>'}
+  </tbody></table></div>`;
+}
+function abrirNorma(id){
+  const r=id?G.req.find(x=>x.id===id):{norma:'ambas',norma_situacao:'a_conferir'};if(!r)return;
+  abrirDrawer(`<h3>${id?esc(r.norma_codigo||r.titulo):'Nova norma técnica'}</h3>${id?`<div class="mini">${esc(r.titulo)}</div>`:''}`,
+  `<div class="form">
+    <div class="campo"><label>Código</label><input id="nm-cod" value="${esc(r.norma_codigo||'')}" placeholder="Ex.: ABNT NBR 16246-1"></div>
+    <div class="campo"><label>Edição</label><input id="nm-ed" value="${esc(r.norma_edicao||'')}" placeholder="Ex.: 2014"></div>
+    <div class="campo"><label>Situação da norma</label><select id="nm-sit">${opts(NORMA_SIT,r.norma_situacao||'a_conferir')}</select></div>
+    <div class="campo"><label>Conferida no catálogo em</label><div style="display:flex;gap:6px"><input type="date" id="nm-conf" value="${esc(r.norma_conferida_em||'')}"><button class="btn" onclick="$('nm-conf').value=hojeISO()">Hoje</button></div></div>
+    <div class="campo full"><label>Substituída por (se for o caso)</label><input id="nm-subst" value="${esc(r.norma_substituta||'')}"></div>
+    <div class="campo checks" style="align-items:flex-end"><label><input type="checkbox" id="nm-copia" ${r.copia_possui?'checked':''}> A empresa tem a norma (comprada)</label></div>
+    <div class="campo"><label>Comprada em</label><input type="date" id="nm-compra" value="${esc(r.copia_adquirida_em||'')}"></div>
+    <div class="campo full"><label>Link da cópia no SharePoint</label><input id="nm-link" value="${esc(r.copia_link||'')}"></div>
+  </div>${camposReq(r,true)}
+  <div class="botoes">${id&&ehAdmin()?`<button class="btn btn-x" onclick="desativarReq('${id}',false)">Desativar</button>`:''}<button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarNorma('${id||''}')">Salvar</button></div>
+  ${id?blocoObrigacoes(r):''}`);
+}
+async function salvarNorma(id){
+  const d=Object.assign(dadosReq(true),{norma_codigo:val('nm-cod'),norma_edicao:val('nm-ed'),norma_situacao:val('nm-sit'),norma_conferida_em:val('nm-conf'),norma_substituta:val('nm-subst'),copia_possui:$('nm-copia').checked,copia_adquirida_em:val('nm-compra'),copia_link:val('nm-link')});
+  if(!d.titulo)d.titulo=d.norma_codigo;if(!d.titulo){alert('Preencha o código ou o título.');return;}
+  if(id){const{error}=await sb.from('iso_requisitos').update(d).eq('id',id);if(erroSB(error))return;await recarregar('Norma salva',false);render();abrirNorma(id);return;}
+  const{data,error}=await sb.from('iso_requisitos').insert(Object.assign(d,{tipo:'norma_tecnica',esfera:'outro',origem:'manual',criado_por:meuNome()})).select().single();if(erroSB(error))return;
+  await recarregar('Norma cadastrada',false);render();abrirNorma(data.id);
+}
+
+/* ---------- AUTOAUDITORIA ---------- */
+function telaAuditoria(){
+  const n=G.norma||G.aud;
+  const l=G.cla.filter(c=>c.norma===n&&c.ativo!==false);
+  const secoes=[...new Set(l.map(c=>c.secao||''))];
+  const cor={atendido:'#4caf50',parcial:'#f0b429',nao_atendido:'#e57373',nao_aplicavel:'#bdbdbd'};
+  const barra=s=>{const x=l.filter(c=>(c.secao||'')===s);const tot=x.length||1;return`<div class="caixa barra"><div class="nome">${esc(s)}</div><div class="trilho">${['atendido','parcial','nao_atendido','nao_aplicavel'].map(k=>`<i style="width:${x.filter(c=>c.situacao===k).length/tot*100}%;background:${cor[k]}"></i>`).join('')}</div><div class="num">${x.filter(c=>c.situacao==='atendido').length} de ${x.length} atendido(s)</div></div>`;};
+  const f=G.f;const vis=l.filter(c=>(!f.csit||c.situacao===f.csit)&&casaBusca(c.clausula,c.titulo,c.o_que_ter));
+  return`<div class="cab"><div><h2>Autoauditoria ISO ${n}</h2><div class="sub">Cada item da norma com o que a empresa precisa ter (escrito com as nossas palavras), a evidência para o auditor e os documentos ligados. Avalie cada item: atendido, em parte ou não atendido. A próxima autoavaliação fica marcada para 12 meses.</div></div>
+    <div class="acoes">${G.norma?'':`<div class="seg"><button class="${n==='9001'?'ativo':''}" onclick="G.aud='9001';render()">ISO 9001</button><button class="${n==='14001'?'ativo':''}" onclick="G.aud='14001';render()">ISO 14001</button></div>`}<button class="btn" onclick="imprimirAuditoria('${n}')">Relatório</button></div></div>
+  ${l.length?`<div class="barras">${secoes.map(barra).join('')}</div>`:''}
+  <div class="filtros">${fBusca('Buscar item')}${fSel('csit',SIT,'Todas as situações')}</div>
+  <div class="caixa tabela-wrap"><table class="t"><thead><tr><th style="width:60px">Item</th><th>Requisito</th><th>Situação</th><th>Documentos</th><th>Última avaliação</th></tr></thead><tbody>
+  ${secoes.map(s=>{const x=vis.filter(c=>(c.secao||'')===s);return x.length?`<tr class="grupo"><td colspan="5">${esc(s)}</td></tr>`+x.map(c=>{const dc=docsDaClausula(n,c.clausula);const fal=dc.filter(d=>d.situacao==='falta').length;
+    return`<tr class="clic" onclick="abrirClausula('${c.id}')"><td><b>${esc(c.clausula)}</b></td><td>${esc(c.titulo)}<div class="mini">${esc((c.o_que_ter||'').slice(0,140))}${(c.o_que_ter||'').length>140?'…':''}</div></td><td>${bSit(c.situacao)}</td>
+      <td>${dc.length?`${dc.length-fal} ok`:''}${fal?` <span class="badge b-falta">${fal} falta</span>`:''}${!dc.length?'<span class="mini">—</span>':''}</td><td>${fmt(c.ultima_avaliacao)||'<span class="mini">nunca</span>'}</td></tr>`;}).join(''):'';}).join('')||'<tr><td colspan="5" class="vazio">Nada encontrado.</td></tr>'}
+  </tbody></table></div>`;
+}
+function abrirClausula(id){
+  const c=G.cla.find(x=>x.id===id);if(!c)return;
+  const dc=docsDaClausula(c.norma,c.clausula),h=G.claAval.filter(a=>a.clausula_id===id).slice(0,10);
+  abrirDrawer(`<h3>ISO ${esc(c.norma)} · ${esc(c.clausula)} ${esc(c.titulo)}</h3><div class="mini">${esc(c.secao||'')}</div>`,
+  `<div>${bSit(c.situacao)} ${c.ultima_avaliacao?'Última autoavaliação: '+fmt(c.ultima_avaliacao):'Ainda não avaliado'}${c.proxima_avaliacao?' · Próxima: '+fmt(c.proxima_avaliacao):''}</div>
+  <div class="sec">O que a empresa precisa ter</div><div class="texto">${esc(c.o_que_ter||'')}</div>
+  ${c.evidencia_sugerida?`<div class="sec">O que mostrar ao auditor</div><div class="texto">${esc(c.evidencia_sugerida)}</div>`:''}
+  ${c.onde_no_sistema?`<div class="sec">Onde já está</div><div class="texto">${esc(c.onde_no_sistema)}</div>`:''}
+  <div class="sec">Documentos ligados (${dc.length})</div>
+  ${dc.map(d=>`<div class="obrig" style="padding:9px 12px"><div class="top"><div class="txt">${d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.titulo)}</a>`:esc(d.titulo)}<div class="mini">${esc(rot(DOC_TIPOS,d.tipo))}${d.caminho?' · '+esc(d.caminho):''}</div></div><span class="badge b-${esc(d.situacao)}">${esc(rot(DOC_SIT,d.situacao))}</span></div></div>`).join('')||'<div class="mini">Nenhum documento ligado a este item.</div>'}
+  <div class="botoes" style="justify-content:flex-start"><button class="btn" onclick="abrirDoc(null,'${c.norma}:${c.clausula}')">+ Documento para este item</button></div>
+  <div class="sec">Registrar autoavaliação</div>
+  <div class="form">
+    <div class="campo"><label>Situação</label><select id="ca-sit">${opts(SIT,c.situacao==='avaliar'?'atendido':c.situacao)}</select></div>
+    <div class="campo"><label>Data</label><input type="date" id="ca-data" value="${hojeISO()}"></div>
+    <div class="campo full"><label>Evidência</label><input id="ca-evid" value="${esc(c.evidencia||'')}" placeholder="O que comprova (documento, registro, link)"></div>
+    <div class="campo full"><label>Observação / o que falta</label><textarea id="ca-obs"></textarea></div>
+    <div class="campo"><label>Responsável pelo item</label><input id="ca-resp" value="${esc(c.responsavel||'')}"></div>
+  </div><div class="botoes"><button class="btn btn-p" onclick="salvarAvalClausula('${id}')">Gravar autoavaliação</button></div>
+  ${h.length?`<div class="sec">Histórico</div><div class="hist" style="border:0">${h.map(a=>`${fmt(a.data)} · ${esc(rot(SIT,a.situacao))}${a.evidencia?' · '+esc(a.evidencia):''}${a.observacao?' — '+esc(a.observacao):''} (${esc(a.avaliado_por||'')})`).join('<br>')}</div>`:''}`);
+}
+async function salvarAvalClausula(id){
+  const d={clausula_id:id,data:val('ca-data')||hojeISO(),situacao:val('ca-sit'),evidencia:val('ca-evid'),observacao:val('ca-obs'),avaliado_por:meuNome()};
+  const{error}=await sb.from('gestao_clausulas_avaliacoes').insert(d);if(erroSB(error))return;
+  const resp=val('ca-resp'),c=G.cla.find(x=>x.id===id);
+  if((resp||null)!==(c.responsavel||null))await sb.from('gestao_clausulas').update({responsavel:resp,observacao:d.observacao}).eq('id',id);
+  await recarregar('Autoavaliação gravada',false);render();abrirClausula(id);
+}
+function imprimirAuditoria(n){
+  const l=G.cla.filter(c=>c.norma===n&&c.ativo!==false);
+  imprimir(`Autoauditoria ISO ${n}`,`<table><thead><tr><th>Item</th><th>Requisito</th><th>Situação</th><th>Evidência</th><th>Documentos</th><th>Última avaliação</th></tr></thead><tbody>
+  ${l.map(c=>`<tr><td>${esc(c.clausula)}</td><td><b>${esc(c.titulo)}</b><br><small>${esc(c.o_que_ter||'')}</small></td><td>${esc(rot(SIT,c.situacao))}</td><td>${esc(c.evidencia||'')}</td>
+    <td>${docsDaClausula(n,c.clausula).map(d=>esc(d.titulo)+(d.situacao==='falta'?' (falta)':'')).join('<br>')}</td><td>${fmt(c.ultima_avaliacao)}</td></tr>`).join('')}</tbody></table>`);
+}
+
+/* ---------- LAIA ---------- */
+function telaLaia(){
+  const f=G.f;
+  const l=G.laia.filter(x=>x.ativo!==false&&(!f.ativ||x.atividade===f.ativ)&&(!f.cond||x.condicao===f.cond)&&(f.sig!=='sim'||x.significativo)&&casaBusca(x.tarefa,x.aspecto,x.impacto,x.controles));
+  const rasc=G.laia.filter(x=>x.ativo!==false&&x.origem==='rascunho'&&!x.revisado_em).length;
+  return`<div class="cab"><div><h2>Aspectos e impactos ambientais (LAIA)</h2><div class="sub">Para cada atividade: o que ela gera ou consome (aspecto), o efeito no meio ambiente (impacto) e como controlamos. Pontuação = severidade + frequência + abrangência (3 a 9). É significativo com 7 ou mais, ou quando há lei ou cobrança de parte interessada.</div></div>
+    <div class="acoes"><button class="btn" onclick="imprimirLaia()">Imprimir LAIA</button><button class="btn btn-p" onclick="abrirLaia()">+ Aspecto</button></div></div>
+  ${rasc?`<div class="aviso alerta">${rasc} linha(s) são o rascunho inicial que eu montei pelas atividades da empresa. Revise cada uma com a equipe (ajuste notas e controles e clique em "Revisado hoje") antes de apresentar ao auditor.</div>`:''}
+  <div class="filtros">${fBusca('Buscar aspecto ou impacto')}${fSel('ativ',ATIV,'Todas as atividades')}${fSel('cond',COND,'Todas as condições')}${fSel('sig',[['sim','Só significativos']],'Significativos e não significativos')}</div>
+  <div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Atividade / tarefa</th><th>Aspecto</th><th>Impacto</th><th>Condição</th><th title="Severidade + frequência + abrangência">S+F+A</th><th>Significativo</th><th>Controle</th></tr></thead><tbody>
+  ${l.map(x=>`<tr class="clic" onclick="abrirLaia('${x.id}')"><td><b>${esc(rot(ATIV,x.atividade))}</b><div class="mini">${esc(x.tarefa||'')}</div></td><td>${esc(x.aspecto)}</td><td>${esc(x.impacto)}</td>
+    <td>${esc(rot(COND,x.condicao))}${x.incidencia==='indireta'?'<div class="mini">indireta</div>':''}</td><td style="white-space:nowrap">${x.severidade}+${x.frequencia}+${x.abrangencia} = <b>${x.pontuacao??(x.severidade+x.frequencia+x.abrangencia)}</b></td>
+    <td>${x.significativo?'<span class="signif">Sim</span>':'Não'}${x.req_legal?'<div class="mini">tem lei</div>':''}</td><td><div class="mini" style="margin:0">${esc(x.controles||'')}</div>${x.origem==='rascunho'&&!x.revisado_em?'<span class="badge b-alerta">rascunho</span>':''}</td></tr>`).join('')||'<tr><td colspan="7" class="vazio">Nada encontrado.</td></tr>'}
+  </tbody></table></div>`;
+}
+function abrirLaia(id){
+  const x=id?G.laia.find(y=>y.id===id):{atividade:G.f.ativ||'escritorio',condicao:'normal',incidencia:'direta',severidade:1,frequencia:1,abrangencia:1};if(!x)return;
+  const n=k=>`<select id="la-${k}" onchange="pontLaia()">${opts([[1,NIVEL[k][1]],[2,NIVEL[k][2]],[3,NIVEL[k][3]]].map(([a,b])=>[String(a),b]),String(x[k]))}</select>`;
+  const reqs=reqLegais().filter(r=>r.ativo!==false).map(r=>[r.id,r.titulo]);
+  abrirDrawer(`<h3>${id?'Aspecto ambiental':'Novo aspecto ambiental'}</h3>`,`<div class="form">
+    <div class="campo"><label>Atividade</label><select id="la-ativ">${opts(ATIV,x.atividade)}</select></div>
+    <div class="campo"><label>Tarefa</label><input id="la-tar" value="${esc(x.tarefa||'')}" placeholder="Ex.: roçada com roçadeira a combustão"></div>
+    <div class="campo full"><label>Aspecto (o que gera ou consome)</label><input id="la-asp" value="${esc(x.aspecto||'')}"></div>
+    <div class="campo full"><label>Impacto (efeito no meio ambiente)</label><input id="la-imp" value="${esc(x.impacto||'')}"></div>
+    <div class="campo"><label>Condição</label><select id="la-cond">${opts(COND,x.condicao)}</select></div>
+    <div class="campo"><label>Incidência</label><select id="la-inc">${opts(INCID,x.incidencia)}</select><div class="dica">Indireta = feita por terceiro, mas a empresa pode influenciar.</div></div>
+    <div class="campo"><label>Severidade</label>${n('severidade')}</div>
+    <div class="campo"><label>Frequência</label>${n('frequencia')}</div>
+    <div class="campo"><label>Abrangência</label>${n('abrangencia')}</div>
+    <div class="campo"><label>Resultado</label><div id="la-res" style="padding:8px 0;font-weight:600"></div></div>
+    <div class="campo full checks"><label><input type="checkbox" id="la-lei" ${x.req_legal?'checked':''} onchange="pontLaia()"> Há requisito legal</label><label><input type="checkbox" id="la-pi" ${x.parte_interessada?'checked':''} onchange="pontLaia()"> Há cobrança de parte interessada (cliente, vizinhança)</label></div>
+    <div class="campo full"><label>Requisito legal ligado</label><select id="la-req">${opts(reqs,x.requisito_id||'','—')}</select></div>
+    <div class="campo full"><label>Como controlamos</label><textarea id="la-ctl">${esc(x.controles||'')}</textarea></div>
+    <div class="campo"><label>Responsável</label><input id="la-resp" value="${esc(x.responsavel||'')}"></div>
+    <div class="campo"><label>Revisado em</label><div style="display:flex;gap:6px"><input type="date" id="la-rev" value="${esc(x.revisado_em||'')}"><button class="btn" onclick="$('la-rev').value=hojeISO()">Hoje</button></div></div>
+  </div><div class="botoes">${id&&ehAdmin()?`<button class="btn btn-x" onclick="desativarLaia('${id}')">Desativar</button>`:''}<button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarLaia('${id||''}')">Salvar</button></div>`);
+  pontLaia();
+}
+function pontLaia(){const p=+$('la-severidade').value+ +$('la-frequencia').value+ +$('la-abrangencia').value;const s=p>=7||$('la-lei').checked||$('la-pi').checked;$('la-res').innerHTML=`${p} pontos · ${s?'<span class="signif">significativo</span>':'não significativo'}`;}
+async function salvarLaia(id){
+  const d={atividade:val('la-ativ'),tarefa:val('la-tar'),aspecto:val('la-asp'),impacto:val('la-imp'),condicao:val('la-cond'),incidencia:val('la-inc'),severidade:+$('la-severidade').value,frequencia:+$('la-frequencia').value,abrangencia:+$('la-abrangencia').value,
+    req_legal:$('la-lei').checked,parte_interessada:$('la-pi').checked,requisito_id:val('la-req'),controles:val('la-ctl'),responsavel:val('la-resp'),revisado_em:val('la-rev'),atualizado_em:new Date().toISOString()};
+  if(!d.aspecto||!d.impacto){alert('Preencha aspecto e impacto.');return;}
+  const{error}=id?await sb.from('gestao_laia').update(d).eq('id',id):await sb.from('gestao_laia').insert(Object.assign(d,{criado_por:meuNome()}));
+  if(erroSB(error))return;await recarregar('Salvo');
+}
+async function desativarLaia(id){if(!confirm('Desativar esta linha da LAIA?'))return;const{error}=await sb.from('gestao_laia').update({ativo:false}).eq('id',id);if(erroSB(error))return;await recarregar('Desativada');}
+function imprimirLaia(){
+  const l=G.laia.filter(x=>x.ativo!==false);
+  imprimir('Levantamento de aspectos e impactos ambientais (LAIA)',`<p><small>Critério: severidade (1 baixa, 2 média, 3 alta) + frequência (1 rara, 2 ocasional, 3 frequente) + abrangência (1 no local, 2 vizinhança, 3 região). Significativo: 7 ou mais pontos, ou com requisito legal, ou com cobrança de parte interessada.</small></p>
+  <table><thead><tr><th>Atividade</th><th>Tarefa</th><th>Aspecto</th><th>Impacto</th><th>Condição</th><th>Incid.</th><th>S</th><th>F</th><th>A</th><th>Pontos</th><th>Lei</th><th>Signif.</th><th>Controle</th><th>Revisado</th></tr></thead><tbody>
+  ${ATIV.map(([k])=>l.filter(x=>x.atividade===k).map(x=>`<tr><td>${esc(rot(ATIV,x.atividade))}</td><td>${esc(x.tarefa||'')}</td><td>${esc(x.aspecto)}</td><td>${esc(x.impacto)}</td><td>${esc(rot(COND,x.condicao))}</td><td>${esc(rot(INCID,x.incidencia))}</td><td>${x.severidade}</td><td>${x.frequencia}</td><td>${x.abrangencia}</td><td>${x.pontuacao??''}</td><td>${x.req_legal?'Sim':''}</td><td>${x.significativo?'<b>Sim</b>':'Não'}</td><td>${esc(x.controles||'')}</td><td>${fmt(x.revisado_em)}</td></tr>`).join('')).join('')}</tbody></table>`,true);
+}
+
+/* ---------- DOCUMENTOS DO AUDITOR ---------- */
+function clausulasDisponiveis(){return G.cla.filter(c=>c.ativo!==false&&['9001','14001'].includes(c.norma)).map(c=>[`${c.norma}:${c.clausula}`,`ISO ${c.norma} · ${c.clausula} ${c.titulo}`]);}
+function telaDocumentos(){
+  const f=G.f;
+  const l=G.docs.filter(d=>d.ativo!==false&&clNaNorma(d.clausulas)&&(!f.sit||d.situacao===f.sit)&&(!f.dtipo||d.tipo===f.dtipo)&&casaBusca(d.titulo,d.codigo,d.caminho,d.observacoes,(d.clausulas||[]).join(' ')));
+  const ord={falta:0,em_elaboracao:1,vigente:2,obsoleto:3};l.sort((a,b)=>(ord[a.situacao]-ord[b.situacao])||a.titulo.localeCompare(b.titulo));
+  const linha=d=>{const dv=d.validade?diasAte(d.validade):null;return`<tr class="clic" onclick="abrirDoc('${d.id}')"><td>${d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><b>${esc(d.titulo)}</b></a>`:`<b>${esc(d.titulo)}</b>`}<div class="mini">${esc([d.codigo,d.caminho].filter(Boolean).join(' · '))}</div></td>
+    <td>${esc(rot(DOC_TIPOS,d.tipo))}</td><td><span class="badge b-${esc(d.situacao)}">${esc(rot(DOC_SIT,d.situacao))}</span></td>
+    <td>${(d.clausulas||[]).map(c=>`<span class="tag">${esc(c.replace(':',' · '))}</span>`).join('')}</td><td>${d.validade?fmt(d.validade)+' '+(dv<=ALERTA_DIAS?etiquetaPrazo(dv):''):''}</td></tr>`;};
+  let corpo;
+  if(G.docVista==='clausula'){
+    const n=G.norma||G.aud;
+    corpo=`<div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Item da ISO ${n}</th><th>Documentos</th></tr></thead><tbody>${G.cla.filter(c=>c.norma===n&&c.ativo!==false).map(c=>{const dc=docsDaClausula(n,c.clausula);
+      return`<tr><td style="width:36%"><b>${esc(c.clausula)}</b> ${esc(c.titulo)}</td><td>${dc.map(d=>`<div>${d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.titulo)}</a>`:esc(d.titulo)} <span class="badge b-${esc(d.situacao)}">${esc(rot(DOC_SIT,d.situacao))}</span></div>`).join('')||'<span class="badge b-falta">nenhum documento</span>'}</td></tr>`;}).join('')}</tbody></table></div>`;
+  }else corpo=`<div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Documento</th><th>Tipo</th><th>Situação</th><th>Itens da ISO</th><th>Validade</th></tr></thead><tbody>${l.map(linha).join('')||'<tr><td colspan="5" class="vazio">Nada encontrado.</td></tr>'}</tbody></table></div>`;
+  return`<div class="cab"><div><h2>Documentos do auditor</h2><div class="sub">Lista mestra: cada documento do sistema de gestão com o link direto no SharePoint e os itens da ISO que ele comprova. Os marcados "Falta" são os que o auditor vai pedir e ainda não existem.</div></div>
+    <div class="acoes"><div class="seg"><button class="${G.docVista==='lista'?'ativo':''}" onclick="G.docVista='lista';render()">Lista</button><button class="${G.docVista==='clausula'?'ativo':''}" onclick="G.docVista='clausula';render()">Por item da ISO</button></div>
+    ${G.docVista==='clausula'&&!G.norma?`<div class="seg"><button class="${G.aud==='9001'?'ativo':''}" onclick="G.aud='9001';render()">9001</button><button class="${G.aud==='14001'?'ativo':''}" onclick="G.aud='14001';render()">14001</button></div>`:''}
+    <button class="btn btn-p" onclick="abrirDoc()">+ Documento</button></div></div>
+  ${G.docVista==='lista'?`<div class="filtros">${fBusca('Buscar documento, código ou item')}${fSel('sit',DOC_SIT,'Todas as situações')}${fSel('dtipo',DOC_TIPOS,'Todos os tipos')}</div>`:''}
+  ${corpo}`;
+}
+function abrirDoc(id,clausula){
+  const d=id?G.docs.find(x=>x.id===id):{tipo:'registro',situacao:'vigente',clausulas:clausula?[clausula]:[]};if(!d)return;
+  abrirDrawer(`<h3>${id?esc(d.titulo):'Novo documento'}</h3>`,`<div class="form">
+    <div class="campo full"><label>Título</label><input id="dc-tit" value="${esc(d.titulo||'')}"></div>
+    <div class="campo"><label>Código (padrão de nomes)</label><input id="dc-cod" value="${esc(d.codigo||'')}" placeholder="BVK-GES-MAN-…"></div>
+    <div class="campo"><label>Tipo</label><select id="dc-tipo">${opts(DOC_TIPOS,d.tipo)}</select></div>
+    <div class="campo full"><label>Link no SharePoint (arquivo ou pasta)</label><input id="dc-url" value="${esc(d.url||'')}" placeholder="Copie o link no SharePoint e cole aqui"></div>
+    <div class="campo full"><label>Caminho (para achar na rede)</label><input id="dc-cam" value="${esc(d.caminho||'')}" placeholder="Grupo BVEK › 00_GESTAO › …"></div>
+    <div class="campo"><label>Situação</label><select id="dc-sit">${opts(DOC_SIT,d.situacao)}</select></div>
+    <div class="campo"><label>Revisão</label><input id="dc-rev" value="${esc(d.revisao||'')}" placeholder="R00"></div>
+    <div class="campo"><label>Data do documento</label><input type="date" id="dc-data" value="${esc(d.data_documento||'')}"></div>
+    <div class="campo"><label>Validade</label><input type="date" id="dc-val" value="${esc(d.validade||'')}"></div>
+    <div class="campo full"><label>Responsável</label><input id="dc-resp" value="${esc(d.responsavel||'')}"></div>
+    <div class="campo full"><label>Itens da ISO que ele comprova</label><select id="dc-cl" multiple size="8" style="height:auto">${clausulasDisponiveis().map(([k,n])=>`<option value="${esc(k)}"${(d.clausulas||[]).includes(k)?' selected':''}>${esc(n)}</option>`).join('')}</select><div class="dica">Ctrl + clique para marcar vários.</div></div>
+    <div class="campo full"><label>Observações</label><textarea id="dc-obs">${esc(d.observacoes||'')}</textarea></div>
+  </div><div class="botoes">${id&&ehAdmin()?`<button class="btn btn-x" onclick="desativarDoc('${id}')">Tirar da lista</button>`:''}<button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarDoc('${id||''}')">Salvar</button></div>`);
+}
+async function salvarDoc(id){
+  const d={titulo:val('dc-tit'),codigo:val('dc-cod'),tipo:val('dc-tipo'),url:val('dc-url'),caminho:val('dc-cam'),situacao:val('dc-sit'),revisao:val('dc-rev'),data_documento:val('dc-data'),validade:val('dc-val'),responsavel:val('dc-resp'),
+    clausulas:[...$('dc-cl').selectedOptions].map(o=>o.value),observacoes:val('dc-obs'),atualizado_em:new Date().toISOString()};
+  if(!d.titulo){alert('Preencha o título.');return;}
+  if(d.url&&d.situacao==='falta')d.situacao='vigente';
+  const{error}=id?await sb.from('gestao_documentos').update(d).eq('id',id):await sb.from('gestao_documentos').insert(Object.assign(d,{criado_por:meuNome()}));
+  if(erroSB(error))return;await recarregar('Documento salvo');
+}
+async function desativarDoc(id){if(!confirm('Tirar este documento da lista? Ele não é apagado do SharePoint.'))return;const{error}=await sb.from('gestao_documentos').update({ativo:false}).eq('id',id);if(erroSB(error))return;await recarregar('Retirado da lista');}
+
+/* ---------- METAS FUTURAS ---------- */
+function telaFuturas(){
+  const sst=reqLegais().filter(r=>r.ativo!==false&&r.tema==='sst').length,comp=reqLegais().filter(r=>r.ativo!==false&&['compliance','lgpd'].includes(r.tema)).length;
+  return`<div class="cab"><div><h2>Metas futuras: ISO 45001 e ISO 37001</h2><div class="sub">Por decisão do André (dez/2026), a certificação agora é só ISO 9001 e ISO 14001. O sistema já está preparado para as próximas.</div></div></div>
+  <div class="kpis"><div class="caixa kpi"><span>Requisitos legais de saúde e segurança (base da 45001)</span><b>${sst}</b></div><div class="caixa kpi"><span>Requisitos de compliance e LGPD (base da 37001)</span><b>${comp}</b></div></div>
+  <div class="caixa" style="padding:16px 18px;line-height:1.6">
+    <p><b>ISO 45001 — Saúde e segurança do trabalho.</b> Aproveita o PGR, o PCMSO, os treinamentos das NRs, os checklists de máquinas, as RNC e incidentes e as NRs já cadastradas nos requisitos legais (tema "Saúde e segurança").</p>
+    <p style="margin-top:10px"><b>ISO 37001 — Sistema de gestão antissuborno.</b> Aproveita o código de ética, o canal de denúncias / ouvidoria do site e as leis com tema "Compliance" e "LGPD".</p>
+    <p style="margin-top:10px">Quando decidir começar, os itens dessas normas entram na Autoauditoria do mesmo jeito que a 9001 e a 14001 (o banco já aceita as duas).</p></div>`;
+}
+
+/* ================= PAINEL LATERAL, IMPRESSÃO, RECARGA ================= */
+function abrirDrawer(tit,corpo){$('dr-tit').innerHTML=tit;$('dr-corpo').innerHTML=corpo;$('dr-corpo').scrollTop=0;document.body.classList.add('drawer-aberto');$('drawer').setAttribute('aria-hidden','false');}
+function fecharDrawer(){document.body.classList.remove('drawer-aberto');$('drawer').setAttribute('aria-hidden','true');}
+async function recarregar(msg,fechar=true){await carregar();if(fechar){fecharDrawer();render();}if(msg)toast(msg);}
+async function excluir(tab,id){if(!confirm('Excluir de vez?'))return;const{error}=await sb.from(tab).delete().eq('id',id);if(erroSB(error))return;await recarregar('Excluído');}
+function imprimir(titulo,html,paisagem){
+  const w=window.open('','_blank');if(!w){alert('Libere as janelas (pop-ups) deste site para imprimir.');return;}
+  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(titulo)}</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:11px;margin:18px;color:#222}h1{font-size:16px;color:#0C4982;margin:0 0 4px}
+    table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccd3db;padding:4px 6px;vertical-align:top;text-align:left}th{background:#EAF2F8}tr{break-inside:avoid}small{color:#555}
+    @page{size:A4 ${paisagem?'landscape':'portrait'};margin:10mm}</style></head><body><h1>${esc(titulo)}</h1><p><small>Verde Brasilis Gestão e Serviços · Grupo BVEK · emitido em ${new Date().toLocaleDateString('pt-BR')} pelo Sistema de Gestão</small></p>${html}</body></html>`);
+  w.document.close();setTimeout(()=>w.print(),300);
+}
+
+iniciar();
+</script>
+</body>
+</html>

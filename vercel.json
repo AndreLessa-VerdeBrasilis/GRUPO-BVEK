@@ -42,5 +42,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/gestao",
+      "destination": "/gestao.html"
+    }
   ]
 }
