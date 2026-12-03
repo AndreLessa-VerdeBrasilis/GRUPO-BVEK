@@ -294,6 +294,82 @@ body.drawer-aberto #drawer-fundo{display:block}
   .campo input,.campo select,.campo textarea,.filtros input,.filtros select{font-size:16px}
 }
 @media print{.topbar,.menu,.acoes,.filtros{display:none!important}.layout{display:block}}
+
+/* v101.1 — telas ajustadas pelo vídeo da Greenlegis */
+.ola{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 18px;margin-bottom:16px;border-radius:12px;background:linear-gradient(90deg,rgba(12,73,130,.94),rgba(12,73,130,.8));color:#fff;font-size:14px;font-weight:500}
+.sel-cab{padding:7px 10px;border:1px solid var(--borda);border-radius:8px;font-size:13px;background:#fff}
+.ag-cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+@media(max-width:1050px){.ag-cols{grid-template-columns:1fr}}
+.tl{position:relative;padding-left:24px}
+.tl:before{content:'';position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:#dbe2ea}
+.tl-dia{position:relative;margin:16px 0 8px;font-size:12.5px;font-weight:600;color:var(--texto2)}
+.tl-dia:first-child{margin-top:2px}
+.tl-dia:before{content:'';position:absolute;left:-22px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #b3c0cd}
+.tl-dia.hoje{color:var(--verde)}.tl-dia.hoje:before{background:var(--verde);border-color:var(--verde)}
+.tl-dia.venc{color:var(--vermelho)}.tl-dia.venc:before{background:var(--vermelho);border-color:var(--vermelho)}
+.tl-item{display:flex;gap:12px;align-items:center;padding:10px 12px;margin-bottom:6px;border:1px solid rgba(15,23,42,.08);border-radius:10px;background:rgba(255,255,255,.9);cursor:pointer}
+.tl-item:hover{border-color:#b9cfe5;background:#fff}
+.tl-item.venc{background:#fdf0f0;border-color:#f1cccc}
+.tl-ic{flex:none;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--verde-claro);color:var(--verde)}
+.tl-item.venc .tl-ic{background:#f8d7da;color:#842029}
+.tl-tx{flex:1;min-width:0}
+.lado-box{padding:14px 16px;margin-bottom:14px}
+.lado-box h3{font-size:14px;font-weight:600;margin-bottom:6px}
+.trilho-g{height:10px;border-radius:10px;background:#eef1f5;overflow:hidden;display:flex}.trilho-g i{display:block;height:100%}
+.lado-num{display:flex;flex-direction:column;gap:3px;margin-top:8px;font-size:12.5px;color:var(--texto2)}
+.pd-item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(15,23,42,.06);cursor:pointer;font-size:13px}
+.pd-item:hover{color:var(--verde)}.pd-item>b{min-width:26px;text-align:right;color:var(--verde)}
+.kpi.clicavel{cursor:pointer}.kpi.clicavel:hover{border-color:#b9cfe5}
+.barra-pl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 10px;margin-bottom:10px}
+.barra-pl .esp{flex:1}
+.barra-pl label{font-size:13px;color:var(--texto2);display:flex;gap:6px;align-items:center}
+.barra-pl select{padding:6px 8px;border:1px solid var(--borda);border-radius:8px;font-size:13px;background:#fff}
+.btn[disabled]{opacity:.45;cursor:default;pointer-events:none}
+.tabela-wrap.rolagem{max-height:calc(100vh - 150px)}
+table.t th.ck,table.t td.ck{width:30px;padding-right:0}
+table.t th{z-index:2}
+table.pl td{padding:8px 7px}table.pl th{padding:9px 7px}
+table.pl tr.grp td{background:#eaf1f7;font-weight:600;color:var(--verde);cursor:pointer;font-size:12.5px;padding:8px 10px}
+table.pl tr.grp .seta{display:inline-block;width:12px}
+table.pl tr.marcada td{background:rgba(12,73,130,.06)}
+.st{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;text-align:center;min-width:70px;line-height:1.25}
+button.st{background:none;border:1px solid transparent;border-radius:8px;padding:4px 6px;cursor:pointer;font-family:inherit}
+button.st:hover{border-color:var(--borda);background:#fff}
+.reg{position:relative;padding-right:22px}
+.reg-txt{white-space:pre-line;max-height:8.6em;overflow:hidden;line-height:1.43;margin-bottom:3px}
+.lk{display:flex;gap:5px;align-items:flex-start;background:none;border:0;padding:2px 0;color:var(--verde);font-size:12px;cursor:pointer;text-align:left;text-decoration:none;font-family:inherit;line-height:1.35}
+.lk svg{flex:none;margin-top:1px;width:14px;height:14px}
+.lk:hover{text-decoration:underline}
+.lapis{position:absolute;top:0;right:0;border:0;background:none;color:#8a96a3;cursor:pointer;padding:2px;border-radius:6px;opacity:0}
+tr:hover .lapis{opacity:1}.lapis:hover{color:var(--verde);background:var(--verde-claro)}
+.cal{background:#fff;border:1px dashed var(--borda);border-radius:8px;padding:5px 6px;cursor:pointer;font-size:12px;color:var(--texto);display:flex;flex-direction:column;align-items:center;gap:2px;min-width:84px;font-family:inherit}
+.cal:hover{border-color:var(--verde);color:var(--verde)}
+.cal.venc{border-color:#e3a3a3;color:var(--vermelho)}
+#pop{position:absolute;z-index:120;background:#fff;border:1px solid var(--borda);border-radius:10px;box-shadow:0 12px 34px rgba(0,0,0,.16);padding:10px;min-width:250px;max-width:340px}
+.pop-tit{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--verde);margin:0 2px 8px}
+#pop button.op{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 9px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+#pop button.op:hover{background:var(--verde-claro)}#pop button.op.on{font-weight:600;color:var(--verde)}
+.pop-ck{display:flex;gap:8px;align-items:center;padding:5px 4px;font-size:13px;cursor:pointer}
+.abas{display:flex;gap:2px;border-bottom:1px solid var(--borda);margin:16px 0 4px;flex-wrap:wrap;position:sticky;top:-18px;background:rgba(255,255,255,.98);z-index:3}
+.abas button{border:0;background:none;padding:9px 12px;font-size:13px;cursor:pointer;color:var(--texto2);border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit}
+.abas button.ativo{color:var(--verde);border-bottom-color:var(--verde);font-weight:600}
+.dica-box{background:#f4f8fc;border:1px solid #d9e5f1;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.55;white-space:pre-line;margin-top:12px}
+.det{margin-top:14px;font-size:13px}.det summary{cursor:pointer;color:var(--verde)}
+.linha-hist>div{padding:8px 0;border-bottom:1px dashed #e3e7ec;font-size:13px}
+.passos{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}
+.passos button{flex:1 1 95px;border:1px solid var(--borda);background:#fff;border-radius:8px;padding:7px 6px;font-size:11.5px;cursor:pointer;color:var(--texto2);display:flex;align-items:center;justify-content:center;gap:5px;font-family:inherit;line-height:1.2}
+.passos button svg{width:13px;height:13px}
+.passos button.ok{background:#e8f5e9;border-color:#bfe0c4;color:#1b5e20}
+.passos button.atual{border-color:var(--verde);color:var(--verde);font-weight:600;background:var(--verde-claro)}
+table.laia td.num{text-align:center}
+table.laia td.sig{text-align:center;min-width:104px;font-size:12px;border-bottom:1px solid #fff}
+.st-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:14px}
+.st-card{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:12px;cursor:pointer;color:#fff;border:1px solid transparent}
+.st-card span{display:block;font-size:12px;opacity:.92}.st-card b{font-size:20px;font-weight:600}.st-card small{font-size:12px;font-weight:500;opacity:.9}
+.st-card .st-ic{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center}
+.st-card.cinza{background:#5f6b78}.st-card.verde{background:#2e7d4f}.st-card.vermelho{background:#c0392b}.st-card.amarelo{background:#f3d36b;color:#4d3b00}.st-card.amarelo .st-ic{background:rgba(0,0,0,.08)}
+.st-card.azul{background:var(--verde)}.st-card.claro{background:#fff;color:var(--texto);border-color:var(--borda)}.st-card.claro .st-ic{background:#eef1f5}
+.st-card:hover{filter:brightness(1.05)}
 </style>
 </head>
 <body>
@@ -742,7 +818,7 @@ function itensAgenda(){
   G.certidoes.filter(c=>diasAte(c.data_validade)<=limite).forEach(c=>it.push({data:c.data_validade,tit:`${c.tipo_nome}${c.descricao?' — '+c.descricao:''}`,orig:'Certidão / documento da empresa (CRM)',abrir:`window.open('/','_self')`}));
   planos().filter(t=>!feito(t)&&t.data_prevista).forEach(t=>it.push({data:prazoDe(t),tit:String(t.descricao||'').split('\n')[0],orig:`${t.plano_pai_id?'Subtarefa':t.iso_tipo==='periodica'?'Tarefa periódica':'Plano de ação'}${t.responsavel?' · '+t.responsavel:''}`,abrir:`abrirPlano('${t.plano_pai_id||t.id}')`}));
   G.docs.filter(d=>d.ativo!==false&&d.validade&&d.protocolo_dias&&!d.protocolo_em&&d.situacao!=='obsoleto').forEach(d=>{const p=somaDias(d.validade,-d.protocolo_dias);if(diasAte(p)<=limite)it.push({data:p,tit:`Protocolar a renovação: ${d.titulo}`,orig:'Documento do auditor',abrir:`abrirDoc('${d.id}')`});});
-  G.ocor.filter(x=>['aberta','em_tratamento','verificar_eficacia'].includes(x.situacao)).forEach(x=>it.push({data:x.data,tit:`Ocorrência nº ${x.numero}: ${x.titulo}`,orig:`Ocorrência · ${rot(OC_SIT,x.situacao)}`,abrir:`abrirOcorrencia('${x.id}')`}));
+  G.ocor.filter(x=>['aberta','em_tratamento','verificar_eficacia'].includes(x.situacao)).forEach(x=>it.push({data:x.data,tit:`Ocorrência${x.numero?' nº '+x.numero:''}: ${x.titulo}`,orig:`Ocorrência · ${rot(OC_SIT,x.situacao)}`,abrir:`abrirOcorrencia('${x.id}')`}));
   G.riscos.filter(r=>r.ativo!==false&&r.revisar_em&&r.situacao!=='encerrado'&&diasAte(r.revisar_em)<=limite).forEach(r=>it.push({data:r.revisar_em,tit:`Revisar ${r.tipo==='risco'?'risco':'oportunidade'}: ${r.descricao}`,orig:'Riscos e oportunidades',abrir:`abrirRisco('${r.id}')`}));
   G.mud.filter(m=>['planejada','em_andamento'].includes(m.situacao)&&(m.fim||m.inicio)&&diasAte(m.fim||m.inicio)<=limite).forEach(m=>it.push({data:m.fim||m.inicio,tit:`Mudança: ${m.titulo}`,orig:`Gestão de mudanças · ${rot(MUD_SIT,m.situacao)}`,abrir:`abrirMudanca('${m.id}')`}));
   G.agenda.filter(a=>!a.concluido).forEach(a=>it.push({data:a.data,tit:a.titulo,orig:rot(AG_TIPOS,a.tipo)+(a.responsavel?' · '+a.responsavel:''),abrir:`abrirCompromisso('${a.id}')`,manual:true}));
@@ -790,37 +866,6 @@ const fBusca=(ph)=>`<input type="search" id="f-busca" placeholder="${esc(ph)}" v
 const casaBusca=(...t)=>!G.f.busca||semAc(t.join(' ')).includes(semAc(G.f.busca));
 
 /* ---------- AGENDA ---------- */
-function telaAgenda(){
-  const c=contagens(),it=itensAgenda();
-  const grupos=[['Atrasados',i=>diasAte(i.data)<0],['Próximos 30 dias',i=>{const d=diasAte(i.data);return d>=0&&d<=30;}],['De 31 a 120 dias',i=>diasAte(i.data)>30]];
-  const linha=i=>{const d=diasAte(i.data);return`<div class="ag-item" onclick="${i.abrir}"><div class="ag-data">${fmt(i.data)}</div><div><div class="ag-tit">${esc(i.tit)}</div><div class="ag-orig">${esc(i.orig)}</div></div><div>${etiquetaPrazo(d)}</div></div>`;};
-  const semData=[];
-  if(c.docsFalta)semData.push(`<div class="ag-item" onclick="ir('documentos');setF('sit','falta')"><div class="ag-data">—</div><div><div class="ag-tit">${c.docsFalta} documento(s) que o auditor vai pedir ainda não existem</div><div class="ag-orig">Documentos do auditor</div></div><div></div></div>`);
-  const naoAval=G.cla.filter(x=>x.ativo!==false&&['9001','14001'].includes(x.norma)&&naNorma(x.norma)&&!x.ultima_avaliacao).length;
-  if(naoAval)semData.push(`<div class="ag-item" onclick="ir('auditoria')"><div class="ag-data">—</div><div><div class="ag-tit">${naoAval} item(ns) da ISO ainda sem autoavaliação</div><div class="ag-orig">Autoauditoria ISO</div></div><div></div></div>`);
-  const nConf=normasTec().filter(r=>r.ativo!==false&&naNorma(r.norma)&&!r.norma_conferida_em).length;
-  if(nConf)semData.push(`<div class="ag-item" onclick="ir('normas')"><div class="ag-data">—</div><div><div class="ag-tit">${nConf} norma(s) técnica(s) ainda não conferida(s) no catálogo da ABNT</div><div class="ag-orig">Normas técnicas</div></div><div></div></div>`);
-  const dgP=G.diag.filter(d=>d.ativo!==false&&d.resposta==='pendente').length;
-  if(dgP)semData.push(`<div class="ag-item" onclick="ir('diagnostico')"><div class="ag-data">—</div><div><div class="ag-tit">${dgP} pergunta(s) do diagnóstico da empresa sem resposta</div><div class="ag-orig">Diagnóstico da empresa</div></div><div></div></div>`);
-  const refaz=G.obr.filter(o=>o.ativo!==false&&o.conferencia==='refazer').length,aVal=G.obr.filter(o=>o.ativo!==false&&(o.conferencia||'pendente')==='pendente'&&o.ultima_avaliacao&&o.situacao!=='nao_aplicavel').length;
-  if(refaz)semData.push(`<div class="ag-item" onclick="ir('requisitos');setF('sit','refazer')"><div class="ag-data">—</div><div><div class="ag-tit">${refaz} requisito(s) que o gestor mandou refazer</div><div class="ag-orig">Requisitos legais</div></div><div></div></div>`);
-  if(aVal&&ehAdmin())semData.push(`<div class="ag-item" onclick="ir('requisitos');setF('sit','validar')"><div class="ag-data">—</div><div><div class="ag-tit">${aVal} requisito(s) avaliados aguardando a sua validação</div><div class="ag-orig">Requisitos legais</div></div><div></div></div>`);
-  const obrAval=G.obr.filter(o=>o.ativo!==false&&o.situacao==='avaliar'&&aplicDe(o)!=='informativa').length;
-  if(obrAval)semData.push(`<div class="ag-item" onclick="ir('requisitos');setF('sit','avaliar')"><div class="ag-data">—</div><div><div class="ag-tit">${obrAval} obrigação(ões) legal(is) ainda a avaliar</div><div class="ag-orig">Requisitos legais</div></div><div></div></div>`);
-  return`<div class="cab"><div><h2>Agenda corporativa</h2><div class="sub">Tudo o que vence ou precisa de atenção, numa lista só: prazos de leis novas, obrigações periódicas, autoavaliações, documentos, certidões, tarefas ISO e compromissos (auditorias, análise crítica, simulados).</div></div>
-    <div class="acoes"><button class="btn btn-p" onclick="abrirCompromisso()">+ Compromisso</button></div></div>
-  <div class="kpis">
-    <div class="caixa kpi ${c.atrasados?'vermelho':'verde'}"><span>Atrasados</span><b>${c.atrasados}</b></div>
-    <div class="caixa kpi ${c.proximos?'amarelo':''}"><span>Vencem em 30 dias</span><b>${c.proximos}</b></div>
-    <div class="caixa kpi ${c.obrigNao?'vermelho':''}"><span>Obrigações legais não atendidas ou em parte</span><b>${c.obrigNao}</b></div>
-    <div class="caixa kpi"><span>Itens da ISO pendentes</span><b>${c.claPend}</b></div>
-    <div class="caixa kpi ${c.docsFalta?'amarelo':''}"><span>Documentos que faltam</span><b>${c.docsFalta}</b></div>
-  </div>
-  ${grupos.map(([n,f])=>{const l=it.filter(f);return l.length?`<div class="ag-grupo"><h3>${n} (${l.length})</h3><div class="caixa">${l.map(linha).join('')}</div></div>`:'';}).join('')}
-  ${semData.length?`<div class="ag-grupo"><h3>Pendências sem data</h3><div class="caixa">${semData.join('')}</div></div>`:''}
-  ${!it.length&&!semData.length?'<div class="caixa vazio">Nada vencendo nos próximos 120 dias.</div>':''}
-  ${G.agenda.some(a=>a.concluido)?`<div class="ag-grupo"><h3>Compromissos concluídos</h3><div class="caixa">${G.agenda.filter(a=>a.concluido).slice(-10).reverse().map(a=>`<div class="ag-item" onclick="abrirCompromisso('${a.id}')"><div class="ag-data">${fmt(a.data)}</div><div><div class="ag-tit">${esc(a.titulo)}</div><div class="ag-orig">${esc(rot(AG_TIPOS,a.tipo))}</div></div><div><span class="badge b-ok">concluído</span></div></div>`).join('')}</div></div>`:''}`;
-}
 function abrirCompromisso(id){
   const a=id?G.agenda.find(x=>x.id===id):{data:hojeISO(),tipo:'compromisso'};if(!a)return;
   abrirDrawer(`<h3>${id?'Compromisso':'Novo compromisso'}</h3>`,`<div class="form">
@@ -959,20 +1004,6 @@ function imprimirAuditoria(n){
 }
 
 /* ---------- LAIA ---------- */
-function telaLaia(){
-  const f=G.f;
-  const l=G.laia.filter(x=>x.ativo!==false&&(!f.ativ||x.atividade===f.ativ)&&(!f.cond||x.condicao===f.cond)&&(f.sig!=='sim'||x.significativo)&&casaBusca(x.tarefa,x.aspecto,x.impacto,x.controles));
-  const rasc=G.laia.filter(x=>x.ativo!==false&&x.origem==='rascunho'&&!x.revisado_em).length;
-  return`<div class="cab"><div><h2>Aspectos e impactos ambientais (LAIA)</h2><div class="sub">Para cada atividade: o que ela gera ou consome (aspecto), o efeito no meio ambiente (impacto) e como controlamos. Pontuação = severidade + frequência + abrangência (3 a 9). É significativo com 7 ou mais, ou quando há lei ou cobrança de parte interessada.</div></div>
-    <div class="acoes"><button class="btn" onclick="imprimirLaia()">Imprimir LAIA</button><button class="btn btn-p" onclick="abrirLaia()">+ Aspecto</button></div></div>
-  ${rasc?`<div class="aviso alerta">${rasc} linha(s) são o rascunho inicial que eu montei pelas atividades da empresa. Revise cada uma com a equipe (ajuste notas e controles e clique em "Revisado hoje") antes de apresentar ao auditor.</div>`:''}
-  <div class="filtros">${fBusca('Buscar aspecto ou impacto')}${fSel('ativ',ATIV,'Todas as atividades')}${fSel('cond',COND,'Todas as condições')}${fSel('sig',[['sim','Só significativos']],'Significativos e não significativos')}</div>
-  <div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Atividade / tarefa</th><th>Aspecto</th><th>Impacto</th><th>Condição</th><th title="Severidade + frequência + abrangência">S+F+A</th><th>Significativo</th><th>Controle</th></tr></thead><tbody>
-  ${l.map(x=>`<tr class="clic" onclick="abrirLaia('${x.id}')"><td><b>${esc(rot(ATIV,x.atividade))}</b><div class="mini">${esc(x.tarefa||'')}</div></td><td>${esc(x.aspecto)}</td><td>${esc(x.impacto)}</td>
-    <td>${esc(rot(COND,x.condicao))}${x.incidencia==='indireta'?'<div class="mini">indireta</div>':''}</td><td style="white-space:nowrap">${x.severidade}+${x.frequencia}+${x.abrangencia} = <b>${x.pontuacao??(x.severidade+x.frequencia+x.abrangencia)}</b></td>
-    <td>${x.significativo?'<span class="signif">Sim</span>':'Não'}${x.req_legal?'<div class="mini">tem lei</div>':''}</td><td><div class="mini" style="margin:0">${esc(x.controles||'')}</div>${x.origem==='rascunho'&&!x.revisado_em?'<span class="badge b-alerta">rascunho</span>':''}</td></tr>`).join('')||'<tr><td colspan="7" class="vazio">Nada encontrado.</td></tr>'}
-  </tbody></table></div>`;
-}
 function abrirLaia(id){
   const x=id?G.laia.find(y=>y.id===id):{atividade:G.f.ativ||'escritorio',condicao:'normal',incidencia:'direta',severidade:1,frequencia:1,abrangencia:1};if(!x)return;
   const n=k=>`<select id="la-${k}" onchange="pontLaia()">${opts([[1,NIVEL[k][1]],[2,NIVEL[k][2]],[3,NIVEL[k][3]]].map(([a,b])=>[String(a),b]),String(x[k]))}</select>`;
@@ -1137,56 +1168,6 @@ const CONF_ROT={ok:['Aprovado','b-ok'],refazer:['Refazer','b-vencido'],pendente:
 async function recarregarISO(){await carregarV79ISO();}
 
 /* ---------- PLANILHA DE REQUISITOS (uma linha por obrigação) ---------- */
-function telaPlanilha(){
-  const f=G.f,ordem={nao_atendido:1,parcial:2,avaliar:3,atendido:4,nao_aplicavel:6};
-  let l=obrigVisiveis().filter(o=>{
-    const r=reqDe(o);
-    if(!f.na&&o.situacao==='nao_aplicavel'&&f.sit!=='nao_aplicavel')return false;
-    if(f.sit){if(f.sit==='alterada'){if(!o.alterada_lei)return false;}else if(f.sit==='refazer'){if(conf(o)!=='refazer')return false;}
-      else if(f.sit==='validar'){if(conf(o)!=='pendente'||!o.ultima_avaliacao||o.situacao==='nao_aplicavel')return false;}
-      else if(f.sit==='sem_resp'){if(o.responsavel||o.situacao==='nao_aplicavel')return false;}
-      else if(f.sit==='vencendo'){if(!o.proximo_vencimento||diasAte(o.proximo_vencimento)>30)return false;}
-      else if(o.situacao!==f.sit)return false;}
-    if(f.tema&&(r.tema||'')!==f.tema)return false;
-    if(f.tag&&!(o.tags||[]).includes(f.tag))return false;
-    if(f.area&&o.area_id!==f.area)return false;
-    if(f.resp&&(o.responsavel||'')!==f.resp)return false;
-    if(f.esfera&&r.esfera!==f.esfera)return false;
-    if(f.tipo&&r.tipo!==f.tipo)return false;
-    if(f.cond&&!chavesObrig(o).includes(f.cond))return false;
-    return casaBusca(o.obrigacao,o.artigo,r.titulo,r.orgao,o.evidencia,o.responsavel);
-  });
-  l.sort((a,b)=>(b.alterada_lei?1:0)-(a.alterada_lei?1:0)||(conf(b)==='refazer')-(conf(a)==='refazer')||(ordem[a.situacao]||5)-(ordem[b.situacao]||5)||leiCurta(reqDe(a)).localeCompare(leiCurta(reqDe(b)),'pt-BR'));
-  const todas=obrigVisiveis(),ap=todas.filter(o=>o.situacao!=='nao_aplicavel'&&aplicDe(o)!=='informativa');
-  const k=s=>ap.filter(o=>o.situacao===s).length;
-  const resps=[...new Set(todas.map(o=>o.responsavel).filter(Boolean))].sort().map(x=>[x,x]);
-  const linhas=l.slice(0,400).map(o=>{const r=reqDe(o),rel=(o.normas_relacionadas||[]).map(id=>G.req.find(x=>x.id===id)).filter(Boolean);
-    const prox=o.proximo_vencimento?fmt(o.proximo_vencimento):'';const c=CONF_ROT[conf(o)];
-    return`<tr class="clic" onclick="abrirObrig('${o.id}')"><td style="min-width:300px">${o.artigo?`<b>${esc(o.artigo)}</b> — `:''}${esc(o.obrigacao)}<div style="margin-top:4px">${(o.tags||[]).map(t=>tagHtml(t)).join('')}</div></td>
-      <td style="min-width:170px">${esc(leiCurta(r))}${rel.length?`<div class="mini">+ ${rel.map(x=>esc(leiCurta(x))).join(', ')}</div>`:''}<div class="mini">${esc([rot(ESFERAS,r.esfera),r.municipio].filter(Boolean).join(' · '))}</div></td>
-      <td>${bSit(o.situacao)}${o.alterada_lei?'<br><span class="badge b-alerta">lei alterada</span>':''}${o.na_diagnostico?'<br><span class="mini">pelo diagnóstico</span>':''}</td>
-      <td style="min-width:160px"><div class="mini" style="margin:0;color:var(--texto)">${esc((o.evidencia||'').slice(0,90))}${(o.evidencia||'').length>90?'…':''}</div>${o.ultima_avaliacao?`<div class="mini">avaliado ${fmt(o.ultima_avaliacao)}</div>`:''}${docsDaObrig(o.id).length?`<div class="mini">${docsDaObrig(o.id).length} documento(s)</div>`:''}</td>
-      <td>${esc(nomeArea(o.area_id))}${o.responsavel?`<div class="mini">${esc(o.responsavel)}</div>`:''}</td>
-      <td style="white-space:nowrap">${prox}${o.proximo_vencimento?'<br>'+etiquetaPrazo(diasAte(o.proximo_vencimento)):''}</td>
-      <td>${o.situacao==='nao_aplicavel'?'':`<span class="badge ${c[1]}">${c[0]}</span>`}</td></tr>`;}).join('');
-  return`<div class="cab"><div><h2>Requisitos legais</h2><div class="sub">Uma linha por requisito: o que a empresa precisa cumprir, as leis e normas que pedem isso, a situação, o registro da conformidade, a área e o responsável, a próxima reavaliação e a validação do gestor. Clique numa linha para avaliar.</div></div>
-    <div class="acoes"><button class="btn" onclick="ir('requisitos_lei')" title="Lista por lei: leis novas, versões, validação da interpretação, locais, Excel e quadro para auditoria">Ver por lei</button><button class="btn" onclick="imprimirPlanilha()">Imprimir planilha</button><button class="btn btn-p" onclick="novaObrigLei()">+ Requisito</button></div></div>
-  <div class="kpis">
-    <div class="caixa kpi verde"><span>Conformes</span><b>${k('atendido')}</b></div>
-    <div class="caixa kpi amarelo"><span>Em parte</span><b>${k('parcial')}</b></div>
-    <div class="caixa kpi vermelho"><span>Não conformes</span><b>${k('nao_atendido')}</b></div>
-    <div class="caixa kpi"><span>Não avaliados</span><b>${k('avaliar')}</b></div>
-    <div class="caixa kpi"><span>Atendimento</span><b>${ap.length?Math.round(100*k('atendido')/ap.length):0}%</b></div>
-    <div class="caixa kpi"><span>Não se aplicam</span><b>${todas.filter(o=>o.situacao==='nao_aplicavel').length}</b></div>
-  </div>
-  ${isoNovidades.length?`<div class="aviso alerta">${isoNovidades.length} lei(s) nova(s) encontrada(s) pela busca automática para avaliar. <button class="btn-link" onclick="ir('requisitos_lei')">Avaliar agora</button></div>`:''}
-  <div class="filtros">${fBusca('Buscar requisito, lei ou evidência')}${fSel('sit',SIT.concat([['alterada','Lei alterada (reavaliar)'],['vencendo','Reavaliação vencendo (30 dias)'],['validar','Aguardando validação do gestor'],['refazer','Gestor pediu para refazer'],['sem_resp','Sem responsável']]),'Todas as situações')}
-    ${fSel('tag',TAGS,'Todos os tipos de requisito')}${fSel('tema',TEMAS,'Todos os assuntos')}${fSel('area',areasL(),'Todas as áreas')}${fSel('resp',resps,'Todos os responsáveis')}
-    ${fSel('esfera',ESFERAS,'Federal, estadual e municipal')}${fSel('tipo',TIPOS_REQ,'Todas as espécies')}
-    <label class="checks" style="align-items:center"><label><input type="checkbox" ${f.na?'checked':''} onchange="setF('na',this.checked)"> mostrar os que não se aplicam</label></label></div>
-  <div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Requisito</th><th>Leis e normas</th><th>Situação</th><th>Registro da conformidade</th><th>Área / responsável</th><th>Reavaliação</th><th>Gestor</th></tr></thead><tbody>${linhas||'<tr><td colspan="7" class="vazio">Nada encontrado.</td></tr>'}</tbody></table></div>
-  <div class="mini" style="margin-top:8px">${l.length} requisito(s)${l.length>400?' — mostrando os 400 primeiros; use os filtros':''}.</div>`;
-}
 function novaObrigLei(){
   const reqs=G.req.filter(r=>r.ativo!==false).map(r=>[r.id,r.titulo]).sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));
   abrirDrawer('<h3>Novo requisito</h3><div class="mini">Escolha a lei ou norma que pede isso (ou cadastre a lei antes, na visão por lei).</div>',`<div class="form">
@@ -1200,56 +1181,6 @@ async function salvarNovaObrig(){
   const rid=val('no-req'),txt=val('no-txt');if(!rid||!txt){alert('Escolha a lei e escreva o que ela exige.');return;}
   const{data,error}=await sb.from('iso_obrigacoes').insert({requisito_id:rid,obrigacao:txt,artigo:val('no-art'),area_id:val('no-area'),tags:marcados('no-tag'),ordem:obrigAtivas(rid).length+1,criado_por:meuNome()}).select('id').single();
   if(erroSB(error))return;await recarregarISO();await sincronizarSituacaoLei(rid);render();abrirObrig(data.id);toast('Requisito cadastrado');
-}
-function abrirObrig(oid){
-  const o=G.obr.find(x=>x.id===oid);if(!o)return;const r=reqDe(o);
-  const rel=(o.normas_relacionadas||[]).map(id=>G.req.find(x=>x.id===id)).filter(Boolean);
-  const outrasLeis=G.req.filter(x=>x.ativo!==false&&x.id!==r.id&&!(o.normas_relacionadas||[]).includes(x.id)).map(x=>[x.id,x.titulo]).sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));
-  const hist=avalDe(oid).slice(0,8),pl=planos().filter(a=>a.iso_obrigacao_id===oid&&!a.plano_pai_id),oc=G.ocor.filter(x=>x.obrigacao_id===oid),dc=docsDaObrig(oid);
-  const docsLivres=G.docs.filter(d=>d.ativo!==false&&!(d.obrigacoes||[]).includes(oid)).map(d=>[d.id,d.titulo]);
-  const c=CONF_ROT[conf(o)];
-  abrirDrawer(`<h3>${o.artigo?esc(o.artigo)+' — ':''}${esc(leiCurta(r))}</h3><div class="mini">${esc(r.titulo||'')}</div>`,
-  `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${bSit(o.situacao)}${o.alterada_lei?'<span class="badge b-alerta">a lei mudou: reavaliar</span>':''}${o.na_diagnostico?'<span class="badge b-cinza">não se aplica pelo diagnóstico</span>':''}${o.situacao!=='nao_aplicavel'?`<span class="badge ${c[1]}">Gestor: ${c[0]}</span>`:''}</div>
-  <div class="sec">O que é preciso cumprir</div><div class="texto">${esc(o.obrigacao)}</div>
-  <div style="margin-top:8px">${TAGS.map(([k])=>tagHtml(k,(o.tags||[]).includes(k),`alternarTagObrig('${oid}','${k}')`)).join('')}</div>
-  <div class="sec">Leis e normas que pedem isso</div>
-  <div class="obrig" style="padding:9px 12px"><b>${esc(r.titulo||'')}</b>${r.link?` · <a href="${esc(r.link)}" target="_blank" rel="noopener">texto oficial</a>`:''}<div class="mini">${esc([rot(TIPOS_REQ,r.tipo),rot(ESFERAS,r.esfera),r.municipio,r.orgao].filter(Boolean).join(' · '))}</div></div>
-  ${rel.map(x=>`<div class="obrig" style="padding:9px 12px"><div class="top"><div>${esc(x.titulo)}<div class="mini">${esc([rot(TIPOS_REQ,x.tipo),rot(ESFERAS,x.esfera),x.municipio].filter(Boolean).join(' · '))}</div></div><button class="btn-link" onclick="relacionarLei('${oid}','${x.id}',false)">tirar</button></div></div>`).join('')}
-  <div style="display:flex;gap:6px;margin-top:4px"><select id="ob-rel" style="flex:1;min-width:0;padding:6px 8px;border:1px solid var(--borda);border-radius:8px;max-width:100%">${opts(outrasLeis,'','Acrescentar outra lei ou NBR que pede o mesmo…')}</select><button class="btn" onclick="relacionarLei('${oid}',val('ob-rel'),true)">Acrescentar</button></div>
-  <div class="sec">Como cumprir e o que mostrar ao auditor</div>
-  <div class="form"><div class="campo full"><label>Orientação (passo a passo)</label><textarea id="ob-orient">${esc(o.orientacao||'')}</textarea></div>
-    <div class="campo full"><label>Sugestão de evidência (o que o auditor quer ver)</label><textarea id="ob-sug">${esc(o.evidencia_sugerida||'')}</textarea></div></div>
-  <div class="botoes" style="justify-content:flex-start;margin-top:6px"><button class="btn" onclick="salvarObrigCampos('${oid}',{orientacao:val('ob-orient'),evidencia_sugerida:val('ob-sug')},'Orientação salva')">Salvar orientação</button></div>
-  <div class="sec">Registro da conformidade</div>
-  <div class="form">
-    <div class="campo"><label>Situação</label><select id="rc-sit">${opts(SIT,o.situacao==='avaliar'?'atendido':o.situacao)}</select></div>
-    <div class="campo"><label>Data</label><input type="date" id="rc-data" value="${hojeISO()}"></div>
-    <div class="campo full"><label>Evidência ${o.evidencia_sugerida?`<button class="btn-link" style="font-weight:400" onclick="$('rc-evid').value=$('ob-sug').value">usar a sugestão</button>`:''}</label><textarea id="rc-evid">${esc(o.evidencia||'')}</textarea></div>
-    <div class="campo full"><label>Observação desta avaliação</label><input id="rc-obs"></div>
-  </div><div class="botoes"><button class="btn btn-p" onclick="registrarConformidade('${oid}')">Gravar avaliação</button></div>
-  <div class="sec">Responsabilidade e reavaliação</div>
-  <div class="form"><div class="campo"><label>Área</label>${selArea('ob-area',o.area_id)}</div>
-    <div class="campo"><label>Responsável</label><input id="ob-resp2" list="dl-pessoas-ms" value="${esc(o.responsavel||'')}"></div>
-    <div class="campo"><label>Reavaliar a cada (meses)</label><input type="number" min="1" max="120" id="ob-per2" value="${esc(o.periodicidade_meses||'')}" placeholder="vazio = 12 (conferência geral)"></div>
-    <div class="campo"><label>Próxima reavaliação</label><input disabled value="${esc(fmt(o.proximo_vencimento)||'calculada ao avaliar')}"></div></div>
-  <div class="botoes" style="justify-content:flex-start;margin-top:6px"><button class="btn" onclick="salvarResp('${oid}')">Salvar responsável</button></div>
-  <div class="sec">Documentos ligados (${dc.length})</div>
-  ${dc.map(d=>`<div class="obrig" style="padding:9px 12px"><div class="top"><div>${d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.titulo)}</a>`:esc(d.titulo)}<div class="mini">${esc([rot(DOC_TIPOS,d.tipo),d.numero,d.validade?'validade '+fmt(d.validade):''].filter(Boolean).join(' · '))}</div></div><button class="btn-link" onclick="ligarDoc('${oid}','${d.id}',false)">tirar</button></div></div>`).join('')||'<div class="mini">Nenhum documento ligado.</div>'}
-  <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><select id="ob-doc" style="flex:1;min-width:200px;padding:6px 8px;border:1px solid var(--borda);border-radius:8px">${opts(docsLivres,'','Ligar um documento já cadastrado…')}</select><button class="btn" onclick="ligarDoc('${oid}',val('ob-doc'),true)">Ligar</button><button class="btn" onclick="abrirDoc(null,null,'${oid}')">+ Documento novo</button></div>
-  <div class="sec">Planos de ação (${pl.length})</div>
-  ${pl.map(a=>linhaPlano(a)).join('')||'<div class="mini">Nenhum plano de ação.</div>'}
-  <div class="botoes" style="justify-content:flex-start"><button class="btn" onclick="abrirPlano(null,{iso_obrigacao_id:'${oid}',iso_requisito_id:'${o.requisito_id}',iso_tipo:'acao',plano_tipo:'corretiva',area_id:'${o.area_id||''}',responsavel:${JSON.stringify(o.responsavel||'').replace(/"/g,'&quot;')},descricao:${JSON.stringify('Atender: '+String(o.obrigacao).slice(0,120)).replace(/"/g,'&quot;')}})">+ Plano de ação</button><button class="btn" onclick="abrirOcorrencia(null,{obrigacao_id:'${oid}',requisito_id:'${o.requisito_id}'})">+ Ocorrência</button></div>
-  ${oc.length?`<div class="sec">Ocorrências ligadas</div>${oc.map(x=>`<div class="obrig" style="padding:9px 12px;cursor:pointer" onclick="abrirOcorrencia('${x.id}')">Nº ${x.numero} — ${esc(x.titulo)} <span class="badge b-cinza">${esc(rot(OC_SIT,x.situacao))}</span></div>`).join('')}`:''}
-  <div class="sec">Diagnóstico: quando este requisito vale</div>
-  <div class="mini">Atividades: ${(o.atividades||[]).length?(o.atividades||[]).map(a=>esc(rot(ATIV,a))).join(', '):'todas'} (muda na ficha completa). Condições: marcando uma pergunta, o requisito só vale enquanto a resposta for "sim".</div>
-  <select id="ob-cond" multiple size="6" style="width:100%;margin-top:6px;border:1px solid var(--borda);border-radius:8px;padding:4px">${diagLista().filter(d=>!d.chave.startsWith('ativ:')).map(d=>`<option value="${esc(d.chave)}"${(o.condicoes||[]).includes(d.chave)?' selected':''}>${esc(d.pergunta)} (${esc(d.resposta==='sim'?'sim':d.resposta==='nao'?'não':'pendente')})</option>`).join('')}</select>
-  <div class="botoes" style="justify-content:flex-start;margin-top:6px"><button class="btn" onclick="salvarCondicoes('${oid}')">Salvar condições</button></div>
-  ${ehAdmin()&&o.situacao!=='nao_aplicavel'?`<div class="sec">Validação do gestor</div>
-  <div class="mini">${o.conferencia_em?`${esc(c[0])} por ${esc(o.conferencia_por||'')} em ${new Date(o.conferencia_em).toLocaleString('pt-BR')}${o.conferencia_obs?' — '+esc(o.conferencia_obs):''}`:'Ainda não validado.'}</div>
-  <div class="form" style="margin-top:6px"><div class="campo full"><label>Comentário (obrigatório para mandar refazer)</label><input id="cf-obs" value="${esc(conf(o)==='refazer'?o.conferencia_obs||'':'')}"></div></div>
-  <div class="botoes"><button class="btn btn-x" onclick="validarGestor('${oid}','refazer')">Mandar refazer</button><button class="btn btn-p" onclick="validarGestor('${oid}','ok')">Aprovar</button></div>`:(conf(o)==='refazer'?`<div class="aviso alerta" style="margin-top:12px">O gestor pediu para refazer: ${esc(o.conferencia_obs||'')}</div>`:'')}
-  ${hist.length?`<div class="sec">Histórico</div><div class="hist" style="border:0">${hist.map(a=>`${fmt(a.data)} · ${a.tipo==='avaliacao'?esc(rot(SIT,a.situacao)):a.tipo==='execucao'?'Executada':'Plano de ação concluído'}${a.evidencia?' · '+esc(a.evidencia):''}${a.observacao?' — '+esc(a.observacao):''}${a.avaliado_por?' ('+esc(a.avaliado_por)+')':''}`).join('<br>')}</div>`:''}
-  <div class="botoes" style="justify-content:flex-start;margin-top:16px"><button class="btn" onclick="abrirObrigacaoISO('${oid}')">Ficha completa (validação da interpretação, empresas, atividades)</button></div>`);
 }
 async function salvarObrigCampos(oid,d,msg){
   const{error}=await sb.from('iso_obrigacoes').update(Object.assign(d,{atualizado_em:new Date().toISOString()})).eq('id',oid);if(erroSB(error))return;
@@ -1588,6 +1519,382 @@ function telaAreas(){
 }
 async function novaArea(){const n=prompt('Nome da área');if(!n)return;const{error}=await sb.from('gestao_areas').insert({nome:n.trim(),ordem:(G.areas.length+1)*10});if(erroSB(error))return;G.areas=(await lerTudo('gestao_areas','ordem')).data;render();}
 async function salvarArea(id,d){const{error}=await sb.from('gestao_areas').update(d).eq('id',id);if(erroSB(error))return;G.areas=(await lerTudo('gestao_areas','ordem')).data;toast('Salvo');}
+
+/* =====================================================================
+   v101.1 — telas ajustadas pelo vídeo da demonstração da Greenlegis
+   (agenda em linha do tempo, planilha agrupada com colunas, edição
+   múltipla e ajustes rápidos, registro em abas, LAIA com cores,
+   indicadores em cartões, etapas da ocorrência)
+   ===================================================================== */
+const SVG=p=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICO={
+  req:SVG('<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'),
+  doc:SVG('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'),
+  plano:SVG('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+  ocor:SVG('<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'),
+  aud:SVG('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
+  comp:SVG('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
+  ok:SVG('<path d="M20 6L9 17l-5-5"/>'),
+  x:SVG('<circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/>'),
+  meio:SVG('<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>'),
+  alerta:SVG('<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'),
+  menos:SVG('<path d="M5 12h14"/>'),
+  joia:SVG('<path d="M7 10v12M15 5.9L14 10h5.8a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.4 22H7V10l4-8a3 3 0 0 1 4 3.9z"/>'),
+  refazer:SVG('<path d="M1 4v6h6"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/>'),
+  lapis:SVG('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  link:SVG('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>')
+};
+const ls={get(k,p){try{const v=localStorage.getItem(k);return v?JSON.parse(v):p;}catch(e){return p;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+const pare='event.stopPropagation();';
+
+/* ---------- AGENDA (linha do tempo por dia) ---------- */
+const AG_CAT=[['req','Requisitos legais'],['doc','Documentos e certidões'],['plano','Planos de ação e tarefas'],['ocor','Ocorrências, riscos e mudanças'],['aud','Autoauditoria e normas'],['comp','Compromissos']];
+function catDe(i){const a=i.abrir||'';if(/abrirRequisito|abrirObrig/.test(a))return'req';if(/abrirDoc|window\.open/.test(a))return'doc';if(/abrirPlano/.test(a))return'plano';if(/abrirOcorrencia|abrirRisco|abrirMudanca/.test(a))return'ocor';if(/abrirNorma|abrirClausula/.test(a))return'aud';return'comp';}
+function rotDia(s){const d=diasAte(s);if(d===0)return'Hoje';if(d===1)return'Amanhã';const t=dataLocal(s).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});return t.charAt(0).toUpperCase()+t.slice(1);}
+function telaAgenda(){
+  const c=contagens(),cat=G.f.cat||'';
+  const it=itensAgenda().map(i=>Object.assign(i,{cat:catDe(i)})).filter(i=>!cat||i.cat===cat);
+  const item=i=>{const d=diasAte(i.data),v=d<0;return`<div class="tl-item${v?' venc':''}" onclick="${i.abrir}"><div class="tl-ic">${ICO[i.cat]||ICO.comp}</div><div class="tl-tx"><div class="ag-tit">${esc(i.tit)}</div><div class="ag-orig">${esc(i.orig)}</div></div><div>${v?`<span class="badge b-vencido">Vencido</span><div class="mini" style="text-align:right">${fmt(i.data)}</div>`:d>30?`<span class="mini">${fmt(i.data)}</span>`:''}</div></div>`;};
+  const venc=it.filter(i=>diasAte(i.data)<0),prox=it.filter(i=>{const d=diasAte(i.data);return d>=0&&d<=30;}),depois=it.filter(i=>diasAte(i.data)>30);
+  let tl='';
+  if(venc.length)tl+=`<div class="tl-dia venc">Vencidos (${venc.length})</div>${venc.map(item).join('')}`;
+  const dias=[...new Set(prox.map(i=>i.data))];
+  if(!dias.includes(hojeISO()))tl+=`<div class="tl-dia hoje">Hoje</div><div class="mini" style="margin:0 0 8px">Nada vence hoje.</div>`;
+  dias.forEach(dt=>{tl+=`<div class="tl-dia${dt===hojeISO()?' hoje':''}">${esc(rotDia(dt))}</div>${prox.filter(i=>i.data===dt).map(item).join('')}`;});
+  const meses=[...new Set(depois.map(i=>String(i.data).slice(0,7)))];
+  meses.forEach(m=>{const t=dataLocal(m+'-01').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});tl+=`<div class="tl-dia">${esc(t.charAt(0).toUpperCase()+t.slice(1))}</div>${depois.filter(i=>String(i.data).slice(0,7)===m).map(item).join('')}`;});
+  // pendências sem data
+  const pend=[];
+  const p=(n,txt,orig,acao)=>{if(n)pend.push(`<div class="pd-item" onclick="${acao}"><b>${n}</b><div><div>${txt}</div><div class="ag-orig">${orig}</div></div></div>`);};
+  p(G.obr.filter(o=>o.ativo!==false&&o.situacao==='avaliar'&&aplicDe(o)!=='informativa').length,'requisito(s) legal(is) a avaliar','Requisitos legais',`ir('requisitos');setF('sit','avaliar')`);
+  p(G.obr.filter(o=>o.ativo!==false&&o.conferencia==='refazer').length,'requisito(s) que o gestor mandou refazer','Requisitos legais',`ir('requisitos');setF('sit','refazer')`);
+  if(ehAdmin())p(G.obr.filter(o=>o.ativo!==false&&(o.conferencia||'pendente')==='pendente'&&o.ultima_avaliacao&&o.situacao!=='nao_aplicavel').length,'avaliado(s) aguardando a sua validação','Requisitos legais',`ir('requisitos');setF('sit','validar')`);
+  p(G.diag.filter(d=>d.ativo!==false&&d.resposta==='pendente').length,'pergunta(s) do diagnóstico sem resposta','Diagnóstico da empresa',`ir('diagnostico')`);
+  p(c.docsFalta,'documento(s) que o auditor vai pedir ainda não existem','Documentos do auditor',`ir('documentos');setF('sit','falta')`);
+  p(G.cla.filter(x=>x.ativo!==false&&['9001','14001'].includes(x.norma)&&naNorma(x.norma)&&!x.ultima_avaliacao).length,'item(ns) da ISO sem autoavaliação','Autoauditoria ISO',`ir('auditoria')`);
+  p(normasTec().filter(r=>r.ativo!==false&&naNorma(r.norma)&&!r.norma_conferida_em).length,'norma(s) técnica(s) não conferida(s) no catálogo da ABNT','Normas técnicas',`ir('normas')`);
+  // indicadores resumidos
+  const ap=obrigVisiveis().filter(o=>o.situacao!=='nao_aplicavel'&&aplicDe(o)!=='informativa'),k=s=>ap.filter(o=>o.situacao===s).length;
+  const pc=ap.length?Math.round(100*k('atendido')/ap.length):0;
+  const hoje=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  return`<div class="ola"><div>Olá, ${esc(String(meuNome()).split(/[ @]/)[0])}! Que bom ter você aqui.</div><div style="opacity:.9">${esc(hoje.charAt(0).toUpperCase()+hoje.slice(1))}</div></div>
+  <div class="cab"><div><h2>Agenda corporativa</h2><div class="sub">Tudo o que vence ou precisa de atenção, dia a dia: prazos de leis, reavaliações dos requisitos, autoavaliações, documentos, certidões, planos de ação, ocorrências e compromissos.</div></div>
+    <div class="acoes"><select class="sel-cab" onchange="setF('cat',this.value)">${opts(AG_CAT,cat,'Todos os compromissos')}</select><button class="btn btn-p" onclick="abrirCompromisso()">+ Compromisso</button></div></div>
+  <div class="kpis">
+    <div class="caixa kpi ${c.atrasados?'vermelho':'verde'}"><span>Vencidos</span><b>${c.atrasados}</b></div>
+    <div class="caixa kpi ${c.proximos?'amarelo':''}"><span>Vencem em 30 dias</span><b>${c.proximos}</b></div>
+    <div class="caixa kpi ${c.obrigNao?'vermelho':''}"><span>Requisitos não atendidos ou em parte</span><b>${c.obrigNao}</b></div>
+    <div class="caixa kpi ${c.docsFalta?'amarelo':''}"><span>Documentos que faltam</span><b>${c.docsFalta}</b></div>
+  </div>
+  <div class="ag-cols"><div class="tl">${tl||'<div class="caixa vazio">Nada vencendo nos próximos 120 dias.</div>'}</div>
+    <div class="ag-lado">
+      <div class="caixa lado-box"><h3>Seus indicadores</h3><div class="mini" style="margin-bottom:8px">Requisitos legais que se aplicam: ${ap.length}</div>
+        <div class="trilho-g">${[['atendido','#4caf50'],['parcial','#f0b429'],['nao_atendido','#e57373'],['avaliar','#c9d1da']].map(([s,cor])=>`<i style="width:${ap.length?k(s)/ap.length*100:0}%;background:${cor}"></i>`).join('')}</div>
+        <div class="lado-num"><span><b style="color:#1b5e20">${pc}%</b> atendido</span><span><b>${k('nao_atendido')}</b> não atendidos</span><span><b>${k('avaliar')}</b> a avaliar</span></div>
+        <button class="btn" style="width:100%;justify-content:center;margin-top:10px" onclick="ir('indicadores')">Ver indicadores</button></div>
+      ${pend.length?`<div class="caixa lado-box"><h3>Pendências sem data</h3>${pend.join('')}</div>`:''}
+      ${G.agenda.some(a=>a.concluido)?`<div class="caixa lado-box"><h3>Compromissos concluídos</h3>${G.agenda.filter(a=>a.concluido).slice(-6).reverse().map(a=>`<div class="pd-item" onclick="abrirCompromisso('${a.id}')"><span class="mini" style="margin:0">${fmt(a.data)}</span><div>${esc(a.titulo)}</div></div>`).join('')}</div>`:''}
+    </div></div>`;
+}
+
+/* ---------- PLANILHA DE REQUISITOS ---------- */
+const PL_COLS=[['leis','Leis e normas'],['sit','Situação'],['reg','Registro da conformidade'],['area','Área'],['resp','Responsável'],['prox','Próxima avaliação'],['val','Validação do gestor']];
+const PL_GRUPOS=[['tema','Assunto'],['area','Área'],['lei','Lei / norma'],['sit','Situação'],['nenhum','Sem agrupamento']];
+const ST_ICO={atendido:['ok','#1b7a35'],parcial:['meio','#9a6b00'],nao_atendido:['x','#c0392b'],avaliar:['alerta','#6b7785'],nao_aplicavel:['menos','#9aa3ad']};
+G.sel=new Set();G.colap=new Set();
+const plCols=()=>ls.get('gestao_pl_cols',PL_COLS.map(c=>c[0]));
+const plGrupo=()=>ls.get('gestao_pl_grupo','tema');
+function filtrarPlanilha(){
+  const f=G.f,ordem={nao_atendido:1,parcial:2,avaliar:3,atendido:4,nao_aplicavel:6};
+  const l=obrigVisiveis().filter(o=>{
+    const r=reqDe(o);
+    if(!f.na&&o.situacao==='nao_aplicavel'&&f.sit!=='nao_aplicavel')return false;
+    if(f.sit){if(f.sit==='alterada'){if(!o.alterada_lei)return false;}else if(f.sit==='refazer'){if(conf(o)!=='refazer')return false;}
+      else if(f.sit==='validar'){if(conf(o)!=='pendente'||!o.ultima_avaliacao||o.situacao==='nao_aplicavel')return false;}
+      else if(f.sit==='sem_resp'){if(o.responsavel||o.situacao==='nao_aplicavel')return false;}
+      else if(f.sit==='vencendo'){if(!o.proximo_vencimento||diasAte(o.proximo_vencimento)>30)return false;}
+      else if(f.sit==='sem_evid'){if((o.evidencia||'').trim()||o.situacao==='nao_aplicavel')return false;}
+      else if(o.situacao!==f.sit)return false;}
+    if(f.tema&&(r.tema||'')!==f.tema)return false;
+    if(f.tag&&!(o.tags||[]).includes(f.tag))return false;
+    if(f.area&&(o.area_id||'')!==f.area)return false;
+    if(f.resp&&(o.responsavel||'')!==f.resp)return false;
+    if(f.esfera&&r.esfera!==f.esfera)return false;
+    if(f.tipo&&r.tipo!==f.tipo)return false;
+    if(f.cond&&!chavesObrig(o).includes(f.cond))return false;
+    return casaBusca(o.obrigacao,o.artigo,r.titulo,r.orgao,o.evidencia,o.responsavel);
+  });
+  return l.sort((a,b)=>(b.alterada_lei?1:0)-(a.alterada_lei?1:0)||(conf(b)==='refazer')-(conf(a)==='refazer')||(ordem[a.situacao]||5)-(ordem[b.situacao]||5)||leiCurta(reqDe(a)).localeCompare(leiCurta(reqDe(b)),'pt-BR'));
+}
+function grupoDe(o,g){const r=reqDe(o);
+  if(g==='tema')return[r.tema||'_',r.tema?rot(TEMAS,r.tema):'Sem assunto'];
+  if(g==='area')return[o.area_id||'_',nomeArea(o.area_id)||'Sem área'];
+  if(g==='lei')return[r.id||'_',r.titulo||'Sem lei'];
+  if(g==='sit')return[o.situacao,rot(SIT,o.situacao)];
+  return['',''];}
+function celSit(o){const[i,cor]=ST_ICO[o.situacao]||ST_ICO.avaliar;
+  return`<div class="st" style="color:${cor}">${ICO[i]}<span>${esc(rot(SIT,o.situacao))}</span>${o.alterada_lei?`<span class="badge b-vencido">lei alterada</span>`:''}${o.na_diagnostico?'<span class="mini">pelo diagnóstico</span>':''}</div>`;}
+function celReg(o){
+  const dc=docsDaObrig(o.id),pl=planos().filter(a=>a.iso_obrigacao_id===o.id&&!a.plano_pai_id),oc=G.ocor.filter(x=>x.obrigacao_id===o.id&&x.ativo!==false);
+  return`<div class="reg">${o.evidencia?`<div class="reg-txt">${esc(o.evidencia)}</div>`:'<span class="mini" style="margin:0">sem registro</span>'}
+    ${dc.map(d=>{const v=d.validade?diasAte(d.validade):null;return d.url?`<a class="lk" href="${esc(d.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${ICO.doc}${esc(d.titulo)}${v!==null&&v<0?' <span class="badge b-vencido">vencido</span>':''}</a>`:`<button class="lk" onclick="${pare}abrirDoc('${d.id}')">${ICO.doc}${esc(d.titulo)}</button>`;}).join('')}
+    ${pl.map(a=>{const p=prazoDe(a),atr=!feito(a)&&p&&diasAte(p)<0;return`<button class="lk" onclick="${pare}abrirPlano('${a.id}')">${ICO.plano}${esc(String(a.descricao||'').split('\n')[0].slice(0,60))}${feito(a)?' <span class="badge b-ok">concluído</span>':atr?' <span class="badge b-vencido">atrasado</span>':''}</button>`;}).join('')}
+    ${oc.map(x=>`<button class="lk" onclick="${pare}abrirOcorrencia('${x.id}')">${ICO.ocor}Ocorrência ${x.numero?'nº '+x.numero:''} ${esc(String(x.titulo||'').slice(0,40))}</button>`).join('')}
+    <button class="lapis" title="Registrar a conformidade" onclick="${pare}abrirObrig('${o.id}','registro')">${ICO.lapis}</button></div>`;
+}
+function celProx(o){
+  if(o.situacao==='nao_aplicavel')return'';
+  const d=o.proximo_vencimento?diasAte(o.proximo_vencimento):null;
+  return`<button class="cal${d!==null&&d<0?' venc':''}" title="Reavaliar a cada…" onclick="${pare}popPeriodo(event,'${o.id}')">${ICO.comp}<span>${o.proximo_vencimento?fmt(o.proximo_vencimento):'definir'}</span>${o.periodicidade_meses?`<span class="mini" style="margin:0">a cada ${o.periodicidade_meses} ${o.periodicidade_meses==1?'mês':'meses'}</span>`:''}</button>`;
+}
+function celVal(o){
+  if(o.situacao==='nao_aplicavel')return'';
+  const v=conf(o),cor=v==='ok'?'#1b7a35':v==='refazer'?'#c0392b':'#6b7785',i=v==='ok'?'joia':v==='refazer'?'refazer':'alerta';
+  return`<button class="st val" style="color:${cor}" title="${ehAdmin()?'Validar':'Ver a validação'}" onclick="${pare}${ehAdmin()?`popValidacao(event,'${o.id}')`:`abrirObrig('${o.id}','validacao')`}">${ICO[i]}<span>${esc(CONF_ROT[v][0])}</span>${o.conferencia_em?`<span class="mini" style="margin:0">${esc(o.conferencia_por||'')}<br>${new Date(o.conferencia_em).toLocaleDateString('pt-BR')}</span>`:''}</button>`;
+}
+function telaPlanilha(){
+  const f=G.f,cols=plCols(),g=plGrupo(),ver=k=>cols.includes(k);
+  const l=filtrarPlanilha(),ids=new Set(l.map(o=>o.id));
+  [...G.sel].forEach(id=>{if(!ids.has(id))G.sel.delete(id);});
+  const todas=obrigVisiveis(),ap=todas.filter(o=>o.situacao!=='nao_aplicavel'&&aplicDe(o)!=='informativa');
+  const k=s=>ap.filter(o=>o.situacao===s).length;
+  const resps=[...new Set(todas.map(o=>o.responsavel).filter(Boolean))].sort().map(x=>[x,x]);
+  const nCol=2+cols.length;
+  const linha=o=>{const r=reqDe(o),rel=(o.normas_relacionadas||[]).map(id=>G.req.find(x=>x.id===id)).filter(Boolean);
+    const lei=x=>x.link?`<a href="${esc(x.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(leiCurta(x))}</a>`:esc(leiCurta(x));
+    return`<tr class="clic${G.sel.has(o.id)?' marcada':''}" onclick="abrirObrig('${o.id}')"><td class="ck" onclick="event.stopPropagation()"><input type="checkbox" ${G.sel.has(o.id)?'checked':''} onchange="marcarObrig('${o.id}',this.checked)"></td>
+      <td style="min-width:240px"><div style="margin-bottom:4px">${(o.tags||[]).map(t=>tagHtml(t)).join('')}</div>${o.artigo?`<b>${esc(o.artigo)}</b> — `:''}${esc(o.obrigacao)}<div><button class="btn-link" style="font-size:12px" onclick="${pare}abrirObrig('${o.id}','registro')">Detalhamento do requisito</button></div></td>
+      ${ver('leis')?`<td style="min-width:110px">${lei(r)}<div class="mini">${esc([rot(ESFERAS,r.esfera),r.municipio].filter(Boolean).join(' · '))}</div>${rel.map(x=>`<div class="mini">${lei(x)}</div>`).join('')}</td>`:''}
+      ${ver('sit')?`<td>${celSit(o)}</td>`:''}
+      ${ver('reg')?`<td style="min-width:200px;max-width:320px">${celReg(o)}</td>`:''}
+      ${ver('area')?`<td>${esc(nomeArea(o.area_id))}</td>`:''}
+      ${ver('resp')?`<td>${esc(o.responsavel||'')}</td>`:''}
+      ${ver('prox')?`<td>${celProx(o)}</td>`:''}
+      ${ver('val')?`<td>${celVal(o)}</td>`:''}</tr>`;};
+  let corpo='';const lim=l.slice(0,400);
+  if(g==='nenhum')corpo=lim.map(linha).join('');
+  else{const gs=[];const mapa={};lim.forEach(o=>{const[kk,n]=grupoDe(o,g);if(!mapa[kk]){mapa[kk]={n,l:[]};gs.push(kk);}mapa[kk].l.push(o);});
+    gs.sort((a,b)=>mapa[a].n.localeCompare(mapa[b].n,'pt-BR'));
+    corpo=gs.map(kk=>{const x=mapa[kk],fechado=G.colap.has(g+':'+kk),nc=x.l.filter(o=>o.situacao==='nao_atendido').length,na=x.l.filter(o=>o.situacao==='avaliar').length;
+      return`<tr class="grp" onclick="alternarGrupo('${g}:${esc(kk)}')"><td colspan="${nCol}"><span class="seta">${fechado?'&#9656;':'&#9662;'}</span> ${esc(x.n)} <span class="mini" style="display:inline">(${x.l.length}${nc?` · ${nc} não atendido(s)`:''}${na?` · ${na} a avaliar`:''})</span></td></tr>${fechado?'':x.l.map(linha).join('')}`;}).join('');}
+  const salvos=ls.get('gestao_filtros_salvos',{});
+  return`<div class="cab"><div><h2>Requisitos legais</h2><div class="sub">Uma linha por requisito: o que a empresa precisa cumprir, as leis e normas que pedem isso, a situação, o registro da conformidade, a área, o responsável, a próxima avaliação e a validação do gestor. Clique numa linha para abrir o requisito; o lápis, a data e a validação mudam ali mesmo.</div></div>
+    <div class="acoes"><button class="btn" onclick="ir('requisitos_lei')" title="Lista por lei: leis novas, versões, validação da interpretação, locais, Excel e quadro para auditoria">Ver por lei</button><button class="btn" onclick="imprimirPlanilha()">Imprimir</button><button class="btn btn-p" onclick="novaObrigLei()">+ Requisito</button></div></div>
+  <div class="kpis">
+    <div class="caixa kpi verde clicavel" onclick="setF('sit','atendido')"><span>Atendidos</span><b>${k('atendido')}</b></div>
+    <div class="caixa kpi amarelo clicavel" onclick="setF('sit','parcial')"><span>Em parte</span><b>${k('parcial')}</b></div>
+    <div class="caixa kpi vermelho clicavel" onclick="setF('sit','nao_atendido')"><span>Não atendidos</span><b>${k('nao_atendido')}</b></div>
+    <div class="caixa kpi clicavel" onclick="setF('sit','avaliar')"><span>A avaliar</span><b>${k('avaliar')}</b></div>
+    <div class="caixa kpi"><span>Atendimento</span><b>${ap.length?Math.round(100*k('atendido')/ap.length):0}%</b></div>
+    <div class="caixa kpi clicavel" onclick="G.f.na=true;setF('sit','nao_aplicavel')"><span>Não se aplicam</span><b>${todas.filter(o=>o.situacao==='nao_aplicavel').length}</b></div>
+  </div>
+  ${isoNovidades.length?`<div class="aviso alerta">${isoNovidades.length} lei(s) nova(s) encontrada(s) pela busca automática para avaliar. <button class="btn-link" onclick="ir('requisitos_lei')">Avaliar agora</button></div>`:''}
+  ${todas.some(o=>o.alterada_lei)?`<div class="aviso erro">${todas.filter(o=>o.alterada_lei).length} requisito(s) com lei alterada: reavalie. <button class="btn-link" onclick="setF('sit','alterada')">Ver</button></div>`:''}
+  <div class="barra-pl caixa">
+    <label>Agrupar por <select onchange="ls.set('gestao_pl_grupo',this.value);render()">${opts(PL_GRUPOS,g)}</select></label>
+    <button class="btn" onclick="popColunas(event)">Colunas</button>
+    <button class="btn" ${G.sel.size?'':'disabled'} onclick="edicaoMultipla()">Edição múltipla${G.sel.size?' ('+G.sel.size+')':''}</button>
+    ${G.sel.size?`<button class="btn-link" onclick="G.sel.clear();render()">desmarcar</button>`:''}
+    <span class="esp"></span>
+    <select onchange="aplicarFiltroSalvo(this.value)">${opts(Object.keys(salvos).sort().map(n=>[n,n]),'','Filtros salvos…')}</select>
+    <button class="btn" onclick="salvarFiltro()">Salvar filtro</button>
+    <button class="btn" onclick="exportarPlanilhaReq()">Exportar</button>
+  </div>
+  <div class="filtros">${fBusca('Buscar requisito, lei ou evidência')}${fSel('sit',SIT.concat([['alterada','Lei alterada (reavaliar)'],['vencendo','Reavaliação vencendo (30 dias)'],['sem_evid','Sem registro de evidência'],['validar','Aguardando validação do gestor'],['refazer','Gestor pediu para refazer'],['sem_resp','Sem responsável']]),'Todas as situações')}
+    ${fSel('tag',TAGS,'Todos os tipos de requisito')}${fSel('tema',TEMAS,'Todos os assuntos')}${fSel('area',areasL(),'Todas as áreas')}${fSel('resp',resps,'Todos os responsáveis')}
+    ${fSel('esfera',ESFERAS,'Federal, estadual e municipal')}${fSel('tipo',TIPOS_REQ,'Todas as espécies')}
+    <label class="checks" style="align-items:center"><label><input type="checkbox" ${f.na?'checked':''} onchange="setF('na',this.checked)"> mostrar os que não se aplicam</label></label>
+    ${Object.keys(f).some(x=>f[x])?`<button class="btn-link" onclick="G.f={};render()">limpar filtros</button>`:''}</div>
+  <div class="caixa tabela-wrap rolagem"><table class="t pl"><thead><tr><th class="ck"><input type="checkbox" title="Marcar todos" ${lim.length&&lim.every(o=>G.sel.has(o.id))?'checked':''} onchange="marcarTodos(this.checked)"></th><th>Requisito</th>${PL_COLS.filter(c=>ver(c[0])).map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${corpo||`<tr><td colspan="${nCol}" class="vazio">Nada encontrado.</td></tr>`}</tbody></table></div>
+  <div class="mini" style="margin-top:8px">${l.length} requisito(s)${l.length>400?' — mostrando os 400 primeiros; use os filtros':''}.</div>`;
+}
+function marcarObrig(id,on){on?G.sel.add(id):G.sel.delete(id);render();}
+function marcarTodos(on){filtrarPlanilha().slice(0,400).forEach(o=>on?G.sel.add(o.id):G.sel.delete(o.id));render();}
+function alternarGrupo(k){G.colap.has(k)?G.colap.delete(k):G.colap.add(k);render();}
+function salvarFiltro(){const f=Object.fromEntries(Object.entries(G.f).filter(([,v])=>v));if(!Object.keys(f).length){alert('Escolha algum filtro antes de salvar.');return;}
+  const n=(prompt('Nome do filtro (ex.: "Obras não atendidos"):')||'').trim();if(!n)return;const s=ls.get('gestao_filtros_salvos',{});s[n]=f;ls.set('gestao_filtros_salvos',s);render();toast('Filtro salvo neste navegador');}
+function aplicarFiltroSalvo(n){if(!n)return;const s=ls.get('gestao_filtros_salvos',{});if(!s[n])return;
+  if(confirm(`Aplicar o filtro "${n}"?\n(Cancelar = apagar este filtro salvo)`)){G.f=Object.assign({},s[n]);render();}else{delete s[n];ls.set('gestao_filtros_salvos',s);render();toast('Filtro apagado');}}
+/* pequenos menus que abrem no lugar (sem abrir outra tela) */
+function abrirPop(ev,html){fecharPop();const d=document.createElement('div');d.id='pop';d.innerHTML=html;document.body.appendChild(d);
+  const r=ev.currentTarget.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight;
+  let x=r.left+window.scrollX,y=r.bottom+window.scrollY+4;if(x+w>window.scrollX+innerWidth-10)x=window.scrollX+innerWidth-w-10;if(r.bottom+h>innerHeight-10)y=r.top+window.scrollY-h-4;
+  d.style.left=Math.max(10,x)+'px';d.style.top=Math.max(10,y)+'px';setTimeout(()=>document.addEventListener('mousedown',fecharPopFora),0);}
+function fecharPopFora(e){const p=$('pop');if(p&&!p.contains(e.target))fecharPop();}
+function fecharPop(){const p=$('pop');if(p)p.remove();document.removeEventListener('mousedown',fecharPopFora);}
+function popColunas(ev){const c=plCols();abrirPop(ev,`<div class="pop-tit">Colunas da planilha</div>${PL_COLS.map(([k,n])=>`<label class="pop-ck"><input type="checkbox" ${c.includes(k)?'checked':''} onchange="trocarColuna('${k}',this.checked)"> ${n}</label>`).join('')}<div class="mini">Fica guardado neste navegador.</div>`);}
+function trocarColuna(k,on){const c=new Set(plCols());on?c.add(k):c.delete(k);ls.set('gestao_pl_cols',PL_COLS.map(x=>x[0]).filter(x=>c.has(x)));render();}
+function popPeriodo(ev,oid){const o=G.obr.find(x=>x.id===oid);if(!o)return;
+  const base=o.ultima_avaliacao,prev=n=>base?' — próxima '+fmt(somaMeses(base,n)):'';
+  abrirPop(ev,`<div class="pop-tit">Reavaliar este requisito a cada…</div>${[[3,'3 meses'],[6,'6 meses'],[12,'1 ano'],[24,'2 anos']].map(([n,t])=>`<button class="op${o.periodicidade_meses==n?' on':''}" onclick="definirPeriodo('${oid}',${n})">${t}${prev(n)}</button>`).join('')}
+    <div style="display:flex;gap:6px;align-items:center;padding:4px 9px"><input type="number" id="pop-n" min="1" max="120" placeholder="outro" style="width:70px;padding:5px;border:1px solid var(--borda);border-radius:6px"> meses <button class="btn" onclick="definirPeriodo('${oid}',+$('pop-n').value)">OK</button></div>
+    <button class="op" onclick="definirPeriodo('${oid}',null)">Sem repetição (só a conferência geral anual)</button>
+    <div class="mini" style="padding:0 9px">${base?'Conta a partir da última avaliação ('+fmt(base)+').':'Ainda não avaliado: a contagem começa na primeira avaliação.'}</div>`);}
+async function definirPeriodo(oid,n){if(n!==null&&!(n>=1&&n<=120)){alert('Use de 1 a 120 meses.');return;}fecharPop();await atualizarObrig(oid,{periodicidade_meses:n},'Reavaliação ajustada');}
+function popValidacao(ev,oid){const o=G.obr.find(x=>x.id===oid);if(!o)return;
+  abrirPop(ev,`<div class="pop-tit">Validação do gestor</div>${o.conferencia_em?`<div class="mini" style="padding:0 2px 6px">${esc(CONF_ROT[conf(o)][0])} por ${esc(o.conferencia_por||'')} em ${new Date(o.conferencia_em).toLocaleString('pt-BR')}</div>`:''}
+    ${o.ultima_avaliacao?'':'<div class="aviso alerta" style="margin:0 0 6px;padding:6px 8px">Ainda não foi avaliado.</div>'}
+    <textarea id="pop-obs" placeholder="Comentário (obrigatório para mandar refazer)" style="width:100%;min-height:60px;padding:6px 8px;border:1px solid var(--borda);border-radius:8px;font-family:inherit">${esc(conf(o)==='refazer'?o.conferencia_obs||'':'')}</textarea>
+    <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:6px"><button class="btn btn-x" onclick="validarRapido('${oid}','refazer')">Mandar refazer</button><button class="btn btn-p" onclick="validarRapido('${oid}','ok')">Aprovar</button></div>`);}
+async function validarRapido(oid,v){const obs=(($('pop-obs')||{}).value||'').trim()||null;if(v==='refazer'&&!obs){alert('Escreva o que precisa ser refeito.');return;}fecharPop();
+  await atualizarObrig(oid,{conferencia:v,conferencia_obs:obs,conferencia_por:meuNome()},v==='ok'?'Aprovado':'Pedido para refazer registrado');}
+async function atualizarObrig(oid,d,msg){const{error}=await sb.from('iso_obrigacoes').update(Object.assign(d,{atualizado_em:new Date().toISOString()})).eq('id',oid);if(erroSB(error))return false;await recarregarISO();render();if(msg)toast(msg);return true;}
+function edicaoMultipla(){const n=G.sel.size;if(!n)return;
+  abrirDrawer(`<h3>Edição múltipla</h3><div class="mini">${n} requisito(s) marcado(s). Campo em branco não muda nada.</div>`,`<div class="form">
+    <div class="campo"><label>Área</label><select id="em-area">${opts(areasL(),'','— não mudar —')}</select></div>
+    <div class="campo"><label>Responsável</label><input id="em-resp" list="dl-pessoas-ms" placeholder="não mudar"></div>
+    <div class="campo"><label>Reavaliar a cada (meses)</label><input type="number" min="1" max="120" id="em-per" placeholder="não mudar"></div>
+    <div class="campo full"><label>Acrescentar tipo de requisito</label><div class="checks">${TAGS.map(([k,t])=>`<label><input type="checkbox" name="em-tag" value="${k}">${esc(t)}</label>`).join('')}</div></div>
+    <div class="sec full" style="grid-column:1/-1">Registrar a mesma avaliação em todos (opcional)</div>
+    <div class="campo"><label>Situação</label><select id="em-sit">${opts(SIT.filter(s=>s[0]!=='avaliar'),'','— não avaliar —')}</select></div>
+    <div class="campo"><label>Data</label><input type="date" id="em-data" value="${hojeISO()}"></div>
+    <div class="campo full"><label>Evidência (substitui a de cada um)</label><textarea id="em-evid" placeholder="em branco = mantém a evidência de cada requisito"></textarea></div>
+    <div class="campo full"><label>Observação</label><input id="em-obs" placeholder="Ex.: não se aplica — a empresa não realiza esta atividade"></div>
+  </div><div class="botoes"><button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarEdicaoMultipla()">Aplicar em ${n}</button></div>`);}
+async function salvarEdicaoMultipla(){
+  const ids=[...G.sel],area=val('em-area'),resp=val('em-resp'),per=val('em-per'),tags=marcados('em-tag'),sit=val('em-sit');
+  if(!area&&!resp&&!per&&!tags.length&&!sit){alert('Nada para mudar.');return;}
+  if(sit&&!confirm(`Gravar "${rot(SIT,sit)}" no histórico de ${ids.length} requisito(s)?`))return;
+  let erros=0;
+  for(const id of ids){const o=G.obr.find(x=>x.id===id);if(!o)continue;const d={};
+    if(area)d.area_id=area;if(resp)d.responsavel=resp;if(per)d.periodicidade_meses=Math.max(1,Math.min(120,parseInt(per,10)));
+    if(tags.length)d.tags=[...new Set((o.tags||[]).concat(tags))];
+    if(Object.keys(d).length){d.atualizado_em=new Date().toISOString();const{error}=await sb.from('iso_obrigacoes').update(d).eq('id',id);if(error)erros++;}
+    if(sit){const{error}=await sb.from('iso_avaliacoes').insert({obrigacao_id:id,requisito_id:o.requisito_id,data:val('em-data')||hojeISO(),tipo:'avaliacao',situacao:sit,evidencia:val('em-evid')||o.evidencia||null,observacao:val('em-obs'),avaliado_por:meuNome(),origem:'manual'});if(error)erros++;}}
+  await recarregarISO();
+  if(sit)for(const rid of new Set(ids.map(id=>(G.obr.find(x=>x.id===id)||{}).requisito_id).filter(Boolean)))await sincronizarSituacaoLei(rid);
+  G.sel.clear();fecharDrawer();render();toast(erros?`Feito, com ${erros} erro(s): confira`:'Alterações aplicadas');}
+function exportarPlanilhaReq(){
+  const l=filtrarPlanilha(),g=plGrupo();
+  const rows=[['Assunto','Tipo de requisito','Artigo','Requisito','Lei / norma principal','Esfera','Outras leis e normas','Situação','Registro da conformidade (evidência)','Documentos','Planos de ação','Área','Responsável','Última avaliação','Reavaliar a cada (meses)','Próxima avaliação','Validação do gestor','Validado por','Validado em']];
+  l.forEach(o=>{const r=reqDe(o);rows.push([r.tema?rot(TEMAS,r.tema):'',(o.tags||[]).map(t=>rot(TAGS,t)).join(', '),o.artigo||'',o.obrigacao,r.titulo||'',rot(ESFERAS,r.esfera)||'',
+    (o.normas_relacionadas||[]).map(id=>(G.req.find(x=>x.id===id)||{}).titulo).filter(Boolean).join('\n'),rot(SIT,o.situacao),o.evidencia||'',docsDaObrig(o.id).map(d=>d.titulo+(d.url?' ('+d.url+')':'')).join('\n'),
+    planos().filter(a=>a.iso_obrigacao_id===o.id&&!a.plano_pai_id).map(a=>String(a.descricao||'').split('\n')[0]+' — '+(feito(a)?'concluído':rot(PLANO_ST,a.status||'a_fazer'))).join('\n'),
+    nomeArea(o.area_id),o.responsavel||'',fmt(o.ultima_avaliacao),o.periodicidade_meses||'',fmt(o.proximo_vencimento),o.situacao==='nao_aplicavel'?'':CONF_ROT[conf(o)][0],o.conferencia_por||'',o.conferencia_em?new Date(o.conferencia_em).toLocaleDateString('pt-BR'):'']);});
+  planilha('BVK-GES-ISO-PLANILHA DE REQUISITOS LEGAIS','Requisitos',rows);
+}
+
+/* ---------- REQUISITO ABERTO NO PAINEL LATERAL, EM ABAS ---------- */
+G.obAba='registro';G.obAtual=null;
+function abrirObrig(oid,aba){
+  const o=G.obr.find(x=>x.id===oid);if(!o)return;const r=reqDe(o);
+  if(aba)G.obAba=aba;else if(G.obAtual!==oid)G.obAba='registro';G.obAtual=oid;
+  const rel=(o.normas_relacionadas||[]).map(id=>G.req.find(x=>x.id===id)).filter(Boolean);
+  const hist=avalDe(oid).slice(0,15),pl=planos().filter(a=>a.iso_obrigacao_id===oid&&!a.plano_pai_id),oc=G.ocor.filter(x=>x.obrigacao_id===oid),dc=docsDaObrig(oid);
+  const c=CONF_ROT[conf(o)],nCon=rel.length+dc.length+pl.length+oc.length;
+  const ABAS=[['registro','Registro'],['conexoes',`Conexões (${nCon})`],['resp','Responsável e diagnóstico'],['validacao','Validação e histórico']];
+  let corpo='';
+  if(G.obAba==='registro')corpo=`
+    ${o.orientacao||o.evidencia_sugerida?`<div class="dica-box">${o.orientacao?`<b>Como atender este requisito?</b>\n${esc(o.orientacao)}`:''}${o.orientacao&&o.evidencia_sugerida?'\n\n':''}${o.evidencia_sugerida?`<b>Sugestão de evidência</b>\n${esc(o.evidencia_sugerida)}`:''}
+      ${o.evidencia_sugerida?`<div style="margin-top:8px;white-space:normal"><button class="btn" onclick="$('rc-evid').value=${JSON.stringify(o.evidencia_sugerida).replace(/"/g,'&quot;')};$('rc-evid').focus()">Usar sugestão</button> <span class="mini" style="display:inline">É um ponto de partida: ajuste ao que a empresa realmente faz.</span></div>`:''}</div>`:''}
+    <div class="sec">Registro da conformidade</div>
+    <div class="form">
+      <div class="campo"><label>Situação</label><select id="rc-sit">${opts(SIT,o.situacao==='avaliar'?'atendido':o.situacao)}</select></div>
+      <div class="campo"><label>Data</label><input type="date" id="rc-data" value="${hojeISO()}"></div>
+      <div class="campo full"><label>Evidência (o que mostra ao auditor que é cumprido)</label><textarea id="rc-evid" style="min-height:110px">${esc(o.evidencia||'')}</textarea></div>
+      <div class="campo full"><label>Observação desta avaliação</label><input id="rc-obs"></div>
+    </div><div class="botoes"><button class="btn" onclick="abrirObrig('${oid}','conexoes')">Ligar documento ou plano</button><button class="btn btn-p" onclick="registrarConformidade('${oid}')">Gravar avaliação</button></div>
+    <details class="det"><summary>${o.orientacao||o.evidencia_sugerida?'Editar':'Escrever'} a orientação e a sugestão de evidência</summary>
+      <div class="form" style="margin-top:8px"><div class="campo full"><label>Como atender (passo a passo)</label><textarea id="ob-orient">${esc(o.orientacao||'')}</textarea></div>
+      <div class="campo full"><label>Sugestão de evidência (o que o auditor quer ver)</label><textarea id="ob-sug">${esc(o.evidencia_sugerida||'')}</textarea></div></div>
+      <div class="botoes" style="justify-content:flex-start;margin-top:6px"><button class="btn" onclick="salvarObrigCampos('${oid}',{orientacao:val('ob-orient'),evidencia_sugerida:val('ob-sug')},'Orientação salva')">Salvar orientação</button></div></details>`;
+  else if(G.obAba==='conexoes'){
+    const outrasLeis=G.req.filter(x=>x.ativo!==false&&x.id!==r.id&&!(o.normas_relacionadas||[]).includes(x.id)).map(x=>[x.id,x.titulo]).sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));
+    const docsLivres=G.docs.filter(d=>d.ativo!==false&&!(d.obrigacoes||[]).includes(oid)).map(d=>[d.id,d.titulo]);
+    corpo=`<div class="sec">Leis e normas que pedem isso</div>
+    <div class="obrig" style="padding:9px 12px"><b>${esc(r.titulo||'')}</b>${r.link?` · <a href="${esc(r.link)}" target="_blank" rel="noopener">texto oficial</a>`:''}<div class="mini">${esc([rot(TIPOS_REQ,r.tipo),rot(ESFERAS,r.esfera),r.municipio,r.orgao].filter(Boolean).join(' · '))}</div></div>
+    ${rel.map(x=>`<div class="obrig" style="padding:9px 12px"><div class="top"><div>${esc(x.titulo)}<div class="mini">${esc([rot(TIPOS_REQ,x.tipo),rot(ESFERAS,x.esfera),x.municipio].filter(Boolean).join(' · '))}</div></div><button class="btn-link" onclick="relacionarLei('${oid}','${x.id}',false)">tirar</button></div></div>`).join('')}
+    <div style="display:flex;gap:6px;margin-top:4px"><select id="ob-rel" style="flex:1;min-width:0;padding:6px 8px;border:1px solid var(--borda);border-radius:8px;max-width:100%">${opts(outrasLeis,'','Acrescentar outra lei ou NBR que pede o mesmo…')}</select><button class="btn" onclick="relacionarLei('${oid}',val('ob-rel'),true)">Acrescentar</button></div>
+    <div class="sec">Documentos (${dc.length})</div>
+    ${dc.map(d=>`<div class="obrig" style="padding:9px 12px"><div class="top"><div>${d.url?`<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.titulo)}</a>`:esc(d.titulo)}<div class="mini">${esc([rot(DOC_TIPOS,d.tipo),d.numero,d.validade?'validade '+fmt(d.validade):''].filter(Boolean).join(' · '))}</div></div><div style="display:flex;gap:10px"><button class="btn-link" onclick="abrirDoc('${d.id}')">abrir</button><button class="btn-link" onclick="ligarDoc('${oid}','${d.id}',false)">tirar</button></div></div></div>`).join('')||'<div class="mini">Nenhum documento ligado.</div>'}
+    <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><select id="ob-doc" style="flex:1;min-width:200px;padding:6px 8px;border:1px solid var(--borda);border-radius:8px">${opts(docsLivres,'','Ligar um documento já cadastrado…')}</select><button class="btn" onclick="ligarDoc('${oid}',val('ob-doc'),true)">Ligar</button><button class="btn" onclick="abrirDoc(null,null,'${oid}')">+ Documento novo</button></div>
+    <div class="sec">Planos de ação (${pl.length})</div>
+    ${pl.map(a=>linhaPlano(a)).join('')||'<div class="mini">Nenhum plano de ação.</div>'}
+    <div class="botoes" style="justify-content:flex-start"><button class="btn" onclick="abrirPlano(null,{iso_obrigacao_id:'${oid}',iso_requisito_id:'${o.requisito_id}',iso_tipo:'acao',plano_tipo:'corretiva',area_id:'${o.area_id||''}',responsavel:${JSON.stringify(o.responsavel||'').replace(/"/g,'&quot;')},descricao:${JSON.stringify('Atender: '+String(o.obrigacao).slice(0,120)).replace(/"/g,'&quot;')}})">+ Plano de ação</button></div>
+    <div class="sec">Ocorrências (${oc.length})</div>
+    ${oc.map(x=>`<div class="obrig" style="padding:9px 12px;cursor:pointer" onclick="abrirOcorrencia('${x.id}')">${x.numero?'Nº '+x.numero+' — ':''}${esc(x.titulo)} <span class="badge b-cinza">${esc(rot(OC_SIT,x.situacao))}</span></div>`).join('')||'<div class="mini">Nenhuma ocorrência.</div>'}
+    <div class="botoes" style="justify-content:flex-start"><button class="btn" onclick="abrirOcorrencia(null,{obrigacao_id:'${oid}',requisito_id:'${o.requisito_id}'})">+ Ocorrência</button></div>`;}
+  else if(G.obAba==='resp')corpo=`<div class="sec">Responsabilidade e reavaliação</div>
+    <div class="form"><div class="campo"><label>Área</label>${selArea('ob-area',o.area_id)}</div>
+      <div class="campo"><label>Responsável</label><input id="ob-resp2" list="dl-pessoas-ms" value="${esc(o.responsavel||'')}"></div>
+      <div class="campo"><label>Reavaliar a cada (meses)</label><input type="number" min="1" max="120" id="ob-per2" value="${esc(o.periodicidade_meses||'')}" placeholder="vazio = 12 (conferência geral)"></div>
+      <div class="campo"><label>Próxima avaliação</label><input disabled value="${esc(fmt(o.proximo_vencimento)||'calculada ao avaliar')}"></div></div>
+    <div class="botoes" style="justify-content:flex-start;margin-top:6px"><button class="btn" onclick="salvarResp('${oid}')">Salvar responsável</button></div>
+    <div class="sec">Diagnóstico: quando este requisito vale</div>
+    <div class="mini">Atividades: ${(o.atividades||[]).length?(o.atividades||[]).map(a=>esc(rot(ATIV,a))).join(', '):'todas'} (muda na ficha completa). Condições: marcando uma pergunta, o requisito só vale enquanto a resposta for "sim".</div>
+    <select id="ob-cond" multiple size="6" style="width:100%;margin-top:6px;border:1px solid var(--borda);border-radius:8px;padding:4px">${diagLista().filter(d=>!d.chave.startsWith('ativ:')).map(d=>`<option value="${esc(d.chave)}"${(o.condicoes||[]).includes(d.chave)?' selected':''}>${esc(d.pergunta)} (${esc(d.resposta==='sim'?'sim':d.resposta==='nao'?'não':'pendente')})</option>`).join('')}</select>
+    <div class="botoes" style="justify-content:flex-start;margin-top:6px"><button class="btn" onclick="salvarCondicoes('${oid}')">Salvar condições</button></div>
+    <div class="botoes" style="justify-content:flex-start;margin-top:16px"><button class="btn" onclick="abrirObrigacaoISO('${oid}')">Ficha completa (validação da interpretação, empresas, atividades)</button></div>`;
+  else corpo=`${o.situacao==='nao_aplicavel'?'<div class="mini">Requisito que não se aplica: não passa pela validação do gestor.</div>':ehAdmin()?`<div class="sec">Validação do gestor</div>
+    <div class="mini">${o.conferencia_em?`${esc(c[0])} por ${esc(o.conferencia_por||'')} em ${new Date(o.conferencia_em).toLocaleString('pt-BR')}${o.conferencia_obs?' — '+esc(o.conferencia_obs):''}`:'Ainda não validado.'}</div>
+    <div class="form" style="margin-top:6px"><div class="campo full"><label>Comentário (obrigatório para mandar refazer)</label><input id="cf-obs" value="${esc(conf(o)==='refazer'?o.conferencia_obs||'':'')}"></div></div>
+    <div class="botoes"><button class="btn btn-x" onclick="validarGestor('${oid}','refazer')">Mandar refazer</button><button class="btn btn-p" onclick="validarGestor('${oid}','ok')">Aprovar</button></div>`
+    :`<div class="sec">Validação do gestor</div><div class="mini">${o.conferencia_em?`${esc(c[0])} por ${esc(o.conferencia_por||'')} em ${new Date(o.conferencia_em).toLocaleString('pt-BR')}`:'Ainda não validado pelo gestor.'}</div>${conf(o)==='refazer'?`<div class="aviso alerta" style="margin-top:8px">O gestor pediu para refazer: ${esc(o.conferencia_obs||'')}</div>`:''}`}
+    <div class="sec">Histórico</div>
+    ${hist.length?`<div class="linha-hist">${hist.map(a=>`<div><b>${fmt(a.data)}</b> · ${a.tipo==='avaliacao'?esc(rot(SIT,a.situacao)):a.tipo==='execucao'?'Executada':'Plano de ação concluído'}${a.origem==='diagnostico'?' (pelo diagnóstico)':''}${a.avaliado_por?' — '+esc(a.avaliado_por):''}${a.evidencia?`<div class="mini">${esc(a.evidencia)}</div>`:''}${a.observacao?`<div class="mini">${esc(a.observacao)}</div>`:''}</div>`).join('')}</div>`:'<div class="mini">Ainda sem avaliações.</div>'}`;
+  abrirDrawer(`<h3>${o.artigo?esc(o.artigo)+' — ':''}${esc(leiCurta(r))}</h3><div class="mini">${esc(r.titulo||'')}</div>`,
+  `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${bSit(o.situacao)}${o.alterada_lei?'<span class="badge b-vencido">a lei mudou: reavaliar</span>':''}${o.na_diagnostico?'<span class="badge b-cinza">não se aplica pelo diagnóstico</span>':''}${o.situacao!=='nao_aplicavel'?`<span class="badge ${c[1]}">Gestor: ${c[0]}</span>`:''}${o.proximo_vencimento&&o.situacao!=='nao_aplicavel'?`<span class="badge b-cinza">próxima avaliação ${fmt(o.proximo_vencimento)}</span>`:''}</div>
+  <div class="texto" style="margin-top:10px">${esc(o.obrigacao)}</div>
+  <div style="margin-top:8px">${TAGS.map(([k])=>tagHtml(k,(o.tags||[]).includes(k),`alternarTagObrig('${oid}','${k}')`)).join('')}</div>
+  <div class="abas">${ABAS.map(([k,n])=>`<button class="${G.obAba===k?'ativo':''}" onclick="abrirObrig('${oid}','${k}')">${n}</button>`).join('')}</div>${corpo}`);
+}
+
+/* ---------- LAIA (significância em cores) ---------- */
+const nivelLaia=p=>p>=7?['Alto','#e05a5a','#fff']:p>=5?['Médio','#f3d36b','#5a4500']:['Baixo','#8fd19e','#1d4d28'];
+function telaLaia(){
+  const f=G.f;
+  const l=G.laia.filter(x=>x.ativo!==false&&(!f.ativ||x.atividade===f.ativ)&&(!f.cond||x.condicao===f.cond)&&(f.sig!=='sim'||x.significativo)&&(!f.area||x.area_id===f.area)&&casaBusca(x.tarefa,x.aspecto,x.impacto,x.controles,x.processo));
+  const rasc=G.laia.filter(x=>x.ativo!==false&&x.origem==='rascunho'&&!x.revisado_em).length;
+  const reqsDe=x=>[...new Set((x.requisitos||[]).concat(x.requisito_id?[x.requisito_id]:[]))].map(id=>G.req.find(r=>r.id===id)).filter(Boolean);
+  return`<div class="cab"><div><h2>Aspectos e impactos ambientais (LAIA)</h2><div class="sub">Para cada atividade: o que ela gera ou consome (aspecto), o efeito no meio ambiente (impacto) e como controlamos. Pontuação = severidade + frequência + abrangência (3 a 9): 7 a 9 alto, 5 e 6 médio, 3 e 4 baixo. É significativo com 7 ou mais, ou quando há lei ou cobrança de parte interessada.</div></div>
+    <div class="acoes"><button class="btn" onclick="imprimirLaia()">Imprimir LAIA</button><button class="btn btn-p" onclick="abrirLaia()">+ Aspecto</button></div></div>
+  ${rasc?`<div class="aviso alerta">${rasc} linha(s) são o rascunho inicial que eu montei pelas atividades da empresa. Revise cada uma com a equipe (ajuste notas e controles e clique em "Revisado hoje") antes de apresentar ao auditor.</div>`:''}
+  <div class="filtros">${fBusca('Buscar aspecto, impacto ou processo')}${fSel('ativ',ATIV,'Todas as atividades')}${fSel('area',areasL(),'Todas as áreas')}${fSel('cond',COND,'Todas as condições')}${fSel('sig',[['sim','Só significativos']],'Significativos e não significativos')}</div>
+  <div class="caixa tabela-wrap rolagem"><table class="t laia"><thead><tr><th>Atividade / tarefa</th><th>Aspecto</th><th>Impacto</th><th>Condição</th><th title="Severidade">S</th><th title="Frequência">F</th><th title="Abrangência">A</th><th>Significância</th><th>Controles existentes</th><th>Requisitos legais</th><th>Planos</th></tr></thead><tbody>
+  ${l.map(x=>{const p=x.pontuacao??(x.severidade+x.frequencia+x.abrangencia),nv=nivelLaia(p),rq=reqsDe(x),pl=planos().filter(a=>a.laia_id===x.id&&!a.plano_pai_id);
+    return`<tr class="clic" onclick="abrirLaia('${x.id}')"><td><b>${esc(rot(ATIV,x.atividade))}</b><div class="mini">${esc([x.tarefa,x.processo].filter(Boolean).join(' · '))}</div>${x.area_id?`<div class="mini">${esc(nomeArea(x.area_id))}</div>`:''}</td><td>${esc(x.aspecto)}</td><td>${esc(x.impacto)}</td>
+    <td>${esc(rot(COND,x.condicao))}${x.incidencia==='indireta'?'<div class="mini">indireta</div>':''}</td><td class="num">${x.severidade}</td><td class="num">${x.frequencia}</td><td class="num">${x.abrangencia}</td>
+    <td class="sig" style="background:${nv[1]};color:${nv[2]}"><b>${nv[0]}</b> (${p})<div style="font-size:11px">${x.significativo?'significativo':'não significativo'}${x.significativo&&p<7?(x.req_legal?' · lei':'')+(x.parte_interessada?' · parte interessada':''):''}</div></td>
+    <td><div class="mini" style="margin:0">${esc(x.controles||'')}</div>${x.origem==='rascunho'&&!x.revisado_em?'<span class="badge b-alerta">rascunho</span>':''}</td>
+    <td>${rq.length?rq.map(r=>`<div class="mini" style="margin:0">${esc(leiCurta(r))}</div>`).join(''):x.req_legal?'<span class="mini">tem lei (ligar)</span>':'<span class="mini">sem requisito legal</span>'}</td>
+    <td>${pl.length?`${pl.filter(feito).length}/${pl.length}`:'—'}</td></tr>`;}).join('')||'<tr><td colspan="11" class="vazio">Nada encontrado.</td></tr>'}
+  </tbody></table></div>`;
+}
+
+/* ---------- INDICADORES: cartões de status no alto ---------- */
+const _telaIndicadoresBase=telaIndicadores;
+telaIndicadores=function(){
+  const todas=obrigVisiveis(),ap=todas.filter(o=>o.situacao!=='nao_aplicavel'&&aplicDe(o)!=='informativa'),t=ap.length;
+  const n=s=>ap.filter(o=>o.situacao===s).length,pc=x=>t?Math.round(100*x/t):0,ev=ap.filter(o=>(o.evidencia||'').trim()).length;
+  const card=(cls,ico,tit,x,tot,acao)=>`<div class="st-card ${cls}" onclick="${acao}"><div class="st-ic">${ICO[ico]}</div><div><span>${tit}</span><b>${x} / ${tot} <small>(${pc(x)}%)</small></b></div></div>`;
+  const cards=`<div class="st-cards">
+    ${card('cinza','alerta','A avaliar',n('avaliar'),t,`ir('requisitos');setF('sit','avaliar')`)}
+    ${card('verde','ok','Atendidos',n('atendido'),t,`ir('requisitos');setF('sit','atendido')`)}
+    ${card('vermelho','x','Não atendidos',n('nao_atendido'),t,`ir('requisitos');setF('sit','nao_atendido')`)}
+    ${card('amarelo','meio','Em parte',n('parcial'),t,`ir('requisitos');setF('sit','parcial')`)}
+    ${card('azul','doc','Com evidência registrada',ev,t,`ir('requisitos');setF('sit','sem_evid')`)}
+    ${card('claro','menos','Não se aplicam',todas.filter(o=>o.situacao==='nao_aplicavel').length,todas.length,`ir('requisitos');G.f.na=true;setF('sit','nao_aplicavel')`)}
+  </div>`;
+  return _telaIndicadoresBase().replace('</div></div>\n  <div class="caixa" style="padding:16px 18px;margin-bottom:14px">',`</div></div>\n  ${cards}<div class="caixa" style="padding:16px 18px;margin-bottom:14px">`);
+};
+
+/* ---------- OCORRÊNCIA: etapas no alto do painel ---------- */
+const ETAPAS_OC=[['identificacao','Identificação',x=>!!(x.titulo&&x.descricao)],['aplicabilidade','Aplicabilidade',x=>!!x.id&&(x.procede===false?!!x.procede_obs:true)],['acao','Ação imediata',x=>!!x.acao_imediata],['causa','Análise de causa',x=>!!x.causa_raiz],['plano','Plano de ação',x=>!!x.id&&planos().some(a=>a.ocorrencia_id===x.id)],['encerramento','Eficácia e encerramento',x=>x.situacao==='encerrada'||x.situacao==='cancelada']];
+function passosOc(x){let atual=ETAPAS_OC.findIndex(e=>!e[2](x));if(x.procede===false&&x.id)atual=-1;
+  return`<div class="passos">${ETAPAS_OC.map(([k,n,f],i)=>`<button class="${f(x)?'ok':i===atual?'atual':''}" onclick="irEtapaOc('${k}')">${f(x)?ICO.ok:`<b>${i+1}</b>`} ${n}</button>`).join('')}</div>`;}
+function irEtapaOc(k){const e=$('oc-et-'+k);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});}
+const _abrirOcorrenciaBase=abrirOcorrencia;
+abrirOcorrencia=function(id,pre){
+  _abrirOcorrenciaBase(id,pre);
+  const x=id?G.ocor.find(y=>y.id===id):Object.assign({},pre||{});if(!x)return;
+  if(id)$('dr-tit').innerHTML=`<h3>Ocorrência${x.numero?' nº '+x.numero:''}</h3><div class="mini">${esc(rot(OC_TIPOS,x.tipo))} · ${esc(rot(OC_SIT,x.situacao))}</div>`;
+  const corpo=$('dr-corpo'),form=corpo.querySelector('.form');if(!form)return;
+  form.insertAdjacentHTML('beforebegin',passosOc(x));
+  form.insertAdjacentHTML('afterbegin','<div id="oc-et-identificacao" class="sec full" style="grid-column:1/-1;margin-top:0">Identificação</div>');
+  const proc=$('oc-proc');if(proc){const c=proc.closest('.campo');c.insertAdjacentHTML('beforebegin','<div id="oc-et-aplicabilidade" class="sec full" style="grid-column:1/-1">Aplicabilidade</div>');}
+  corpo.querySelectorAll('.form .sec').forEach(s=>{const t=s.textContent;if(/^Ação imediata/.test(t))s.id='oc-et-acao';else if(/^Análise da causa/.test(t))s.id='oc-et-causa';else if(/^Eficácia/.test(t)){s.id='oc-et-encerramento';s.textContent='Eficácia e encerramento';}});
+  const pl=[...corpo.children].find(e=>e.classList&&e.classList.contains('sec')&&/^Planos de ação/.test(e.textContent));if(pl)pl.id='oc-et-plano';
+};
 
 iniciar();
 </script>
