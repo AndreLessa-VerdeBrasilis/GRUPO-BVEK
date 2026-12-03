@@ -10,6 +10,143 @@
 <meta name="theme-color" content="#0C4982">
 <script src="/vendor/supabase-js-2.117.3.js"></script>
 <style>
+/* CSS-DO-CRM: regras do index.html usadas pelas telas e pop-ups trazidos do CRM (v99.1) */
+.campo{margin-bottom:14px}
+.campo label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.campo input,.campo select,.campo textarea{width:100%;padding:10px 12px;border:1px solid var(--borda);border-radius:8px;font-size:14px;outline:none;transition:border .2s;font-family:inherit;background:#fff}
+.campo input:focus,.campo select:focus,.campo textarea:focus{border-color:var(--verde)}
+.campo input[readonly]{background:#f7f7f7;color:var(--texto2)}
+.dica{font-size:11px;color:var(--texto2);margin-top:4px}
+.den-form .campo{margin-top:12px}
+.den-form .campo:first-child{margin-top:0}
+.filtros{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.filtros input,.filtros select{padding:8px 12px;border:1px solid var(--borda);border-radius:8px;font-size:13px;font-family:inherit;background:#fff;outline:none}
+.filtros input:focus,.filtros select:focus{border-color:var(--verde)}
+.filtros input[type=search]{min-width:260px}
+.btn-novo{background:var(--verde);color:#fff;border:none;padding:11px 22px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer}
+.btn-novo:hover{background:var(--verde-escuro)}
+.btn-sec{background:#fff;color:var(--verde);border:1px solid var(--verde);padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+.btn-sec:hover{background:var(--verde-claro)}
+.btn-link{background:none;border:none;color:var(--azul);cursor:pointer;font-size:13px;padding:0;text-decoration:underline}
+.badge{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600;display:inline-block}
+.badge-atraso{background:#f8d7da;color:#842029}
+.badge-hoje{background:#fff3cd;color:#856404}
+.badge-ok{background:#e8f5e9;color:#1b5e20}
+.badge-cinza{background:#eee;color:#555}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:16px 18px}
+.kpi .rot{font-size:12px;color:var(--texto2);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.kpi .val{font-size:24px;font-weight:700;color:var(--verde);margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:12px;color:var(--texto2);margin-top:4px}
+.painel{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:16px 18px}
+.painel h3{font-size:14px;margin-bottom:12px;color:var(--texto)}
+.sd-graf .painel h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tabela-wrap{background:#fff;border:1px solid var(--borda);border-radius:12px;overflow-x:auto}
+table.tabela{width:100%;border-collapse:collapse;font-size:13px}
+table.tabela th{background:var(--verde-claro);color:var(--verde);padding:10px 12px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+table.tabela td{padding:9px 12px;border-bottom:1px solid #eee;vertical-align:top}
+table.tabela tr.clicavel{cursor:pointer}
+table.tabela tr.clicavel:hover td{background:#fafafa}
+table.tabela td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.inativo td{opacity:.5}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto}
+.modal-overlay.aberto{display:flex}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:800px;padding:30px;box-shadow:0 20px 60px rgba(0,0,0,.3);margin:auto}
+.modal-lg{max-width:1000px}
+.modal-sm{max-width:480px}
+.notif-item .acoes{display:flex;gap:6px;flex:none}
+.modal h2{font-size:20px;margin-bottom:6px;color:var(--verde)}
+.modal-sub{font-size:13px;color:var(--texto2);margin-bottom:18px}
+.modal-cab{position:sticky;top:-20px;z-index:20;background:#fff;margin:-30px -30px 12px;padding:24px 64px 12px 30px;border-radius:16px 16px 0 0;border-bottom:1px solid var(--borda)}
+.modal-cab h2{margin-bottom:0}
+.modal-cab .ficha-topo{margin-bottom:0}
+.modal-x{position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;border:none;background:#f1f1f1;color:var(--texto2);padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.modal-x svg{display:block}
+.modal-x:hover{background:#e3e3e3;color:var(--texto)}
+.secao{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--verde);margin:20px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--verde-claro);display:flex;justify-content:space-between;align-items:center}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.form-grid .full{grid-column:1/-1}
+.campo-check{display:flex;align-items:center;gap:10px;padding:4px 0}
+.campo-check input[type=checkbox]{width:18px;height:18px;cursor:pointer;accent-color:var(--verde)}
+.campo-check label{cursor:pointer;font-weight:600;font-size:14px}
+.info-box{background:#f7f7f7;border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.modal-btns{display:flex;gap:12px;justify-content:flex-end;margin-top:24px;flex-wrap:wrap}
+.btn-cancelar{padding:10px 20px;border:1px solid var(--borda);background:#fff;border-radius:8px;cursor:pointer;font-size:14px;color:var(--texto2)}
+.btn-salvar{padding:10px 28px;background:var(--verde);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600}
+.btn-salvar:disabled{opacity:.6;cursor:wait}
+.btn-excluir{padding:10px 20px;background:var(--vermelho);color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px}
+.vazio{color:var(--texto2);font-size:13px;padding:12px 0}
+.sub-lista{border:1px solid var(--borda);border-radius:10px;overflow:hidden}
+.sub-item{padding:10px 14px;border-bottom:1px solid #eee;font-size:13px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sub-item:last-child{border-bottom:none}
+.sub-item.clicavel{cursor:pointer}
+.sub-item.clicavel:hover{background:#fafafa}
+.sub-item .acoes{display:flex;gap:10px;flex-shrink:0}
+.painel h3 .contagem{float:right;font-size:12px;font-weight:600}
+.tabela select,.tabela input[type=text]{padding:6px 8px;border:1px solid var(--borda);border-radius:6px;font-size:13px;font-family:inherit;background:#fff}
+.rot-filtro{font-size:12px;font-weight:600;color:var(--texto2)}
+.cmp-res{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.cmp-res span{padding:4px 10px;border-radius:14px;font-size:12px;font-weight:600}
+.cmp-inc{background:#e6f4ea;color:#1e6b34}
+.cmp-exc{background:#fdecea;color:#9b2c20}
+.cmp-alt{background:#fff3cd;color:#7a5a00}
+.cmp-igual{background:#f1f1f1;color:#555}
+.cmp-tab{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.cmp-tab th{background:var(--verde-claro);color:var(--verde);text-align:left;padding:6px 8px;position:sticky;top:0}
+.cmp-tab td{vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--borda);white-space:pre-wrap;word-wrap:break-word;line-height:1.45}
+.cmp-tab td.tag{width:92px;font-size:11px;font-weight:700;white-space:nowrap}
+.cmp-tab tr.t-inc td.b{background:#f0faf2}
+.cmp-tab tr.t-exc td.a{background:#fdf2f1}
+.cmp-tab tr.t-alt td{background:#fffbea}
+.cmp-tab del{background:#f8c9c4;color:#7b1e14;text-decoration:line-through}
+.cmp-tab ins{background:#c6efce;color:#14532d;text-decoration:none}
+.cmp-tab tr.t-pulo td{text-align:center;color:var(--texto2);font-style:italic;background:#fafafa}
+.cmp-notas{border:1px solid var(--borda);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fcfcfc;font-size:13px;line-height:1.5}
+.tabela input[type=date],.tabela input.inp-moeda{padding:5px 7px;border:1px solid var(--borda);border-radius:6px;font-size:13px;font-family:inherit;background:#fff}
+.tabela input.inp-moeda{width:110px;text-align:right}
+.tabela input.inp-obs{width:100%;min-width:160px;padding:5px 7px;border:1px solid var(--borda);border-radius:6px;font-size:13px;font-family:inherit}
+.gc-col .rot{height:22px;font-size:10px;color:var(--texto2);line-height:22px}
+.gc-col.atual .rot{color:var(--texto);font-weight:700}
+.tabela-wrap.rolagem{max-height:calc(100vh - 230px);overflow:auto}
+.tabela-wrap.rolagem table.tabela th{position:sticky;top:0;z-index:2;box-shadow:0 1px 0 var(--borda)}
+@media(max-width:700px){.form-grid{grid-template-columns:1fr}.modal{padding:18px}.modal-cab{margin:-18px -18px 10px;padding:16px 56px 10px 18px}.modal-x{top:10px;right:10px}.filtros input[type=search]{min-width:0;width:100%}}
+@media(max-width:700px){.btn-novo{padding:10px 16px}.btn-sec,.btn-novo,.btn-cancelar,.btn-salvar,.btn-excluir{min-height:40px}.filtros{gap:8px}.filtros>input,.filtros>select{flex:1 1 140px;min-width:0;max-width:100%}.filtros input[type=search]{flex-basis:100%}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi{padding:12px 14px}.kpi .val{font-size:20px}.kpi .rot{font-size:11px}.painel{padding:14px}.tabela-wrap{-webkit-overflow-scrolling:touch}table.tabela th,table.tabela td{padding:8px 10px}.modal-overlay{padding:0}.modal,.modal-lg,.modal-sm{max-width:100%;min-height:100%;border-radius:0;margin:0;padding:16px 14px calc(16px + env(safe-area-inset-bottom))}.modal-cab{margin:-16px -14px 10px;padding:14px 56px 10px 14px;padding-top:calc(14px + env(safe-area-inset-top));border-radius:0;top:0}.modal-x{top:calc(10px + env(safe-area-inset-top));right:10px;width:40px;height:40px}.modal h2{font-size:18px}.modal-btns{position:sticky;bottom:0;z-index:15;background:#fff;margin:16px -14px 0;padding:10px 14px;border-top:1px solid var(--borda);gap:8px}.modal-btns>button{flex:1 1 auto}}
+.btn-novo,.btn-sec,.btn-salvar,.btn-cancelar,.btn-excluir{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 14px;font-size:13px;font-weight:500;line-height:18px;border-radius:6px;border:1px solid transparent;cursor:pointer;transition:background .15s,border-color .15s,color .15s;vertical-align:middle}
+.btn-novo,.btn-salvar{background:var(--verde);color:#fff;border-color:var(--verde)}
+.btn-novo:hover,.btn-salvar:hover{background:var(--verde-escuro);border-color:var(--verde-escuro)}
+.btn-sec{background:#fff;color:var(--texto);border-color:var(--borda)}
+.btn-sec:hover{background:#f3f5f7;border-color:#cfd4da}
+.btn-cancelar{background:#fff;color:var(--texto2);border-color:var(--borda)}
+.btn-cancelar:hover{background:#f3f5f7;color:var(--texto)}
+.btn-excluir{background:#fff;color:var(--vermelho);border-color:#efc6c1}
+.btn-excluir:hover{background:#fdf1ef;border-color:var(--vermelho)}
+.btn-salvar:disabled,.btn-sec:disabled,.btn-novo:disabled{opacity:.55;cursor:default}
+.btn-link{color:var(--verde);text-decoration:none}
+.btn-link:hover{text-decoration:underline}
+.campo label{font-size:12.5px;color:#374151;margin-bottom:5px}
+.campo input,.campo select,.campo textarea{padding:8px 10px;border-radius:6px}
+.filtros input,.filtros select{padding:7px 10px;border-radius:6px}
+.campo input:focus,.campo select:focus,.campo textarea:focus,.filtros input:focus,.filtros select:focus{border-color:var(--verde);box-shadow:0 0 0 3px rgba(12,73,130,.1)}
+.painel,.kpi,.tabela-wrap{border-radius:10px}
+.kpi .val{font-size:22px}
+table.tabela th{background:#f8f9fb;color:var(--texto2);font-weight:600;border-bottom:1px solid var(--borda)}
+table.tabela td{border-bottom-color:#f0f1f3}
+table.tabela tr.clicavel:hover td{background:#f8fafc}
+}
+
+.modal-overlay{background:rgba(17,24,39,.45);overscroll-behavior:contain}
+.modal h2{font-size:18px;font-weight:600}
+.modal-sub{font-size:13px;margin-bottom:16px}
+.modal-btns{gap:8px;margin-top:20px}
+.modal-x:hover{background:#e9ecef}
+@media(min-width:701px){.modal-x{background:transparent}.modal-overlay{padding:24px}.modal{border-radius:12px;padding:24px 28px;margin:6vh auto 32px;box-shadow:0 16px 48px rgba(0,0,0,.18)}.modal-cab{top:-24px;margin:-24px -28px 14px;padding:20px 60px 14px 28px;border-radius:12px 12px 0 0}.modal-x{top:15px;right:16px;width:32px;height:32px;border-radius:8px}}
+body.modal-aberto{overflow:hidden}
+.painel,.kpi,.tabela-wrap{background:rgba(255,255,255,.8);border-color:rgba(15,23,42,.08)}
+.modal-overlay{background:rgba(15,23,42,.28);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.modal{background:rgba(255,255,255,.97);border:1px solid rgba(255,255,255,.6)}
+.modal-cab{background:rgba(255,255,255,.82);-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);border-bottom-color:rgba(15,23,42,.07)}
+@media(max-width:700px){.modal-btns{background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}}
+#modal-busca>.modal{max-width:640px}
 /* Sistema de Gestão (v99) — mesma identidade do CRM (azul #0C4982, vidro fosco, botões v91) */
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--verde:#0C4982;--verde-escuro:#083463;--verde-claro:#EAF2F8;--borda:#dde2e8;--texto:#1f2933;--texto2:#66707c;--vermelho:#c0392b;--amarelo:#fff3cd;--ok:#1b5e20}
@@ -140,6 +277,7 @@ body.drawer-aberto #drawer-fundo{display:block}
 .checks{display:flex;flex-wrap:wrap;gap:6px}
 .checks label{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:400;border:1px solid var(--borda);border-radius:6px;padding:4px 8px;background:#fff;cursor:pointer}
 .botoes{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.toast.mostrar{display:block!important}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:rgba(31,41,51,.92);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:200;display:none}
 .carregando{padding:40px;text-align:center;color:var(--texto2)}
 /* celular */
@@ -186,6 +324,49 @@ body.drawer-aberto #drawer-fundo{display:block}
   <div class="layout">
     <nav class="menu" id="menu"></nav>
     <main class="conteudo" id="conteudo"><div class="carregando">Carregando…</div></main>
+    <main class="conteudo" id="sec-iso" style="display:none">
+      <div class="cab"><div><h2>Requisitos legais</h2><div class="sub">Matriz de requisitos legais da ISO 9001 e da ISO 14001: leis, normas e exigências de clientes, as obrigações de cada uma, a validação, o prazo legal e o histórico das avaliações. Clique numa linha para abrir.</div></div></div>
+        <div class="info-box" style="display:block;line-height:1.5">Lista das leis, normas e requisitos que as empresas precisam cumprir para a <strong>ISO 9001</strong> (qualidade) e a <strong>ISO 14001</strong> (meio ambiente) — a "matriz de requisitos legais" que o auditor pede. Para cada lei: o local (federal, estado ou município), as <strong>obrigações</strong> que ela impõe à empresa (artigo, o que exige, como cumprimos, evidência) e quem <strong>validou a interpretação</strong> (especialista técnico ou advogado).<br>
+          <strong>Prazo legal:</strong> lei nova ou alterada tem de ser atendida dentro do prazo da lei — padrão de <strong>90 dias a partir da publicação</strong> (ajuste quando a lei disser outro). A conferência geral a cada 12 meses continua como checagem extra.<br>
+          Toda segunda-feira o CRM procura no <strong>LexML</strong> (portal oficial de legislação) leis novas — federais, dos estados e dos <strong>municípios em Locais de atuação</strong> — com as palavras da busca. O que aparecer fica em <strong>Leis novas para avaliar</strong>, já com o prazo correndo: inclua na lista ou descarte.<br>
+          <span class="dica">A lista inicial foi pré-cadastrada pelo CRM como ponto de partida: confira se cada item se aplica e se o texto ainda é o vigente (de preferência com a consultoria da certificação).</span></div>
+        <div class="kpis" id="iso-kpis"></div>
+        <div id="iso-novidades"></div>
+        <div id="iso-sugestoes"></div>
+        <div class="filtros" style="margin-top:12px">
+          <select id="iso-norma" onchange="renderISO()"><option value="">ISO 9001 e 14001</option><option value="9001">Só ISO 9001 (qualidade)</option><option value="14001">Só ISO 14001 (meio ambiente)</option></select>
+          <select id="iso-sit" onchange="renderISO()"></select>
+          <select id="iso-esfera" onchange="renderISO()"><option value="">Todas as esferas</option><option value="federal">Federal</option><option value="estadual">Estadual</option><option value="municipal">Municipal</option><option value="outro">Normas técnicas / outros</option></select>
+          <select id="iso-tema" onchange="renderISO()"></select>
+          <select id="iso-tag" onchange="renderISO()"></select>
+          <select id="iso-local" onchange="renderISO()"><option value="">Todos os locais</option></select>
+          <select id="iso-ativ" onchange="renderISO()"><option value="">Todas as atividades</option></select>
+          <select id="iso-aplic" onchange="renderISO()" style="display:none" title="Aplicabilidade das obrigações"><option value="">Direta, indireta e informativa</option><option value="direta">Obrigações diretas</option><option value="indireta">Obrigações indiretas</option><option value="informativa">Referências informativas</option></select>
+          <input type="search" id="iso-busca" placeholder="Buscar lei, órgão, assunto" oninput="renderISO()">
+          <button class="btn-novo" onclick="abrirRequisito(null)">+ Requisito</button>
+          <button class="btn-sec" id="iso-btn-buscar" onclick="buscarNormasAgora()">Buscar novidades agora</button>
+          <button class="btn-sec" onclick="abrirLocaisISO()">Locais de atuação <span id="iso-locais-badge"></span></button>
+          <button class="btn-sec" onclick="abrirValidadoresISO()">Quem valida</button>
+          <button class="btn-sec" id="iso-btn-config" onclick="abrirConfigISO()">Palavras da busca</button>
+          <button class="btn-sec" onclick="exportarISO()">Excel</button>
+          <button class="btn-sec" onclick="quadroAuditoriaISO()" title="Aplicabilidade legal por atividade, pronta para imprimir e apresentar ao auditor (segue a empresa escolhida no topo)">Quadro para auditoria</button>
+        </div>
+        <div class="dica" id="iso-ultima" style="margin:4px 0 8px"></div>
+        <div class="tabela-wrap"><table class="tabela" id="tabela-iso"></table></div>
+    </main>
+    <main class="conteudo" id="sec-acessos" style="display:none">
+      <div class="cab"><div><h2>Contas e acessos</h2><div class="sub">Só o administrador vê esta lista.</div></div></div>
+        <div class="info-box" style="display:block;line-height:1.5">Onde a empresa tem conta: banco, governo (gov.br, e-CAC, prefeitura), domínios, e-mail, sistemas, fornecedores. Para cada um: login, quem usa, onde está a senha e onde está a verificação em 2 etapas.<br>
+          <strong>A senha NÃO fica no CRM</strong> — fica só no <strong>McAfee</strong>. Os códigos de 2 etapas ficam no <strong>Microsoft Authenticator</strong>. Só os administradores veem esta lista.</div>
+        <div class="filtros">
+          <select id="ac-categoria" onchange="renderAcessos()"></select>
+          <select id="ac-situacao" onchange="renderAcessos()"><option value="ativos">Ativos</option><option value="revisar">Revisar (mais de 12 meses)</option><option value="sem2fa">Sem verificação em 2 etapas</option><option value="inativos">Desativados</option><option value="todos">Todos</option></select>
+          <input type="search" id="ac-busca" placeholder="Buscar site, login, responsável" oninput="renderAcessos()">
+          <button class="btn-novo" onclick="abrirAcesso(null)">+ Conta / acesso</button>
+        </div>
+        <div class="kpis" id="ac-kpis"></div>
+        <div class="tabela-wrap"><table class="tabela" id="tabela-acessos"></table></div>
+    </main>
   </div>
 </div>
 
@@ -195,6 +376,242 @@ body.drawer-aberto #drawer-fundo{display:block}
   <div class="dr-corpo" id="dr-corpo"></div>
 </aside>
 <div class="toast" id="toast"></div>
+
+<!-- pop-ups trazidos do CRM (v99.1) -->
+<!-- v56: REQUISITO ISO (lei, norma, requisito) -->
+<div class="modal-overlay" id="modal-requisito">
+  <div class="modal modal-lg">
+    <h2 id="rq-titulo-modal">Requisito</h2>
+    <p class="modal-sub">Uma lei, norma ou requisito da matriz: de onde é, o prazo para atender e as obrigações que ela impõe à empresa.</p>
+    <div class="form-grid">
+      <div class="campo full"><label>Lei / norma / requisito *</label><input type="text" id="rq-titulo" placeholder="Ex.: Lei 12.305/2010 — Política Nacional de Resíduos Sólidos"></div>
+      <div class="campo"><label>Norma ISO</label><select id="rq-norma"><option value="ambas">9001 e 14001</option><option value="9001">ISO 9001 (qualidade)</option><option value="14001">ISO 14001 (meio ambiente)</option></select></div>
+      <div class="campo"><label>Tipo</label><select id="rq-tipo"></select></div>
+      <div class="campo"><label>Esfera</label><select id="rq-esfera" onchange="rqLocalVisivel()"><option value="federal">Federal</option><option value="estadual">Estadual</option><option value="municipal">Municipal</option><option value="outro">Norma técnica / outro</option></select></div>
+      <div class="campo" id="rq-uf-box"><label>Estado (UF)</label><select id="rq-uf" onchange="rqLocalVisivel()"></select></div>
+      <div class="campo" id="rq-mun-box"><label>Município</label><input type="text" id="rq-mun" list="dl-iso-municipios" placeholder="Ex.: Duque de Caxias"><datalist id="dl-iso-municipios"></datalist></div>
+      <div class="campo"><label>Órgão</label><input type="text" id="rq-orgao" placeholder="Ex.: CONAMA, INEA, ABNT"></div>
+      <div class="campo"><label>Tema</label><select id="rq-tema"></select></div>
+      <div class="campo full"><label>Do que trata (resumo)</label><textarea id="rq-ementa" rows="2"></textarea></div>
+      <div class="campo full"><label>Link do texto oficial</label><input type="url" id="rq-link" placeholder="https://"></div>
+      <div class="campo full"><label>Empresas a que se aplica (nenhuma marcada = todas)</label><div id="rq-empresas" style="display:flex;gap:14px;flex-wrap:wrap"></div></div>
+      <div class="secao full" style="grid-column:1/-1">Prazo legal</div>
+      <div class="campo"><label>Publicação</label><input type="date" id="rq-pub" onchange="rqPrazoSugerido()"></div>
+      <div class="campo"><label>Prazo para atender</label><input type="date" id="rq-prazo"><div class="dica" id="rq-prazo-dica">Padrão: publicação + 90 dias.</div></div>
+      <div class="campo"><label>Adequação concluída em</label><input type="date" id="rq-adequado"><div class="dica">Preencha quando as obrigações do texto novo estiverem atendidas.</div></div>
+      <div class="campo"><label>De onde veio o prazo</label><input type="text" id="rq-prazo-obs" placeholder="Ex.: padrão 90 dias · art. 20: vigência em 180 dias"></div>
+      <div class="secao full" style="grid-column:1/-1">Situação geral</div>
+      <div class="campo"><label>Situação</label><select id="rq-sit"></select><div class="dica" id="rq-sit-dica"></div></div>
+      <div class="campo"><label>Responsável</label><input type="text" id="rq-resp" list="dl-pessoas-ms"></div>
+      <div class="campo full"><label>Como cumprimos — visão geral (o detalhe fica em cada obrigação)</label><textarea id="rq-como" rows="2" placeholder="Ex.: PGRCC por obra, caçamba licenciada, MTR emitido no SINIR"></textarea></div>
+      <div class="campo full"><label>Comprovante / evidência</label><input type="text" id="rq-evid" placeholder="Ex.: pasta 00_GESTAO/ISO/14001/MTR · licença nº…"></div>
+      <div class="campo"><label>Última conferência geral</label><input type="date" id="rq-ultima"></div>
+      <div class="campo"><label>Conferência geral a cada (meses)</label><input type="number" id="rq-period" min="1" max="60" value="12"></div>
+      <div class="campo"><label>Próxima conferência geral</label><input type="date" id="rq-prox"></div>
+      <div class="campo campo-check" style="align-self:end"><input type="checkbox" id="rq-ativo" checked><label for="rq-ativo">Ativo (desmarque se foi revogado)</label></div>
+    </div>
+    <!-- v79: obrigações (requisitos aplicáveis) da lei -->
+    <div id="rq-obrig-box" style="display:none">
+      <div class="secao">Obrigações da lei para a empresa</div>
+      <div class="dica" style="margin:0 0 8px">O que a lei exige de nós, artigo por artigo: é isto que o auditor confere. Cada obrigação mostra como cumprimos, a evidência e quem validou a interpretação (especialista técnico ou advogado).</div>
+      <div id="rq-obrig"></div>
+      <div style="margin-top:8px"><button class="btn-sec" onclick="abrirObrigacaoISO(null)">+ Obrigação</button></div>
+    </div>
+    <div id="rq-obrig-novo" class="dica" style="display:none;margin-top:10px">Salve a lei primeiro; depois abra de novo para cadastrar as obrigações.</div>
+    <!-- v59: versões do texto da lei e comparativo entre elas -->
+    <div id="rq-versoes-box" style="display:none">
+      <div class="secao">Versões do texto e comparativo</div>
+      <div class="dica" style="margin:0 0 8px">Guarde aqui o texto de cada versão da lei, decreto ou requisito. Quando sair uma nova (alteração, nova redação, decreto que substitui), registre a nova versão: o CRM mostra lado a lado o que entrou, o que saiu e o que mudou de redação.</div>
+      <div id="rq-versoes"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn-sec" onclick="abrirNovaVersaoISO()">+ Registrar versão</button>
+        <button class="btn-sec" id="rq-btn-comparar" onclick="compararVersoesISO()">Comparar versões</button>
+      </div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-excluir" id="rq-btn-excluir" style="display:none" onclick="excluirRequisito()">Excluir</button>
+      <button class="btn-sec" id="rq-btn-revisado" onclick="requisitoRevisadoHoje()" title="Marca a conferência geral de hoje e calcula a próxima">Conferido hoje</button>
+      <button class="btn-cancelar" onclick="fecharModal('modal-requisito')">Cancelar</button>
+      <button class="btn-salvar" onclick="salvarRequisito()">Salvar</button>
+    </div>
+  </div>
+</div>
+<!-- v59: NOVA VERSÃO DO TEXTO DA LEI / REQUISITO -->
+<div class="modal-overlay" id="modal-iso-versao">
+  <div class="modal modal-lg">
+    <h2 id="iv-titulo-modal">Registrar versão</h2>
+    <p class="modal-sub" id="iv-sub"></p>
+    <div class="form-grid">
+      <div class="campo full"><label>Nome desta versão *</label><input type="text" id="iv-nome" placeholder="Ex.: Decreto 10.936/2022 (substitui o Decreto 7.404/2010) · ou: texto com a redação da Lei 14.260/2021"></div>
+      <div class="campo"><label>Publicação</label><input type="date" id="iv-pub" onchange="ivPrazoSugerido()"></div>
+      <div class="campo"><label>Em vigor desde</label><input type="date" id="iv-vigencia"></div>
+      <div class="campo"><label>Prazo para atender</label><input type="date" id="iv-prazo"><div class="dica">Padrão: publicação + 90 dias. Ajuste se a lei der outro prazo.</div></div>
+      <div class="campo"><label>Link do texto oficial</label><input type="url" id="iv-link" placeholder="https://www.planalto.gov.br/..."></div>
+      <div class="campo full"><label>Texto da lei / do requisito</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button class="btn-sec" id="iv-btn-buscar" onclick="buscarTextoLeiISO()">Buscar o texto no link</button><span class="dica" style="margin:0;align-self:center">ou cole o texto (pode ser só os artigos que interessam)</span></div>
+        <textarea id="iv-texto" rows="12" placeholder="Cole aqui o texto da lei (artigos, parágrafos e incisos)."></textarea></div>
+      <div class="campo full"><label>O que mudou (resumo em palavras simples)</label><textarea id="iv-resumo" rows="3" placeholder="Ex.: passa a exigir o MTR também para pequenos geradores; prazo do inventário muda de anual para semestral"></textarea></div>
+      <div class="campo full"><label>O que muda para nós (impacto e ação)</label><textarea id="iv-impacto" rows="2" placeholder="Ex.: incluir o MTR no checklist da obra; avisar a equipe; revisar o PGRCC"></textarea></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancelar" onclick="fecharModal('modal-iso-versao')">Cancelar</button>
+      <button class="btn-sec" onclick="previaNovaVersaoISO()">Ver o comparativo antes</button>
+      <button class="btn-salvar" onclick="salvarVersaoISO()">Salvar versão</button>
+    </div>
+  </div>
+</div>
+<!-- v59: COMPARATIVO ENTRE DUAS VERSÕES -->
+<div class="modal-overlay" id="modal-iso-comparar">
+  <div class="modal" style="max-width:1200px">
+    <h2 id="ico-titulo">Comparativo entre versões</h2>
+    <div class="filtros" id="ico-escolha" style="margin:6px 0 10px">
+      <label class="rot-filtro">Versão anterior <select id="ico-a" onchange="renderComparativoISO()"></select></label>
+      <label class="rot-filtro">Versão nova <select id="ico-b" onchange="renderComparativoISO()"></select></label>
+      <label class="rot-filtro" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ico-tudo" onchange="renderComparativoISO()"> mostrar o texto inteiro (não só o que mudou)</label>
+      <button class="btn-sec" onclick="imprimirComparativoISO()">Imprimir / PDF</button>
+    </div>
+    <div id="ico-corpo"></div>
+    <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-iso-comparar')">Fechar</button></div>
+  </div>
+</div>
+<!-- v56: PALAVRAS DA BUSCA AUTOMÁTICA DE NORMAS -->
+<div class="modal-overlay" id="modal-iso-config">
+  <div class="modal modal-sm">
+    <h2>Palavras da busca de normas</h2>
+    <p class="modal-sub">Toda segunda-feira o CRM procura no LexML leis novas com estas palavras (no título ou no resumo da lei). Uma palavra ou expressão por linha.</p>
+    <div class="form-grid">
+      <div class="campo full"><label>Palavras / expressões</label><textarea id="ic-termos" rows="10"></textarea></div>
+      <div class="campo"><label>Lugares extras</label><input type="text" id="ic-locais" placeholder="federal"><div class="dica">As leis federais e as dos estados e municípios em <strong>Locais de atuação</strong> já entram sozinhas. Aqui só lugares a mais (nome no formato do LexML, ex.: sao.paulo).</div></div>
+      <div class="campo"><label>Olhar leis dos últimos (dias)</label><input type="number" id="ic-dias" min="7" max="365" value="30"></div>
+      <div class="campo full dica" id="ic-ultimo"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancelar" onclick="fecharModal('modal-iso-config')">Cancelar</button>
+      <button class="btn-salvar" onclick="salvarConfigISO()">Salvar</button>
+    </div>
+  </div>
+</div>
+<!-- v79: OBRIGAÇÃO DA LEI (requisito aplicável) -->
+<div class="modal-overlay" id="modal-iso-obrig">
+  <div class="modal modal-lg">
+    <h2 id="ob-titulo-modal">Obrigação</h2>
+    <p class="modal-sub" id="ob-sub"></p>
+    <div class="form-grid">
+      <div class="campo"><label>Artigo / trecho</label><input type="text" id="ob-artigo" placeholder="Ex.: Art. 20, § 1º"></div>
+      <div class="campo"><label>Situação</label><select id="ob-sit"></select></div>
+      <div class="campo" id="ob-aplic-campo"><label>Aplicabilidade</label><select id="ob-aplic" onchange="dicaAplicISO()"></select></div>
+      <div class="campo dica" id="ob-aplic-dica" style="align-self:end;margin:0"></div>
+      <div class="campo full"><label>O que a lei exige da empresa *</label><textarea id="ob-obrig" rows="3" placeholder="Ex.: emitir o MTR no SINIR antes de cada transporte de resíduo e guardar o CDF do destinador"></textarea></div>
+      <div class="campo full"><label>Aplica-se a (atividade, processo, local)</label><input type="text" id="ob-aplica" placeholder="Ex.: obras com geração de entulho · oficina · escritório"></div>
+      <div class="campo full"><label>Etiquetas (o que a obrigação pede)</label><div id="ob-tags" style="display:flex;gap:6px 16px;flex-wrap:wrap"></div></div>
+      <div class="campo full" id="ob-ativ-box"><label>Atividades da empresa (nenhuma marcada = todas)</label><div id="ob-atividades" style="display:flex;gap:6px 16px;flex-wrap:wrap"></div></div>
+      <div class="campo full"><label>Empresas (nenhuma marcada = as mesmas da lei)</label><div id="ob-empresas" style="display:flex;gap:14px;flex-wrap:wrap"></div></div>
+      <div class="campo full"><label>Como cumprimos</label><textarea id="ob-como" rows="2"></textarea></div>
+      <div class="campo full"><label>Evidência (comprovante)</label><input type="text" id="ob-evid" placeholder="Ex.: pasta 00_GESTAO/ISO/14001/MTR · licença nº…"></div>
+      <div class="campo"><label>Responsável</label><input type="text" id="ob-resp" list="dl-pessoas-ms"></div>
+      <div class="campo"><label>Frequência</label><input type="text" id="ob-freq" placeholder="Ex.: a cada transporte · anual · na renovação" onchange="sugerirPeriodoISO()"></div>
+      <div class="campo" id="ob-period-campo"><label>Repetir a cada (meses) <small style="color:var(--texto2)">vazio = não repete</small></label><input type="number" id="ob-period" min="1" max="120" placeholder="Ex.: 6 (caixa d'água)"></div>
+      <div class="campo" id="ob-prox-campo"><label>Próximo vencimento</label><input type="text" id="ob-prox" disabled placeholder="calculado ao salvar"></div>
+      <div class="campo"><label>Última avaliação de atendimento</label><input type="date" id="ob-aval"></div>
+      <div class="campo full" id="ob-obs-campo"><label>Observação desta avaliação <small style="color:var(--texto2)">(vai para o histórico)</small></label><input type="text" id="ob-obs-aval" placeholder="Ex.: conferido o certificado da limpeza de 15/11; falta o laudo de potabilidade"></div>
+      <div class="campo campo-check" style="align-self:end"><input type="checkbox" id="ob-ativo" checked><label for="ob-ativo">Ativa</label></div>
+    </div>
+    <div class="secao">Validação da interpretação</div>
+    <div class="dica" id="ob-valid-dica" style="margin:0 0 8px">Quem confirmou que a leitura da lei está correta e se aplica a nós. Especialista técnico basta para a norma ISO; marque "precisa de parecer jurídico" quando houver dúvida de aplicação, conflito entre leis, prazo controverso ou risco de multa — aí só vale com advogado.</div>
+    <div class="form-grid" id="ob-valid-campos">
+      <div class="campo full campo-check"><input type="checkbox" id="ob-parecer-obrig"><label for="ob-parecer-obrig">Precisa de parecer jurídico (advogado)</label></div>
+      <div class="campo"><label>Validado por</label><select id="ob-validador"></select></div>
+      <div class="campo"><label>Validado em</label><input type="date" id="ob-valid-em"></div>
+      <div class="campo full"><label>Onde está o registro / parecer</label><input type="text" id="ob-parecer" placeholder="Ex.: link do SharePoint ou pasta 00_GESTAO/ISO/PARECERES"></div>
+      <div class="campo full"><label>Observações da validação</label><textarea id="ob-valid-obs" rows="2"></textarea></div>
+      <div class="campo full dica" id="ob-valid-info"></div>
+    </div>
+    <div id="ob-v97">
+      <div class="secao">Histórico de avaliações</div>
+      <div id="ob-hist"></div>
+      <div id="ob-tf-box"><div class="secao">Tarefas ligadas</div><div id="ob-tarefas"></div></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-excluir" id="ob-btn-excluir" style="display:none" onclick="excluirObrigacaoISO()">Excluir</button>
+      <button class="btn-sec" id="ob-btn-avaliado" onclick="obrigacaoAvaliadaHoje()">Avaliado hoje</button>
+      <button class="btn-cancelar" onclick="fecharModal('modal-iso-obrig')">Cancelar</button>
+      <button class="btn-salvar" onclick="salvarObrigacaoISO()">Salvar</button>
+    </div>
+  </div>
+</div>
+<!-- v79: LOCAIS DE ATUAÇÃO (municípios e estados) -->
+<div class="modal-overlay" id="modal-iso-locais">
+  <div class="modal modal-lg">
+    <h2>Locais de atuação</h2>
+    <p class="modal-sub">Municípios onde as empresas atuam. A matriz precisa ter a legislação de cada um, e a busca automática olha as leis do estado e de cada município daqui.</p>
+    <div id="lc-lista"></div>
+    <div class="secao">Incluir / alterar município</div>
+    <div class="form-grid">
+      <div class="campo"><label>Município *</label><input type="text" id="lc-mun" placeholder="Ex.: Magé"></div>
+      <div class="campo"><label>Estado (UF)</label><select id="lc-uf"></select></div>
+      <div class="campo full"><label>Empresas que atuam aqui (nenhuma marcada = todas)</label><div id="lc-empresas" style="display:flex;gap:14px;flex-wrap:wrap"></div></div>
+      <div class="campo full"><label>Observações</label><input type="text" id="lc-obs"></div>
+      <div class="campo full campo-check"><input type="checkbox" id="lc-ativo" checked><label for="lc-ativo">Ativo (desmarque se deixamos de atuar lá — o histórico fica)</label></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-cancelar" id="lc-btn-limpar" onclick="limparLocalISO()">Limpar</button><button class="btn-salvar" onclick="salvarLocalISO()">Salvar município</button></div>
+    <div id="lc-clientes"></div>
+    <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-iso-locais')">Fechar</button></div>
+  </div>
+</div>
+<!-- v79: QUEM VALIDA A INTERPRETAÇÃO -->
+<div class="modal-overlay" id="modal-iso-validadores">
+  <div class="modal modal-lg">
+    <h2>Quem valida a interpretação legal</h2>
+    <p class="modal-sub">Especialista técnico (ex.: engenheiro ambiental ou de segurança, com registro no conselho) para o dia a dia; advogado para os casos de dúvida. Guarde onde está o comprovante de competência (currículo, certificados, carteira do conselho ou da OAB) — o auditor pode pedir.</p>
+    <div id="vl-lista"></div>
+    <div id="vl-form">
+      <div class="secao">Incluir / alterar</div>
+      <div class="form-grid">
+        <div class="campo"><label>Nome *</label><input type="text" id="vl-nome"></div>
+        <div class="campo"><label>Tipo</label><select id="vl-tipo"><option value="especialista">Especialista técnico</option><option value="advogado">Advogado</option></select></div>
+        <div class="campo"><label>Formação</label><input type="text" id="vl-formacao" placeholder="Ex.: Engenheiro ambiental · Direito ambiental"></div>
+        <div class="campo"><label>Registro</label><input type="text" id="vl-registro" placeholder="Ex.: CREA-RJ 2012345678 · OAB/RJ 123.456"></div>
+        <div class="campo full"><label>Onde está o comprovante de competência</label><input type="text" id="vl-comprovante" placeholder="Link ou pasta (currículo, certificados, carteira)"></div>
+        <div class="campo"><label>Contato</label><input type="text" id="vl-contato" placeholder="E-mail ou telefone"></div>
+        <div class="campo campo-check" style="align-self:end"><input type="checkbox" id="vl-ativo" checked><label for="vl-ativo">Ativo</label></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn-cancelar" onclick="limparValidadorISO()">Limpar</button><button class="btn-salvar" onclick="salvarValidadorISO()">Salvar</button></div>
+    </div>
+    <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-iso-validadores')">Fechar</button></div>
+  </div>
+</div>
+<!-- v56: CONTA / ACESSO (sem senha) -->
+<div class="modal-overlay" id="modal-acesso">
+  <div class="modal">
+    <h2 id="ac-titulo">Conta / acesso</h2>
+    <p class="modal-sub">Não digite a senha aqui. A senha fica só no McAfee; aqui fica onde encontrá-la.</p>
+    <div class="form-grid">
+      <div class="campo full"><label>Site / sistema *</label><input type="text" id="ac-servico" placeholder="Ex.: Itaú Empresas · Registro.br · gov.br · Microsoft 365"></div>
+      <div class="campo"><label>Categoria</label><select id="ac-cat"></select></div>
+      <div class="campo"><label>Empresa</label><select id="ac-empresa"></select></div>
+      <div class="campo full"><label>Endereço do site</label><input type="url" id="ac-site" placeholder="https://"></div>
+      <div class="campo"><label>Login (usuário / e-mail / CPF-CNPJ)</label><input type="text" id="ac-login" autocomplete="off"></div>
+      <div class="campo"><label>Quem usa / quem cuida</label><input type="text" id="ac-resp" list="dl-pessoas-ms"></div>
+      <div class="campo"><label>Onde está a senha</label><input type="text" id="ac-onde" placeholder="McAfee" list="dl-onde-senha"></div>
+      <div class="campo"><label>Verificação em 2 etapas</label><select id="ac-2fa"></select></div>
+      <div class="campo"><label>2 etapas em qual celular / e-mail</label><input type="text" id="ac-2fa-onde" placeholder="Ex.: Authenticator no celular do André"></div>
+      <div class="campo"><label>Recuperação de conta</label><input type="text" id="ac-recup" placeholder="E-mail / telefone de recuperação"></div>
+      <div class="campo"><label>Mensalidade ligada</label><select id="ac-mens"></select></div>
+      <div class="campo"><label>Última revisão</label><input type="date" id="ac-revisao"></div>
+      <div class="campo full"><label>Observações (sem senha!)</label><textarea id="ac-obs" rows="2"></textarea></div>
+      <div class="campo full campo-check"><input type="checkbox" id="ac-ativo" checked><label for="ac-ativo">Ativo (desmarque quando a conta for encerrada)</label></div>
+    </div>
+    <datalist id="dl-onde-senha"><option value="McAfee"><option value="McAfee — cofre do André"><option value="Microsoft (conta corporativa)"></datalist>
+    <div class="modal-btns">
+      <button class="btn-excluir" id="ac-btn-excluir" style="display:none" onclick="excluirAcesso()">Excluir</button>
+      <button class="btn-cancelar" onclick="fecharModal('modal-acesso')">Cancelar</button>
+      <button class="btn-salvar" onclick="salvarAcesso()">Salvar</button>
+    </div>
+  </div>
+</div>
+<datalist id="dl-pessoas-ms"></datalist>
+
+<script src="/gestao-iso.js"></script>
 
 <script>
 const SUPABASE_URL='https://smusenaszgkqkjjwblyi.supabase.co';
@@ -221,24 +638,23 @@ const ALERTA_DIAS=30;
 
 /* ================= ESTADO ================= */
 const G={sec:'agenda',norma:'',f:{},aud:'9001',docVista:'lista',perfil:null,user:null,v99:true,
-  req:[],obr:[],aval:[],cla:[],claAval:[],laia:[],docs:[],agenda:[],certidoes:[],tarefas:[]};
+  cla:[],claAval:[],laia:[],docs:[],agenda:[],certidoes:[],tarefas:[]};
+
+// requisitos, obrigações e avaliações são as listas do código das normas ISO (gestao-iso.js, o mesmo do CRM)
+Object.defineProperty(G,'req',{get:()=>todosRequisitos});
+Object.defineProperty(G,'obr',{get:()=>isoObrig});
+Object.defineProperty(G,'aval',{get:()=>isoAval});
 
 /* ================= UTILITÁRIOS ================= */
-const $=id=>document.getElementById(id);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rot=(l,k)=>(l.find(x=>x[0]===k)||[k,k||''])[1];
 const opts=(l,sel,vazio)=>(vazio!==undefined?`<option value="">${esc(vazio)}</option>`:'')+l.map(([k,v])=>`<option value="${esc(k)}"${k===sel?' selected':''}>${esc(v)}</option>`).join('');
-function hojeISO(){const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 function dataLocal(s){if(!s)return null;const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d);}
 function fmt(s){const d=dataLocal(s);return d?d.toLocaleDateString('pt-BR'):'';}
-function diasAte(s){const d=dataLocal(s);if(!d)return null;const h=dataLocal(hojeISO());return Math.round((d-h)/864e5);}
 function somaMeses(s,n){const d=dataLocal(s);d.setMonth(d.getMonth()+n);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 function somaDias(s,n){const d=dataLocal(s);d.setDate(d.getDate()+n);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 function etiquetaPrazo(d){if(d===null||d===undefined)return'';return`<span class="badge ${d<0?'b-vencido':d<=ALERTA_DIAS?'b-alerta':'b-cinza'}">${d<0?'vencido há '+(-d)+' dia(s)':d===0?'hoje':'em '+d+' dia(s)'}</span>`;}
 const bSit=s=>`<span class="badge b-${esc(s)}">${esc(rot(SIT,s))}</span>`;
-const semAcento=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600);}
-function erroSB(e){if(!e)return false;console.error(e);alert('Não foi possível gravar: '+(e.message||e));return true;}
+const semAc=s=>semAcento(s).toLowerCase();
 const val=id=>{const e=$(id);if(!e)return null;const v=e.type==='checkbox'?e.checked:String(e.value).trim();return v===''?null:v;};
 const marcados=nome=>[...document.querySelectorAll(`input[name="${nome}"]:checked`)].map(i=>i.value);
 const ehAdmin=()=>G.perfil&&G.perfil.perfil==='administrador';
@@ -259,25 +675,34 @@ async function iniciar(){
   if(!user){$('tela-login').style.display='flex';$('app').style.display='none';return;}
   G.user=user;
   const{data:p}=await sb.from('perfis').select('*').eq('id',user.id).maybeSingle();
-  G.perfil=p;
+  G.perfil=p;usuario=user;meuPerfil=p;
   $('tela-login').style.display='none';$('app').style.display='block';
   $('user-nome').textContent=(p&&p.nome)||user.email;
   if(!p||p.ativo===false||!['administrador','consultoria_iso'].includes(p.perfil)){
     $('menu').innerHTML='';$('conteudo').innerHTML=`<div class="aviso alerta">O Sistema de Gestão é só para o perfil Administrador e para a Consultoria ISO. <a href="/">Voltar ao CRM</a>.</div>`;return;
   }
-  const s=new URLSearchParams(location.search).get('s');if(s)G.sec=s;
+  PERM={gestao:true,admin:p.perfil==='administrador',gestaoAcessos:p.perfil==='administrador',isoConsultor:p.perfil==='consultoria_iso',excluir:p.perfil==='administrador'};
+  prepararModaisGestao();
+  {const _r=window.renderISO;window.renderISO=function(){_r();renderMenu();};}
+  const qs=new URLSearchParams(location.search),s=qs.get('s');if(s)G.sec=s;
+  if(G.sec==='acessos'&&!PERM.gestaoAcessos)G.sec='agenda';
   await carregar();render();
+  const rq=qs.get('rq'),ob=qs.get('ob');
+  if(rq&&todosRequisitos.some(r=>r.id===rq)){abrirRequisito(rq);if(ob&&isoObrig.some(o=>o.id===ob))abrirObrigacaoISO(ob);}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharDrawer();if(e.key==='Enter'&&$('tela-login').style.display==='flex')entrar();});
 
 /* ================= DADOS ================= */
 async function lerTudo(tab,ord,asc=true,lim){let q=sb.from(tab).select('*');if(ord)q=q.order(ord,{ascending:asc});if(lim)q=q.limit(lim);const{data,error}=await q;return{data:data||[],error};}
 async function carregar(){
-  const[r,o,a,c,ca,l,d,ag]=await Promise.all([
-    lerTudo('iso_requisitos','titulo'),lerTudo('iso_obrigacoes','ordem'),lerTudo('iso_avaliacoes','data',false,3000),
+  const[emp,pf,pj,cl]=await Promise.all([lerTudo('empresas','nome'),lerTudo('perfis','nome'),lerTudo('projetos'),sb.from('clientes').select('*')]);
+  todasEmpresas=emp.data;todosPerfis=pf.data;todosProjetos=pj.data;todosClientes=cl.data||[];
+  if(PERM.gestaoAcessos){const ms=await lerTudo('mensalidades','descricao');todasMensalidades=ms.data;}
+  await Promise.all([carregarGestao(),PERM.admin?carregarAtividades():Promise.resolve()]);
+  const[c,ca,l,d,ag]=await Promise.all([
     lerTudo('gestao_clausulas','ordem'),lerTudo('gestao_clausulas_avaliacoes','data',false,2000),lerTudo('gestao_laia','atividade'),
     lerTudo('gestao_documentos','titulo'),lerTudo('gestao_agenda','data')]);
-  G.req=r.data;G.obr=o.data;G.aval=a.data;G.cla=c.data;G.claAval=ca.data;G.laia=l.data;G.docs=d.data;G.agenda=ag.data;
+  G.cla=c.data;G.claAval=ca.data;G.laia=l.data;G.docs=d.data;G.agenda=ag.data;
   G.v99=!c.error&&!d.error;
   // certidões da empresa e tarefas ISO (o perfil Consultoria ISO não lê: fica de fora sem erro)
   const[cert,tipos,tar]=await Promise.all([
@@ -292,22 +717,7 @@ async function carregar(){
 /* ================= CÁLCULOS ================= */
 const reqLegais=()=>G.req.filter(r=>r.tipo!=='norma_tecnica');
 const normasTec=()=>G.req.filter(r=>r.tipo==='norma_tecnica');
-const obrigDe=rid=>G.obr.filter(o=>o.requisito_id===rid);
-const obrigAtivas=rid=>obrigDe(rid).filter(o=>o.ativo!==false);
-const avalDe=oid=>G.aval.filter(a=>a.obrigacao_id===oid);
-const aplicDe=o=>o.aplicabilidade||'direta';
-function situacaoPelasObrig(rid){
-  const l=obrigAtivas(rid);if(!l.length)return null;
-  const ap=l.filter(o=>o.situacao!=='nao_aplicavel'&&aplicDe(o)!=='informativa');
-  if(!ap.length)return l.every(o=>o.situacao==='nao_aplicavel')?'nao_aplicavel':null;
-  const t=new Set(ap.map(o=>o.situacao));
-  if(t.has('nao_atendido'))return'nao_atendido';if(t.size===1)return[...t][0];if(t.has('avaliar'))return'avaliar';return'parcial';
-}
-async function sincronizarLei(rid){
-  const s=situacaoPelasObrig(rid),r=G.req.find(x=>x.id===rid);
-  if(s&&r&&r.situacao!==s){const{error}=await sb.from('iso_requisitos').update({situacao:s,atualizado_em:new Date().toISOString()}).eq('id',rid);if(!error)r.situacao=s;}
-}
-function validacao(o){if(!o.validado_em)return o.precisa_parecer?'parecer':'pendente';if(o.precisa_parecer&&o.validado_tipo!=='advogado')return'parecer';return'ok';}
+const obrigAtivas=rid=>obrigAtivasDe(rid);
 function prazoLei(r){if(!r.prazo_atender||r.adequado_em)return null;return diasAte(r.prazo_atender);}
 const docsDaClausula=(n,c)=>G.docs.filter(d=>d.ativo!==false&&(d.clausulas||[]).includes(`${n}:${c}`));
 
@@ -315,12 +725,12 @@ const docsDaClausula=(n,c)=>G.docs.filter(d=>d.ativo!==false&&(d.clausulas||[]).
 function itensAgenda(){
   const it=[],limite=120;
   reqLegais().filter(r=>r.ativo!==false&&r.situacao!=='nao_aplicavel'&&naNorma(r.norma)).forEach(r=>{
-    const d=prazoLei(r);if(d!==null&&d<=limite)it.push({data:r.prazo_atender,tit:`Adequar à lei: ${r.titulo}`,orig:'Prazo legal',abrir:`abrirReq('${r.id}')`});
-    if(r.proxima_revisao&&diasAte(r.proxima_revisao)<=limite)it.push({data:r.proxima_revisao,tit:`Conferência geral: ${r.titulo}`,orig:'Requisito legal',abrir:`abrirReq('${r.id}')`});
+    const d=prazoLei(r);if(d!==null&&d<=limite)it.push({data:r.prazo_atender,tit:`Adequar à lei: ${r.titulo}`,orig:'Prazo legal',abrir:`abrirRequisito('${r.id}')`});
+    if(r.proxima_revisao&&diasAte(r.proxima_revisao)<=limite)it.push({data:r.proxima_revisao,tit:`Conferência geral: ${r.titulo}`,orig:'Requisito legal',abrir:`abrirRequisito('${r.id}')`});
   });
   G.obr.filter(o=>o.ativo!==false&&o.proximo_vencimento&&aplicDe(o)!=='informativa'&&o.situacao!=='nao_aplicavel').forEach(o=>{
     const r=G.req.find(x=>x.id===o.requisito_id);if(!r||r.ativo===false||!naNorma(r.norma))return;
-    if(diasAte(o.proximo_vencimento)<=limite)it.push({data:o.proximo_vencimento,tit:`${o.obrigacao.slice(0,110)}${o.obrigacao.length>110?'…':''}`,orig:`Obrigação periódica · ${r.titulo}`,abrir:`abrirReq('${r.id}')`});
+    if(diasAte(o.proximo_vencimento)<=limite)it.push({data:o.proximo_vencimento,tit:`${o.obrigacao.slice(0,110)}${o.obrigacao.length>110?'…':''}`,orig:`Obrigação periódica · ${r.titulo}`,abrir:`abrirRequisito('${r.id}')`});
   });
   normasTec().filter(r=>r.ativo!==false&&naNorma(r.norma)).forEach(r=>{
     if(!r.norma_conferida_em)return; // nunca conferida: vai para as pendências sem data
@@ -330,7 +740,7 @@ function itensAgenda(){
   G.cla.filter(c=>c.ativo!==false&&c.proxima_avaliacao&&naNorma(c.norma)&&diasAte(c.proxima_avaliacao)<=limite).forEach(c=>it.push({data:c.proxima_avaliacao,tit:`Autoavaliar ${c.clausula} ${c.titulo}`,orig:`Autoauditoria ISO ${c.norma}`,abrir:`abrirClausula('${c.id}')`}));
   G.docs.filter(d=>d.ativo!==false&&d.validade&&d.situacao!=='obsoleto'&&clNaNorma(d.clausulas)&&diasAte(d.validade)<=limite).forEach(d=>it.push({data:d.validade,tit:`Validade: ${d.titulo}`,orig:'Documento do auditor',abrir:`abrirDoc('${d.id}')`}));
   G.certidoes.filter(c=>diasAte(c.data_validade)<=limite).forEach(c=>it.push({data:c.data_validade,tit:`${c.tipo_nome}${c.descricao?' — '+c.descricao:''}`,orig:'Certidão / documento da empresa (CRM)',abrir:`window.open('/','_self')`}));
-  G.tarefas.filter(t=>t.data_prevista).forEach(t=>it.push({data:String(t.data_prevista).slice(0,10),tit:t.descricao.split('\n')[0],orig:`Tarefa ISO (${t.iso_tipo==='periodica'?'periódica':t.iso_tipo==='acao'?'plano de ação':'avaliação'})${t.responsavel?' · '+t.responsavel:''}`,abrir:t.iso_requisito_id?`abrirReq('${t.iso_requisito_id}')`:`window.open('/','_self')`}));
+  G.tarefas.filter(t=>t.data_prevista).forEach(t=>it.push({data:String(t.data_prevista).slice(0,10),tit:t.descricao.split('\n')[0],orig:`Tarefa ISO (${t.iso_tipo==='periodica'?'periódica':t.iso_tipo==='acao'?'plano de ação':'avaliação'})${t.responsavel?' · '+t.responsavel:''}`,abrir:t.iso_requisito_id?`abrirRequisito('${t.iso_requisito_id}')`:`window.open('/','_self')`}));
   G.agenda.filter(a=>!a.concluido).forEach(a=>it.push({data:a.data,tit:a.titulo,orig:rot(AG_TIPOS,a.tipo)+(a.responsavel?' · '+a.responsavel:''),abrir:`abrirCompromisso('${a.id}')`,manual:true}));
   return it.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0);
 }
@@ -346,19 +756,31 @@ function contagens(){
 
 /* ================= MENU E TELAS ================= */
 const SECOES=[['agenda','Agenda'],['requisitos','Requisitos legais'],['normas','Normas técnicas'],['auditoria','Autoauditoria ISO'],['laia','Aspectos ambientais (LAIA)'],['documentos','Documentos do auditor']];
+const SECOES_CRM={requisitos:'sec-iso',acessos:'sec-acessos'};
+function aoAtualizarISO(){renderMenu();}
 function render(){
-  const c=contagens();
-  const cont={agenda:[c.atrasados,c.atrasados>0],requisitos:[c.obrigNao,c.obrigNao>0],normas:[c.normasConf,false],auditoria:[c.claPend,false],laia:[c.laiaSig,false],documentos:[c.docsFalta,c.docsFalta>0]};
-  $('menu').innerHTML=`<div class="grupo">Gestão ISO</div>`+SECOES.map(([k,n])=>`<button class="${G.sec===k?'ativo':''}" onclick="ir('${k}')">${n}${cont[k]&&cont[k][0]?`<span class="cont${cont[k][1]?' alerta':''}">${cont[k][0]}</span>`:''}</button>`).join('')
-    +`<div class="grupo">Metas futuras</div><button class="futuro ${G.sec==='futuras'?'ativo':''}" onclick="ir('futuras')">ISO 45001 e ISO 37001</button>`;
+  renderMenu();
+  const fixa=SECOES_CRM[G.sec];
+  $('conteudo').style.display=fixa?'none':'';Object.values(SECOES_CRM).forEach(id=>$(id).style.display=id===fixa?'':'none');
+  if(G.sec==='requisitos'){renderISO();return;}
+  if(G.sec==='acessos'){renderAcessos();return;}
   const v=!G.v99?`<div class="aviso erro">Rode a migração <b>migracao_crm_v99_sistema_de_gestao.sql</b> no Supabase para liberar a autoauditoria, a LAIA, os documentos do auditor e a agenda.</div>`:'';
-  $('conteudo').innerHTML=v+({agenda:telaAgenda,requisitos:telaRequisitos,normas:telaNormas,auditoria:telaAuditoria,laia:telaLaia,documentos:telaDocumentos,futuras:telaFuturas}[G.sec]||telaAgenda)();
+  $('conteudo').innerHTML=v+({agenda:telaAgenda,normas:telaNormas,auditoria:telaAuditoria,laia:telaLaia,documentos:telaDocumentos,futuras:telaFuturas}[G.sec]||telaAgenda)();
 }
+function renderMenu(){
+  const c=contagens();
+  const cont={agenda:[c.atrasados,c.atrasados>0],requisitos:[c.obrigNao+isoNovidades.length,c.obrigNao+isoNovidades.length>0],normas:[c.normasConf,false],auditoria:[c.claPend,false],laia:[c.laiaSig,false],documentos:[c.docsFalta,c.docsFalta>0]};
+  $('menu').innerHTML=`<div class="grupo">Gestão ISO</div>`+SECOES.map(([k,n])=>`<button class="${G.sec===k?'ativo':''}" onclick="ir('${k}')">${n}${cont[k]&&cont[k][0]?`<span class="cont${cont[k][1]?' alerta':''}">${cont[k][0]}</span>`:''}</button>`).join('')
+    +(PERM.gestaoAcessos?`<div class="grupo">Administração</div><button class="${G.sec==='acessos'?'ativo':''}" onclick="ir('acessos')">Contas e acessos</button>`:'')
+    +`<div class="grupo">Metas futuras</div><button class="futuro ${G.sec==='futuras'?'ativo':''}" onclick="ir('futuras')">ISO 45001 e ISO 37001</button>`;
+}
+// abre a lista de requisitos legais já filtrada
+function irISO(sit){ir('requisitos');if(sit&&$('iso-sit')){$('iso-sit').value=sit;renderISO();}}
 function ir(s){G.sec=s;G.f={};history.replaceState(null,'','?s='+s);render();window.scrollTo(0,0);}
 function setF(k,v){G.f[k]=v;render();const e=$('f-'+k);if(e&&e.type==='search'){e.focus();e.setSelectionRange(e.value.length,e.value.length);}}
 const fSel=(k,l,vazio)=>`<select id="f-${k}" onchange="setF('${k}',this.value)">${opts(l,G.f[k]||'',vazio)}</select>`;
 const fBusca=(ph)=>`<input type="search" id="f-busca" placeholder="${esc(ph)}" value="${esc(G.f.busca||'')}" oninput="setF('busca',this.value)">`;
-const casaBusca=(...t)=>!G.f.busca||semAcento(t.join(' ')).includes(semAcento(G.f.busca));
+const casaBusca=(...t)=>!G.f.busca||semAc(t.join(' ')).includes(semAc(G.f.busca));
 
 /* ---------- AGENDA ---------- */
 function telaAgenda(){
@@ -372,7 +794,7 @@ function telaAgenda(){
   const nConf=normasTec().filter(r=>r.ativo!==false&&naNorma(r.norma)&&!r.norma_conferida_em).length;
   if(nConf)semData.push(`<div class="ag-item" onclick="ir('normas')"><div class="ag-data">—</div><div><div class="ag-tit">${nConf} norma(s) técnica(s) ainda não conferida(s) no catálogo da ABNT</div><div class="ag-orig">Normas técnicas</div></div><div></div></div>`);
   const obrAval=G.obr.filter(o=>o.ativo!==false&&o.situacao==='avaliar'&&aplicDe(o)!=='informativa').length;
-  if(obrAval)semData.push(`<div class="ag-item" onclick="ir('requisitos');setF('sit','avaliar')"><div class="ag-data">—</div><div><div class="ag-tit">${obrAval} obrigação(ões) legal(is) ainda a avaliar</div><div class="ag-orig">Requisitos legais</div></div><div></div></div>`);
+  if(obrAval)semData.push(`<div class="ag-item" onclick="irISO('avaliar')"><div class="ag-data">—</div><div><div class="ag-tit">${obrAval} obrigação(ões) legal(is) ainda a avaliar</div><div class="ag-orig">Requisitos legais</div></div><div></div></div>`);
   return`<div class="cab"><div><h2>Agenda corporativa</h2><div class="sub">Tudo o que vence ou precisa de atenção, numa lista só: prazos de leis novas, obrigações periódicas, autoavaliações, documentos, certidões, tarefas ISO e compromissos (auditorias, análise crítica, simulados).</div></div>
     <div class="acoes"><button class="btn btn-p" onclick="abrirCompromisso()">+ Compromisso</button></div></div>
   <div class="kpis">
@@ -407,107 +829,8 @@ async function salvarCompromisso(id){
 }
 
 /* ---------- REQUISITOS LEGAIS ---------- */
-function telaRequisitos(){
-  const f=G.f;
-  let l=reqLegais().filter(r=>(f.sit==='inativos'?r.ativo===false:r.ativo!==false)&&naNorma(r.norma));
-  l=l.filter(r=>{
-    const ob=obrigDe(r.id).filter(o=>o.ativo!==false);
-    if(f.tema&&(r.tema||'')!==f.tema)return false;
-    if(f.esfera&&r.esfera!==f.esfera)return false;
-    if(f.sit&&f.sit!=='inativos'){if(f.sit==='prazo'){const d=prazoLei(r);if(d===null||d>ALERTA_DIAS)return false;}else if(f.sit==='validar'){if(!ob.some(o=>aplicDe(o)!=='informativa'&&validacao(o)!=='ok'))return false;}else if(r.situacao!==f.sit&&!ob.some(o=>o.situacao===f.sit))return false;}
-    if(f.tag&&!ob.some(o=>(o.tags||[]).includes(f.tag)))return false;
-    if(f.ativ&&ob.length&&!ob.some(o=>!(o.atividades||[]).length||(o.atividades||[]).includes(f.ativ)))return false;
-    return casaBusca(r.titulo,r.ementa,r.orgao,r.municipio,ob.map(o=>o.obrigacao+' '+(o.artigo||'')).join(' '));
-  });
-  const linhas=l.map(r=>{const ob=obrigAtivas(r.id),d=prazoLei(r),tags=[...new Set(ob.flatMap(o=>o.tags||[]))];
-    const cont=SIT.map(([k])=>[k,ob.filter(o=>o.situacao===k&&aplicDe(o)!=='informativa').length]).filter(x=>x[1]);
-    return`<tr class="clic" onclick="abrirReq('${r.id}')"><td><b>${esc(r.titulo)}</b><div class="mini">${esc([rot(ESFERAS,r.esfera),r.municipio||r.uf,r.orgao].filter(Boolean).join(' · '))}</div></td>
-      <td>${esc(rot(TEMAS,r.tema)||'—')}</td><td>${bSit(r.situacao)}${d!==null&&d<=ALERTA_DIAS?'<br>'+etiquetaPrazo(d):''}</td>
-      <td>${ob.length?cont.map(([k,n])=>`<span class="badge b-${k}">${n} ${esc(rot(SIT,k).toLowerCase())}</span>`).join(''):'<span class="mini">sem obrigações</span>'}</td>
-      <td>${tags.map(t=>`<span class="tag">${esc(rot(TAGS,t))}</span>`).join('')}</td></tr>`;}).join('');
-  return`<div class="cab"><div><h2>Requisitos legais</h2><div class="sub">Leis, decretos, resoluções, NRs e exigências de clientes que se aplicam à empresa, com o que cada uma exige (obrigações), a situação e a evidência. Clique numa linha para ver e avaliar.</div></div>
-    <div class="acoes"><a class="btn" href="/" title="O Quadro para auditoria, o Excel da matriz, a busca de leis novas e a validação continuam no CRM, em Gestão → Normas ISO">Quadro para auditoria (CRM)</a><button class="btn btn-p" onclick="novoReq()">+ Requisito legal</button></div></div>
-  <div class="filtros">${fBusca('Buscar lei, artigo ou obrigação')}${fSel('tema',TEMAS,'Todos os temas')}${fSel('esfera',ESFERAS,'Todas as esferas')}
-    ${fSel('sit',SIT.concat([['prazo','Prazo legal vencendo'],['validar','Obrigação a validar'],['inativos','Revogados / inativos']]),'Todas as situações')}${fSel('tag',TAGS,'Todas as etiquetas')}${fSel('ativ',ATIV,'Todas as atividades')}</div>
-  <div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Requisito</th><th>Tema</th><th>Situação</th><th>Obrigações</th><th>Etiquetas</th></tr></thead><tbody>${linhas||'<tr><td colspan="5" class="vazio">Nada encontrado.</td></tr>'}</tbody></table></div>
-  <div class="mini" style="margin-top:8px">${l.length} requisito(s).</div>`;
-}
-function blocoObrigacoes(r){
-  const ob=obrigDe(r.id).filter(o=>o.ativo!==false);
-  return`<div class="sec">O que a ${r.tipo==='norma_tecnica'?'norma pede da empresa':'lei exige'} (${ob.length})</div>
-  ${ob.map(o=>{const v=validacao(o),h=avalDe(o.id).slice(0,5);
-    return`<div class="obrig" id="ob-${o.id}"><div class="top"><div class="txt">${o.artigo?`<b>${esc(o.artigo)}</b> — `:''}${esc(o.obrigacao)}</div><div>${bSit(o.situacao)}</div></div>
-      <div class="meta">${[o.aplicavel_a?'Aplica-se a: '+esc(o.aplicavel_a):'',(o.atividades||[]).length?'Atividades: '+o.atividades.map(a=>esc(rot(ATIV,a))).join(', '):'Todas as atividades',
-        'Aplicabilidade: '+esc(rot(APLIC,aplicDe(o))),o.evidencia?'Evidência: '+esc(o.evidencia):'',o.responsavel?'Responsável: '+esc(o.responsavel):'',
-        o.ultima_avaliacao?'Última avaliação: '+fmt(o.ultima_avaliacao):'Ainda não avaliada',o.proximo_vencimento?'Próxima: '+fmt(o.proximo_vencimento)+' '+etiquetaPrazo(diasAte(o.proximo_vencimento)):'',
-        aplicDe(o)==='informativa'?'':(v==='ok'?'Interpretação validada por '+esc(o.validado_nome||''):v==='parecer'?'<span style="color:#842029">Precisa de parecer de advogado (validar no CRM)</span>':'Interpretação ainda não validada (validar no CRM)')].filter(Boolean).join(' · ')}</div>
-      <div style="margin-top:8px">${TAGS.map(([k,n])=>`<button class="tag ${(o.tags||[]).includes(k)?'on':''}" onclick="alternarTag('${o.id}','${k}')">${esc(n)}</button>`).join('')}</div>
-      <div id="av-${o.id}"></div>
-      <div class="botoes" style="justify-content:flex-start;margin-top:8px"><button class="btn" onclick="formAvaliar('${o.id}')">Registrar avaliação</button><button class="btn" onclick="formObrig('${r.id}','${o.id}')">Editar</button></div>
-      ${h.length?`<div class="hist">${h.map(a=>`${fmt(a.data)} · ${a.tipo==='avaliacao'?esc(rot(SIT,a.situacao)):a.tipo==='execucao'?'Executada':'Plano de ação concluído'}${a.evidencia?' · '+esc(a.evidencia):''}${a.observacao?' — '+esc(a.observacao):''}${a.avaliado_por?' ('+esc(a.avaliado_por)+')':''}`).join('<br>')}</div>`:''}
-    </div>`;}).join('')||'<div class="mini">Nenhuma obrigação cadastrada ainda.</div>'}
-  <div id="ob-nova"></div>
-  <div class="botoes" style="justify-content:flex-start"><button class="btn btn-p" onclick="formObrig('${r.id}')">+ Obrigação</button></div>`;
-}
-function abrirReq(id){
-  const r=G.req.find(x=>x.id===id);if(!r)return;
-  if(r.tipo==='norma_tecnica'){abrirNorma(id);return;}
-  const d=prazoLei(r);
-  abrirDrawer(`<h3>${esc(r.titulo)}</h3><div class="mini">${esc([rot(TIPOS_REQ,r.tipo),rot(ESFERAS,r.esfera),r.municipio||r.uf,r.orgao,rot(NORMAS_REQ,r.norma)].filter(Boolean).join(' · '))}</div>`,
-  `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${bSit(r.situacao)}${d!==null?' Prazo para adequar: '+fmt(r.prazo_atender)+' '+etiquetaPrazo(d):''}
-    <select onchange="salvarCampoReq('${r.id}','tema',this.value)" style="margin-left:auto;padding:5px 8px;border:1px solid var(--borda);border-radius:8px">${opts(TEMAS,r.tema||'','Tema…')}</select></div>
-  ${r.ementa?`<div class="sec">Do que trata</div><div class="texto">${esc(r.ementa)}</div>`:''}
-  ${r.link?`<div style="margin-top:8px"><a href="${esc(r.link)}" target="_blank" rel="noopener">Abrir o texto oficial</a></div>`:''}
-  ${blocoObrigacoes(r)}
-  <div class="sec">Dados do requisito</div><div class="botoes" style="justify-content:flex-start"><button class="btn" onclick="formReq('${r.id}')">Editar dados</button>${ehAdmin()?`<button class="btn btn-x" onclick="desativarReq('${r.id}',${r.ativo===false})">${r.ativo===false?'Reativar':'Marcar como revogado / inativo'}</button>`:''}</div><div id="req-form"></div>`);
-}
 async function salvarCampoReq(id,campo,v){const{error}=await sb.from('iso_requisitos').update({[campo]:v||null,atualizado_em:new Date().toISOString()}).eq('id',id);if(erroSB(error))return;const r=G.req.find(x=>x.id===id);if(r)r[campo]=v||null;toast('Salvo');render();}
 async function desativarReq(id,inativo){if(!confirm(inativo?'Reativar este requisito?':'Marcar como revogado / inativo? Ele sai das listas e da auditoria, mas não é apagado.'))return;await salvarCampoReq(id,'ativo',inativo?true:false);fecharDrawer();}
-async function alternarTag(oid,tag){
-  const o=G.obr.find(x=>x.id===oid);if(!o)return;const t=new Set(o.tags||[]);t.has(tag)?t.delete(tag):t.add(tag);
-  const tags=[...t];const{error}=await sb.from('iso_obrigacoes').update({tags,atualizado_em:new Date().toISOString()}).eq('id',oid);if(erroSB(error))return;
-  o.tags=tags;document.querySelectorAll(`#ob-${oid} button.tag`).forEach(b=>{const k=TAGS.find(x=>x[1]===b.textContent)[0];b.classList.toggle('on',t.has(k));});render();
-}
-function formAvaliar(oid){
-  const o=G.obr.find(x=>x.id===oid);
-  $('av-'+oid).innerHTML=`<div class="form" style="margin-top:10px;padding-top:10px;border-top:1px dashed #e3e7ec">
-    <div class="campo"><label>Situação</label><select id="av-sit-${oid}">${opts(SIT,o.situacao==='avaliar'?'atendido':o.situacao)}</select></div>
-    <div class="campo"><label>Data</label><input type="date" id="av-data-${oid}" value="${hojeISO()}"></div>
-    <div class="campo full"><label>Evidência (link do SharePoint, número da licença, MTR…)</label><input id="av-evid-${oid}" value="${esc(o.evidencia||'')}"></div>
-    <div class="campo full"><label>Observação desta avaliação</label><input id="av-obs-${oid}"></div>
-    <div class="full botoes" style="margin-top:0"><button class="btn" onclick="$('av-${oid}').innerHTML=''">Cancelar</button><button class="btn btn-p" onclick="salvarAvaliacao('${oid}')">Gravar avaliação</button></div></div>`;
-}
-async function salvarAvaliacao(oid){
-  const o=G.obr.find(x=>x.id===oid);
-  const d={obrigacao_id:oid,requisito_id:o.requisito_id,data:val('av-data-'+oid)||hojeISO(),tipo:'avaliacao',situacao:val('av-sit-'+oid),evidencia:val('av-evid-'+oid),observacao:val('av-obs-'+oid),avaliado_por:meuNome(),origem:'manual'};
-  const{error}=await sb.from('iso_avaliacoes').insert(d);if(erroSB(error))return;
-  await recarregar('Avaliação gravada no histórico',false);await sincronizarLei(o.requisito_id);render();abrirReq(o.requisito_id);
-  setTimeout(()=>{const e=$('ob-'+oid);if(e)e.scrollIntoView({block:'center'});},50);
-}
-function formObrig(rid,oid){
-  const o=oid?G.obr.find(x=>x.id===oid):{atividades:[],tags:[],aplicabilidade:'direta'};
-  const alvo=oid?$('av-'+oid):$('ob-nova');
-  alvo.innerHTML=`<div class="obrig" style="background:#fbfcfe"><div class="form">
-    <div class="campo full"><label>O que a lei exige da empresa</label><textarea id="ob-txt">${esc(o.obrigacao||'')}</textarea>${oid&&o.validado_em?'<div class="dica">Mudar o texto tira a validação da interpretação.</div>':''}</div>
-    <div class="campo"><label>Artigo</label><input id="ob-art" value="${esc(o.artigo||'')}" placeholder="Ex.: Art. 20, § 1º"></div>
-    <div class="campo"><label>Aplicabilidade</label><select id="ob-aplic">${opts(APLIC,aplicDe(o))}</select></div>
-    <div class="campo full"><label>Aplica-se a (local / processo)</label><input id="ob-a" value="${esc(o.aplicavel_a||'')}"></div>
-    <div class="campo full"><label>Atividades (nenhuma marcada = todas)</label><div class="checks">${ATIV.map(([k,n])=>`<label><input type="checkbox" name="ob-ativ" value="${k}" ${(o.atividades||[]).includes(k)?'checked':''}>${esc(n)}</label>`).join('')}</div></div>
-    <div class="campo full"><label>Etiquetas</label><div class="checks">${TAGS.map(([k,n])=>`<label><input type="checkbox" name="ob-tag" value="${k}" ${(o.tags||[]).includes(k)?'checked':''}>${esc(n)}</label>`).join('')}</div></div>
-    <div class="campo"><label>Repetir a cada (meses)</label><input type="number" min="1" id="ob-per" value="${esc(o.periodicidade_meses||'')}" placeholder="vazio = não é periódica"></div>
-    <div class="campo"><label>Responsável</label><input id="ob-resp" value="${esc(o.responsavel||'')}"></div>
-    <div class="campo full"><label>Como cumprimos</label><textarea id="ob-como">${esc(o.como_atende||'')}</textarea></div>
-  </div><div class="botoes">${oid&&ehAdmin()?`<button class="btn btn-x" onclick="desativarObrig('${oid}')">Desativar</button>`:''}<button class="btn" onclick="this.closest('.obrig').remove()">Cancelar</button><button class="btn btn-p" onclick="salvarObrig('${rid}','${oid||''}')">Salvar obrigação</button></div></div>`;
-  alvo.scrollIntoView({block:'nearest'});
-}
-async function salvarObrig(rid,oid){
-  const d={obrigacao:val('ob-txt'),artigo:val('ob-art'),aplicabilidade:val('ob-aplic'),aplicavel_a:val('ob-a'),atividades:marcados('ob-ativ'),tags:marcados('ob-tag'),
-    periodicidade_meses:val('ob-per')?parseInt(val('ob-per'),10):null,responsavel:val('ob-resp'),como_atende:val('ob-como'),atualizado_em:new Date().toISOString()};
-  if(!d.obrigacao){alert('Escreva o que a lei exige.');return;}
-  const{error}=oid?await sb.from('iso_obrigacoes').update(d).eq('id',oid):await sb.from('iso_obrigacoes').insert(Object.assign(d,{requisito_id:rid,ordem:obrigDe(rid).length+1,criado_por:meuNome()}));
-  if(erroSB(error))return;await recarregar('Obrigação salva',false);await sincronizarLei(rid);render();abrirReq(rid);
-}
-async function desativarObrig(oid){if(!confirm('Desativar esta obrigação? Ela sai das listas mas não é apagada.'))return;const o=G.obr.find(x=>x.id===oid);const{error}=await sb.from('iso_obrigacoes').update({ativo:false}).eq('id',oid);if(erroSB(error))return;await recarregar('Desativada',false);await sincronizarLei(o.requisito_id);render();abrirReq(o.requisito_id);}
 function camposReq(r,norma){
   return`<div class="form">
     <div class="campo full"><label>Título</label><input id="rq-tit" value="${esc(r.titulo||'')}" placeholder="${norma?'Ex.: ABNT NBR 16246-1 — Florestas urbanas: poda':'Ex.: Lei 12.305/2010 — Política Nacional de Resíduos Sólidos'}"></div>
@@ -531,15 +854,6 @@ function dadosReq(norma){
     if(!d.prazo_atender&&d.data_publicacao)d.prazo_atender=somaDias(d.data_publicacao,90);}
   return d;
 }
-function formReq(id){const r=G.req.find(x=>x.id===id);$('req-form').innerHTML=camposReq(r,false)+`<div class="botoes"><button class="btn btn-p" onclick="salvarReq('${id}')">Salvar dados</button></div>`;$('req-form').scrollIntoView({block:'nearest'});}
-function novoReq(){abrirDrawer('<h3>Novo requisito legal</h3>',camposReq({},false)+`<div class="botoes"><button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarReq('')">Salvar e cadastrar obrigações</button></div>`);}
-async function salvarReq(id){
-  const d=dadosReq(false);if(!d.titulo){alert('Preencha o título.');return;}
-  if(id){const{error}=await sb.from('iso_requisitos').update(d).eq('id',id);if(erroSB(error))return;await recarregar('Salvo',false);render();abrirReq(id);return;}
-  const{data,error}=await sb.from('iso_requisitos').insert(Object.assign(d,{origem:'manual',criado_por:meuNome()})).select().single();if(erroSB(error))return;
-  await recarregar('Requisito cadastrado',false);render();abrirReq(data.id);
-}
-
 /* ---------- NORMAS TÉCNICAS ---------- */
 function telaNormas(){
   const f=G.f;
@@ -569,7 +883,7 @@ function abrirNorma(id){
     <div class="campo full"><label>Link da cópia no SharePoint</label><input id="nm-link" value="${esc(r.copia_link||'')}"></div>
   </div>${camposReq(r,true)}
   <div class="botoes">${id&&ehAdmin()?`<button class="btn btn-x" onclick="desativarReq('${id}',false)">Desativar</button>`:''}<button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarNorma('${id||''}')">Salvar</button></div>
-  ${id?blocoObrigacoes(r):''}`);
+  ${id?`<div class="sec">O que a norma pede da empresa (${obrigAtivas(id).length})</div><div class="mini">As obrigações, a validação e o histórico ficam na ficha completa do requisito.</div><div class="botoes" style="justify-content:flex-start"><button class="btn" onclick="fecharDrawer();abrirRequisito('${id}')">Abrir ficha completa (obrigações e validação)</button></div>`:''}`);
 }
 async function salvarNorma(id){
   const d=Object.assign(dadosReq(true),{norma_codigo:val('nm-cod'),norma_edicao:val('nm-ed'),norma_situacao:val('nm-sit'),norma_conferida_em:val('nm-conf'),norma_substituta:val('nm-subst'),copia_possui:$('nm-copia').checked,copia_adquirida_em:val('nm-compra'),copia_link:val('nm-link')});
