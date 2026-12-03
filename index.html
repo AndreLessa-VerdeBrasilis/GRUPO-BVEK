@@ -1964,6 +1964,7 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
           <div class="campo"><label>Sábados</label><input type="number" min="0" step="any" id="cp-sab" oninput="mudouCabecalhoComp()"></div>
           <div class="campo"><label>Domingos / feriados</label><input type="number" min="0" step="any" id="cp-dom" oninput="mudouCabecalhoComp()"></div>
         </div>
+        <div class="dica" style="margin:-4px 0 6px">Dias do serviço. No item 2, cada função da equipe pode ter os próprios dias (ex.: só parte da equipe trabalha no domingo).</div>
         <div class="secao">2. Equipe (mão de obra própria)</div><div id="cp-equipe"></div>
         <div class="secao">3. Materiais</div><div id="cp-materiais"></div>
         <div class="secao">4. Equipamentos e locações</div><div id="cp-equipamentos"></div>
@@ -8167,7 +8168,7 @@ async function montarOS(win){
   let periodo='';
   if(cp){const p=[n0(cp.dias_uteis)?`${fmtNum(cp.dias_uteis)} dia(s) útil(eis)`:'',n0(cp.sabados)?`${fmtNum(cp.sabados)} sábado(s)`:'',n0(cp.domingos)?`${fmtNum(cp.domingos)} domingo(s)/feriado(s)`:''].filter(Boolean).join(' + ');
     periodo=[p,cp.turno==='noturno'?'turno noturno':'turno diurno'].filter(Boolean).join(' · ');}
-  const equipe=cp?(cp.equipe||[]).filter(x=>n0(x.qtd)>0).map(x=>[esc(x.funcao||'Profissional'),esc(fmtNum(x.qtd)),esc(x.dias!==''&&x.dias!=null?fmtNum(x.dias):fmtNum(totalDias(cp)))]):[];
+  const equipe=cp?(cp.equipe||[]).filter(x=>n0(x.qtd)>0).map(x=>[esc(x.funcao||'Profissional'),esc(fmtNum(x.qtd)),esc(textoDiasLinhaEq(x,cp))]):[]; // v100: dias por função (seg–sex, sáb., dom./fer.)
   const mats=cp?(cp.materiais||[]).filter(x=>n0(x.qtd)>0).map(x=>[esc(x.descricao||'Material'),esc(x.unidade||''),esc(fmtNum(x.qtd)),'']):[];
   const eqs=cp?(cp.equipamentos||[]).filter(x=>n0(x.qtd)>0).map(x=>[esc(x.descricao||'Equipamento'),esc(x.unidade||''),esc(fmtNum(x.qtd)),'']):[];
   const ters=cp?(cp.terceiros||[]).filter(x=>String(x.descricao||'').trim()).map(x=>[esc(x.descricao)]):[];
@@ -14231,9 +14232,34 @@ function fatorDias(c){
 }
 function totalDias(c){return n0(c.dias_uteis)+n0(c.sabados)+n0(c.domingos);}
 function pessoasEquipe(c){return c.equipe.reduce((s,r)=>s+n0(r.qtd),0);}
+// v100: cada linha da equipe tem os próprios dias — seg–sex (du), sábados (sab) e domingos/feriados (dom).
+// Em branco = os dias do item 1. Linhas antigas com só "dias" (total) continuam com o adicional médio do item 1.
+const vazioDia=v=>v===''||v==null;
+function linhaDiasProprios(r){return['du','sab','dom'].some(k=>!vazioDia(r[k]));}
+function linhaEqAntiga(r){return!linhaDiasProprios(r)&&!vazioDia(r.dias);}
+function diasLinhaEq(r,c){
+  if(linhaEqAntiga(r))return null;
+  return{du:vazioDia(r.du)?n0(c.dias_uteis):n0(r.du),sa:vazioDia(r.sab)?n0(c.sabados):n0(r.sab),dm:vazioDia(r.dom)?n0(c.domingos):n0(r.dom)};
+}
+// custo da linha; semAdicional = só pessoas × custo/dia × dias (para mostrar quanto é adicional)
+function custoLinhaEq(r,c,semAdicional){
+  const base=n0(r.qtd)*n0(r.custo_dia),d=diasLinhaEq(r,c);
+  if(!d)return base*n0(r.dias)*(semAdicional?1:fatorDias(c));
+  if(semAdicional)return base*(d.du+d.sa+d.dm);
+  const a=(precoCfg&&precoCfg.adicionais)||{};
+  return base*(d.du+d.sa*(1+n0(a.sabado)/100)+d.dm*(1+n0(a.domingo_feriado)/100))*(c.turno==='noturno'?1+n0(a.noturno)/100:1);
+}
+function diasTotalLinhaEq(r,c){const d=diasLinhaEq(r,c);return d?d.du+d.sa+d.dm:n0(r.dias);}
+function textoDiasLinhaEq(r,c){
+  const f=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2}),d=diasLinhaEq(r,c);
+  if(!d)return`${f(n0(r.dias))} dia(s)`;
+  return[d.du?`${f(d.du)} seg–sex`:'',d.sa?`${f(d.sa)} sáb.`:'',d.dm?`${f(d.dm)} dom./fer.`:''].filter(Boolean).join(' + ')||'0 dia';
+}
 function calcComposicao(c){
   const f=fatorDias(c),td=totalDias(c),pessoas=pessoasEquipe(c);
-  const mo=c.equipe.reduce((s,r)=>s+n0(r.qtd)*n0(r.custo_dia)*(r.dias!==''&&r.dias!=null?n0(r.dias):td)*f,0);
+  const mo=c.equipe.reduce((s,r)=>s+custoLinhaEq(r,c),0);
+  const moBase=c.equipe.reduce((s,r)=>s+custoLinhaEq(r,c,true),0);
+  const pessoasDia=c.equipe.reduce((s,r)=>s+n0(r.qtd)*diasTotalLinhaEq(r,c),0);
   const soma=(arr)=>arr.reduce((s,r)=>s+n0(r.qtd===undefined?1:r.qtd)*n0(r.custo_unit!==undefined?r.custo_unit:r.valor),0);
   const mat=soma(c.materiais),eq=soma(c.equipamentos),ter=c.terceiros.reduce((s,r)=>s+n0(r.valor),0),mob=c.mobilizacao.reduce((s,r)=>s+n0(r.valor),0);
   const doc=c.documentos.reduce((s,r)=>s+n0(r.qtd)*n0(r.custo),0);
@@ -14246,12 +14272,12 @@ function calcComposicao(c){
   const lucroRS=lucroDia?n0(b.lucro_dia)*td:comInd*n0(b.lucro)/100;
   const preco=(comInd+lucroRS)/(T<0.95?1-T:0.05);
   const fatorVenda=cd>0?preco/cd:1;
-  return{f,td,pessoas,mo,mat,eq,ter,mob,doc,cd,fatorVenda,preco,bdiPct:(fatorVenda-1)*100,impostos:preco*T,lucroRS,lucroDia};
+  return{f,td,pessoas,pessoasDia,adicionais:mo-moBase,mo,mat,eq,ter,mob,doc,cd,fatorVenda,preco,bdiPct:(fatorVenda-1)*100,impostos:preco*T,lucroRS,lucroDia};
 }
 // tabelas editáveis de cada bloco
 const BLOCOS_COMP={
-  equipe:{cols:[['funcao','Função','text','cp-dl-funcoes',220],['qtd','Pessoas','num',null,70],['custo_dia','Custo/dia (R$)','num',null,110],['dias','Dias','num',null,70]],
-    novo:()=>({funcao:'',qtd:1,custo_dia:0,dias:''}),sub:(r,c)=>n0(r.qtd)*n0(r.custo_dia)*(r.dias!==''&&r.dias!=null?n0(r.dias):totalDias(c))*fatorDias(c)},
+  equipe:{cols:[['funcao','Função','text','cp-dl-funcoes',200],['qtd','Pessoas','num',null,65],['custo_dia','Custo/dia (R$)','num',null,100],['du','Seg–sex','num',null,65],['sab','Sáb.','num',null,60],['dom','Dom./fer.','num',null,70]],
+    novo:()=>({funcao:'',qtd:1,custo_dia:0,du:'',sab:'',dom:''}),sub:(r,c)=>custoLinhaEq(r,c)},
   materiais:{cols:[['descricao','Material','text','dl-materiais',260],['unidade','Un.','text','dl-unidades',75],['qtd','Qtd.','num',null,80],['custo_unit','Custo unit. (R$)','num',null,110]],
     novo:()=>({descricao:'',unidade:'',qtd:1,custo_unit:0}),sub:r=>n0(r.qtd)*n0(r.custo_unit)},
   equipamentos:{cols:[['descricao','Equipamento / locação','text',null,260],['unidade','Un.','text','dl-unidades',75],['qtd','Qtd.','num',null,80],['custo_unit','Custo unit. (R$)','num',null,110]],
@@ -14261,11 +14287,13 @@ const BLOCOS_COMP={
 };
 function renderBlocoComp(nome){
   const B=BLOCOS_COMP[nome],linhas=comp[nome],el=$('cp-'+nome),ed=PERM.funil;
-  el.innerHTML=`<table class="tabela-itens"><thead><tr>${B.cols.map(c=>`<th style="width:${c[4]}px">${esc(c[1])}</th>`).join('')}<th style="width:110px;text-align:right">Subtotal</th><th style="width:30px"></th></tr></thead><tbody>${linhas.map((r,i)=>`<tr>${B.cols.map(c=>`<td><input ${c[2]==='num'?'type="number" step="any" min="0"':'type="text"'} ${c[3]?`list="${c[3]}"`:''} data-cp="${nome}" data-i="${i}" data-k="${c[0]}" value="${esc(r[c[0]]??'')}" ${c[0]==='dias'?`placeholder="${totalDias(comp)}"`:''}></td>`).join('')}
-    <td style="text-align:right;font-weight:600;color:var(--verde)" data-sub="${nome}-${i}">${fmtMoeda(B.sub(r,comp))}</td><td>${ed?`<button class="btn-rm-item" data-cp-rm="${nome}" data-i="${i}" title="Remover">×</button>`:''}</td></tr>${nome==='materiais'&&r.dica?`<tr><td colspan="${B.cols.length+2}" class="dica" style="padding-top:0">${esc(r.dica)}</td></tr>`:''}`).join('')}</tbody></table>${ed?`<button class="btn-add-item" onclick="addLinhaComp('${nome}')">+ linha</button>`:''}`;
+  el.innerHTML=`<table class="tabela-itens"><thead><tr>${B.cols.map(c=>`<th style="width:${c[4]}px">${esc(c[1])}</th>`).join('')}<th style="width:110px;text-align:right">Subtotal</th><th style="width:30px"></th></tr></thead><tbody>${linhas.map((r,i)=>`<tr>${B.cols.map(c=>`<td><input ${c[2]==='num'?'type="number" step="any" min="0"':'type="text"'} ${c[3]?`list="${c[3]}"`:''} data-cp="${nome}" data-i="${i}" data-k="${c[0]}" value="${esc(r[c[0]]??'')}" ${PH_DIAS_EQ[c[0]]?`placeholder="${esc(n0(comp[PH_DIAS_EQ[c[0]]]))}" title="Em branco = ${esc(n0(comp[PH_DIAS_EQ[c[0]]]))} (dias do item 1)"`:''}></td>`).join('')}
+    <td style="text-align:right;font-weight:600;color:var(--verde)" data-sub="${nome}-${i}" ${nome==='equipe'?`title="${esc(textoDiasLinhaEq(r,comp))}"`:''}>${fmtMoeda(B.sub(r,comp))}</td><td>${ed?`<button class="btn-rm-item" data-cp-rm="${nome}" data-i="${i}" title="Remover">×</button>`:''}</td></tr>${nome==='materiais'&&r.dica?`<tr><td colspan="${B.cols.length+2}" class="dica" style="padding-top:0">${esc(r.dica)}</td></tr>`:''}${nome==='equipe'&&linhaEqAntiga(r)?`<tr><td colspan="${B.cols.length+2}" class="dica" style="padding-top:0;color:#9a6b00">Linha antiga: ${esc(n0(r.dias).toLocaleString('pt-BR',{maximumFractionDigits:2}))} dia(s) no total, com o adicional médio do item 1. Preencha seg–sex, sáb. e dom./fer. para separar os dias desta função.</td></tr>`:''}`).join('')}</tbody></table>${nome==='equipe'?dicaEquipeComp():''}${ed?`<button class="btn-add-item" onclick="addLinhaComp('${nome}')">+ linha</button>`:''}`;
   el.querySelectorAll('input[data-cp]').forEach(inp=>{
-    inp.oninput=()=>{const r=comp[nome][+inp.dataset.i];r[inp.dataset.k]=inp.type==='number'?(inp.value===''&&inp.dataset.k==='dias'?'':n0(inp.value)):inp.value;
-      const s=el.querySelector(`[data-sub="${nome}-${inp.dataset.i}"]`);if(s)s.textContent=fmtMoeda(B.sub(r,comp));renderResumoComp();};
+    inp.oninput=()=>{const r=comp[nome][+inp.dataset.i],k=inp.dataset.k;r[k]=inp.type==='number'?(inp.value===''&&(k==='dias'||PH_DIAS_EQ[k])?'':n0(inp.value)):inp.value;
+      if(PH_DIAS_EQ[k]&&linhaDiasProprios(r)&&'dias' in r){delete r.dias;inp.dataset.antiga='1';} // v100: deixou de ser linha antiga
+      const s=el.querySelector(`[data-sub="${nome}-${inp.dataset.i}"]`);if(s){s.textContent=fmtMoeda(B.sub(r,comp));if(nome==='equipe')s.title=textoDiasLinhaEq(r,comp);}renderResumoComp();};
+    if(PH_DIAS_EQ[inp.dataset.k])inp.onchange=()=>{if(inp.dataset.antiga)renderBlocoComp('equipe');};
     if(nome==='equipe'&&inp.dataset.k==='funcao')inp.onchange=()=>{const f=(precoCfg.funcoes||[]).find(x=>norm(x.nome)===norm(inp.value));const r=comp.equipe[+inp.dataset.i];if(f&&n0(f.custo_dia)>0&&!n0(r.custo_dia)){r.custo_dia=n0(f.custo_dia);renderBlocoComp('equipe');renderResumoComp();}};
     if(nome==='materiais'&&inp.dataset.k==='descricao')inp.onchange=()=>{const m=materialPorRotulo(inp.value),r=comp.materiais[+inp.dataset.i];if(!m)return;
       r.descricao=m.nome;r.material_id=m.id;if(m.unidade)r.unidade=m.unidade;const e=estatPreco(m.id);
@@ -14274,6 +14302,12 @@ function renderBlocoComp(nome){
       renderBlocoComp('materiais');renderResumoComp();};
   });
   el.querySelectorAll('[data-cp-rm]').forEach(b=>b.onclick=()=>{comp[nome].splice(+b.dataset.i,1);renderBlocoComp(nome);renderResumoComp();});
+}
+// v100: dias da linha da equipe — em branco = dias do item 1
+const PH_DIAS_EQ={du:'dias_uteis',sab:'sabados',dom:'domingos'};
+function dicaEquipeComp(){
+  const a=(precoCfg&&precoCfg.adicionais)||{};
+  return`<div class="dica" style="margin:4px 0 2px">Dias de cada função: <strong>em branco = os dias do item 1</strong>. Preencha para quem trabalha em dias diferentes (ex.: no domingo só 2 pessoas — faça uma linha com seg–sex 0, sáb. 0 e dom./fer. com os domingos). Adicional: sábado ${fmtPct(n0(a.sabado))}, domingo/feriado ${fmtPct(n0(a.domingo_feriado))}${comp&&comp.turno==='noturno'?`, noturno ${fmtPct(n0(a.noturno))} sobre tudo`:''}.</div>`;
 }
 function addLinhaComp(nome){comp[nome].push(BLOCOS_COMP[nome].novo());renderBlocoComp(nome);const ins=$('cp-'+nome).querySelectorAll('tbody input');if(ins.length)ins[ins.length-BLOCOS_COMP[nome].cols.length].focus();}
 function renderDocsComp(){
@@ -14330,7 +14364,8 @@ function renderResumoComp(){
   const lin=(rot,v,forte)=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;${forte?'font-weight:700;border-top:1px solid var(--borda);margin-top:4px;padding-top:6px':''}"><span>${rot}</span><span style="font-variant-numeric:tabular-nums">R$ ${fmtMoeda(v)}</span></div>`;
   const pctMO=r.cd>0?Math.round(r.mo/r.cd*100):0;
   $('cp-resumo').innerHTML=`<div style="font-size:13px">
-    ${lin(`Mão de obra (${r.pessoas} pessoa${r.pessoas===1?'':'s'} · ${r.td} dia${r.td===1?'':'s'}${Math.abs(r.f-1)>0.0001?` · ×${r.f.toLocaleString('pt-BR',{maximumFractionDigits:3})} adicionais`:''})`,r.mo)}
+    ${lin(`Mão de obra (${r.pessoas} pessoa${r.pessoas===1?'':'s'} · ${r.td} dia${r.td===1?'':'s'} · ${r.pessoasDia.toLocaleString('pt-BR',{maximumFractionDigits:2})} diária${r.pessoasDia===1?'':'s'})`,r.mo)}
+    ${r.adicionais>0.005?`<div style="display:flex;justify-content:space-between;padding:0 0 3px 10px;color:var(--texto2);font-size:12px"><span>inclui adicionais (sáb., dom./fer.${comp.turno==='noturno'?', noturno':''})</span><span>R$ ${fmtMoeda(r.adicionais)}</span></div>`:''}
     ${lin('Materiais',r.mat)}${lin('Equipamentos e locações',r.eq)}${lin('Serviços de terceiros',r.ter)}${lin('Mobilização e logística',r.mob)}${lin('Documentação',r.doc)}
     ${lin('Custo direto',r.cd,true)}
     <div style="display:flex;justify-content:space-between;padding:3px 0;color:var(--texto2)"><span>BDI (custos indiretos, impostos e lucro)</span><span>${fmtPct(r.bdiPct)}</span></div>
@@ -14359,7 +14394,7 @@ async function aplicarComposicao(acao){
 function itensDaComposicao(c,r){
   const f=r.fatorVenda,itens=[];let n=0;const r2=v=>Math.round(v*100)/100;
   const add=(descricao,unidade,qtd,custoUnit)=>{n++;const vu=r2(custoUnit*f);itens.push({item:String(n),codigo:'',descricao,unidade,quantidade:qtd,valor_unitario:vu,valor_total:r2(vu*qtd)});};
-  if(r.mo>0){const eq=c.equipe.filter(x=>n0(x.qtd)>0).map(x=>`${n0(x.qtd)} ${x.funcao||'profissional'}`).join(', ');
+  if(r.mo>0){const eq=c.equipe.filter(x=>n0(x.qtd)>0).map(x=>`${n0(x.qtd)} ${x.funcao||'profissional'}${linhaDiasProprios(x)?` (${textoDiasLinhaEq(x,c)})`:''}`).join(', ');
     const per=[n0(c.dias_uteis)?`${n0(c.dias_uteis)} dia(s) útil(eis)`:'',n0(c.sabados)?`${n0(c.sabados)} sábado(s)`:'',n0(c.domingos)?`${n0(c.domingos)} domingo(s)/feriado(s)`:''].filter(Boolean).join(' + ');
     add(`Mão de obra — equipe: ${eq}${per?' · '+per:''}${c.turno==='noturno'?' · período noturno':''}`,'vb',1,r.mo);}
   c.materiais.filter(x=>n0(x.qtd)*n0(x.custo_unit)>0).forEach(x=>add(x.descricao||'Material',x.unidade||'un',n0(x.qtd),n0(x.custo_unit)));

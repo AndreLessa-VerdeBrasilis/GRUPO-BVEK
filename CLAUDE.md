@@ -26,7 +26,7 @@ Sempre responda em português. O dono do sistema é o André Lessa (sócio do Gr
 1. **Antes de mexer**, leia o `index.html` atual e as migrações em `supabase/`. Não reescreva o que já funciona; faça a menor mudança que resolve.
 2. **Decisões do André**: se algo exigir regra de negócio, nome, campo novo ou mudança de comportamento visível, pergunte antes de implementar.
 3. **Banco de dados**:
-   - Toda mudança de banco vira um arquivo novo em `supabase/` no formato `migracao_crm_vNN_descricao.sql`, com o próximo número (confira o maior existente; em 03/dez/2026 a última migração era a v99; a versão do CRM é a v99.1; o número segue a versão do CRM).
+   - Toda mudança de banco vira um arquivo novo em `supabase/` no formato `migracao_crm_vNN_descricao.sql`, com o próximo número (confira o maior existente; em 03/dez/2026 a última migração era a v99; a versão do CRM é a v100 — a v100 não teve migração; o número segue a versão do CRM).
    - A migração precisa poder rodar mais de uma vez sem duplicar nada (`if not exists`, `where not exists`, `create or replace`, `on conflict do nothing`).
    - Termine o arquivo com um `select` que permita ao André conferir o resultado.
    - **Funil só do administrador (desde a v46):** propostas (`cards`, `itens_proposta`, histórico), contratos fixos, valores e PDFs das propostas só chegam ao Administrador — o banco não manda para os outros perfis. Antes (v36) a regra era: o perfil Comercial não recebe `cards.valor_estimado`, `cards.composicao`, `itens_proposta.valor_unitario/valor_total` nem `contratos_recorrentes.valor_mensal/custo_mensal`. O front-end lê propostas, itens e contratos pelas funções `bvek_cards`, `bvek_itens_proposta` e `bvek_contratos` (nunca `select('*')` direto nessas tabelas). Migração que criar coluna nova nessas três tabelas deve terminar com `select public.bvek_proteger_valores();`.
@@ -70,6 +70,7 @@ Boa parte disto já foi implementada nas versões v11 a v18 (acessos, documentos
 - Identidade visual dos PDFs (proposta e OS): logos e marcas d'água em `img/logos/` (as mesmas das atas, `00.5.1.1_MODELOS/_sistema`) e as cores de cada empresa em `TEMAS_EMPRESA` no `index.html` — Engekat é azul (#1E3A5F/#2E6DB4), Verde Brasilis verde/laranja, BrasiLimp azul. Fundos sempre claros (sem faixas sólidas).
 - Textos fixos do modelo ficam em ⚙️ Parâmetros (`precificacao_config.dados.proposta`). Dados bancários só no banco — o repositório é público.
 - Impostos na composição de preço: preço = custo total ÷ 0,85 (15% sobre o preço).
+- Escala da equipe na composição de preço (v100, sem migração — fica no JSON `cards.composicao`): cada linha da equipe tem os próprios dias `du` (seg–sex), `sab` e `dom` (domingos/feriados); em branco = os dias do item 1. O adicional de sábado e de domingo/feriado (Parâmetros) é calculado por linha; noturno sobre tudo. Linhas antigas com só `dias` (total) continuam com o adicional médio do item 1 até serem separadas.
 - Ordem de serviço: número da proposta com OS no lugar de PRP (`C###-NNNN-OS-SSSS`), sem valores.
 
 **Nomes na tela (v56)**
