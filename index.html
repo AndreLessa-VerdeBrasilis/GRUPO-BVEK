@@ -2661,6 +2661,8 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 
     <div class="painel-rh" id="fi-p-registro">
       <p class="dica" style="margin-bottom:8px">Dados do Registro de Empregado (o mesmo da ficha da contabilidade). Nome, CPF, PIS, cargo, admissão, salário, celular e desligamento vêm da aba Dados e do desligamento. Nos campos de várias linhas, use uma linha para cada registro.</p>
+      <div class="secao">Foto 3x4</div>
+      <div id="fi-reg-foto" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"></div>
       <div id="fi-reg-campos"></div>
       <div class="modal-btns" style="margin-top:12px"><button class="btn-sec" onclick="abrirExportarFichas(fichaId)">Exportar ficha (PDF)</button><button class="btn-salvar so-edicao" onclick="salvarFichaRegistro()">Salvar registro</button></div>
     </div>
@@ -10630,6 +10632,7 @@ const REG_SECOES=[
     ['contrib_sindical','Contribuição sindical','area'],['observacoes','Observações (rodapé da ficha)','area']]]
 ];
 function renderFichaRegistro(){
+  renderFotoRegistro();
   const g=((rhPorFunc(fichaId)||{}).registro)||{},dis=PERM.rhEditar?'':'disabled';
   $('fi-reg-campos').innerHTML=REG_SECOES.map(([tit,cs])=>`<div class="secao">${esc(tit)}</div><div class="form-grid">${cs.map(([k,rot,tipo='txt',op,full])=>{
     const v=g[k]==null?'':String(g[k]),id='reg-'+k,cl=tipo==='area'||full?'campo full':'campo';
@@ -10638,6 +10641,41 @@ function renderFichaRegistro(){
     else if(tipo==='area')ctl=`<textarea id="${id}" rows="${k==='endereco'?2:3}" placeholder="${esc(op||'')}" ${dis}>${esc(v)}</textarea>`;
     else ctl=`<input type="${tipo==='date'?'date':'text'}" id="${id}" value="${esc(v)}" placeholder="${esc(op||'')}" ${dis}>`;
     return`<div class="${cl}"><label>${esc(rot)}</label>${ctl}</div>`;}).join('')}</div>`).join('');
+}
+/* v104.1: foto 3x4 do funcionário (pasta protegida do RH; caminho em registro.foto) */
+let fotoRegUrl={};
+async function renderFotoRegistro(){
+  const el=$('fi-reg-foto');if(!el||!fichaId)return;const fid=fichaId,g=((rhPorFunc(fid)||{}).registro)||{};
+  const caixa=u=>`<div style="width:90px;height:120px;border:1px solid var(--borda);border-radius:6px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fafafa">${u?`<img src="${esc(u)}" style="width:100%;height:100%;object-fit:cover">`:'<span class="dica" style="margin:0">sem foto</span>'}</div>`;
+  const botoes=PERM.rhEditar?`<div class="so-edicao" style="display:flex;flex-direction:column;gap:6px"><label class="btn-sec" style="cursor:pointer">${g.foto?'Trocar foto':'Enviar foto'}<input type="file" accept="image/jpeg,image/png" style="display:none" onchange="enviarFotoRegistro(this.files[0]);this.value=''"></label>${g.foto?'<button class="btn-link" style="color:var(--vermelho)" type="button" onclick="tirarFotoRegistro()">tirar foto</button>':''}<span class="dica" style="margin:0">JPG ou PNG, de frente e fundo claro. Sai na ficha exportada.</span></div>`:'';
+  el.innerHTML=caixa(g.foto&&fotoRegUrl[g.foto])+botoes;
+  if(g.foto&&!fotoRegUrl[g.foto]){const{data}=await sb.storage.from(BUCKET_RH).createSignedUrl(g.foto,3600);
+    if(data&&data.signedUrl&&fichaId===fid){fotoRegUrl[g.foto]=data.signedUrl;renderFotoRegistro();}}
+}
+async function salvarRegistroParcial(mudar){
+  if(todosRH.length&&!todosRH.some(x=>'registro' in x)){alert('Rode antes a migração v104 (supabase/migracao_crm_v104_registro_empregado_politica.sql) no Supabase.');return false;}
+  const reg=Object.assign({},(rhPorFunc(fichaId)||{}).registro||{},mudar);Object.keys(reg).forEach(k=>{if(reg[k]==null)delete reg[k];});
+  const r=await sb.from('funcionario_rh').upsert({funcionario_id:fichaId,registro:reg,atualizado_em:new Date().toISOString()},{onConflict:'funcionario_id'});
+  if(erroSB(r.error))return false;await recarregarFuncionariosRH();return true;
+}
+async function enviarFotoRegistro(arq){
+  if(!arq||!PERM.rhEditar||!fichaId)return;
+  if(!/^image\/(jpeg|png)$/.test(arq.type)){alert('Envie uma foto JPG ou PNG.');return;}
+  // reduz para no máximo 600 px (3x4 leve) e grava em JPG
+  const img=await new Promise((ok,falha)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=falha;i.src=URL.createObjectURL(arq);});
+  const k=Math.min(1,600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.88));
+  const caminho=`fotos/${fichaId}/foto_${Date.now()}.jpg`;
+  toast('Enviando a foto…');
+  const up=await sb.storage.from(BUCKET_RH).upload(caminho,blob,{contentType:'image/jpeg'});
+  if(erroSB(up.error,'Não foi possível enviar a foto'))return;
+  fotoRegUrl[caminho]=URL.createObjectURL(blob);
+  if(await salvarRegistroParcial({foto:caminho})){renderFotoRegistro();toast('Foto guardada');}
+}
+async function tirarFotoRegistro(){
+  if(!PERM.rhEditar||!fichaId||!confirm('Tirar a foto da ficha? (o arquivo continua guardado na pasta do RH)'))return;
+  if(await salvarRegistroParcial({foto:null})){renderFotoRegistro();toast('Foto retirada da ficha');}
 }
 async function salvarFichaRegistro(){
   if(!PERM.rhEditar||!fichaId)return;
@@ -10652,7 +10690,7 @@ async function salvarFichaRegistro(){
 }
 
 /* exportar ficha(s) de registro em PDF */
-const EF_OPCOES=[['documentos','Documentos pessoais (RG, título, CTPS, CNH, militar)'],['endereco','Endereço e telefones'],['filiacao','Filiação e beneficiários'],['cor','Cor e deficiência'],
+const EF_OPCOES=[['foto','Foto 3x4 (quando cadastrada)'],['documentos','Documentos pessoais (RG, título, CTPS, CNH, militar)'],['endereco','Endereço e telefones'],['filiacao','Filiação e beneficiários'],['cor','Cor e deficiência'],
   ['salario','Salário e alterações de salário'],['banco','PIS: domicílio bancário e agência'],['historico','Férias, ocorrências, acidentes e contribuição sindical'],['obs','Observações']];
 let efSel=new Set();
 function opcoesExpFicha(){let o={};try{o=JSON.parse(localStorage.getItem('bvek_exp_ficha')||'{}');}catch(e){}const r={};EF_OPCOES.forEach(([k])=>r[k]=o[k]!==false);return r;}
@@ -10699,8 +10737,11 @@ async function pdfFichasRegistro(lista,o){
   const lim=x=>String(x==null?'':x).replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/\t/g,' ').replace(/[^\x0A\x20-\x7E\xA0-\xFF]/g,'');
   const W=595.28,H=841.89,X=14,LG=W-2*X,tinta=L.rgb(.08,.08,.08),cinza=L.rgb(.3,.3,.3),borda=L.rgb(.2,.2,.2),E=TERMO_EMPREGADORA;
   const dt=v=>v?fmtData(v):'';
+  // v104.1: logo do Grupo BVEK no título e foto 3x4 de cada funcionário (quando marcada e cadastrada)
+  let logo=null;try{const rl=await fetch(new URL('img/logos/bvk-horizontal.png',typeof location!=='undefined'?location.href:'file:///').href);if(rl.ok)logo=await doc.embedPng(await rl.arrayBuffer());}catch(e){console.warn('logo',e);}
+  const fotoDe=async g=>{if(!o.foto||!g.foto||typeof sb==='undefined')return null;try{const{data,error}=await sb.storage.from(BUCKET_RH).download(g.foto);if(error||!data)return null;const b=new Uint8Array(await data.arrayBuffer());return b[0]===0x89?await doc.embedPng(b):await doc.embedJpg(b);}catch(e){console.warn('foto',e);return null;}};
   for(const f of lista){
-    const r=rhPorFunc(f.id)||{},g=r.registro||{},q=(k,op)=>(op===undefined||o[op])?(g[k]||''):'';
+    const r=rhPorFunc(f.id)||{},g=r.registro||{},foto=await fotoDe(g),q=(k,op)=>(op===undefined||o[op])?(g[k]||''):'';
     const pg=doc.addPage([W,H]);
     const rrect=(x,t,w,h,rad=5)=>pg.drawSvgPath(`M ${rad} 0 H ${w-rad} Q ${w} 0 ${w} ${rad} V ${h-rad} Q ${w} ${h} ${w-rad} ${h} H ${rad} Q 0 ${h} 0 ${h-rad} V ${rad} Q 0 0 ${rad} 0 Z`,{x,y:H-t,borderColor:borda,borderWidth:.7});
     const hl=(x1,x2,t,c=borda,e=.45)=>pg.drawLine({start:{x:x1,y:H-t},end:{x:x2,y:H-t},thickness:e,color:c});
@@ -10725,17 +10766,19 @@ async function pdfFichasRegistro(lista,o){
         tt+=ln.h;});
       rrect(x,t,w,hT);return t+hT;};
     // título
-    rrect(X,8,LG,17);txt('REGISTRO DE EMPREGADO',X,20.5,{tam:10.5,fo:fb,al:'centro'});
+    rrect(X,8,LG,30);txt('REGISTRO DE EMPREGADO',X,27,{tam:11,fo:fb,al:'centro'});
+    if(logo){const h=25,w=logo.width*h/logo.height;pg.drawImage(logo,{x:X+LG-w-8,y:H-8-30+2.5,width:w,height:h});}
     // autenticar + empregador
-    rrect(X,29,138,72);txt('Autenticar',X,36,{tam:6,w:138,al:'centro',c:cinza});
-    grupo(X+142,29,LG-142,[{h:20,cel:[{w:345,l:'Matrícula eSocial',v:g.matricula||''},{l:'Nº',v:g.numero_ficha||''}]},
+    rrect(X,42,138,72);txt('Autenticar',X,49,{tam:6,w:138,al:'centro',c:cinza});
+    grupo(X+142,42,LG-142,[{h:20,cel:[{w:345,l:'Matrícula eSocial',v:g.matricula||''},{l:'Nº',v:g.numero_ficha||''}]},
       {h:26,cel:[{w:300,l:'Empregador',v:E.razao},{l:'CNPJ',v:E.cnpj}]},
       {h:26,cel:[{l:'Endereço',v:E.sede+', Rio de Janeiro, RJ'}]}]);
     // empregado e beneficiários
-    grupo(X,105,282,[{h:19,cel:[{l:'Empregado',v:f.nome}]},{h:38,cel:[{l:'Residência',v:q('endereco','endereco'),m:1,tam:7.6}]}]);
-    grupo(X+286,105,LG-286,[{h:57,cel:[{l:'Beneficiários',v:q('beneficiarios','filiacao'),m:1,tam:7.6}]}]);
+    grupo(X,118,282,[{h:19,cel:[{l:'Empregado',v:f.nome}]},{h:38,cel:[{l:'Residência',v:q('endereco','endereco'),m:1,tam:7.6}]}]);
+    grupo(X+286,118,LG-286,[{h:57,cel:[{l:'Beneficiários',v:q('beneficiarios','filiacao'),m:1,tam:7.6}]}]);
     // dados pessoais (com o espaço da foto à esquerda)
-    const tP=166,hP=17*6+15*2;rrect(X,tP,86,hP);
+    const tP=179,hP=17*6+15*2;rrect(X,tP,86,hP);
+    if(foto){const pw=86-8,ph=hP-8,k=Math.min(pw/foto.width,ph/foto.height),w=foto.width*k,h=foto.height*k;pg.drawImage(foto,{x:X+4+(pw-w)/2,y:H-tP-4-(ph-h)/2-h,width:w,height:h});}
     const doc_=k=>q(k,'documentos'),ddoc=k=>o.documentos?dt(g[k]):'';
     grupo(X+90,tP,LG-90,[
       {h:17,cel:[{w:95,l:'Data de nascimento',v:dt(g.nascimento)},{w:190,l:'Local do nascimento',v:g.naturalidade||''},{w:95,l:'País da nacionalidade',v:g.nacionalidade||''},{l:'Estado civil',v:g.estado_civil||''}]},
