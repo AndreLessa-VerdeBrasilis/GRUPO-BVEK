@@ -898,6 +898,10 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
 .btn-olho.ativo{background:rgba(255,255,255,.3);border-color:rgba(255,255,255,.45)}
 body.ocultar-valores .vlr-oc,body.ocultar-valores input.vlr-oc-inp:not(:focus){filter:blur(6px);user-select:none}
 body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
+/* v102.1: olhinho também no título de cada tela e janela que mostra valores */
+.olho-vlr{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:28px;height:28px;margin-left:8px;padding:0;border:1px solid var(--borda);border-radius:8px;background:rgba(255,255,255,.7);color:var(--texto2);cursor:pointer}
+.olho-vlr:hover{color:var(--texto);background:#fff}
+.olho-vlr.ativo{color:#fff;background:var(--verde);border-color:var(--verde)}
 </style>
 </head>
 <body>
@@ -17438,7 +17442,7 @@ const RX_VLR=/(?:[-–]\s?)?R\$\s?[-–]?\s?\d[\d.]*(?:,\d+)?(?:\s?(?:mi|mil)(?!
 const RX_VLR_SO=/^[\s(]*[-–+]?\s*(?:R\$\s?)?[-–]?\s*\d{1,3}(?:\.\d{3})*,\d{2}[\s)]*$/;
 const SVG_OLHO='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 const SVG_OLHO_FECHADO='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10c2.2 3 5.4 5 9 5s6.8-2 9-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.2 13.6 4.5 16M10 15l-.6 2.8M14 15l.6 2.8M17.8 13.6 19.5 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-let ocultarValores=false,obsValores=null;
+let ocultarValores=false;
 try{ocultarValores=localStorage.getItem('bvek_ocultar_valores')==='1';}catch(e){}
 function marcarValorTexto(no){
   const t=no.nodeValue;if(!t||t.length>5000||!/\d/.test(t))return;
@@ -17465,25 +17469,40 @@ function varrerValores(raiz){
   nos.forEach(marcarValorTexto);
   if(raiz.querySelectorAll)raiz.querySelectorAll('input').forEach(marcarValorInput);
 }
+function atualizarOlho(b){
+  b.innerHTML=ocultarValores?SVG_OLHO_FECHADO:SVG_OLHO;b.classList.toggle('ativo',ocultarValores);b.setAttribute('aria-pressed',ocultarValores?'true':'false');
+  b.title=ocultarValores?'Valores escondidos — clique para mostrar':'Esconder os valores (quando tem alguém olhando)';
+}
+// v102.1: um olhinho no título de cada tela e janela aberta que mostra valores (todos ligam/desligam juntos)
+let olhosAgendado=false;
+function agendarOlhos(){if(olhosAgendado)return;olhosAgendado=true;requestAnimationFrame(()=>{olhosAgendado=false;colocarOlhos();});}
+function colocarOlhos(){
+  const alvos=[...document.querySelectorAll('.conteudo>[id^="tab-"]')].filter(t=>t.style.display!=='none'&&t.offsetParent!==null);
+  document.querySelectorAll('.modal-overlay.aberto .modal').forEach(m=>alvos.push(m));
+  alvos.forEach(c=>{
+    const h=c.querySelector('h2');if(!h)return;
+    let b=h.querySelector('.olho-vlr');const tem=!!c.querySelector('.vlr-oc,input.vlr-oc-inp');
+    if(tem&&!b){b=document.createElement('button');b.type='button';b.className='olho-vlr';b.onclick=e=>{e.preventDefault();e.stopPropagation();alternarOcultarValores();};h.appendChild(b);atualizarOlho(b);}
+    else if(!tem&&b)b.remove();
+  });
+}
 function aplicarOcultarValores(){
   document.body.classList.toggle('ocultar-valores',ocultarValores);
-  const b=$('btn-olho');
-  if(b){b.innerHTML=ocultarValores?SVG_OLHO_FECHADO:SVG_OLHO;b.classList.toggle('ativo',ocultarValores);b.setAttribute('aria-pressed',ocultarValores?'true':'false');
-    b.title=ocultarValores?'Valores escondidos — clique para mostrar':'Esconder os valores da tela (quando tem alguém olhando)';}
-  if(ocultarValores){
-    varrerValores(document.body);
-    if(!obsValores)obsValores=new MutationObserver(ms=>{for(const m of ms){
-      if(m.type==='childList')m.addedNodes.forEach(varrerValores);
-      else if(m.type==='characterData')marcarValorTexto(m.target);
-      else if(m.type==='attributes'&&m.target.querySelectorAll&&!m.target.classList.contains('vlr-oc'))m.target.querySelectorAll('input').forEach(marcarValorInput);}});
-    obsValores.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style']});
-  }else if(obsValores)obsValores.disconnect();
+  document.querySelectorAll('#btn-olho,.olho-vlr').forEach(atualizarOlho);
 }
 function alternarOcultarValores(){
   ocultarValores=!ocultarValores;try{localStorage.setItem('bvek_ocultar_valores',ocultarValores?'1':'0');}catch(e){}
   aplicarOcultarValores();toast(ocultarValores?'Valores escondidos na tela':'Valores visíveis');
 }
-['input','change','focusout'].forEach(ev=>document.addEventListener(ev,e=>{if(ocultarValores)marcarValorInput(e.target);},true));
+// os valores são marcados sempre (assim o olhinho sabe onde aparecer); só embaçam com o olho fechado
+const obsValores=new MutationObserver(ms=>{for(const m of ms){
+  if(m.type==='childList')m.addedNodes.forEach(varrerValores);
+  else if(m.type==='characterData')marcarValorTexto(m.target);
+  else if(m.type==='attributes'&&m.target.querySelectorAll&&!m.target.classList.contains('vlr-oc'))m.target.querySelectorAll('input').forEach(marcarValorInput);}
+  agendarOlhos();});
+['input','change','focusout'].forEach(ev=>document.addEventListener(ev,e=>{marcarValorInput(e.target);agendarOlhos();},true));
+varrerValores(document.body);
+obsValores.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style']});
 aplicarOcultarValores();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const abertos=[...document.querySelectorAll('.modal-overlay.aberto')];if(abertos.length)fecharModal(abertos[abertos.length-1].id);}});
 registrarApp();
