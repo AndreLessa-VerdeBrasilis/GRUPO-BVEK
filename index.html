@@ -8639,7 +8639,7 @@ async function renderFotosPrincipais(){
     <div class="dica" style="margin:2px 0;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(info(c).t||'')}">${esc([MOM[info(c).m],info(c).t].filter(Boolean).join(' · '))}</div>${inner}</div>`;
   const bt=(t,f,tit,dis)=>`<button type="button" class="btn-link" style="padding:0 4px"${dis?' disabled':''} title="${esc(tit)}" onclick="${f}">${t}</button>`;
   box.innerHTML=`<div class="secao">Fotos principais do relatório</div>
-    <div class="dica">${auto?'Escolha automática do CRM (antes, depois, começo, meio e fim do dia).':'Ordem escolhida pelo escritório.'} Saem nesta ordem no dia a dia do relatório para o cliente e no PDF salvo no SharePoint; a <strong>1ª é a de destaque</strong> (sai maior quando há 3 ou mais). O relatório usa as primeiras (3 por dia, se escolher 3). As outras fotos continuam no anexo.${pode?'':' Diário fechado: só o Administrador ou o Administrativo mudam.'}</div>
+    <div class="dica">${auto?'Escolha automática do CRM (antes, depois, começo, meio e fim do dia).':'Ordem escolhida pelo escritório.'} Saem nesta ordem no dia a dia do relatório para o cliente e no PDF salvo no SharePoint; a <strong>1ª é a de destaque</strong> (sai maior quando há 3 ou mais). O relatório usa as primeiras (3 por dia, se escolher 3). O anexo traz sempre todas as fotos na ordem em que foram tiradas.${pode?'':' Diário fechado: só o Administrador ou o Administrativo mudam.'}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${lista.map((c,i)=>mini(c,`<div style="display:flex;justify-content:space-between;align-items:center"><strong>${i+1}º</strong>${pode?`<span>${bt('&#9664;',`moverFotoPrincipal(${i},-1)`,'para a esquerda (antes)',i===0)}${bt('&#9654;',`moverFotoPrincipal(${i},1)`,'para a direita (depois)',i===lista.length-1)}${bt('tirar',`tirarFotoPrincipal(${i})`,'tirar das principais')}</span>`:''}</div>`,i===0)).join('')}</div>
     ${fora.length?`<details style="margin-top:4px"><summary class="dica" style="cursor:pointer;display:list-item">Outras fotos do dia (${fora.length})${pode?' — clique em "usar" para pôr entre as principais':''}</summary>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${fora.map(f=>mini(f.c,pode?`<div style="text-align:right">${bt('usar',`usarFotoPrincipal('${esc(f.c)}')`,'pôr no fim das principais')}</div>`:'')).join('')}</div></details>`:''}
@@ -8769,7 +8769,7 @@ function escolherFotosDia(d,urls,n){
   if(!n||!fs.length)return{sel:[],total:fs.length};
   // v107: fotos principais escolhidas e ordenadas pelo escritório (a 1ª é a maior); no "todas"/anexo vêm primeiro
   const esc_=fotosPrincipaisDe(d).map(c=>fs.find(f=>f.c===c)).filter(Boolean);
-  if(esc_.length)return{sel:n>=999?[...esc_,...fs.filter(f=>!esc_.includes(f))]:esc_.slice(0,n),total:fs.length};
+  if(esc_.length)return{sel:n>=999?[...esc_,...fs.filter(f=>!esc_.includes(f))]:esc_.slice(0,n),total:fs.length}; // "Todas" no dia a dia: escolhidas primeiro (o anexo não muda: fotosAnexoDia)
   if(fs.length<=n)return{sel:fs,total:fs.length};
   const pref=[fs.find(f=>f.m==='antes'),fs.find(f=>f.m==='depois')].filter(Boolean),resto=fs.filter(f=>!pref.includes(f));
   const falta=Math.max(0,n-pref.length),meio=[];
@@ -8777,6 +8777,12 @@ function escolherFotosDia(d,urls,n){
   const sel=[...new Set([...pref.slice(0,n),...meio])];
   const ord=f=>f.m==='antes'?0:f.m==='depois'?2:1;
   return{sel:sel.sort((a,b)=>ord(a)-ord(b)||String(a.o).localeCompare(String(b.o))),total:fs.length};
+}
+// v107.1: o anexo traz sempre todas as fotos do dia na ordem em que foram tiradas (pedido do André),
+// sem a reordenação das fotos principais: primeiro as enviadas pela galeria antiga (na ordem de envio), depois os registros pela hora.
+function fotosAnexoDia(d,urls){
+  const regs=(d.registros||[]).filter(r=>r.foto).slice().sort((a,b)=>String(a.em||'').localeCompare(String(b.em||'')));
+  return[...(d.fotos||[]).map(f=>({c:f.caminho,t:f.legenda||'',m:f.momento||''})),...regs.map(r=>({c:r.foto,t:r.texto||'',m:''}))].filter(f=>f.c&&urls[f.c]);
 }
 async function montarRelatorioDiario(win,pid,dias,o){
   const p=todosProjetos.find(x=>x.id===pid)||{},cli=clientePorId(p.cliente_id)||{},emp=empresaPorId(p.empresa_id)||{},T=temaEmpresa(emp.sigla);
@@ -8876,7 +8882,7 @@ async function montarRelatorioDiario(win,pid,dias,o){
       ${umDia&&eq.length?`<div class="mais">Equipe: ${esc(eq.join(', '))}</div>`:''}</div></div>`;}).join(''):'<p>Nenhum dia registrado no período.</p>'}
   <div class="junto bloco-ass"><p>${esc(titulo)} ${esc(p.codigo||'')} — ${esc(periodo)}. As partes declaram ciência dos registros acima.</p>
   <div class="assin"><div>Responsável pela execução<br><small>${esc(emp.nome||'')}${os&&os.responsavel_tecnico?' — '+esc(os.responsavel_tecnico):''}</small></div><div>Ciência do cliente<br><small>${esc(cli.razao_social||cli.nome||'')} · nome e data: ____/____/______</small></div></div></div>
-  ${(()=>{if(!o.anexo)return'';const grupos=regs.map(d=>({d,fs:escolherFotosDia(d,urls,9999).sel})).filter(g=>g.fs.length);if(!grupos.length)return'';
+  ${(()=>{if(!o.anexo)return'';const grupos=regs.map(d=>({d,fs:fotosAnexoDia(d,urls)})).filter(g=>g.fs.length);if(!grupos.length)return'';
     return`<div class="anexo"><div class="topo"><div><img src="${urlLogo(T.sigla,'logo')}" alt=""></div><div class="os"><span class="tit">ANEXO — REGISTRO FOTOGRÁFICO</span><strong>${esc(p.nome||p.codigo||'')}</strong>${esc(p.codigo||'')} · ${esc(periodo)}<br>${totFotos} foto(s)</div></div>
       ${grupos.map(({d,fs})=>`<h2>${esc(fmtData(d.data))} (${diaSemana(d.data)}) · ${fs.length} foto${fs.length>1?'s':''}</h2><div class="galeria">${fs.map(f=>`<figure><img src="${esc(urls[f.c])}" alt=""><figcaption>${f.m==='antes'?'<b>Antes</b>':f.m==='depois'?'<b>Depois</b>':f.m==='durante'?'<b>Durante</b>':''}${f.m&&f.t?' · ':''}${esc(f.t||'')}</figcaption></figure>`).join('')}</div>`).join('')}</div>`;})()}
   <div class="rodape">${esc(nomeArq)}${totFotos?` · ${totFotos} foto(s) registradas no período`:''}</div></div></body></html>`;
