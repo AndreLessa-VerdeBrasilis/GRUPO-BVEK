@@ -8391,8 +8391,10 @@ function renderDiarios(){
   const l=todosDiarios.filter(d=>(!pj||d.projeto_id===pj)&&(st==='divergencia'?!!d.divergencias:st?d.situacao===st:d.situacao!=='cancelado'));
   const vivos=todosDiarios.filter(d=>d.situacao!=='cancelado');
   const pend=vivos.filter(d=>d.situacao==='pendente'&&d.data<hoje).length,conf=vivos.filter(d=>d.situacao==='preenchido').length,div=vivos.filter(d=>d.divergencias).length;
+  const semSP=PERM.diarioFechar?vivos.filter(d=>d.situacao==='fechado'&&('sp_pdf' in d)&&!(d.sp_pdf&&d.sp_pdf.url)).length:0;
   $('dio-info').innerHTML=`Todo dia com equipe alocada num <strong>contrato</strong> no Cronograma ganha um diário sozinho. Quem preenche é o escritório (o login por CPF dos funcionários não tem mais o diário — desde a v57 ele mostra só as <strong>Ordens de Serviço</strong> em que a pessoa está escalada); Administrador e Administrativo conferem e fecham. O <strong>Relatório para o cliente</strong> junta os dias num PDF sem valores.
-    ${pend?`<br><span class="badge badge-atraso">${pend} dia(s) já passados sem diário</span>`:''}${conf?` <span class="badge badge-hoje">${conf} para conferir e fechar</span>`:''}${div?` <span class="badge badge-atraso">${div} com divergência da OS</span>`:''}`;
+    ${pend?`<br><span class="badge badge-atraso">${pend} dia(s) já passados sem diário</span>`:''}${conf?` <span class="badge badge-hoje">${conf} para conferir e fechar</span>`:''}${div?` <span class="badge badge-atraso">${div} com divergência da OS</span>`:''}
+    <br>Ao <strong>conferir e fechar</strong>, o diário do dia é salvo sozinho em PDF na pasta do contrato no SharePoint (DIARIO DE OBRA › DIARIOS › mês).${semSP?` <button type="button" class="btn-link" id="dio-sp-lote" onclick="salvarFechadosSharePoint()">Salvar no SharePoint os ${semSP} fechado(s) deste período que ainda não estão lá</button>`:''}`;
   $('dio-cont').textContent=`${l.length} diário(s)`;
   $('tabela-diarios').innerHTML=`<thead><tr><th>Data</th><th>Contrato</th><th>Equipe</th><th>Situação</th><th>O que foi feito</th><th></th></tr></thead><tbody>`+
     (l.length?l.map(d=>{const p=todosProjetos.find(x=>x.id===d.projeto_id),s=DIO_SIT[d.situacao]||[d.situacao,'badge-cinza'],eq=nomesEquipe(d.presentes||d.equipe);
@@ -8400,7 +8402,7 @@ function renderDiarios(){
       <td>${esc(projetoRotulo(p))}</td><td style="font-size:12px">${esc(eq.map(primeiroNome).join(', '))}</td>
       <td><span class="badge ${s[1]}">${esc(s[0])}</span>${d.preenchido_por?`<div class="dica" style="margin:0">por ${esc(d.preenchido_por)}</div>`:''}</td>
       <td style="font-size:12px">${esc(String(d.atividades||'').slice(0,110))}${String(d.atividades||'').length>110?'…':''}${resumoRegistros(d)?`<div class="dica" style="margin:0">${esc(resumoRegistros(d))}${!d.atividades?' — falta o resumo escrito':''}</div>`:''}</td>
-      <td style="white-space:nowrap">${docsAtivos(d).some(x=>x.tipo!=='outro')?'<span title="OS preenchida anexada" class="badge badge-ok">OS</span> ':''}${d.divergencias?'<span title="Divergência da OS registrada" class="badge badge-hoje">divergência</span>':''}${(d.fotos||[]).length?` ${d.fotos.length}`:''}</td></tr>`;}).join(''):
+      <td style="white-space:nowrap">${docsAtivos(d).some(x=>x.tipo!=='outro')?'<span title="OS preenchida anexada" class="badge badge-ok">OS</span> ':''}${d.divergencias?'<span title="Divergência da OS registrada" class="badge badge-hoje">divergência</span>':''}${d.sp_pdf&&d.sp_pdf.url?' <span title="PDF do dia salvo na pasta do contrato no SharePoint" class="badge badge-ok">SharePoint</span>':''}${(d.fotos||[]).length?` ${d.fotos.length}`:''}</td></tr>`;}).join(''):
       `<tr><td colspan="6" class="vazio">Nenhum diário neste período. Os diários aparecem sozinhos nos dias em que há equipe alocada num contrato no Cronograma (ou use “+ Diário avulso”).</td></tr>`)+'</tbody>';
   $('tabela-diarios').querySelectorAll('[data-dio]').forEach(tr=>tr.onclick=()=>abrirDiario(tr.dataset.dio));
 }
@@ -8499,7 +8501,7 @@ async function abrirDiario(id){
   $('dio-m-sub').textContent=projetoRotulo(p)+(p&&p.local?' · '+p.local:'');
   const s=DIO_SIT[d.situacao]||[d.situacao,''];
   $('dio-m-status').style.display='block';
-  $('dio-m-status').innerHTML=`<span class="badge ${s[1]}">${esc(s[0])}</span> ${d.preenchido_por?`Preenchido por <strong>${esc(d.preenchido_por)}</strong>${d.preenchido_em?' em '+esc(fmtDataHora(d.preenchido_em)):''}. `:''}${d.fechado_por?`Fechado por <strong>${esc(d.fechado_por)}</strong> em ${esc(fmtDataHora(d.fechado_em))}.`:''}${d.situacao==='fechado'?' Diário fechado: só o Administrador ou o Administrativo reabrem.':''}`;
+  $('dio-m-status').innerHTML=`<span class="badge ${s[1]}">${esc(s[0])}</span> ${d.preenchido_por?`Preenchido por <strong>${esc(d.preenchido_por)}</strong>${d.preenchido_em?' em '+esc(fmtDataHora(d.preenchido_em)):''}. `:''}${d.fechado_por?`Fechado por <strong>${esc(d.fechado_por)}</strong> em ${esc(fmtDataHora(d.fechado_em))}.`:''}${d.situacao==='fechado'?' Diário fechado: só o Administrador ou o Administrativo reabrem.':''}<div id="dio-m-sp">${spDiarioStatusHTML(d)}</div>`;
   const equipe=[...new Set([...(d.equipe||[]),...(d.presentes||[])])].map(id=>({id,nome:(funcPorId(id)||{}).nome||'(funcionário)'}));
   const fechado=d.situacao==='fechado';
   $('dio-m-corpo').innerHTML=blocoOSHTML(os,!(d.registros||[]).length)+`<div class="secao">Relatos e fotos do dia (linha do tempo)</div>`+registrosHTML('dio',fechado)+
@@ -8531,7 +8533,9 @@ async function salvarDiario(fechar){
   if(fechar){dados.fechado_por=(meuPerfil&&meuPerfil.nome)||(usuario&&usuario.email);dados.fechado_em=new Date().toISOString();}
   const{error}=await sb.from('diarios_obra').update(dados).eq('id',d.id);
   if(erroSB(error,'Não foi possível salvar o diário'))return false;
-  fecharModal('modal-diario');toast(fechar?'Diário conferido e fechado':'Diário salvo');await abrirDiarios();return true;
+  fecharModal('modal-diario');toast(fechar?'Diário conferido e fechado':'Diário salvo');await abrirDiarios();
+  if(fechar)salvarDiarioSharePointAviso(d.id,fmtData(d.data)); // v106: vai sozinho para a pasta do contrato
+  return true;
 }
 async function fecharDiario(fechar){
   if(!dioAtual||!PERM.diarioFechar)return;
@@ -8605,6 +8609,106 @@ async function pdfDiarioDia(){
   win.document.write('<p style="font-family:Arial;padding:30px">Montando…</p>');
   const d={...dioAtual.d,...lerFormDiario('dio')};
   try{await montarRelatorioDiario(win,d.projeto_id,[d],{ini:d.data,fim:d.data,fotos:6,anexo:true,os:dioAtual.os});}catch(e){console.error(e);win.close();alert(e.message||e);}
+}
+/* ---- v106: DIÁRIO FECHADO SALVO SOZINHO NA PASTA DO CONTRATO (SharePoint) ---- */
+// Ao "Conferir e fechar o dia", o CRM monta o mesmo PDF do dia (relatório do cliente, com o anexo de fotos),
+// guarda no bucket "diarios" (<diário>/rdo/) e a função "sharepoint" (ação diario_pdf) copia para
+// <pasta do contrato> › DIARIO DE OBRA › DIARIOS › AAAA-MM › C###-NNNN-RVT-DIARIO_AAAAMMDD.pdf.
+// Reabrir e fechar de novo substitui o arquivo. Onde ficou: diarios_obra.sp_pdf.
+const MSG_V106='Para salvar os diários no SharePoint, rode antes a migração v106 (supabase/migracao_crm_v106_diario_pdf_sharepoint.sql) no Supabase e publique de novo a função "sharepoint".';
+// HTML (largura A4) → PDF A4: tira a "foto" da página e corta entre blocos (dia, serviço, foto, título), nunca no meio
+async function pdfDeHtmlDiario(html,nome){
+  const W=794,H=1123,MV=34;// px a 96 dpi; margem de cima e de baixo em cada página
+  const ifr=document.createElement('iframe');ifr.setAttribute('aria-hidden','true');
+  ifr.style.cssText=`position:fixed;left:-20000px;top:0;width:${W}px;height:${H}px;border:0;background:#fff`;
+  document.body.appendChild(ifr);
+  try{
+    const d=ifr.contentDocument;d.open();d.write(html.replace('</head>','<style>html,body{background:#fff!important}.pagina{max-width:none!important;padding:0 36px!important}</style></head>'));d.close();
+    await esperarImagens(d,20000);try{await d.fonts.ready;}catch(e){}
+    ifr.style.height=Math.max(H,d.documentElement.scrollHeight)+'px';
+    await carregarScriptEm(d,location.origin+'/vendor/html2canvas-1.4.1.min.js');
+    const h2c=ifr.contentWindow.html2canvas;if(!h2c)throw new Error('o gerador de imagem não carregou');
+    const pg=d.querySelector('.pagina')||d.body,rc=pg.getBoundingClientRect(),alto=pg.scrollHeight;
+    const util=H-2*MV,rel=el=>{const r=el.getBoundingClientRect();return[r.top-rc.top,r.bottom-rc.top];};
+    const atomos=[...pg.querySelectorAll('.topo,.ficha,.kpis,.ad,.serv,.dia,.nota,figure,h2,li,.txt,.junto,.mais,.rodape')].map(rel);
+    const titulos=[...pg.querySelectorAll('h2')].map(e=>rel(e)[1]);
+    const dentro=y=>atomos.some(([t,b])=>t+1<y&&y<b-1);
+    const pontos=[...new Set(atomos.flatMap(a=>[Math.round(a[0]),Math.round(a[1])]))].filter(y=>!dentro(y)&&!titulos.some(b=>y>=b-1&&y<=b+16)).sort((a,b)=>a-b);
+    const forcadas=[...pg.querySelectorAll('.anexo')].map(e=>Math.round(rel(e)[0])).filter(y=>y>1);
+    const cortes=[];let y=0;
+    while(y<alto-2){
+      const lim=y+util;let c=forcadas.find(f=>f>y+2&&f<=lim);
+      if(c==null){if(lim>=alto)c=alto;else{const ok=pontos.filter(v=>v>y+util*0.25&&v<=lim);c=ok.length?ok[ok.length-1]:lim;}}
+      cortes.push([y,c]);y=c;
+    }
+    const L=await carregarPdfLib(),pdf=await L.PDFDocument.create(),ESC=2;
+    for(const[a,b]of cortes){
+      const cv=await h2c(pg,{scale:ESC,backgroundColor:'#ffffff',useCORS:true,logging:false,x:rc.left,y:rc.top+a,width:W,height:Math.max(1,b-a),windowWidth:W,scrollX:0,scrollY:0});
+      const pc=document.createElement('canvas');pc.width=W*ESC;pc.height=H*ESC;const g=pc.getContext('2d');
+      g.fillStyle='#fff';g.fillRect(0,0,pc.width,pc.height);g.drawImage(cv,0,MV*ESC);
+      const blob=await new Promise(ok=>pc.toBlob(ok,'image/jpeg',0.82));
+      const img=await pdf.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+      pdf.addPage([595.28,841.89]).drawImage(img,{x:0,y:0,width:595.28,height:841.89});
+    }
+    pdf.setTitle(nome);pdf.setProducer('CRM Grupo BVEK');
+    return new File([await pdf.save()],nome+'.pdf',{type:'application/pdf'});
+  }finally{ifr.remove();}
+}
+// gera o PDF do diário fechado e manda para a pasta do contrato. Devolve {ok, url, sp_caminho} ou {ok:false, erro}
+async function salvarDiarioSharePoint(id){
+  const{data:d,error}=await sb.from('diarios_obra').select('*').eq('id',id).maybeSingle();
+  if(error||!d)return{ok:false,erro:(error&&error.message)||'diário não encontrado'};
+  if(!('sp_pdf' in d))return{ok:false,erro:MSG_V106,falta:true};
+  if(d.situacao!=='fechado')return{ok:false,erro:'só o diário fechado vai para o SharePoint'};
+  const p=todosProjetos.find(x=>x.id===d.projeto_id);
+  if(!p||!/^C\d{3,}-\d{4}$/.test(String(p.codigo||'')))return{ok:false,erro:'o contrato não tem código C###-NNNN'};
+  const emp=empresaPorId(p.empresa_id);
+  if(!emp||!['EK','VB','BL'].includes(String(emp.sigla||'').toUpperCase()))return{ok:false,erro:'o contrato não tem empresa executora com site no SharePoint (Engekat, Verde Brasilis ou BrasiLimp)'};
+  try{
+    const{html,nomeArq}=await montarRelatorioDiario(null,d.projeto_id,[d],{ini:d.data,fim:d.data,fotos:6,anexo:true});
+    const f=await pdfDeHtmlDiario(html,nomeArq);
+    const caminho=`${d.id}/rdo/${Date.now()}_${nomeArq}.pdf`;
+    const up=await sb.storage.from('diarios').upload(caminho,f,{contentType:'application/pdf',upsert:false});
+    if(up.error)return{ok:false,erro:'não foi possível guardar o PDF no CRM: '+(up.error.message||up.error)};
+    const{data,error:e2}=await sb.functions.invoke('sharepoint',{body:{acao:'diario_pdf',diario_id:d.id,caminho,nome:nomeArq+'.pdf'}});
+    if(e2||!data||!data.ok)return{ok:false,erro:await spErro(e2,data)};
+    const x=todosDiarios.find(z=>z.id===d.id);if(x)x.sp_pdf={caminho,nome:nomeArq+'.pdf',url:data.url,sp_caminho:data.sp_caminho,sp_em:data.sp_em};
+    return data;
+  }catch(e){console.error(e);return{ok:false,erro:e.message||String(e)};}
+}
+async function salvarDiarioSharePointAviso(id,rotulo){
+  toast('Salvando o diário '+rotulo+' no SharePoint…');
+  const r=await salvarDiarioSharePoint(id);
+  if(r.ok)toast('Diário '+rotulo+' salvo no SharePoint');
+  else if(r.falta)alert(MSG_V106);
+  else alert('O diário '+rotulo+' foi fechado, mas não foi salvo no SharePoint:\n'+r.erro+'\n\nAbra o diário e use "Salvar no SharePoint" para tentar de novo.');
+  if(tabAtual==='diario')renderDiarios();
+  return r;
+}
+// diários fechados do período que ainda não estão no SharePoint (os antigos, ou os que deram erro)
+async function salvarFechadosSharePoint(){
+  const l=todosDiarios.filter(d=>d.situacao==='fechado'&&('sp_pdf' in d)&&!(d.sp_pdf&&d.sp_pdf.url));
+  if(!l.length)return;
+  if(!confirm(`Salvar no SharePoint ${l.length} diário(s) fechado(s) deste período que ainda não estão na pasta do contrato?\n\nCada um vira um PDF em <contrato> › DIARIO DE OBRA › DIARIOS › mês. Pode levar alguns segundos por diário; não feche o CRM até terminar.`))return;
+  const btn=$('dio-sp-lote');if(btn)btn.disabled=true;let ok=0;const erros=[];
+  for(const[i,d]of l.entries()){
+    if(btn)btn.textContent=`Salvando ${i+1} de ${l.length}…`;
+    const r=await salvarDiarioSharePoint(d.id);
+    if(r.ok)ok++;else{erros.push(`${fmtData(d.data)} — ${projetoRotulo(todosProjetos.find(x=>x.id===d.projeto_id))}: ${r.erro}`);if(r.falta)break;}
+  }
+  renderDiarios();
+  alert(`${ok} diário(s) salvo(s) no SharePoint.${erros.length?`\n\nNão foram (${erros.length}):\n`+erros.slice(0,10).join('\n')+(erros.length>10?'\n…':''):''}`);
+}
+function spDiarioStatusHTML(d){
+  if(d.situacao!=='fechado'||!('sp_pdf' in d)||!PERM.diarioFechar&&!(d.sp_pdf&&d.sp_pdf.url))return'';
+  const s=d.sp_pdf;
+  return s&&s.url?`<div style="margin-top:4px">Salvo no SharePoint: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.sp_caminho||'abrir')}</a>${s.sp_em?' em '+esc(fmtDataHora(s.sp_em)):''}. <button type="button" class="btn-link" onclick="salvarDiarioModalSP()">salvar de novo</button></div>`
+    :`<div style="margin-top:4px;color:var(--vermelho)">Ainda não está na pasta do contrato no SharePoint. <button type="button" class="btn-link" onclick="salvarDiarioModalSP()">Salvar no SharePoint</button></div>`;
+}
+async function salvarDiarioModalSP(){
+  if(!dioAtual)return;const d=dioAtual.d;
+  const r=await salvarDiarioSharePointAviso(d.id,fmtData(d.data));
+  if(r.ok&&dioAtual&&dioAtual.d.id===d.id){d.sp_pdf={nome:r.nome,url:r.url,sp_caminho:r.sp_caminho,sp_em:r.sp_em};const b=$('dio-m-sp');if(b)b.innerHTML=spDiarioStatusHTML(d);}
 }
 // v69.1: "nenhuma", "não há", "-"… não é pendência
 const semPendencia=t=>/^\s*(-+|n\/?a|nada( consta)?|nenhum[a]?( pend[eê]ncia)?|sem pend[eê]ncias?|n[aã]o( h[aá])?( pend[eê]ncias?)?)\s*[.!]?\s*$/i.test(String(t||''));
@@ -8725,6 +8829,7 @@ async function montarRelatorioDiario(win,pid,dias,o){
     return`<div class="anexo"><div class="topo"><div><img src="${urlLogo(T.sigla,'logo')}" alt=""></div><div class="os"><span class="tit">ANEXO — REGISTRO FOTOGRÁFICO</span><strong>${esc(p.nome||p.codigo||'')}</strong>${esc(p.codigo||'')} · ${esc(periodo)}<br>${totFotos} foto(s)</div></div>
       ${grupos.map(({d,fs})=>`<h2>${esc(fmtData(d.data))} (${diaSemana(d.data)}) · ${fs.length} foto${fs.length>1?'s':''}</h2><div class="galeria">${fs.map(f=>`<figure><img src="${esc(urls[f.c])}" alt=""><figcaption>${f.m==='antes'?'<b>Antes</b>':f.m==='depois'?'<b>Depois</b>':f.m==='durante'?'<b>Durante</b>':''}${f.m&&f.t?' · ':''}${esc(f.t||'')}</figcaption></figure>`).join('')}</div>`).join('')}</div>`;})()}
   <div class="rodape">${esc(nomeArq)}${totFotos?` · ${totFotos} foto(s) registradas no período`:''}</div></div></body></html>`;
+  if(!win)return{html,nomeArq}; // v106: sem janela = só monta (PDF para o SharePoint)
   win.document.open();win.document.write(html);win.document.close();imprimirQuandoCarregar(win);
 }
 

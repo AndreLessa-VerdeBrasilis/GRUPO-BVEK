@@ -74,3 +74,8 @@ lê: nada é apagado, movido ou renomeado no SharePoint.
 
 **Publicar (uma vez):** Supabase → Edge Functions → `sharepoint` → cole o `index.ts` novo →
 *Deploy*. A permissão `Sites.ReadWrite.All` que já existe vale para os sites das empresas.
+
+
+## v106 — diário de obra fechado na pasta do contrato
+
+Ação `diario_pdf` (`diario_id`, `caminho`, `nome`): o CRM gera o PDF do diário fechado, guarda no bucket `diarios` (`<diário>/rdo/`) e a função copia para `<pasta do contrato>/DIARIO DE OBRA/DIARIOS/AAAA-MM/C###-NNNN-RVT-DIARIO_AAAAMMDD.pdf` no site da empresa executora (substitui se já existir) e anota em `diarios_obra.sp_pdf`. Publique a função de novo depois de rodar a migração v106.

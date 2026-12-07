@@ -1,5 +1,5 @@
 // =====================================================================
-// CRM Grupo BVEK — função "sharepoint" (Supabase Edge Function) · v34 / v51 / v92 / v103
+// CRM Grupo BVEK — função "sharepoint" (Supabase Edge Function) · v34 / v51 / v92 / v103 / v106
 // Liga o CRM às pastas do SharePoint (site Grupo BVEK), pelo Microsoft Graph,
 // com os MESMOS segredos do e-mail: MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET.
 // Opcionais: SP_HOST (padrão andrelessaverdebrasiliscom.sharepoint.com)
@@ -24,6 +24,10 @@
 //        <C###-NNNN NOME>/DIARIO DE OBRA/OS PREENCHIDAS/AAAA-MM/  (outros: …/OUTROS DOCUMENTOS/AAAA-MM/)
 //        Pode chamar: o escritório, ou o funcionário (login CPF) que enviou aquele arquivo.
 //        Se a pasta do contrato ainda não existir, é criada com o nome padrão (C###-NNNN NOME).
+//   v106: { acao: "diario_pdf", diario_id, caminho, nome } → guarda o PDF do diário fechado (gerado pelo CRM
+//        e enviado antes ao bucket "diarios", pasta <diário>/rdo/) na pasta do contrato:
+//        <C###-NNNN NOME>/DIARIO DE OBRA/DIARIOS/AAAA-MM/C###-NNNN-RVT-DIARIO_AAAAMMDD.pdf (substitui se já existir)
+//        e anota em diarios_obra.sp_pdf. Só o escritório.
 //   v51: { acao: "sincronizar_colaboradores" }          → espelha no CRM (tabela documentos_sharepoint)
 //        os arquivos das pastas dos funcionários (01.2.1.1_ATIVOS e 01.2.1.2_DESLIGADOS).
 //        Sem duplicar: cada arquivo é guardado pela identificação única dele no SharePoint
@@ -287,6 +291,59 @@ const PASTA_DIARIO = "DIARIO DE OBRA";
 const SUB_DOC: Record<string, string> = { os: "OS PREENCHIDAS", outro: "OUTROS DOCUMENTOS" };
 const nomePastaContrato = (cod: string, nome: string) =>
   (cod + " " + String(nome || "").toUpperCase().trim()).replace(/[\\/:*?"<>|#%]/g, "-").replace(/\s+/g, " ").replace(/[. ]+$/, "").slice(0, 120);
+// v106: pasta do contrato no site da empresa executora (a que já existe, achada pelo código, ou uma nova)
+async function pastaContrato(adm: any, projetoId: string): Promise<any> {
+  const { data: pr } = await adm.from("projetos").select("codigo,nome,empresa_id").eq("id", projetoId).maybeSingle();
+  if (!pr || !/^C\d{3,}-\d{4}$/.test(String(pr.codigo || ""))) return { ok: false, status: 400, erro: "Contrato sem código C###-NNNN." };
+  const { data: emp } = pr.empresa_id ? await adm.from("empresas").select("sigla").eq("id", pr.empresa_id).maybeSingle() : { data: null };
+  const sigla = String(emp?.sigla || "").toUpperCase();
+  if (!SITES_EMP[sigla]) return { ok: false, status: 400, erro: "O contrato não tem empresa executora com site no SharePoint (Engekat, Verde Brasilis ou BrasiLimp)." };
+  const tok = await tokenM365(), site = await siteEmpresa(tok, sigla);
+  const pai = await pastaProjetos(tok, site.id, sigla);
+  if (!pai) return { ok: false, status: 404, erro: `Não achei a pasta ${SITES_EMP[sigla].pasta} no site ${SITES_EMP[sigla].nome}.` };
+  const filhos = await filhosId(tok, site.id, pai.id);
+  let pasta = filhos.find((x) => x.folder && casaCodigo(x.name, pr.codigo));
+  if (!pasta) {
+    const r = await fetch(`${G}/sites/${site.id}/drive/items/${encodeURIComponent(pai.id)}/children`, {
+      method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+      body: JSON.stringify({ name: nomePastaContrato(pr.codigo, pr.nome), folder: {}, "@microsoft.graph.conflictBehavior": "fail" }),
+    });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok) return { ok: false, status: 502, erro: "Não consegui criar a pasta do contrato: " + (b.error?.message || r.status) };
+    pasta = b;
+  }
+  return { ok: true, tok, site, sigla, pai, pasta, codigo: pr.codigo };
+}
+
+// v106: PDF do diário fechado → <pasta do contrato>/DIARIO DE OBRA/DIARIOS/AAAA-MM/
+const SUB_PDF = "DIARIOS";
+async function guardarPdfDiario(adm: any, diarioId: string, caminho: string, nome: string): Promise<any> {
+  if (!/^[0-9a-f-]{36}$/i.test(diarioId)) return { ok: false, status: 400, erro: "Diário inválido." };
+  if (!caminho.startsWith(diarioId + "/rdo/") || caminho.includes("..") || !/\.pdf$/i.test(caminho)) return { ok: false, status: 400, erro: "Arquivo inválido." };
+  if (!/^C\d{3,}-\d{4}-RVT-DIARIO_\d{8}\.pdf$/.test(nome)) return { ok: false, status: 400, erro: "Nome de arquivo fora do padrão." };
+  const { data: d, error: ed } = await adm.from("diarios_obra").select("id,projeto_id,data,situacao").eq("id", diarioId).maybeSingle();
+  if (ed || !d) return { ok: false, status: 404, erro: "Diário não encontrado." };
+  if (d.situacao !== "fechado") return { ok: false, status: 400, erro: "Só o diário fechado (conferido) vai para o SharePoint." };
+  const pc = await pastaContrato(adm, d.projeto_id);
+  if (!pc.ok) return pc;
+  const { tok, site, sigla, pai, pasta, codigo } = pc;
+  if (!nome.startsWith(codigo + "-")) return { ok: false, status: 400, erro: "O nome do arquivo não é deste contrato." };
+  const { data: arq, error: ea } = await adm.storage.from("diarios").download(caminho);
+  if (ea || !arq) return { ok: false, status: 404, erro: "PDF não encontrado no CRM." };
+  if (arq.size > 60 * 1024 * 1024) return { ok: false, status: 413, erro: "PDF grande demais (máx. 60 MB)." };
+  const mes = String(d.data).slice(0, 7);
+  const rel = [PASTA_DIARIO, SUB_PDF, mes, nome].map(encodeURIComponent).join("/");
+  const r = await fetch(`${G}/sites/${site.id}/drive/items/${encodeURIComponent(pasta.id)}:/${rel}:/content`, {
+    method: "PUT", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/pdf" }, body: await arq.arrayBuffer(),
+  });
+  const b = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false, status: 502, erro: b.error?.message || "O SharePoint recusou o arquivo." };
+  const spCaminho = `${SITES_EMP[sigla].nome} › ${pai.name} › ${pasta.name} › ${PASTA_DIARIO} › ${SUB_PDF} › ${mes}`;
+  const info = { caminho, nome, url: b.webUrl || null, sp_caminho: spCaminho, sp_em: new Date().toISOString() };
+  await adm.from("diarios_obra").update({ sp_pdf: info }).eq("id", diarioId);
+  return { ok: true, ...info };
+}
+
 async function copiarDocDiario(adm: any, uid: string, perfil: string, diarioId: string, docId: string): Promise<any> {
   if (!/^[0-9a-f-]{36}$/i.test(diarioId) || !docId) return { ok: false, status: 400, erro: "Documento inválido." };
   const { data: d, error: ed } = await adm.from("diarios_obra").select("id,projeto_id,data,documentos").eq("id", diarioId).maybeSingle();
@@ -299,31 +356,13 @@ async function copiarDocDiario(adm: any, uid: string, perfil: string, diarioId: 
   const nome = String(doc.nome || "");
   if (!nomeSeguro(nome)) return { ok: false, status: 400, erro: "Nome de arquivo fora do padrão." };
 
-  const { data: pr } = await adm.from("projetos").select("codigo,nome,empresa_id").eq("id", d.projeto_id).maybeSingle();
-  if (!pr || !/^C\d{3,}-\d{4}$/.test(String(pr.codigo || ""))) return { ok: false, status: 400, erro: "Contrato sem código C###-NNNN." };
-  const { data: emp } = pr.empresa_id ? await adm.from("empresas").select("sigla").eq("id", pr.empresa_id).maybeSingle() : { data: null };
-  const sigla = String(emp?.sigla || "").toUpperCase();
-  if (!SITES_EMP[sigla]) return { ok: false, status: 400, erro: "O contrato não tem empresa executora com site no SharePoint (Engekat, Verde Brasilis ou BrasiLimp)." };
+  const pc = await pastaContrato(adm, d.projeto_id);
+  if (!pc.ok) return pc;
+  const { tok, site, sigla, pai, pasta } = pc;
 
   const { data: arq, error: ea } = await adm.storage.from("diarios").download(caminho);
   if (ea || !arq) return { ok: false, status: 404, erro: "Arquivo não encontrado no CRM." };
   if (arq.size > 60 * 1024 * 1024) return { ok: false, status: 413, erro: "Arquivo grande demais (máx. 60 MB)." };
-
-  const tok = await tokenM365(), site = await siteEmpresa(tok, sigla);
-  const pai = await pastaProjetos(tok, site.id, sigla);
-  if (!pai) return { ok: false, status: 404, erro: `Não achei a pasta ${SITES_EMP[sigla].pasta} no site ${SITES_EMP[sigla].nome}.` };
-  // pasta do contrato: a que já existe (achada pelo código) ou uma nova com o nome padrão
-  const filhos = await filhosId(tok, site.id, pai.id);
-  let pasta = filhos.find((x) => x.folder && casaCodigo(x.name, pr.codigo));
-  if (!pasta) {
-    const r = await fetch(`${G}/sites/${site.id}/drive/items/${encodeURIComponent(pai.id)}/children`, {
-      method: "POST", headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
-      body: JSON.stringify({ name: nomePastaContrato(pr.codigo, pr.nome), folder: {}, "@microsoft.graph.conflictBehavior": "fail" }),
-    });
-    const b = await r.json().catch(() => ({}));
-    if (!r.ok) return { ok: false, status: 502, erro: "Não consegui criar a pasta do contrato: " + (b.error?.message || r.status) };
-    pasta = b;
-  }
   const mes = String(d.data).slice(0, 7);
   const rel = [PASTA_DIARIO, SUB_DOC[doc.tipo] || SUB_DOC.os, mes, nome].map(encodeURIComponent).join("/");
   // enviar pelo caminho cria sozinho as subpastas que faltarem
@@ -359,6 +398,11 @@ Deno.serve(async (req) => {
 
     if (acao === "diario_documento") {
       const r = await copiarDocDiario(adm, user.id, perfil.perfil, String(p.diario_id || ""), String(p.doc_id || ""));
+      return json(r, r.ok ? 200 : (r.status || 400));
+    }
+    if (acao === "diario_pdf") {
+      if (!PERFIS_ESCRITORIO.includes(perfil.perfil)) return json({ erro: "Sem permissão." }, 403);
+      const r = await guardarPdfDiario(adm, String(p.diario_id || ""), String(p.caminho || ""), String(p.nome || ""));
       return json(r, r.ok ? 200 : (r.status || 400));
     }
     if (acao === "status") {
