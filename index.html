@@ -13250,7 +13250,7 @@ async function testarWhatsApp(){
 // Sem serviço pago: a fatura/extrato do banco é importada (OFX, Excel/CSV ou PDF); cada compra entra uma vez só
 // e quem comprou só completa a justificativa. Se já tiver lançado na hora, a importação junta (não duplica).
 let todosCartoes=[],todasSaidas=[],saidaEditandoId=null,v21Ok=true,importacao=null,cartaoEditandoId=null;
-const CATEGORIAS_SAIDA=['Material de obra','Material de limpeza','Ferramentas e equipamentos','Aluguel de equipamento','EPI e uniforme','Mudas, adubo e insumos de jardinagem','Combustível','Pedágio e estacionamento','Transporte e frete','Alimentação','Hospedagem','Serviço de terceiros','Descarte de resíduos / caçamba','Escritório e papelaria','Software e assinaturas','Taxas, documentos e impostos','Manutenção de veículos','Farmácia / remédios','Outros'];
+const CATEGORIAS_SAIDA=['Material de obra','Material de limpeza','Ferramentas e equipamentos','Aluguel de equipamento','EPI e uniforme','Mudas, adubo e insumos de jardinagem','Combustível','Pedágio e estacionamento','Transporte e frete','Alimentação','Hospedagem','Serviço de terceiros','Descarte de resíduos / caçamba','Escritório e papelaria','Software e assinaturas','Taxas, documentos e impostos','Manutenção de veículos','Farmácia / remédios','Salário','Outros'];
 const FORMAS_SAIDA=[['cartao','Cartão'],['pix','Pix'],['boleto','Boleto'],['dinheiro','Dinheiro'],['outro','Outro']];
 const SITUACAO_SAIDA={pendente:'sem justificativa',justificada:'justificada',conferida:'conferida'};
 function avisarMigracaoV21(){
@@ -13349,9 +13349,10 @@ const GRUPOS_SAIDA=[
   ['Alimentação e hospedagem',['Alimentação','Hospedagem']],
   ['Administrativo',['Escritório e papelaria','Software e assinaturas','Taxas, documentos e impostos']],
   ['Saúde',['Farmácia / remédios']],
+  ['Pessoal',['Salário']],
   ['Outros',['Outros']],
 ];
-const CORES_GRUPO=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#00a3b4','#ec4647'];
+const CORES_GRUPO=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#00a3b4','#8a6d3b','#ec4647'];
 const SEM_JUST='Sem justificativa',COR_SEM='#b8b8b8',SEM_CARTAO='Pix / boleto / dinheiro';
 const ORDEM_GRUPOS=[...GRUPOS_SAIDA.map(g=>g[0]),SEM_JUST];
 let sdSel={grupo:null,usuario:null};
