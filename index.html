@@ -8475,9 +8475,9 @@ async function abrirDiario(id){
   $('dio-m-status').innerHTML=`<span class="badge ${s[1]}">${esc(s[0])}</span> ${d.preenchido_por?`Preenchido por <strong>${esc(d.preenchido_por)}</strong>${d.preenchido_em?' em '+esc(fmtDataHora(d.preenchido_em)):''}. `:''}${d.fechado_por?`Fechado por <strong>${esc(d.fechado_por)}</strong> em ${esc(fmtDataHora(d.fechado_em))}.`:''}${d.situacao==='fechado'?' Diário fechado: só o Administrador ou o Administrativo reabrem.':''}`;
   const equipe=[...new Set([...(d.equipe||[]),...(d.presentes||[])])].map(id=>({id,nome:(funcPorId(id)||{}).nome||'(funcionário)'}));
   const fechado=d.situacao==='fechado';
-  $('dio-m-corpo').innerHTML=blocoOSHTML(os,!(d.registros||[]).length)+docsDiarioSecaoHTML()+`<div class="secao">Relatos e fotos do dia (linha do tempo)</div>`+registrosHTML('dio',fechado)+
+  $('dio-m-corpo').innerHTML=blocoOSHTML(os,!(d.registros||[]).length)+`<div class="secao">Relatos e fotos do dia (linha do tempo)</div>`+registrosHTML('dio',fechado)+
     `<div class="secao">Resumo do dia (sai no relatório do cliente)</div><div class="dica">Ouça os relatos e escreva aqui o resumo — o áudio não vai para o PDF.</div>`+
-    `<div class="form-grid"><div class="campo"><label>Data do diário</label><input type="date" id="dio-data" value="${esc(d.data)}" max="${hojeISO()}"><div class="dica">Lançado no dia errado? Troque a data e salve.</div></div></div>`+formDiarioHTML(d,os,'dio',equipe);
+    `<div class="form-grid"><div class="campo"><label>Data do diário</label><input type="date" id="dio-data" value="${esc(d.data)}" max="${hojeISO()}"><div class="dica">Lançado no dia errado? Troque a data e salve.</div></div></div>`+formDiarioHTML(d,os,'dio',equipe)+docsDiarioSecaoHTML();
   renderRegistros('dio');
   modoLeitura('modal-diario',fechado);
   renderDocsDiario(); // v103: anexar a OS preenchida vale também no diário fechado
