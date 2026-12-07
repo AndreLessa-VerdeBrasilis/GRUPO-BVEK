@@ -8373,7 +8373,7 @@ function renderDiarios(){
       <td>${esc(projetoRotulo(p))}</td><td style="font-size:12px">${esc(eq.map(primeiroNome).join(', '))}</td>
       <td><span class="badge ${s[1]}">${esc(s[0])}</span>${d.preenchido_por?`<div class="dica" style="margin:0">por ${esc(d.preenchido_por)}</div>`:''}</td>
       <td style="font-size:12px">${esc(String(d.atividades||'').slice(0,110))}${String(d.atividades||'').length>110?'…':''}${resumoRegistros(d)?`<div class="dica" style="margin:0">${esc(resumoRegistros(d))}${!d.atividades?' — falta o resumo escrito':''}</div>`:''}</td>
-      <td style="white-space:nowrap">${d.divergencias?'<span title="Divergência da OS registrada" class="badge badge-hoje">divergência</span>':''}${(d.fotos||[]).length?` ${d.fotos.length}`:''}</td></tr>`;}).join(''):
+      <td style="white-space:nowrap">${docsAtivos(d).some(x=>x.tipo!=='outro')?'<span title="OS preenchida anexada" class="badge badge-ok">OS</span> ':''}${d.divergencias?'<span title="Divergência da OS registrada" class="badge badge-hoje">divergência</span>':''}${(d.fotos||[]).length?` ${d.fotos.length}`:''}</td></tr>`;}).join(''):
       `<tr><td colspan="6" class="vazio">Nenhum diário neste período. Os diários aparecem sozinhos nos dias em que há equipe alocada num contrato no Cronograma (ou use “+ Diário avulso”).</td></tr>`)+'</tbody>';
   $('tabela-diarios').querySelectorAll('[data-dio]').forEach(tr=>tr.onclick=()=>abrirDiario(tr.dataset.dio));
 }
@@ -8475,11 +8475,12 @@ async function abrirDiario(id){
   $('dio-m-status').innerHTML=`<span class="badge ${s[1]}">${esc(s[0])}</span> ${d.preenchido_por?`Preenchido por <strong>${esc(d.preenchido_por)}</strong>${d.preenchido_em?' em '+esc(fmtDataHora(d.preenchido_em)):''}. `:''}${d.fechado_por?`Fechado por <strong>${esc(d.fechado_por)}</strong> em ${esc(fmtDataHora(d.fechado_em))}.`:''}${d.situacao==='fechado'?' Diário fechado: só o Administrador ou o Administrativo reabrem.':''}`;
   const equipe=[...new Set([...(d.equipe||[]),...(d.presentes||[])])].map(id=>({id,nome:(funcPorId(id)||{}).nome||'(funcionário)'}));
   const fechado=d.situacao==='fechado';
-  $('dio-m-corpo').innerHTML=blocoOSHTML(os,!(d.registros||[]).length)+`<div class="secao">Relatos e fotos do dia (linha do tempo)</div>`+registrosHTML('dio',fechado)+
+  $('dio-m-corpo').innerHTML=blocoOSHTML(os,!(d.registros||[]).length)+docsDiarioSecaoHTML()+`<div class="secao">Relatos e fotos do dia (linha do tempo)</div>`+registrosHTML('dio',fechado)+
     `<div class="secao">Resumo do dia (sai no relatório do cliente)</div><div class="dica">Ouça os relatos e escreva aqui o resumo — o áudio não vai para o PDF.</div>`+
     `<div class="form-grid"><div class="campo"><label>Data do diário</label><input type="date" id="dio-data" value="${esc(d.data)}" max="${hojeISO()}"><div class="dica">Lançado no dia errado? Troque a data e salve.</div></div></div>`+formDiarioHTML(d,os,'dio',equipe);
   renderRegistros('dio');
   modoLeitura('modal-diario',fechado);
+  renderDocsDiario(); // v103: anexar a OS preenchida vale também no diário fechado
   $('dio-m-salvar').style.display=fechado?'none':'';
   $('dio-m-fechar').style.display=!fechado&&PERM.diarioFechar?'':'none';
   $('dio-m-reabrir').style.display=fechado&&PERM.diarioFechar?'':'none';
@@ -9258,6 +9259,7 @@ function abrirMinhaOS(i){
   box.innerHTML=`<div class="cc-ola"><button onclick="renderMinhasOS()" style="padding:6px 10px;border-radius:8px;border:1.5px solid var(--borda);background:#fff">◀ Voltar</button>
     <h3 style="margin:10px 0 2px">${esc(os&&os.numero_os||'Ordem de serviço')}</h3>
     <p>${esc(x.projeto_codigo||'')} — ${esc(x.projeto_nome||'')}${x.cliente_nome?' · '+esc(x.cliente_nome):''}</p></div>
+    ${minhaOSEnvioHTML(x,i)}
     <div style="background:#fff;border:1.5px solid var(--borda);border-radius:12px;padding:14px;margin-top:8px">
       <strong>Quando você está escalado</strong><ul style="margin:4px 0 0;padding-left:20px">${aloc}</ul>
       ${x.projeto_local?`<div style="margin-top:8px"><strong>Local:</strong> ${esc(x.projeto_local)}</div>`:''}
@@ -9273,7 +9275,139 @@ function abrirMinhaOS(i){
         ${itens}`
       :'<div class="info-box" style="display:block;margin-top:10px">Este contrato ainda não tem Ordem de Serviço no CRM. <strong>Confirme com o responsável</strong> o que deve ser feito antes de começar.</div>'}
     </div>`;
+  carregarMeusEnviosOS(i);
   window.scrollTo(0,0);
+}
+
+/* ---- v103: OS PREENCHIDA ANEXADA AO DIÁRIO DE OBRA ---- */
+// Quem anexa: o escritório (no diário, mesmo fechado) e o encarregado (login CPF, na tela da OS — ele continua
+// sem ver o diário). O arquivo fica no bucket privado "diarios", pasta <diário>/docs/, e a função "sharepoint"
+// copia para <pasta do contrato>/DIARIO DE OBRA/OS PREENCHIDAS/AAAA-MM/ com o nome C###-NNNN-OS-PREENCHIDA_AAAAMMDD_01.
+// Não entra no relatório do diário e o cliente não vê (o portal só lê fotos e relatos).
+const DOC_TIPOS=[['os','OS preenchida'],['outro','Outro documento do dia']];
+const MSG_V103='Falta atualizar o banco: rode a migração v103 (supabase/migracao_crm_v103_diario_os_preenchida.sql) no Supabase.';
+const faltaV103=e=>e&&/bvek_os_doc_diario|bvek_diario_doc_|bvek_minha_os_docs|documentos|schema cache|Could not find/i.test(e.message||'');
+const docsAtivos=d=>((d&&d.documentos)||[]).filter(x=>!x.removido);
+// PDF vai como está; foto: JPEG/PNG/WEBP até 8 MB vai como está, o resto vira JPEG legível (até 2400 px)
+async function prepararArquivoDoc(f){
+  if(f.type==='application/pdf'||/\.pdf$/i.test(f.name||''))return{blob:f,mime:'application/pdf',ext:'pdf'};
+  if(['image/jpeg','image/png','image/webp'].includes(f.type)&&f.size<=8*1048576)return{blob:f,mime:f.type,ext:f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg'};
+  try{
+    const bmp=await createImageBitmap(f),k=Math.min(1,2400/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);
+    const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85));if(b)return{blob:b,mime:'image/jpeg',ext:'jpg'};
+  }catch(e){console.warn(e);}
+  throw new Error('Formato não aceito ('+(f.type||f.name)+'). Envie PDF ou foto (JPG/PNG).');
+}
+// envia um arquivo para o diário e grava na lista; depois pede a cópia para o SharePoint (sem travar a tela)
+async function enviarDocDiario(diarioId,f,tipo,obs){
+  const a=await prepararArquivoDoc(f);
+  if(a.blob.size>25*1048576)throw new Error(`"${f.name}" passa de 25 MB.`);
+  const id=novoIdDoc(),caminho=`${diarioId}/docs/${id}.${a.ext}`;
+  const up=await sb.storage.from('diarios').upload(caminho,a.blob,{contentType:a.mime,upsert:false});
+  if(up.error)throw new Error('Não foi possível enviar o arquivo: '+(up.error.message||up.error));
+  const r=await sb.rpc('bvek_diario_doc_registrar',{p_id:diarioId,p_doc:{id,tipo,caminho,nome_original:f.name||'',mime:a.mime,tamanho:a.blob.size,obs:obs||''}});
+  if(r.error){if(faltaV103(r.error))throw new Error(MSG_V103);throw new Error(r.error.message||String(r.error));}
+  return r.data;
+}
+function novoIdDoc(){try{return crypto.randomUUID();}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10);}}
+async function copiarDocSharePoint(diarioId,docId){
+  try{
+    const{data,error}=await sb.functions.invoke('sharepoint',{body:{acao:'diario_documento',diario_id:diarioId,doc_id:docId}});
+    if(error||!data||!data.ok){const m=await spErro(error,data);console.warn('SharePoint (OS do diário):',m);return{ok:false,erro:m};}
+    return data;
+  }catch(e){console.warn(e);return{ok:false,erro:e.message||String(e)};}
+}
+// --- escritório: seção no diário ---
+function docsDiarioSecaoHTML(){
+  return`<div class="secao">OS preenchida e documentos do dia</div><div class="dica">Só fica guardado no CRM e no SharePoint (pasta do contrato › DIARIO DE OBRA). Não entra no relatório do diário e o cliente não vê. Dá para anexar mesmo com o diário fechado.</div><div id="dio-docs"></div>`;
+}
+async function renderDocsDiario(){
+  const box=$('dio-docs');if(!box||!dioAtual)return;const d=dioAtual.d,docs=docsAtivos(d);
+  let urls={};
+  if(docs.length){const{data}=await sb.storage.from('diarios').createSignedUrls(docs.map(x=>x.caminho),3600);(data||[]).forEach(x=>{if(x.signedUrl)urls[x.path]=x.signedUrl;});}
+  if(!$('dio-docs')||!dioAtual||dioAtual.d.id!==d.id)return;
+  const lista=docs.length?'<div class="sub-lista">'+docs.map(x=>`<div class="sub-item"><div style="min-width:0">
+      <span class="badge ${x.tipo==='outro'?'badge-cinza':'badge-ok'}">${x.tipo==='outro'?'documento':'OS'}</span>
+      ${urls[x.caminho]?`<a href="${esc(urls[x.caminho])}" target="_blank" rel="noopener"><strong>${esc(x.nome)}</strong></a>`:`<strong>${esc(x.nome)}</strong>`}
+      <div class="dica" style="margin:0">por ${esc(x.enviado_por||'')}${x.enviado_em?' em '+esc(fmtDataHora(x.enviado_em)):''}${x.nome_original&&x.nome_original!==x.nome?' · arquivo: '+esc(x.nome_original):''}${x.obs?' · '+esc(x.obs):''}</div>
+      <div class="dica" style="margin:0">${x.sp_url?`SharePoint: <a href="${esc(x.sp_url)}" target="_blank" rel="noopener">${esc(x.sp_caminho||'abrir')}</a>`:'<span style="color:var(--vermelho)">ainda não copiado para o SharePoint</span>'}</div></div>
+      <div class="acoes" style="white-space:nowrap">${x.sp_url?'':`<button type="button" class="btn-link" data-doc-sp="${esc(x.id)}">copiar para o SharePoint</button> `}<button type="button" class="btn-link" style="color:var(--texto2)" data-doc-tira="${esc(x.id)}">tirar</button></div></div>`).join('')+'</div>'
+    :'<p class="vazio" style="margin:6px 0">Nenhum documento anexado a este dia.</p>';
+  box.innerHTML=lista+`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+    <select id="dio-doc-tipo">${DOC_TIPOS.map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select>
+    <input type="file" id="dio-doc-arq" accept=".pdf,image/*" multiple>
+    <span class="dica" id="dio-doc-msg" style="margin:0">PDF ou foto, até 25 MB.</span></div>`;
+  $('dio-doc-arq').onchange=e=>anexarDocsNoDiario(e.target.files);
+  box.querySelectorAll('[data-doc-tira]').forEach(b=>b.onclick=()=>tirarDocDiario(b.dataset.docTira));
+  box.querySelectorAll('[data-doc-sp]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.textContent='copiando…';
+    const r=await copiarDocSharePoint(d.id,b.dataset.docSp);
+    if(r.ok){toast('Copiado para o SharePoint');await recarregarDocsDiario();}else{b.disabled=false;b.textContent='copiar para o SharePoint';alert('Não foi possível copiar para o SharePoint: '+r.erro);}});
+}
+async function recarregarDocsDiario(){
+  if(!dioAtual)return;const{data}=await sb.from('diarios_obra').select('documentos').eq('id',dioAtual.d.id).maybeSingle();
+  if(data){dioAtual.d.documentos=data.documentos||[];const t=todosDiarios.find(x=>x.id===dioAtual.d.id);if(t)t.documentos=dioAtual.d.documentos;}
+  renderDocsDiario();if(typeof renderDiarios==='function'&&$('tabela-diarios'))renderDiarios();
+}
+async function anexarDocsNoDiario(files){
+  if(!dioAtual||!files||!files.length)return;const d=dioAtual.d,tipo=$('dio-doc-tipo').value,msg=$('dio-doc-msg');
+  $('dio-doc-arq').disabled=true;const feitos=[];
+  for(const f of[...files].slice(0,10)){
+    if(msg)msg.textContent=`Enviando ${f.name}…`;
+    try{feitos.push(await enviarDocDiario(d.id,f,tipo));}catch(e){console.error(e);alert(e.message||e);}
+  }
+  if(feitos.length){toast(feitos.length===1?'Documento anexado':`${feitos.length} documentos anexados`);
+    if(msg)msg.textContent='Copiando para o SharePoint…';
+    const falhas=[];for(const x of feitos){const r=await copiarDocSharePoint(d.id,x.id);if(!r.ok)falhas.push(r.erro);}
+    if(falhas.length)toast('Anexado no CRM, mas não foi copiado para o SharePoint: '+falhas[0]);}
+  await recarregarDocsDiario();
+}
+async function tirarDocDiario(docId){
+  if(!dioAtual)return;const x=docsAtivos(dioAtual.d).find(y=>y.id===docId);if(!x)return;
+  if(!confirm(`Tirar ${x.nome} deste diário?\n\nEle some da lista, mas o arquivo continua guardado no CRM${x.sp_url?' e no SharePoint (apague lá se quiser)':''}.`))return;
+  const r=await sb.rpc('bvek_diario_doc_tirar',{p_id:dioAtual.d.id,p_doc_id:docId});
+  if(r.error){if(faltaV103(r.error))alert(MSG_V103);else erroSB(r.error,'Não foi possível tirar');return;}
+  dioAtual.d.documentos=r.data||[];const t=todosDiarios.find(y=>y.id===dioAtual.d.id);if(t)t.documentos=dioAtual.d.documentos;
+  toast('Documento tirado do diário');renderDocsDiario();if($('tabela-diarios'))renderDiarios();
+}
+// --- encarregado (login CPF): enviar a OS preenchida na tela da OS ---
+// dias que dá para enviar: em que ele está escalado, dos últimos 30 dias até hoje
+function diasEscaladoOS(x){
+  const hoje=hojeISO(),lim=somarDias(hoje,-30),set=new Set();
+  (x.alocacoes||[]).forEach(a=>{let d=a.inicio>lim?a.inicio:lim;const fim=a.fim<hoje?a.fim:hoje;let n=0;while(d<=fim&&n<40){set.add(d);d=somarDias(d,1);n++;}});
+  return[...set].sort().reverse();
+}
+function minhaOSEnvioHTML(x,i){
+  const dias=diasEscaladoOS(x);if(!dias.length)return'';
+  return`<div style="background:#fff;border:1.5px solid var(--borda);border-radius:12px;padding:14px;margin-top:8px">
+    <strong>Enviar a OS preenchida</strong>
+    <div class="cc-sub" style="margin:2px 0 8px">Tire uma foto bem legível da OS preenchida (ou envie o PDF). Vai para o escritório, junto do diário do dia.</div>
+    <label class="cc-sub" for="mos-dia">Dia do serviço</label>
+    <select id="mos-dia" style="width:100%;padding:8px;border-radius:8px;border:1.5px solid var(--borda);margin:2px 0 8px">${dias.map(d=>`<option value="${d}">${esc(fmtData(d))} (${diaSemana(d)})${d===hojeISO()?' — hoje':''}</option>`).join('')}</select>
+    <input type="file" id="mos-arq" accept="image/*,.pdf" multiple style="width:100%;margin-bottom:8px">
+    <button class="cc-prim" id="mos-enviar" onclick="enviarMinhaOS(${i})" style="width:100%">Enviar</button>
+    <div id="mos-msg" class="cc-sub" style="margin-top:6px"></div>
+    <div id="mos-enviados" style="margin-top:8px"></div></div>`;
+}
+async function enviarMinhaOS(i){
+  const x=minhasOS[i];if(!x)return;const dia=$('mos-dia').value,files=$('mos-arq').files,msg=$('mos-msg'),bt=$('mos-enviar');
+  if(!files||!files.length){alert('Escolha a foto ou o PDF da OS preenchida.');return;}
+  bt.disabled=true;msg.textContent='Enviando…';
+  try{
+    const r=await sb.rpc('bvek_os_doc_diario',{p_projeto:x.projeto_id,p_data:dia});
+    if(r.error){if(faltaV103(r.error))throw new Error('O escritório ainda precisa atualizar o sistema para receber a OS. Avise o escritório.');throw new Error(r.error.message||String(r.error));}
+    const diarioId=r.data;let n=0;
+    for(const f of[...files].slice(0,10)){msg.textContent=`Enviando ${f.name}…`;const doc=await enviarDocDiario(diarioId,f,'os');n++;await copiarDocSharePoint(diarioId,doc.id);}
+    msg.textContent='';$('mos-arq').value='';toast(n===1?'OS enviada ao escritório':`${n} arquivos enviados ao escritório`);
+  }catch(e){console.error(e);msg.textContent='';alert(e.message||e);}
+  bt.disabled=false;carregarMeusEnviosOS(i);
+}
+async function carregarMeusEnviosOS(i){
+  const x=minhasOS[i],box=$('mos-enviados');if(!x||!box)return;
+  const{data,error}=await sb.rpc('bvek_minha_os_docs',{p_projeto:x.projeto_id});
+  if(error||!$('mos-enviados'))return;const l=data||[];
+  box.innerHTML=l.length?`<div class="cc-sub"><strong>Já enviados</strong></div>`+l.slice(0,15).map(e=>`<div class="cc-sub">✓ ${esc(fmtData(e.data))} — ${esc(e.nome_original||e.nome)}${e.enviado_em?' · enviado '+esc(fmtDataHora(e.enviado_em)):''}</div>`).join(''):'';
 }
 
 /* ================= v58: PORTAL DO CLIENTE ================= */
