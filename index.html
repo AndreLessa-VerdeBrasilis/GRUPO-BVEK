@@ -8505,7 +8505,7 @@ async function abrirDiario(id){
   const equipe=[...new Set([...(d.equipe||[]),...(d.presentes||[])])].map(id=>({id,nome:(funcPorId(id)||{}).nome||'(funcionário)'}));
   const fechado=d.situacao==='fechado';
   $('dio-m-corpo').innerHTML=blocoOSHTML(os,!(d.registros||[]).length)+`<div class="secao">Relatos e fotos do dia (linha do tempo)</div>`+registrosHTML('dio',fechado)+
-    `<div class="secao">Resumo do dia (sai no relatório do cliente)</div><div class="dica">Ouça os relatos e escreva aqui o resumo — o áudio não vai para o PDF.</div>`+
+    `<div id="dio-princ"></div><div class="secao">Resumo do dia (sai no relatório do cliente)</div><div class="dica">Ouça os relatos e escreva aqui o resumo — o áudio não vai para o PDF.</div>`+
     `<div class="form-grid"><div class="campo"><label>Data do diário</label><input type="date" id="dio-data" value="${esc(d.data)}" max="${hojeISO()}"><div class="dica">Lançado no dia errado? Troque a data e salve.</div></div></div>`+formDiarioHTML(d,os,'dio',equipe)+docsDiarioSecaoHTML();
   renderRegistros('dio');
   modoLeitura('modal-diario',fechado);
@@ -8610,6 +8610,54 @@ async function pdfDiarioDia(){
   const d={...dioAtual.d,...lerFormDiario('dio')};
   try{await montarRelatorioDiario(win,d.projeto_id,[d],{ini:d.data,fim:d.data,fotos:6,anexo:true,os:dioAtual.os});}catch(e){console.error(e);win.close();alert(e.message||e);}
 }
+/* ---- v107: FOTOS PRINCIPAIS DO DIA EM ORDEM ESCOLHIDA ---- */
+// diarios_obra.fotos_principais = caminhos das fotos, na ordem escolhida (vazio = o CRM escolhe sozinho).
+// Valem no dia a dia do relatório do cliente e no PDF do dia salvo no SharePoint; a 1ª foto é a maior.
+const MSG_V107='Para escolher a ordem das fotos, rode antes a migração v107 (supabase/migracao_crm_v107_diario_fotos_principais.sql) no Supabase.';
+const fotosPrincipaisDe=d=>Array.isArray(d&&d.fotos_principais)?d.fotos_principais.filter(Boolean):[];
+function fotosDoDia(d){
+  return[...(d.fotos||[]).map((f,i)=>({c:f.caminho,t:f.legenda||'',m:f.momento||'',o:'a'+String(i).padStart(4,'0')})),
+    ...(d.registros||[]).filter(r=>r.foto).map(r=>({c:r.foto,t:r.texto||'',m:'',o:String(r.em||'')}))].filter(f=>f.c);
+}
+// lista mostrada: a escolhida (se houver) ou a sugestão automática (6 fotos)
+function principaisAtuais(d,urls){
+  const fs=fotosDoDia(d),esc_=fotosPrincipaisDe(d).filter(c=>fs.some(f=>f.c===c));
+  if(esc_.length)return{lista:esc_,auto:false};
+  const u={};fs.forEach(f=>u[f.c]=1);
+  return{lista:escolherFotosDia({...d,fotos_principais:null},u,6).sel.map(f=>f.c),auto:true};
+}
+async function renderFotosPrincipais(){
+  const box=$('dio-princ');if(!box||!dioAtual)return;const d=dioAtual.d,fs=fotosDoDia(d);
+  if(!fs.length){box.innerHTML='';return;}
+  if(!('fotos_principais' in d)){box.innerHTML=`<div class="secao">Fotos principais do relatório</div><div class="dica">${esc(MSG_V107)}</div>`;return;}
+  const urls=await urlsDiario(fs.map(f=>f.c));if(!dioAtual||dioAtual.d.id!==d.id)return;
+  const{lista,auto}=principaisAtuais(d,urls),pode=!dioAtual.travado,fora=fs.filter(f=>!lista.includes(f.c));
+  const info=c=>fs.find(f=>f.c===c)||{};
+  const MOM={antes:'Antes',depois:'Depois',durante:'Durante'};
+  const mini=(c,inner,dest)=>`<div style="width:132px;border:1px solid ${dest?'var(--azul,#2E6DB4)':'var(--borda)'};border-radius:8px;padding:4px;font-size:12px;background:#fff">
+    ${urls[c]?`<a href="${esc(urls[c])}" target="_blank" rel="noopener"><img src="${esc(urls[c])}" style="width:100%;height:88px;object-fit:cover;border-radius:6px;display:block"></a>`:'<div style="height:88px">foto</div>'}
+    <div class="dica" style="margin:2px 0;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(info(c).t||'')}">${esc([MOM[info(c).m],info(c).t].filter(Boolean).join(' · '))}</div>${inner}</div>`;
+  const bt=(t,f,tit,dis)=>`<button type="button" class="btn-link" style="padding:0 4px"${dis?' disabled':''} title="${esc(tit)}" onclick="${f}">${t}</button>`;
+  box.innerHTML=`<div class="secao">Fotos principais do relatório</div>
+    <div class="dica">${auto?'Escolha automática do CRM (antes, depois, começo, meio e fim do dia).':'Ordem escolhida pelo escritório.'} Saem nesta ordem no dia a dia do relatório para o cliente e no PDF salvo no SharePoint; a <strong>1ª é a de destaque</strong> (sai maior quando há 3 ou mais). O relatório usa as primeiras (3 por dia, se escolher 3). As outras fotos continuam no anexo.${pode?'':' Diário fechado: só o Administrador ou o Administrativo mudam.'}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${lista.map((c,i)=>mini(c,`<div style="display:flex;justify-content:space-between;align-items:center"><strong>${i+1}º</strong>${pode?`<span>${bt('&#9664;',`moverFotoPrincipal(${i},-1)`,'para a esquerda (antes)',i===0)}${bt('&#9654;',`moverFotoPrincipal(${i},1)`,'para a direita (depois)',i===lista.length-1)}${bt('tirar',`tirarFotoPrincipal(${i})`,'tirar das principais')}</span>`:''}</div>`,i===0)).join('')}</div>
+    ${fora.length?`<details style="margin-top:4px"><summary class="dica" style="cursor:pointer;display:list-item">Outras fotos do dia (${fora.length})${pode?' — clique em "usar" para pôr entre as principais':''}</summary>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${fora.map(f=>mini(f.c,pode?`<div style="text-align:right">${bt('usar',`usarFotoPrincipal('${esc(f.c)}')`,'pôr no fim das principais')}</div>`:'')).join('')}</div></details>`:''}
+    ${pode&&!auto?`<div style="margin-top:4px">${bt('voltar à escolha automática','salvarFotosPrincipais(null)','o CRM volta a escolher sozinho')}</div>`:''}`;
+}
+async function salvarFotosPrincipais(lista){
+  if(!dioAtual||dioAtual.travado)return;const d=dioAtual.d,antes=d.fotos_principais;
+  d.fotos_principais=lista&&lista.length?lista:null;renderFotosPrincipais();
+  const{error}=await sb.from('diarios_obra').update({fotos_principais:d.fotos_principais}).eq('id',d.id);
+  if(error){d.fotos_principais=antes;renderFotosPrincipais();if(/fotos_principais|schema cache/i.test(error.message||''))alert(MSG_V107);else erroSB(error,'Não foi possível guardar a ordem das fotos');return;}
+  const x=todosDiarios.find(z=>z.id===d.id);if(x)x.fotos_principais=d.fotos_principais;
+  if(d.situacao==='fechado'&&d.sp_pdf&&d.sp_pdf.url){const b=$('dio-m-sp');if(b)b.innerHTML=spDiarioStatusHTML(d)+'<div class="dica" style="margin:2px 0 0;color:var(--vermelho)">A ordem das fotos mudou: use "salvar de novo" para atualizar o PDF no SharePoint.</div>';}
+}
+function listaPrincipaisAtual(){const d=dioAtual.d,u={};fotosDoDia(d).forEach(f=>u[f.c]=1);return principaisAtuais(d,u).lista.slice();}
+function moverFotoPrincipal(i,dir){const l=listaPrincipaisAtual(),j=i+dir;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];salvarFotosPrincipais(l);}
+function tirarFotoPrincipal(i){const l=listaPrincipaisAtual();l.splice(i,1);if(!l.length){alert('Deixe pelo menos uma foto principal (ou use "voltar à escolha automática").');return;}salvarFotosPrincipais(l);}
+function usarFotoPrincipal(c){const l=listaPrincipaisAtual();if(!l.includes(c))l.push(c);salvarFotosPrincipais(l);}
+
 /* ---- v106: DIÁRIO FECHADO SALVO SOZINHO NA PASTA DO CONTRATO (SharePoint) ---- */
 // Ao "Conferir e fechar o dia", o CRM monta o mesmo PDF do dia (relatório do cliente, com o anexo de fotos),
 // guarda no bucket "diarios" (<diário>/rdo/) e a função "sharepoint" (ação diario_pdf) copia para
@@ -8719,6 +8767,9 @@ function escolherFotosDia(d,urls,n){
   const fs=[...(d.fotos||[]).map((f,i)=>({c:f.caminho,t:f.legenda||'',m:f.momento||'',o:'a'+String(i).padStart(4,'0')})),
     ...(d.registros||[]).filter(r=>r.foto).map(r=>({c:r.foto,t:r.texto||'',m:'',o:String(r.em||'')}))].filter(f=>f.c&&urls[f.c]);
   if(!n||!fs.length)return{sel:[],total:fs.length};
+  // v107: fotos principais escolhidas e ordenadas pelo escritório (a 1ª é a maior); no "todas"/anexo vêm primeiro
+  const esc_=fotosPrincipaisDe(d).map(c=>fs.find(f=>f.c===c)).filter(Boolean);
+  if(esc_.length)return{sel:n>=999?[...esc_,...fs.filter(f=>!esc_.includes(f))]:esc_.slice(0,n),total:fs.length};
   if(fs.length<=n)return{sel:fs,total:fs.length};
   const pref=[fs.find(f=>f.m==='antes'),fs.find(f=>f.m==='depois')].filter(Boolean),resto=fs.filter(f=>!pref.includes(f));
   const falta=Math.max(0,n-pref.length),meio=[];
@@ -10174,6 +10225,7 @@ async function renderRegistros(px){
       <div style="display:flex;gap:8px;margin-top:6px"><button type="button" style="${bl}" onclick="tentarFila(${x.k})">Enviar agora</button>${x.erro?`<button type="button" style="${bl}" onclick="descartarFila(${x.k})">Descartar</button>`:''}</div>`)).join('');
   box.innerHTML=h||'<div class="dica" style="text-align:center;padding:10px">Nenhum registro ainda hoje. Toque em ou para começar.</div>';
   botaoGravacao();
+  if(px==='dio')renderFotosPrincipais();
 }
 function resumoRegistros(d){const r=d.registros||[],a=r.filter(x=>x.audio).length,f=r.filter(x=>x.foto).length,t=r.filter(x=>x.texto&&!x.audio&&!x.foto).length;
   return[a?`${a}`:'',f?`${f}`:'',t?`${t}`:''].filter(Boolean).join(' · ');}
