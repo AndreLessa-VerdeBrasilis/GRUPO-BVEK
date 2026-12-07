@@ -13283,7 +13283,8 @@ function saidasFiltradas(op={}){
   return filtraEmpresa(todasSaidas).filter(s=>{
     if(mes&&String(s.fatura||s.data).slice(0,7)!==mes&&String(s.data).slice(0,7)!==mes)return false;
     if(cart==='sem'&&s.cartao_id)return false;
-    if(cart&&cart!=='sem'&&s.cartao_id!==cart)return false;
+    if(cart==='cartoes'&&!s.cartao_id)return false; // v101.3: só compras de cartão (sem Pix/boleto/dinheiro)
+    if(cart&&cart!=='sem'&&cart!=='cartoes'&&s.cartao_id!==cart)return false;
     if(sit&&s.situacao!==sit)return false;
     if(cat&&(s.categoria||'')!==cat)return false;
     if(q){const c=clientePorId(s.cliente_id);const txt=norm([s.descricao_extrato,s.descricao,s.fornecedor,s.categoria,s.comprador,c&&rotuloCliente(c)].filter(Boolean).join(' '));if(!txt.includes(q))return false;}
@@ -13298,7 +13299,7 @@ function renderSaidas(){
   ['sd-btn-importar','sd-btn-cartoes'].forEach(id=>$(id).style.display=PERM.saidasTodas?'':'none');
   if(!v21Ok){avisarMigracaoV21();$('tabela-saidas').innerHTML='';$('sd-kpis').innerHTML='';return;}
   // filtros dependentes dos dados
-  const sc=$('sd-cartao'),vc=sc.value;preencherSelect(sc,[...meusCartoes().map(c=>[c.id,rotuloCartao(c)]),['sem','Pix / boleto / dinheiro']],'Todos os cartões');sc.value=vc;
+  const sc=$('sd-cartao'),vc=sc.value;preencherSelect(sc,[['cartoes','Todos os cartões'],...meusCartoes().map(c=>[c.id,rotuloCartao(c)]),['sem','Pix / boleto / dinheiro']],'Todas as saídas');sc.value=vc;
   const sg=$('sd-categoria'),vg=sg.value;preencherSelect(sg,CATEGORIAS_SAIDA.map(c=>[c,c]),'Todas as categorias');sg.value=vg;
   const lista=saidasFiltradas().sort((a,b)=>String(b.data).localeCompare(String(a.data)));
   const tot=lista.reduce((s,x)=>s+Number(x.valor||0),0),pend=lista.filter(s=>s.situacao==='pendente'),totPend=pend.reduce((s,x)=>s+Number(x.valor||0),0);
