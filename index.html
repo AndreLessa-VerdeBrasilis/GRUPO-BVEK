@@ -892,6 +892,12 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
 .busca-sub{font-size:12px;color:var(--texto2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .busca-rodape{margin-top:8px}
 @media(max-width:700px){.busca-rodape{display:none}.busca-res{max-height:none}}
+/* v102: olhinho — esconder os valores da tela (só embaça na tela; PDFs, Excel e banco não mudam) */
+.btn-olho{display:inline-flex;align-items:center;justify-content:center;flex:none;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:8px;width:34px;height:32px;padding:0;margin-right:4px;cursor:pointer}
+.btn-olho:hover{background:rgba(255,255,255,.2)}
+.btn-olho.ativo{background:rgba(255,255,255,.3);border-color:rgba(255,255,255,.45)}
+body.ocultar-valores .vlr-oc,body.ocultar-valores input.vlr-oc-inp:not(:focus){filter:blur(6px);user-select:none}
+body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 </style>
 </head>
 <body>
@@ -1021,6 +1027,7 @@ body{background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),trans
       <select id="select-empresa" onchange="trocarEmpresa()"><option value="todas">— Todas as empresas —</option></select>
     </div>
     <button class="btn-busca" id="btn-busca" type="button" onclick="abrirBusca()" title="Buscar cliente, contrato, proposta, fornecedor ou tela (Ctrl+K)"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Buscar</span><kbd>Ctrl K</kbd></button>
+    <button class="btn-olho" id="btn-olho" type="button" onclick="alternarOcultarValores()" aria-pressed="false" title="Esconder os valores da tela"></button>
     <div class="topbar-right">
       <span id="user-nome" style="font-size:12px;opacity:.9"></span>
       <button class="btn-topo" id="btn-avisos-sistema" style="display:none" onclick="ativarAvisosSistema()" title="Receber os avisos de tarefas e pagamentos como notificação do celular/computador">Ativar avisos</button>
@@ -3981,7 +3988,19 @@ const PERFIS=[['administrador','Administrador'],['comercial','Comercial'],['admi
 const DOMINIO_FUNC='funcionario.bvek.com.br';
 // v46: o perfil Consulta foi removido (quem era Consulta passou para Aguardando liberação)
 const PERFIL_LABEL=Object.assign(Object.fromEntries(PERFIS),{consulta:'Consulta (removido)'});
-const ABAS_ESTAGIARIO=['inicio','atividades','cronograma','fornecedores','inventario']; // v62: 'inicio' = painel do estagiário
+const ABAS_ESTAGIARIO=['inicio','atividades','cronograma','fornecedores','inventario'];
+/* v102: listas de pessoas (responsável, quem comprou, autorizado por, entrevistadores, dono do cartão…) mostram só o
+   pessoal do escritório — o mesmo grupo das Tarefas (v62.4): administrador, comercial, administrativo, estagiário e
+   funcionário do escritório. Cliente (portal), consultoria ISO, contabilidade, funcionário só de contracheque e
+   aguardando liberação ficam de fora. O Cronograma continua com a equipe de campo (funcionários). */
+const PERFIS_ESCRITORIO=['administrador','comercial','administrativo','estagiario'];
+function ehDoEscritorio(p){return!!p&&p.ativo!==false&&(PERFIS_ESCRITORIO.includes(p.perfil)||(p.perfil==='funcionario'&&p.ve_tarefas===true));}
+function nomesEscritorio(){const v={};return todosPerfis.filter(ehDoEscritorio).map(p=>nomePessoa(p.nome||String(p.email||'').split('@')[0])).filter(r=>{const k=norm(r);if(!k||v[k])return false;v[k]=1;return true;}).sort((a,b)=>a.localeCompare(b,'pt-BR'));}
+// nome que é de um login de fora do escritório (cliente, consultoria, contabilidade…) ou de um cliente cadastrado
+function ehNomeDeFora(n){const k=norm(n);if(!k)return false;
+  if(todosPerfis.some(p=>ehDoEscritorio(p)&&norm(p.nome)===k))return false;
+  return todosPerfis.some(p=>!ehDoEscritorio(p)&&norm(p.nome)===k)||(typeof todosClientes!=='undefined'&&todosClientes.some(c=>norm(c.nome)===k||norm(c.nome_fantasia)===k));}
+function emailsEscritorio(){return new Set(todosPerfis.filter(ehDoEscritorio).map(p=>String(p.email||'').trim().toLowerCase()).filter(Boolean));} // v62: 'inicio' = painel do estagiário
 function calcularPermissoes(p){
   const adm=p==='administrador',com=p==='comercial',admv=p==='administrativo',cont=p==='contabilidade',est=p==='estagiario',iso=p==='consultoria_iso';
   // v57: consultoria ISO = só Gestão → Normas ISO 9001 / 14001 (cadastra e altera requisitos, avalia leis novas; não apaga)
@@ -4766,10 +4785,12 @@ function avisarMigracao(){
 }
 function atualizarDatalists(){
   $('dl-clientes').innerHTML=todosClientes.filter(c=>c.ativo!==false).map(c=>`<option value="${esc(rotuloCliente(c))}">`).join('');
-  const nomesUsuarios=todosPerfis.filter(p=>p.ativo&&p.perfil!=='pendente'&&p.perfil!=='funcionario').map(p=>p.nome);
-  const vistos={},resps=[...todosCards.map(c=>c.responsavel),...todasAtividades.flatMap(a=>listaResp(a.responsavel)),...todosDocumentos.map(d=>d.responsavel),...nomesUsuarios]
-    .map(nomePessoa).filter(r=>{const k=norm(r);if(!k||vistos[k])return false;vistos[k]=1;return true;}).sort((a,b)=>a.localeCompare(b,'pt-BR'));
-  $('dl-responsaveis').innerHTML=resps.map(r=>`<option value="${esc(r)}">`).join('');
+  // v102: a lista de sugestões mostra só o pessoal do escritório; os filtros também trazem os nomes já gravados
+  // (para achar registros antigos), menos clientes e logins de fora do escritório
+  const escr=nomesEscritorio();
+  const vistos={},resps=[...escr,...todosCards.map(c=>c.responsavel),...todasAtividades.flatMap(a=>listaResp(a.responsavel)),...todosDocumentos.map(d=>d.responsavel)]
+    .map(nomePessoa).filter(r=>{const k=norm(r);if(!k||vistos[k])return false;vistos[k]=1;return!ehNomeDeFora(r);}).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  $('dl-responsaveis').innerHTML=escr.map(r=>`<option value="${esc(r)}">`).join('');
   ['funil-resp','ativ-resp'].forEach(id=>{const s=$(id),v=s.value;preencherSelect(s,resps.map(r=>[r,r]),'Todos os responsáveis');s.value=v;});
 }
 function fimDoDia(){const d=new Date();d.setHours(23,59,59,999);return d;}
@@ -8451,7 +8472,8 @@ async function abrirDiario(id){
   const equipe=[...new Set([...(d.equipe||[]),...(d.presentes||[])])].map(id=>({id,nome:(funcPorId(id)||{}).nome||'(funcionário)'}));
   const fechado=d.situacao==='fechado';
   $('dio-m-corpo').innerHTML=blocoOSHTML(os,!(d.registros||[]).length)+`<div class="secao">Relatos e fotos do dia (linha do tempo)</div>`+registrosHTML('dio',fechado)+
-    `<div class="secao">Resumo do dia (sai no relatório do cliente)</div><div class="dica">Ouça os relatos e escreva aqui o resumo — o áudio não vai para o PDF.</div>`+formDiarioHTML(d,os,'dio',equipe);
+    `<div class="secao">Resumo do dia (sai no relatório do cliente)</div><div class="dica">Ouça os relatos e escreva aqui o resumo — o áudio não vai para o PDF.</div>`+
+    `<div class="form-grid"><div class="campo"><label>Data do diário</label><input type="date" id="dio-data" value="${esc(d.data)}" max="${hojeISO()}"><div class="dica">Lançado no dia errado? Troque a data e salve.</div></div></div>`+formDiarioHTML(d,os,'dio',equipe);
   renderRegistros('dio');
   modoLeitura('modal-diario',fechado);
   $('dio-m-salvar').style.display=fechado?'none':'';
@@ -8463,6 +8485,16 @@ async function abrirDiario(id){
 async function salvarDiario(fechar){
   if(!dioAtual)return false;const d=dioAtual.d,f=lerFormDiario('dio');
   if(!f.atividades&&f.condicao!=='parado'&&!(d.registros||[]).length){alert('Escreva o que foi feito no dia (ou marque “Parado”).');return false;}
+  // v102: mudar a data do diário (função bvek_diario_mudar_data)
+  const novaData=$('dio-data')?$('dio-data').value:d.data;
+  if(novaData&&novaData!==d.data){
+    if(novaData>hojeISO()){alert('A data do diário não pode ser depois de hoje.');return false;}
+    if(!confirm(`Mudar a data deste diário de ${fmtData(d.data)} para ${fmtData(novaData)} (${diaSemana(novaData)})?`))return false;
+    const r=await sb.rpc('bvek_diario_mudar_data',{p_id:d.id,p_data:novaData});
+    if(r.error){if(/bvek_diario_mudar_data|schema cache|Could not find/i.test(r.error.message||''))alert('Rode antes a migração v102 (supabase/migracao_crm_v102_diario_mudar_data.sql) no Supabase.');else erroSB(r.error,'Não foi possível mudar a data');return false;}
+    d.data=novaData;
+    const ini=$('dio-ini'),fim=$('dio-fim');if(ini&&ini.value&&ini.value>novaData)ini.value=novaData;if(fim&&fim.value&&fim.value<novaData)fim.value=novaData;
+  }
   const dados={...f,situacao:fechar?'fechado':'preenchido',preenchido_por:d.preenchido_por||(meuPerfil&&meuPerfil.nome)||(usuario&&usuario.email),preenchido_em:d.preenchido_em||new Date().toISOString()};
   if(fechar){dados.fechado_por=(meuPerfil&&meuPerfil.nome)||(usuario&&usuario.email);dados.fechado_em=new Date().toISOString();}
   const{error}=await sb.from('diarios_obra').update(dados).eq('id',d.id);
@@ -11567,7 +11599,7 @@ function formEntrevista(c){
 }
 function renderEntrevistadores(){
   const box=$('ent-pessoas');if(!box||!pessoasAgenda)return;
-  const lista=[...pessoasAgenda];entSel.forEach(em=>{if(!lista.some(p=>p.email===em))lista.push({nome:em,email:em});});
+  const escr=emailsEscritorio(),lista=pessoasAgenda.filter(p=>!escr.size||escr.has(p.email)||entSel.has(p.email));entSel.forEach(em=>{if(!lista.some(p=>p.email===em))lista.push({nome:em,email:em});});
   box.innerHTML=lista.length?lista.map(p=>`<label><input type="checkbox" data-ent="${esc(p.email)}" ${entSel.has(p.email)?'checked':''}>${esc(p.nome)}</label>`).join(''):'<p class="vazio">Ninguém na lista da agenda.</p>';
   box.querySelectorAll('[data-ent]').forEach(x=>x.onchange=()=>{x.checked?entSel.add(x.dataset.ent):entSel.delete(x.dataset.ent);});
 }
@@ -13621,7 +13653,7 @@ async function abrirNotaSaida(id){
 function abrirCartoes(){if(!PERM.saidasTodas)return;if(!v21Ok){avisarMigracaoV21();return;}limparFormCartao();renderCartoes();abrirModal('modal-cartoes');}
 function limparFormCartao(){
   cartaoEditandoId=null;['ct-nome','ct-final','ct-titular'].forEach(i=>$(i).value='');$('ct-banco').value='Itaú Empresas';
-  preencherSelect($('ct-usuario'),todosPerfis.filter(p=>p.ativo&&!['pendente','funcionario'].includes(p.perfil)).map(p=>[p.id,`${p.nome||p.email} (${PERFIL_LABEL[p.perfil]||p.perfil})`]),'— ninguém —');
+  preencherSelect($('ct-usuario'),todosPerfis.filter(ehDoEscritorio).map(p=>[p.id,p.nome||p.email]),'— ninguém —');
   preencherSelect($('ct-empresa'),todasEmpresas.map(e=>[e.id,`${e.nome} (${e.sigla})`]),'—');
   $('ct-limpar').style.display='none';
 }
@@ -13631,7 +13663,7 @@ function renderCartoes(){
     (todosCartoes.length?todosCartoes.map(c=>{const p=todosPerfis.find(x=>x.id===c.usuario_id);return`<tr class="${c.ativo===false?'inativo':''}"><td><strong>${esc(c.nome)}</strong><div class="dica" style="margin:0">${esc(c.banco||'')}</div></td><td>${esc(c.final||'—')}</td><td>${esc(p?(p.nome||p.email):(c.titular||'—'))}</td><td class="num">${uso[c.id]||0}</td>
       <td style="white-space:nowrap"><button class="btn-link" data-ct-ed="${esc(c.id)}">editar</button> <button class="btn-link" style="color:var(--texto2)" data-ct-alt="${esc(c.id)}">${c.ativo===false?'reativar':'desativar'}</button></td></tr>`;}).join(''):'<tr><td colspan="5" class="vazio">Nenhum cartão cadastrado.</td></tr>')+'</tbody>';
   $('ct-tabela').querySelectorAll('[data-ct-ed]').forEach(b=>b.onclick=()=>{const c=cartaoPorId(b.dataset.ctEd);limparFormCartao();cartaoEditandoId=c.id;
-    $('ct-nome').value=c.nome;$('ct-final').value=c.final||'';$('ct-banco').value=c.banco||'';$('ct-usuario').value=c.usuario_id||'';$('ct-titular').value=c.titular||'';$('ct-empresa').value=c.empresa_id||'';$('ct-limpar').style.display='inline-block';$('ct-nome').focus();});
+    $('ct-nome').value=c.nome;$('ct-final').value=c.final||'';$('ct-banco').value=c.banco||'';if(c.usuario_id&&!$('ct-usuario').querySelector(`option[value="${c.usuario_id}"]`)){const pf=todosPerfis.find(x=>x.id===c.usuario_id);$('ct-usuario').insertAdjacentHTML('beforeend',`<option value="${esc(c.usuario_id)}">${esc(pf?(pf.nome||pf.email):'(login antigo)')}</option>`);}$('ct-usuario').value=c.usuario_id||'';$('ct-titular').value=c.titular||'';$('ct-empresa').value=c.empresa_id||'';$('ct-limpar').style.display='inline-block';$('ct-nome').focus();});
   $('ct-tabela').querySelectorAll('[data-ct-alt]').forEach(b=>b.onclick=async()=>{const c=cartaoPorId(b.dataset.ctAlt);const{error}=await sb.from('cartoes').update({ativo:c.ativo===false}).eq('id',c.id);if(erroSB(error))return;await carregarSaidas();renderCartoes();renderSaidas();});
 }
 async function salvarCartao(){
@@ -16623,7 +16655,7 @@ async function planilha(nome,aba,linhas){
   toast('Planilha gerada');
 }
 const rotuloDe=(l,v)=>(l.find(x=>x[0]===v)||['',v||'—'])[1];
-function pessoasDatalist(){$('dl-pessoas-ms').innerHTML=[...new Set(todosPerfis.filter(p=>p.ativo!==false&&p.perfil!=='funcionario'&&p.nome).map(p=>p.nome))].map(n=>`<option value="${esc(n)}">`).join('');}
+function pessoasDatalist(){$('dl-pessoas-ms').innerHTML=nomesEscritorio().map(n=>`<option value="${esc(n)}">`).join('');}
 function selEmpresas(sel,vazio){preencherSelect(sel,todasEmpresas.map(e=>[e.id,`${e.nome} (${e.sigla})`]),vazio||'Grupo / todas');}
 
 /* ---------- MENSALIDADES E DÉBITO AUTOMÁTICO (Financeiro, administrador e administrativo) ---------- */
@@ -17398,6 +17430,61 @@ async function enviarListaAssinada(f){
   enviarAoSharePoint({bucket:BUCKET_DOCS,caminho,pasta:PASTA_SST,nome},true);
   await carregarTreinamentos();renderListaTreinamentos();toast('Lista de presença assinada guardada');
 }
+/* ================= v102: OLHINHO — ESCONDER OS VALORES =================
+   Botão do olho no topo: embaça na tela tudo o que é valor em R$ (e números no formato 1.234,56), inclusive nos
+   campos de valor, para quando tem alguém olhando. Só a tela muda: PDFs, Excel, e-mails e o banco continuam iguais.
+   Campo de valor embaçado volta a aparecer enquanto está sendo digitado. A escolha fica lembrada neste navegador. */
+const RX_VLR=/(?:[-–]\s?)?R\$\s?[-–]?\s?\d[\d.]*(?:,\d+)?(?:\s?(?:mi|mil)(?![A-Za-zÀ-ÿ]))?/g;
+const RX_VLR_SO=/^[\s(]*[-–+]?\s*(?:R\$\s?)?[-–]?\s*\d{1,3}(?:\.\d{3})*,\d{2}[\s)]*$/;
+const SVG_OLHO='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+const SVG_OLHO_FECHADO='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10c2.2 3 5.4 5 9 5s6.8-2 9-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.2 13.6 4.5 16M10 15l-.6 2.8M14 15l.6 2.8M17.8 13.6 19.5 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+let ocultarValores=false,obsValores=null;
+try{ocultarValores=localStorage.getItem('bvek_ocultar_valores')==='1';}catch(e){}
+function marcarValorTexto(no){
+  const t=no.nodeValue;if(!t||t.length>5000||!/\d/.test(t))return;
+  const pai=no.parentNode;if(!pai||pai.nodeType!==1||!pai.closest)return;
+  if(pai.closest('.vlr-oc,script,style,textarea,option,select,noscript,[contenteditable]'))return;
+  const so=RX_VLR_SO.test(t);RX_VLR.lastIndex=0;
+  if(!so&&!RX_VLR.test(t))return;
+  if(pai.namespaceURI!=='http://www.w3.org/1999/xhtml'){pai.classList.add('vlr-oc');return;} // texto de gráfico (SVG)
+  if(so){const sp=document.createElement('span');sp.className='vlr-oc';pai.replaceChild(sp,no);sp.appendChild(no);return;}
+  const frag=document.createDocumentFragment();let i=0,m;RX_VLR.lastIndex=0;
+  while((m=RX_VLR.exec(t))){if(m.index>i)frag.append(t.slice(i,m.index));const sp=document.createElement('span');sp.className='vlr-oc';sp.textContent=m[0];frag.append(sp);i=m.index+m[0].length;}
+  if(i<t.length)frag.append(t.slice(i));pai.replaceChild(frag,no);
+}
+function marcarValorInput(el){
+  if(!el||el.tagName!=='INPUT'||!['text','search','tel'].includes(el.type))return;
+  const v=String(el.value||'').trim();el.classList.toggle('vlr-oc-inp',!!v&&(RX_VLR_SO.test(v)||/R\$\s?[-–]?\s?\d/.test(v)));
+}
+function varrerValores(raiz){
+  if(!raiz)return;
+  if(raiz.nodeType===3){marcarValorTexto(raiz);return;}
+  if(raiz.nodeType!==1&&raiz.nodeType!==11)return;
+  if(raiz.tagName==='INPUT'){marcarValorInput(raiz);return;}
+  const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT),nos=[];let n;while((n=w.nextNode()))nos.push(n);
+  nos.forEach(marcarValorTexto);
+  if(raiz.querySelectorAll)raiz.querySelectorAll('input').forEach(marcarValorInput);
+}
+function aplicarOcultarValores(){
+  document.body.classList.toggle('ocultar-valores',ocultarValores);
+  const b=$('btn-olho');
+  if(b){b.innerHTML=ocultarValores?SVG_OLHO_FECHADO:SVG_OLHO;b.classList.toggle('ativo',ocultarValores);b.setAttribute('aria-pressed',ocultarValores?'true':'false');
+    b.title=ocultarValores?'Valores escondidos — clique para mostrar':'Esconder os valores da tela (quando tem alguém olhando)';}
+  if(ocultarValores){
+    varrerValores(document.body);
+    if(!obsValores)obsValores=new MutationObserver(ms=>{for(const m of ms){
+      if(m.type==='childList')m.addedNodes.forEach(varrerValores);
+      else if(m.type==='characterData')marcarValorTexto(m.target);
+      else if(m.type==='attributes'&&m.target.querySelectorAll&&!m.target.classList.contains('vlr-oc'))m.target.querySelectorAll('input').forEach(marcarValorInput);}});
+    obsValores.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style']});
+  }else if(obsValores)obsValores.disconnect();
+}
+function alternarOcultarValores(){
+  ocultarValores=!ocultarValores;try{localStorage.setItem('bvek_ocultar_valores',ocultarValores?'1':'0');}catch(e){}
+  aplicarOcultarValores();toast(ocultarValores?'Valores escondidos na tela':'Valores visíveis');
+}
+['input','change','focusout'].forEach(ev=>document.addEventListener(ev,e=>{if(ocultarValores)marcarValorInput(e.target);},true));
+aplicarOcultarValores();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const abertos=[...document.querySelectorAll('.modal-overlay.aberto')];if(abertos.length)fecharModal(abertos[abertos.length-1].id);}});
 registrarApp();
 sb.auth.getSession().then(({data:{session}})=>{if(session)iniciarApp();});

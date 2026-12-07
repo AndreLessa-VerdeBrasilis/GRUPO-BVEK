@@ -33,7 +33,8 @@ function empresaPorId(id){return todasEmpresas.find(e=>e.id===id);}
 function filtraEmpresa(lista){return empresaAtual==='todas'?lista:lista.filter(x=>x.empresa_id===empresaAtual);}
 function quemSou(){return(meuPerfil&&meuPerfil.nome)||(usuario&&usuario.email)||null;}
 const rotuloDe=(l,v)=>(l.find(x=>x[0]===v)||['',v||'—'])[1];
-function pessoasDatalist(){$('dl-pessoas-ms').innerHTML=[...new Set(todosPerfis.filter(p=>p.ativo!==false&&p.perfil!=='funcionario'&&p.nome).map(p=>p.nome))].map(n=>`<option value="${esc(n)}">`).join('');}
+// v102: só o pessoal do escritório (administrador, comercial, administrativo, estagiário e funcionário do escritório)
+function pessoasDatalist(){$('dl-pessoas-ms').innerHTML=[...new Set(todosPerfis.filter(p=>p.ativo!==false&&p.nome&&(['administrador','comercial','administrativo','estagiario'].includes(p.perfil)||(p.perfil==='funcionario'&&p.ve_tarefas===true))).map(p=>p.nome.trim()))].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(n=>`<option value="${esc(n)}">`).join('');}
 function selEmpresas(sel,vazio){preencherSelect(sel,todasEmpresas.map(e=>[e.id,`${e.nome} (${e.sigla})`]),vazio||'Grupo / todas');}
 const faltaV56=e=>/mensalidades|contas_acessos|iso_requisitos|iso_novidades|iso_config|certidoes|schema cache|does not exist/i.test((e&&e.message)||'');
 function avisoV56(el){if(el)el.innerHTML='<div class="info-box" style="display:block"><strong>Falta atualizar o banco de dados (v56).</strong> No Supabase, abra <em>SQL Editor → New query</em>, cole o arquivo <code>supabase/migracao_crm_v56_mensalidades_acessos_normas_iso_certidoes.sql</code> e clique em <em>Run</em>. Depois recarregue a página.</div>';}
