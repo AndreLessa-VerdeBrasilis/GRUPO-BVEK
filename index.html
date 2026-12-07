@@ -1587,6 +1587,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
             <option value="inativos">Desligados</option>
           </select>
           <span class="dica" id="rh-contagem"></span>
+          <button class="btn-sec" type="button" onclick="abrirExportarFichas()">Exportar fichas de registro (PDF)</button>
         </div>
         <div class="tabela-wrap"><table class="tabela" id="tabela-rh"></table></div>
       </div>
@@ -2631,6 +2632,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     <div class="aviso-leitura">Seu perfil pode consultar a ficha, mas não alterar.</div>
     <div class="subabas" id="fi-subabas">
       <div class="subaba ativo" data-fi="dados">Dados</div>
+      <div class="subaba" data-fi="registro">Registro de empregado</div>
       <div class="subaba" data-fi="admissao">Admissão e benefícios</div>
       <div class="subaba" data-fi="uniformes">Uniformes</div>
       <div class="subaba" data-fi="contracheques">Contracheques</div>
@@ -2657,6 +2659,12 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <div class="modal-btns so-edicao" style="margin-top:6px"><button class="btn-salvar" onclick="salvarFichaDados()">Salvar dados</button></div>
     </div>
 
+    <div class="painel-rh" id="fi-p-registro">
+      <p class="dica" style="margin-bottom:8px">Dados do Registro de Empregado (o mesmo da ficha da contabilidade). Nome, CPF, PIS, cargo, admissão, salário, celular e desligamento vêm da aba Dados e do desligamento. Nos campos de várias linhas, use uma linha para cada registro.</p>
+      <div id="fi-reg-campos"></div>
+      <div class="modal-btns" style="margin-top:12px"><button class="btn-sec" onclick="abrirExportarFichas(fichaId)">Exportar ficha (PDF)</button><button class="btn-salvar so-edicao" onclick="salvarFichaRegistro()">Salvar registro</button></div>
+    </div>
+
     <div class="painel-rh" id="fi-p-admissao">
       <div class="secao">Ficha de registro de empregado (kit admissional)</div>
       <div class="caixa-pdf caixa-drop" id="fi-ficha-drop">
@@ -2669,6 +2677,8 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <div class="form-grid" style="margin-top:12px">
         <div class="campo"><label>Kit admissional devolvido assinado em</label><input type="date" id="fi-kit"></div>
         <div class="campo"><label>Termo de assinatura eletrônica (papel) assinado em</label><input type="date" id="fi-termo"></div>
+        <div class="campo"><label>Política de privacidade e monitoramento assinada em</label><input type="date" id="fi-politica"></div>
+        <div class="campo" style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap"><button class="btn-sec so-edicao" type="button" onclick="gerarPoliticaFuncionario(fichaId)">Gerar política preenchida (PDF)</button><span id="fi-politica-doc" class="dica" style="margin:0"></span></div>
       </div>
       <div class="secao">Benefícios escolhidos na admissão</div>
       <p class="dica" style="margin-bottom:6px">Marque <strong>Sim</strong> ou <strong>Não</strong> para cada benefício. "Sim" já inclui o benefício no fechamento mensal com o valor informado (por dia para VA/VR/VT, por mês para os demais); "Não" registra a recusa (ex.: não optou pelo VT) e tira o benefício do fechamento.</p>
@@ -2726,6 +2736,21 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 </div>
 
 <!-- MODAL VALE / EMPRÉSTIMO (v14) -->
+<!-- v104: exportar ficha(s) de registro de empregado em PDF (para enviar a clientes) -->
+<div class="modal-overlay" id="modal-exp-ficha">
+  <div class="modal">
+    <h2>Exportar ficha de registro (PDF)</h2>
+    <p class="dica">Um PDF com uma página por funcionário, no modelo do Registro de Empregado. Desmarque o que o cliente não precisa receber (LGPD: mande só o necessário).</p>
+    <div class="secao">O que sai na ficha</div>
+    <div id="ef-opcoes" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px"></div>
+    <div class="secao">Funcionários</div>
+    <div class="filtros" style="margin-bottom:6px"><input type="search" id="ef-busca" placeholder="Buscar por nome, CPF ou função" oninput="renderExpFichaLista()"><label class="campo-check" style="margin:0"><input type="checkbox" id="ef-inativos" onchange="renderExpFichaLista()"><span>Mostrar desligados</span></label><button class="btn-link" type="button" onclick="marcarExpFicha(true)">marcar todos</button><button class="btn-link" type="button" onclick="marcarExpFicha(false)">desmarcar</button></div>
+    <div id="ef-lista" style="max-height:300px;overflow:auto;border:1px solid var(--borda);border-radius:8px;padding:6px 10px"></div>
+    <div class="dica" id="ef-contagem" style="margin-top:6px"></div>
+    <div class="modal-btns"><button class="btn-sec" onclick="fecharModal('modal-exp-ficha')">Cancelar</button><button class="btn-salvar" id="ef-btn" onclick="gerarFichasRegistro()">Gerar PDF</button></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-vale">
   <div class="modal">
     <h2 id="mv-titulo">Vale / empréstimo</h2>
@@ -10351,17 +10376,17 @@ function preencherFichaDados(){
   $('fi-adianta').checked=!!r.adianta_mensal;$('fi-obs').value=r.observacoes||'';
   $('fi-adianta-rot').textContent=`Recebe adiantamento de ${pctAdiant()}% do salário todo dia ${diaAdiant()} (ou dia útil próximo)`;
   $('fi-tam-camisa').value=r.tam_camisa||'';$('fi-tam-calca').value=r.tam_calca||'';$('fi-tam-calcado').value=r.tam_calcado||'';
-  $('fi-kit').value=r.kit_recebido_em||'';$('fi-termo').value=r.termo_assinatura_em||'';
+  $('fi-kit').value=r.kit_recebido_em||'';$('fi-termo').value=r.termo_assinatura_em||'';$('fi-politica').value=(r.registro||{}).politica_assinada_em||'';
   $('fi-titulo').textContent=f?f.nome:'Novo funcionário';
   const e=f&&empresaPorId(f.empresa_id);
   $('fi-resumo').textContent=f?[f.cargo,e&&e.sigla,f.cpf&&'CPF '+f.cpf,f.data_admissao&&'admissão '+fmtData(f.data_admissao),f.ativo===false&&('DESLIGADO'+(f.data_desligamento?' em '+fmtData(f.data_desligamento):'')+(f.motivo_desligamento?' — '+f.motivo_desligamento:''))].filter(Boolean).join(' · '):'Preencha os dados e salve; depois as outras abas da ficha ficam liberadas.';
-  $('fi-links').innerHTML=f?`${f.pasta_url?`<a class="btn-sec" style="text-decoration:none" href="${esc(f.pasta_url)}" target="_blank" rel="noopener">Pasta na rede</a>`:''}<button class="btn-sec" onclick="fecharModal('modal-ficha');verDocsFuncionario('${esc(f.id)}')">Documentos (ASO, NRs…)</button>${PERM.docs?(f.ativo!==false?`<button class="btn-excluir" onclick="abrirDesligamento('${esc(f.id)}')">Desligar funcionário</button>`:`<button class="btn-sec" onclick="reativarFuncionario('${esc(f.id)}')">Reativar</button>`):''}`:'';
+  $('fi-links').innerHTML=f?`${f.pasta_url?`<a class="btn-sec" style="text-decoration:none" href="${esc(f.pasta_url)}" target="_blank" rel="noopener">Pasta na rede</a>`:''}<button class="btn-sec" onclick="abrirExportarFichas('${esc(f.id)}')">Exportar ficha (PDF)</button><button class="btn-sec" onclick="fecharModal('modal-ficha');verDocsFuncionario('${esc(f.id)}')">Documentos (ASO, NRs…)</button>${PERM.docs?(f.ativo!==false?`<button class="btn-excluir" onclick="abrirDesligamento('${esc(f.id)}')">Desligar funcionário</button>`:`<button class="btn-sec" onclick="reativarFuncionario('${esc(f.id)}')">Reativar</button>`):''}`:'';
 }
 function renderFicha(){
   document.querySelectorAll('#fi-subabas .subaba').forEach(s=>{s.classList.toggle('ativo',s.dataset.fi===fichaSub);s.style.opacity=!fichaId&&s.dataset.fi!=='dados'?'.45':'';});
-  ['dados','admissao','uniformes','contracheques','vales'].forEach(p=>$('fi-p-'+p).classList.toggle('ativo',p===fichaSub));
+  ['dados','registro','admissao','uniformes','contracheques','vales'].forEach(p=>$('fi-p-'+p).classList.toggle('ativo',p===fichaSub));
   if(!fichaId)return;
-  renderFichaAdmissao();renderFichaUniformes();renderFichaCC();renderFichaVales();
+  renderFichaRegistro();renderFichaAdmissao();renderPoliticaFicha();renderFichaUniformes();renderFichaCC();renderFichaVales();
 }
 async function salvarFichaDados(){
   if(!PERM.rhEditar)return;
@@ -10443,6 +10468,9 @@ async function salvarFichaAdmissao(){
   const linhaRH={funcionario_id:fichaId,opcoes_beneficios:op,kit_recebido_em:$('fi-kit').value||null,atualizado_em:agora};
   // v31: só grava a data do termo se a migração v31 já criou a coluna
   if(todosRH.some(x=>'termo_assinatura_em' in x))linhaRH.termo_assinatura_em=$('fi-termo').value||null;
+  // v104: data da política de privacidade e monitoramento (guardada no registro, sem apagar o resto)
+  if(todosRH.some(x=>'registro' in x))linhaRH.registro=Object.assign({},(rhPorFunc(fichaId)||{}).registro||{},{politica_assinada_em:$('fi-politica').value||null});
+  else if($('fi-politica').value)alert('Para guardar a data da política, rode antes a migração v104 no Supabase.');
   else if($('fi-termo').value)alert('Para guardar a data do termo, rode antes a migração v31 no Supabase.');
   const r=await sb.from('funcionario_rh').upsert(linhaRH,{onConflict:'funcionario_id'});
   if(erroSB(r.error))return;
@@ -10569,6 +10597,296 @@ async function gerarTermoUniformesDia(fid,data){
     if(r&&win)win.location.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));else if(win)win.close();
     toast('Termo de entrega guardado em Documentos');}
   catch(e){if(win)win.close();console.error(e);alert('Não foi possível gerar o termo: '+(e.message||e));}
+}
+
+/* v104: Registro de Empregado — campos da ficha da contabilidade (funcionario_rh.registro),
+   exportação em PDF no modelo do registro (para mandar a clientes) e política de privacidade e monitoramento */
+const REG_ESTADO_CIVIL=['Solteiro','Casado','União estável','Divorciado','Separado','Viúvo'];
+const REG_ESCOLARIDADE=['Analfabeto','Fundamental Incompleto','Fundamental Completo','Ensino Médio Incompleto','Ensino Médio Completo','Superior Incompleto','Superior Completo','Pós-graduação','Mestrado','Doutorado'];
+// [chave, rótulo, tipo (txt|date|sel|area), opções ou exemplo, campo inteiro]
+const REG_SECOES=[
+  ['Contrato e eSocial',[
+    ['matricula','Matrícula eSocial'],['numero_ficha','Nº da ficha'],['funcao','Função (se diferente do cargo)'],['cbo','C.B.O.','txt','ex.: 622010'],
+    ['salario_por','Salário por','sel',['Mês','Dia','Hora','Semana']],['horario_trabalho','Horário de trabalho','txt','das 07:00 às 16:48'],['horario_intervalo','Horário de intervalo','txt','das 12:00 às 13:00'],
+    ['fgts_opcao','FGTS: opção em','date'],['conta_vinculada','Conta vinculada no banco (FGTS)'],['data_retificacao','Data da retificação','date']]],
+  ['Dados pessoais',[
+    ['nascimento','Data de nascimento','date'],['naturalidade','Local de nascimento','txt','CIDADE - UF'],['nacionalidade','País da nacionalidade','txt','BRASIL'],
+    ['estado_civil','Estado civil','sel',REG_ESTADO_CIVIL],['sexo','Sexo','sel',['Masculino','Feminino']],['cor','Cor','sel',['Branca','Preta','Parda','Amarela','Indígena','Não informada']],
+    ['escolaridade','Grau de instrução','sel',REG_ESCOLARIDADE],['deficiencia','Deficiência','txt','Não'],['tel_residencial','Telefone residencial'],
+    ['pai','Pai','txt','',1],['mae','Mãe','txt','',1],
+    ['endereco','Residência (endereço completo com CEP)','area','Rua, nº, complemento, bairro, cidade, UF - CEP: 00000-000'],['beneficiarios','Beneficiários (dependentes)','area','um por linha']]],
+  ['Documentos',[
+    ['rg','Cédula de identidade (RG)'],['rg_emissao','RG: data de emissão','date'],['rg_orgao','RG: órgão/UF emissor','txt','DETRAN/RJ'],
+    ['titulo','Título eleitoral'],['titulo_zona','Zona'],['titulo_secao','Seção'],
+    ['ctps','CTPS'],['ctps_serie','Série'],['ctps_uf','UF CTPS'],['ctps_emissao','Data de expedição da CTPS','date'],
+    ['cnh','Cart. Nac. Habilitação'],['cnh_categoria','Categoria da CNH'],['doc_militar','Doc. militar'],['doc_militar_categoria','Categoria (doc. militar)'],['orgao_classe','Inscr. órgão de classe']]],
+  ['PIS e banco',[
+    ['pis_cadastro','PIS cadastrado em','date'],['domicilio_bancario','Domicílio bancário'],['banco_numero','Nº banco'],['agencia','Agência código'],['agencia_endereco','End. da agência']]],
+  ['Histórico',[
+    ['alt_salario','Alterações de salário','area','Em 01/05/2026 R$ 3.035,56 por mês retroativo à competência 03/2026'],
+    ['alt_cargo','Alterações de cargo / função','area','09/12/2024 - Cargo: 992225 AUXILIAR DE JARDINAGEM Para: 622010 JARDINEIRO'],
+    ['ferias_aquisitivo','Férias - período aquisitivo','area','De 09/09/2024 a 08/09/2025'],['ferias_gozo','Férias - período de gozo','area','De 13/10/2025 a 01/11/2025'],['ferias_abono','Férias - período abono pecuniário','area','De 03/10/2025 a 12/10/2025'],
+    ['ocorrencias','Obs.: advertências, suspensões, transferências etc.','area'],['acidentes','Acidentes de trabalho, doenças ou doenças profissionais','area'],
+    ['contrib_sindical','Contribuição sindical','area'],['observacoes','Observações (rodapé da ficha)','area']]]
+];
+function renderFichaRegistro(){
+  const g=((rhPorFunc(fichaId)||{}).registro)||{},dis=PERM.rhEditar?'':'disabled';
+  $('fi-reg-campos').innerHTML=REG_SECOES.map(([tit,cs])=>`<div class="secao">${esc(tit)}</div><div class="form-grid">${cs.map(([k,rot,tipo='txt',op,full])=>{
+    const v=g[k]==null?'':String(g[k]),id='reg-'+k,cl=tipo==='area'||full?'campo full':'campo';
+    let ctl;
+    if(tipo==='sel'){const ops=op.includes(v)||!v?op:[v,...op];ctl=`<select id="${id}" ${dis}><option value="">—</option>${ops.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;}
+    else if(tipo==='area')ctl=`<textarea id="${id}" rows="${k==='endereco'?2:3}" placeholder="${esc(op||'')}" ${dis}>${esc(v)}</textarea>`;
+    else ctl=`<input type="${tipo==='date'?'date':'text'}" id="${id}" value="${esc(v)}" placeholder="${esc(op||'')}" ${dis}>`;
+    return`<div class="${cl}"><label>${esc(rot)}</label>${ctl}</div>`;}).join('')}</div>`).join('');
+}
+async function salvarFichaRegistro(){
+  if(!PERM.rhEditar||!fichaId)return;
+  if(todosRH.length&&!todosRH.some(x=>'registro' in x)){alert('Rode antes a migração v104 (supabase/migracao_crm_v104_registro_empregado_politica.sql) no Supabase.');return;}
+  const reg=Object.assign({},(rhPorFunc(fichaId)||{}).registro||{});
+  REG_SECOES.forEach(([,cs])=>cs.forEach(([k])=>{const v=$('reg-'+k).value.trim();if(v)reg[k]=v;else delete reg[k];}));
+  if(reg.cbo&&!/^\d{4}-?\d{2}$/.test(reg.cbo)&&!confirm('O C.B.O. normalmente tem 6 números (ex.: 622010). Salvar assim mesmo?'))return;
+  const r=await sb.from('funcionario_rh').upsert({funcionario_id:fichaId,registro:reg,atualizado_em:new Date().toISOString()},{onConflict:'funcionario_id'});
+  if(r.error&&/registro/i.test(r.error.message||'')){alert('Rode antes a migração v104 (supabase/migracao_crm_v104_registro_empregado_politica.sql) no Supabase.');return;}
+  if(erroSB(r.error))return;
+  await recarregarFuncionariosRH();renderFicha();toast('Registro de empregado salvo');
+}
+
+/* exportar ficha(s) de registro em PDF */
+const EF_OPCOES=[['documentos','Documentos pessoais (RG, título, CTPS, CNH, militar)'],['endereco','Endereço e telefones'],['filiacao','Filiação e beneficiários'],['cor','Cor e deficiência'],
+  ['salario','Salário e alterações de salário'],['banco','PIS: domicílio bancário e agência'],['historico','Férias, ocorrências, acidentes e contribuição sindical'],['obs','Observações']];
+let efSel=new Set();
+function opcoesExpFicha(){let o={};try{o=JSON.parse(localStorage.getItem('bvek_exp_ficha')||'{}');}catch(e){}const r={};EF_OPCOES.forEach(([k])=>r[k]=o[k]!==false);return r;}
+function abrirExportarFichas(fid){
+  efSel=new Set(fid?[fid]:[]);
+  const o=opcoesExpFicha();
+  $('ef-opcoes').innerHTML=EF_OPCOES.map(([k,t])=>`<label class="campo-check" style="margin:0"><input type="checkbox" data-ef-op="${k}" ${o[k]?'checked':''}><span>${esc(t)}</span></label>`).join('');
+  $('ef-busca').value='';$('ef-inativos').checked=!!(fid&&(funcPorId(fid)||{}).ativo===false);
+  renderExpFichaLista();abrirModal('modal-exp-ficha');
+}
+function listaExpFicha(){
+  const q=norm($('ef-busca').value),dig=$('ef-busca').value.replace(/\D/g,''),ina=$('ef-inativos').checked;
+  return todosFuncionarios.filter(f=>(ina||f.ativo!==false||efSel.has(f.id))&&(!q||norm(f.nome).includes(q)||norm(f.cargo||'').includes(q)||(dig&&String(f.cpf||'').replace(/\D/g,'').includes(dig))))
+    .sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+}
+function renderExpFichaLista(){
+  const l=listaExpFicha();
+  $('ef-lista').innerHTML=l.length?l.map(f=>{const g=(rhPorFunc(f.id)||{}).registro||{},vazio=!Object.keys(g).length;
+    return`<label class="campo-check" style="margin:3px 0"><input type="checkbox" data-ef-id="${esc(f.id)}" ${efSel.has(f.id)?'checked':''}><span><strong>${esc(f.nome)}</strong> <span class="dica" style="margin:0">${esc([f.cargo,f.cpf&&fmtCPF(f.cpf),f.ativo===false&&'desligado'].filter(Boolean).join(' · '))}</span>${vazio?' <span class="badge badge-atraso">registro não preenchido</span>':''}</span></label>`;}).join(''):'<p class="vazio">Nenhum funcionário.</p>';
+  $('ef-lista').querySelectorAll('[data-ef-id]').forEach(c=>c.onchange=()=>{c.checked?efSel.add(c.dataset.efId):efSel.delete(c.dataset.efId);contarExpFicha();});
+  contarExpFicha();
+}
+function contarExpFicha(){$('ef-contagem').textContent=efSel.size?`${efSel.size} funcionário(s) selecionado(s)`:'Marque os funcionários.';}
+function marcarExpFicha(v){listaExpFicha().forEach(f=>v?efSel.add(f.id):efSel.delete(f.id));renderExpFichaLista();}
+async function gerarFichasRegistro(){
+  const lista=todosFuncionarios.filter(f=>efSel.has(f.id)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  if(!lista.length){alert('Marque pelo menos um funcionário.');return;}
+  const o={};$('ef-opcoes').querySelectorAll('[data-ef-op]').forEach(c=>o[c.dataset.efOp]=c.checked);
+  try{localStorage.setItem('bvek_exp_ficha',JSON.stringify(o));}catch(e){}
+  const btn=$('ef-btn');btn.disabled=true;btn.textContent='Gerando…';
+  try{
+    const bytes=await pdfFichasRegistro(lista,o);
+    const nome=nomeArquivoPadrao({area:'RH',tipo:'DOC',desc:lista.length===1?'FICHA_REGISTRO_'+lista[0].nome:`FICHAS_REGISTRO_${lista.length}_FUNCIONARIOS`,data:aaaammdd(hojeISO())})+'.pdf';
+    baixarArquivo(nome,bytes,'application/pdf');
+    fecharModal('modal-exp-ficha');toast(lista.length===1?'Ficha exportada':`${lista.length} fichas exportadas num PDF`);
+  }catch(e){console.error(e);alert('Não foi possível gerar o PDF: '+(e.message||e));}
+  finally{btn.disabled=false;btn.textContent='Gerar PDF';}
+}
+// desenha o Registro de Empregado (A4, uma página por funcionário), no mesmo arranjo da ficha da contabilidade
+async function pdfFichasRegistro(lista,o){
+  const L=await carregarPdfLib(),doc=await L.PDFDocument.create();
+  const fn=await doc.embedFont(L.StandardFonts.Helvetica),fb=await doc.embedFont(L.StandardFonts.HelveticaBold);
+  doc.setTitle(lista.length===1?'Registro de Empregado — '+lista[0].nome:'Registros de Empregado');doc.setAuthor('Grupo BVEK');
+  const lim=x=>String(x==null?'':x).replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/\t/g,' ').replace(/[^\x0A\x20-\x7E\xA0-\xFF]/g,'');
+  const W=595.28,H=841.89,X=14,LG=W-2*X,tinta=L.rgb(.08,.08,.08),cinza=L.rgb(.3,.3,.3),borda=L.rgb(.2,.2,.2),E=TERMO_EMPREGADORA;
+  const dt=v=>v?fmtData(v):'';
+  for(const f of lista){
+    const r=rhPorFunc(f.id)||{},g=r.registro||{},q=(k,op)=>(op===undefined||o[op])?(g[k]||''):'';
+    const pg=doc.addPage([W,H]);
+    const rrect=(x,t,w,h,rad=5)=>pg.drawSvgPath(`M ${rad} 0 H ${w-rad} Q ${w} 0 ${w} ${rad} V ${h-rad} Q ${w} ${h} ${w-rad} ${h} H ${rad} Q 0 ${h} 0 ${h-rad} V ${rad} Q 0 0 ${rad} 0 Z`,{x,y:H-t,borderColor:borda,borderWidth:.7});
+    const hl=(x1,x2,t,c=borda,e=.45)=>pg.drawLine({start:{x:x1,y:H-t},end:{x:x2,y:H-t},thickness:e,color:c});
+    const vl=(x,t1,t2)=>pg.drawLine({start:{x,y:H-t1},end:{x,y:H-t2},thickness:.45,color:borda});
+    const caber=(s,fo,tam,w,min=5)=>{s=lim(s);while(tam>min&&fo.widthOfTextAtSize(s,tam)>w)tam-=.25;while(s.length>1&&fo.widthOfTextAtSize(s,tam)>w)s=s.slice(0,-1);return[s,tam];};
+    const txt=(s,x,base,{tam=8.2,fo=fn,w=LG,al='esq',c=tinta}={})=>{if(!s)return;const[t2,tm]=caber(s,fo,tam,w);const wd=fo.widthOfTextAtSize(t2,tm);
+      pg.drawText(t2,{x:al==='centro'?x+(w-wd)/2:al==='dir'?x+w-wd:x,y:H-base,size:tm,font:fo,color:c});};
+    const quebrar=(s,fo,tam,w)=>{const out=[];lim(s).split('\n').forEach(par=>{let at='';par.split(/\s+/).filter(Boolean).forEach(p=>{const tt=at?at+' '+p:p;if(fo.widthOfTextAtSize(tt,tam)<=w||!at)at=tt;else{out.push(at);at=p;}});out.push(at);});return out;};
+    const multi=(s,x,t,w,h,tam=7.4)=>{if(!s)return;let ls;while(true){ls=quebrar(s,fn,tam,w);if(ls.length*tam*1.15<=h||tam<=5)break;tam-=.3;}
+      ls.forEach((l,i)=>{if((i+1)*tam*1.15<=h+1)txt(l,x,t+tam+i*tam*1.15,{tam,w});});};
+    // grupo de células: linhas {h, cel:[{w,l,v,m(ultilinha),c(entro),tit(ulo),al}], de(início da linha divisória)}
+    const grupo=(x,t,w,linhas)=>{
+      const hT=linhas.reduce((a,l)=>a+l.h,0);let tt=t;
+      linhas.forEach((ln,i)=>{if(i)hl(x+(ln.de||0),x+w,tt);let xx=x;
+        ln.cel.forEach((c,j)=>{const cw=c.w==null?x+w-xx:c.w;if(j)vl(xx,tt,tt+ln.h);
+          if(c.tit)txt(c.tit,xx,tt+(c.tb||ln.h/2+2),{tam:c.tt||5.8,w:cw,al:'centro',c:cinza});
+          else if(c.li){txt(c.l,xx+3,tt+ln.h-3.6,{tam:5.6,w:20,c:cinza});txt(c.v,xx+22,tt+ln.h-3.4,{tam:c.tam||8.2,w:cw-26});}
+          else{if(c.l)txt(c.l,xx+2,tt+5.9,{tam:5.3,w:cw-4,c:cinza});
+            if(c.m)multi(c.v,xx+4,tt+(c.l?7:2),cw-8,ln.h-(c.l?8:3),c.tam||7.4);
+            else txt(c.v,xx+5,tt+ln.h-3.4,{tam:c.tam||8.2,w:cw-9,al:c.al||'esq'});}
+          xx+=cw;});
+        tt+=ln.h;});
+      rrect(x,t,w,hT);return t+hT;};
+    // título
+    rrect(X,8,LG,17);txt('REGISTRO DE EMPREGADO',X,20.5,{tam:10.5,fo:fb,al:'centro'});
+    // autenticar + empregador
+    rrect(X,29,138,72);txt('Autenticar',X,36,{tam:6,w:138,al:'centro',c:cinza});
+    grupo(X+142,29,LG-142,[{h:20,cel:[{w:345,l:'Matrícula eSocial',v:g.matricula||''},{l:'Nº',v:g.numero_ficha||''}]},
+      {h:26,cel:[{w:300,l:'Empregador',v:E.razao},{l:'CNPJ',v:E.cnpj}]},
+      {h:26,cel:[{l:'Endereço',v:E.sede+', Rio de Janeiro, RJ'}]}]);
+    // empregado e beneficiários
+    grupo(X,105,282,[{h:19,cel:[{l:'Empregado',v:f.nome}]},{h:38,cel:[{l:'Residência',v:q('endereco','endereco'),m:1,tam:7.6}]}]);
+    grupo(X+286,105,LG-286,[{h:57,cel:[{l:'Beneficiários',v:q('beneficiarios','filiacao'),m:1,tam:7.6}]}]);
+    // dados pessoais (com o espaço da foto à esquerda)
+    const tP=166,hP=17*6+15*2;rrect(X,tP,86,hP);
+    const doc_=k=>q(k,'documentos'),ddoc=k=>o.documentos?dt(g[k]):'';
+    grupo(X+90,tP,LG-90,[
+      {h:17,cel:[{w:95,l:'Data de nascimento',v:dt(g.nascimento)},{w:190,l:'Local do nascimento',v:g.naturalidade||''},{w:95,l:'País da nacionalidade',v:g.nacionalidade||''},{l:'Estado civil',v:g.estado_civil||''}]},
+      {h:15,cel:[{w:52,tit:'FILIAÇÃO',tb:17},{l:'Pai',v:q('pai','filiacao'),tam:7.8,li:1}]},
+      {h:15,de:52,cel:[{w:52},{l:'Mãe',v:q('mae','filiacao'),tam:7.8,li:1}]},
+      {h:17,cel:[{w:84,l:'Cédula de Identidade',v:doc_('rg')},{w:58,l:'Data de emissão',v:ddoc('rg_emissao')},{w:62,l:'Órgão/UF emissor',v:doc_('rg_orgao')},{w:96,l:'Título Eleitoral',v:doc_('titulo')},{w:34,l:'Zona',v:doc_('titulo_zona')},{w:34,l:'Seção',v:doc_('titulo_secao')},{l:'Inscr. Órgão de Classe',v:doc_('orgao_classe')}]},
+      {h:17,cel:[{w:56,l:'CTPS',v:doc_('ctps')},{w:40,l:'Série',v:doc_('ctps_serie')},{w:78,l:'Data de expedição da CTPS',v:ddoc('ctps_emissao')},{w:36,l:'UF CTPS',v:doc_('ctps_uf')},{w:92,l:'CPF',v:f.cpf?fmtCPF(f.cpf):''},{w:92,l:'Cart. Nac. Habilitação',v:doc_('cnh')},{l:'Categoria',v:doc_('cnh_categoria')}]},
+      {h:17,cel:[{w:78,l:'Doc. militar',v:doc_('doc_militar')},{w:56,l:'Categoria',v:doc_('doc_militar_categoria')},{w:92,l:'Cor',v:q('cor','cor')},{w:74,l:'Sexo',v:g.sexo||''},{l:'Grau de instrução',v:g.escolaridade||''}]},
+      {h:17,cel:[{w:150,l:'Deficiência',v:q('deficiencia','cor')},{w:140,l:'Telefone Residencial',v:q('tel_residencial','endereco')},{l:'Telefone Celular',v:o.endereco&&f.celular?fmtTel(f.celular):''}]},
+      {h:17,cel:[{w:190,l:'Cargo',v:f.cargo||''},{w:190,l:'Função',v:g.funcao||''},{l:'C.B.O.',v:g.cbo||''}]}]);
+    // admissão, salário e horário
+    let t=tP+hP+4;
+    grupo(X,t,92,[{h:19,cel:[{l:'Data de Admissão',v:dt(f.data_admissao)}]}]);
+    const sal=o.salario&&r.salario!=null&&r.salario!=='';
+    grupo(X+96,t,LG-96,[{h:19,cel:[{w:130,l:'Salário',v:sal?'R$  '+fmtMoeda(r.salario):''},{w:60,l:'Por',v:sal?(g.salario_por||'Mês'):''},{w:150,l:'Horário de Trabalho',v:g.horario_trabalho||''},{l:'Horário de Intervalo',v:g.horario_intervalo||''}]}]);
+    t+=23;
+    grupo(X,t,LG,[{h:18,cel:[{w:48,tit:'FGTS',tt:7},{w:92,l:'Opção em',v:dt(g.fgts_opcao)},{w:300,l:'Conta vinculada no banco',v:q('conta_vinculada','banco')},{l:'Data da Retificação',v:dt(g.data_retificacao)}]}]);
+    t+=22;
+    t=grupo(X,t,LG,[{h:11,cel:[{tit:'PROGRAMA DE INTEGRAÇÃO SOCIAL - PIS'}]},
+      {h:17,cel:[{w:70,l:'Cadastrado em',v:dt(g.pis_cadastro)},{w:110,l:'Sob nº',v:f.pis?fmtPIS(f.pis):''},{l:'Domicílio bancário',v:q('domicilio_bancario','banco')}]},
+      {h:17,cel:[{w:70,l:'Nº banco',v:q('banco_numero','banco')},{w:110,l:'Agência código',v:q('agencia','banco')},{l:'End. da agência',v:q('agencia_endereco','banco')}]}])+4;
+    // alterações de salário e cargo
+    t=grupo(X,t,LG,[{h:11,cel:[{tit:'ALTERAÇÕES DE SALÁRIO, CARGO E/OU FUNÇÃO'}]},
+      {h:70,cel:[{w:LG/2,v:q('alt_salario','salario'),m:1},{v:g.alt_cargo||'',m:1}]}])+4;
+    // férias + observações
+    const hist=k=>q(k,'historico'),wF=300;
+    grupo(X,t,wF,[{h:11,cel:[{w:100,tit:'FÉRIAS - PERÍODO AQUISITIVO',tt:5.2},{w:100,tit:'FÉRIAS - PERÍODO DE GOZO',tt:5.2},{tit:'FÉRIAS - PERÍODO ABONO PECUNIÁRIO',tt:5.2}]},
+      {h:70,cel:[{w:100,v:hist('ferias_aquisitivo'),m:1,tam:6.8},{w:100,v:hist('ferias_gozo'),m:1,tam:6.8},{v:hist('ferias_abono'),m:1,tam:6.8}]}]);
+    grupo(X+wF+4,t,LG-wF-4,[{h:11,cel:[{tit:'Obs.: (Anotar advertências, suspensões, transferências, etc.)',tt:5.4}]},{h:70,cel:[{v:hist('ocorrencias'),m:1}]}]);
+    if(!hist('ocorrencias'))for(let i=1;i<=4;i++)hl(X+wF+14,X+LG-10,t+11+i*14,L.rgb(.45,.45,.45),.4);
+    t+=85;
+    // acidentes + rescisão
+    const wA=345;
+    grupo(X,t,wA,[{h:11,cel:[{tit:'ACIDENTES DE TRABALHO, DOENÇAS OU DOENÇAS PROFISSIONAIS'}]},{h:60,cel:[{w:wA/2,v:hist('acidentes'),m:1},{v:''}]}]);
+    const desl=f.ativo===false;
+    grupo(X+wA+4,t,LG-wA-4,[{h:11,cel:[{tit:'RESCISÃO DE CONTRATO DE TRABALHO'}]},{h:25,cel:[{l:'Data da saída',v:desl?dt(f.data_desligamento):''}]},{h:35,cel:[{l:'Tipo do desligamento',v:desl?(f.motivo_desligamento||''):'',m:1}]}]);
+    t+=75;
+    // contribuição sindical + assinatura
+    grupo(X,t,wA,[{h:11,cel:[{tit:'CONTRIBUIÇÃO SINDICAL'}]},{h:70,cel:[{w:wA/2,v:hist('contrib_sindical'),m:1},{v:''}]}]);
+    hl(X+wA+12,X+LG,t+66,tinta,.7);txt(f.nome,X+wA+12,t+77,{tam:8,w:LG-wA-12,al:'centro'});
+    t+=86;
+    // observações
+    txt('OBSERVAÇÕES',X,t+6,{tam:5.8,al:'centro',c:cinza});hl(X,X+LG,t+8.5,tinta,.6);
+    if(o.obs)multi(g.observacoes||'',X+4,t+11,LG-8,H-t-28,7.4);
+    txt(`Emitido em ${fmtData(hojeISO())} - Grupo BVEK`,X,H-8,{tam:5.5,c:L.rgb(.55,.55,.55),w:LG,al:'dir'});
+  }
+  return doc.save();
+}
+
+/* política de privacidade e monitoramento de veículos, equipamentos, sistemas e cartão corporativo (v104) */
+const POLITICA_TIPO_NOME='Política de privacidade e monitoramento';
+function textoPolitica(f){
+  const E=TERMO_EMPREGADORA,it=(x,n)=>({item:x,nivel:n||0}),nu=(n,x)=>({item:x,marca:n+'.'}),tx=x=>({texto:x}),ti=x=>({titulo:x});
+  return{
+    titulo:'POLÍTICA DE PRIVACIDADE E MONITORAMENTO',
+    sub:'Veículos, equipamentos, sistemas e cartões de crédito corporativos',
+    partes:[[['EMPRESA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ, integrante do Grupo BVEK.`,false]],
+      [['EMPREGADO(A): ',true],[`${String(f.nome||'').toUpperCase()}, CPF nº ${f.cpf?fmtCPF(f.cpf):'______________________'}, função ${f.cargo||'______________________________'}, admitido(a) em ${f.data_admissao?fmtData(f.data_admissao):'____/____/________'}.`,false]]],
+    abertura:'O(A) EMPREGADO(A) declara ter recebido, lido e compreendido esta Política, que estabelece as regras de uso e de monitoramento dos bens e sistemas corporativos colocados à sua disposição, e se compromete a cumpri-la.',
+    blocos:[
+      ti('CLÁUSULA 1 - OBJETO'),
+      tx('A EMPRESA disponibiliza ao(à) EMPREGADO(A), em comodato e exclusivamente para o exercício de suas atividades profissionais durante a jornada de trabalho, os bens abaixo (em conjunto, os BENS), conforme a necessidade da função e os termos de entrega específicos, quando houver:'),
+      it('Veículos;'),it('Equipamentos corporativos (notebook, celular corporativo, tablet, carregadores e acessórios, entre outros);'),it('Cartão de crédito corporativo;'),it('E-mail, sistemas e acessos corporativos.'),
+      ti('CLÁUSULA 2 - DA FINALIDADE'),
+      tx('Os BENS devem ser utilizados exclusivamente em atividades relacionadas ao trabalho, salvo autorização expressa da EMPRESA, dada por seus sócios ou pelo RH.'),
+      tx('É **estritamente proibido, sem autorização formal da EMPRESA:**'),
+      it('Emprestar, transferir ou permitir o uso dos BENS por terceiros;'),it('Alterar as configurações dos equipamentos;'),it('Utilizar os BENS em atividades alheias aos fins da EMPRESA ou ilícitas;'),it('Remover, desligar ou alterar sistemas de rastreamento, monitoramento ou segurança.'),
+      ti('CLÁUSULA 3 - DA RESPONSABILIDADE COM OS EQUIPAMENTOS CORPORATIVOS'),
+      tx('O(A) EMPREGADO(A) compromete-se a:'),
+      it('Utilizar senhas seguras e manter sigilo sobre elas e sobre as informações da EMPRESA, sem compartilhar acessos;'),
+      it('Zelar pela conservação, limpeza e segurança dos BENS, protegendo-os contra danos, quedas, furtos e roubos;'),
+      it('Comunicar imediatamente qualquer dano, perda, furto, roubo ou mau funcionamento ao gestor imediato e ao RH e, quando for o caso, às autoridades competentes;'),
+      it('Não instalar programas (software) sem autorização da área responsável;'),
+      it('Devolver todos os BENS em perfeito estado de conservação ao fim do contrato ou quando solicitado, ressalvado o desgaste natural pelo uso;'),
+      it('Cumprir as normas internas da EMPRESA e a legislação vigente.'),
+      ti('CLÁUSULA 4 - DA RESPONSABILIDADE COM O VEÍCULO'),
+      tx('O(A) usuário(a)/condutor(a) deverá possuir Carteira Nacional de Habilitação (CNH) válida e compatível com a categoria do veículo para conduzir veículo de propriedade da EMPRESA, ou que esteja sob sua posse a qualquer título, nas seguintes condições:'),
+      nu(1,'O veículo será utilizado única e exclusivamente a serviço da EMPRESA, nos dias e horários em que o(a) condutor(a) estiver exercendo suas funções;'),
+      nu(2,'O(A) condutor(a) é responsável pelo uso, pela conservação e pelo zelo do veículo durante a sua posse;'),
+      nu(3,'O(A) condutor(a) tem apenas a permissão de uso do veículo, sendo proibido emprestá-lo a quem quer que seja e dar caronas. **Parágrafo único:** só poderão ser transportados empregados da EMPRESA que estejam, naquele momento, trabalhando com o(a) condutor(a);'),
+      nu(4,'O(A) condutor(a) responderá pelos danos que causar ao veículo e pelas multas de trânsito geradas durante a sua posse ou uso, quando decorrentes de dolo ou de culpa (negligência, imprudência ou imperícia), obrigando-se a ressarcir a EMPRESA pelo valor do dano, sem prejuízo da responsabilidade civil e criminal por seus atos ou omissões. **Parágrafo único:** os danos serão apurados por vistoria realizada pela EMPRESA, da qual o(a) EMPREGADO(A) será informado(a) e na qual poderá apresentar sua manifestação;'),
+      nu(5,'Ao término do contrato de trabalho, o(a) condutor(a) continua responsável pelas multas e avarias geradas durante a sua posse ou uso, apuradas na forma do item 4. **Parágrafo único:** o(a) EMPREGADO(A) autoriza o desconto desses valores em salários e demais verbas trabalhistas, inclusive rescisórias, nos termos do art. 462, § 1º, da CLT e respeitado o limite do art. 477, § 5º, da CLT;'),
+      nu(6,'A EMPRESA poderá alterar este termo para ampliar ou reduzir obrigações, comunicando a nova versão por escrito ao(à) EMPREGADO(A).'),
+      tx('O(A) condutor(a) compromete-se ainda a:'),
+      it('Respeitar integralmente o Código de Trânsito Brasileiro e dirigir com prudência;'),it('Não conduzir o veículo sob efeito de álcool, drogas ou medicamentos que comprometam sua capacidade;'),
+      it('Não transportar pessoas ou materiais particulares sem autorização;'),it('Manter o veículo limpo e em boas condições de uso;'),
+      it('Fazer o check-list diário ao retirar e ao devolver o veículo na EMPRESA;'),it('Comunicar imediatamente à EMPRESA e aos órgãos competentes acidentes, multas, furtos, roubos ou qualquer avaria.'),
+      ti('CLÁUSULA 5 - MULTAS DE TRÂNSITO'),
+      tx('O(A) EMPREGADO(A) é responsável pelas infrações de trânsito decorrentes de sua conduta. A EMPRESA poderá indicá-lo(a) como condutor(a) perante os órgãos de trânsito, e o(a) EMPREGADO(A) se compromete a assinar o formulário de indicação. O valor das multas por infrações que cometer poderá ser descontado da folha de pagamento, com base na autorização expressa dada neste termo, nos termos do art. 462 da CLT.'),
+      ti('CLÁUSULA 6 - ABASTECIMENTO E MANUTENÇÃO'),
+      tx('A EMPRESA definirá as regras de abastecimento, uso do cartão combustível (quando houver), manutenção preventiva, revisões, troca de pneus, lavagem e seguro. É vedada a realização de **qualquer manutenção sem autorização prévia da EMPRESA**, salvo em situação de emergência, que deverá ser comunicada logo em seguida.'),
+      ti('CLÁUSULA 7 - MONITORAMENTO'),
+      tx('O(A) EMPREGADO(A) declara estar ciente de que os veículos e equipamentos disponibilizados pela EMPRESA possuem sistemas de monitoramento destinados à segurança patrimonial, à proteção do condutor e da equipe, ao controle operacional da frota, à proteção das informações e ao cumprimento das normas internas. O monitoramento poderá compreender, entre outros recursos:'),
+      it('Rastreamento por GPS;'),it('Registro de rotas, velocidade, frenagens e demais informações de condução;'),
+      it('**Câmera interna e externa instalada no veículo**, para registro de imagens durante o seu uso, exclusivamente para fins de segurança, prevenção de acidentes, proteção do patrimônio, apuração de ocorrências e atendimento às exigências legais e securitárias;'),
+      it('Registros de uso dos equipamentos, sistemas e e-mail corporativos.'),
+      ti('CLÁUSULA 8 - SISTEMA DE SOM E MULTIMÍDIA DO VEÍCULO'),
+      tx('O sistema de som e multimídia do veículo deve ser usado de forma consciente e responsável, sem prejudicar a condução segura e o ambiente profissional. Os aparelhos podem ter proteção por senha, de uso restrito da EMPRESA, fornecida apenas pelo gestor imediato ou pelo setor responsável. É vedado:'),
+      it('Alterar as configurações do aparelho sem autorização da EMPRESA;'),it('Remover ou substituir equipamentos instalados no veículo;'),it('Compartilhar ou divulgar a senha de desbloqueio;'),
+      it('Usar volume que comprometa a atenção do condutor, dificulte a comunicação entre os ocupantes ou impeça a percepção dos sinais sonoros do trânsito, ou que cause desconforto aos demais ocupantes;'),
+      it('Reproduzir conteúdo ofensivo, discriminatório, político-partidário, religioso, com linguagem imprópria ou que possa constranger os ocupantes ou prejudicar a imagem da EMPRESA.'),
+      ti('CLÁUSULA 9 - SINISTROS'),
+      tx('Em caso de acidente, o(a) EMPREGADO(A) deverá comunicar imediatamente o gestor, registrar boletim de ocorrência quando necessário, colaborar com a seguradora e com a EMPRESA e fornecer todas as informações solicitadas. Comprovados dolo, negligência, imprudência ou imperícia, o(a) EMPREGADO(A) responderá pelos prejuízos na forma da legislação.'),
+      ti('CLÁUSULA 10 - DO CARTÃO DE CRÉDITO CORPORATIVO'),
+      tx('O cartão corporativo deve ser utilizado exclusivamente para despesas previamente autorizadas pela EMPRESA. É **proibido** o seu uso para despesas particulares, bem como:'),
+      it('Realizar compras pessoais ou coletivas;'),it('Efetuar saques em dinheiro sem autorização;'),it('Compartilhar o cartão ou sua senha com terceiros;'),it('Utilizar o cartão para qualquer finalidade estranha às atividades da EMPRESA.'),
+      tx('O(A) EMPREGADO(A) deverá apresentar ao setor **financeiro** os comprovantes fiscais de todas as despesas realizadas em até 5 (cinco) dias úteis. As despesas poderão ser auditadas (estabelecimento, valor, data, horário, categoria da compra e documento fiscal), e as não autorizadas ou realizadas em desacordo com este termo deverão ser ressarcidas pelo(a) EMPREGADO(A), na forma da legislação aplicável.'),
+      ti('CLÁUSULA 11 - DO E-MAIL E DOS SISTEMAS CORPORATIVOS'),
+      tx('O e-mail e os sistemas corporativos são ferramentas de trabalho e não se destinam a uso pessoal. A EMPRESA poderá realizar auditorias, quando necessário, para segurança da informação, continuidade dos negócios, cumprimento de obrigações legais e investigação de incidentes.'),
+      ti('CLÁUSULA 12 - DO TRATAMENTO DOS DADOS PESSOAIS (LGPD)'),
+      tx('Os dados pessoais obtidos pelo monitoramento previsto nesta Política (localização, rotas, imagens, registros de uso e despesas) são tratados pela EMPRESA com base na execução do contrato de trabalho, no cumprimento de obrigações legais e regulatórias e no seu legítimo interesse, nos termos do art. 7º, incisos II, V e IX, da Lei nº 13.709/2018 (LGPD), e somente para as finalidades descritas nesta Política.'),
+      tx('O acesso a esses dados é restrito às pessoas autorizadas pela EMPRESA; eles poderão ser compartilhados apenas com seguradoras, autoridades, órgãos de trânsito e prestadores de serviço que deles precisem para essas mesmas finalidades, e serão guardados somente pelo tempo necessário a elas ou ao cumprimento de obrigação legal. O(A) EMPREGADO(A) poderá exercer os direitos previstos no art. 18 da LGPD (como acesso e correção dos seus dados) por solicitação ao RH.'),
+      ti('CLÁUSULA 13 - MEDIDAS DISCIPLINARES'),
+      tx('O descumprimento desta Política poderá ensejar, conforme a gravidade:'),
+      it('Advertência;'),it('Suspensão;'),it('Ressarcimento de prejuízos, quando cabível e permitido pela legislação;'),it('Rescisão do contrato de trabalho por justa causa, nos casos previstos na CLT;'),it('Responsabilização civil e criminal, quando aplicável.'),
+      ti('CLÁUSULA 14 - VIGÊNCIA'),
+      tx('O presente termo vigorará enquanto durar a disponibilização dos BENS ou o vínculo empregatício, ressalvadas as obrigações que, por sua natureza, continuam após o término do contrato (cláusula 4, item 5).')
+    ],
+    fecho:'E, por estar ciente e de acordo, o(a) EMPREGADO(A) assina o presente termo em 2 (duas) vias de igual teor.'};
+}
+function politicaDocDoFunc(fid){const t=todosTipos.find(x=>norm(x.nome)===norm(POLITICA_TIPO_NOME));return t?todosDocumentos.find(d=>d.tipo_id===t.id&&d.funcionario_id===fid&&(d.situacao||'vigente')==='vigente'):null;}
+function renderPoliticaFicha(){
+  const el=$('fi-politica-doc');if(!el||!fichaId)return;const d=politicaDocDoFunc(fichaId);
+  el.innerHTML=d?`gerada em ${esc(fmtData(d.data_emissao))} · <button class="btn-link" onclick="abrirArquivoDoc('${esc(d.arquivo||'')}')">abrir</button>`:'ainda não gerada';
+}
+async function gerarPoliticaFuncionario(fid){
+  if(!fid||!PERM.docs||!PERM.rhEditar){alert('Seu perfil não pode gerar documentos.');return;}
+  const f=funcPorId(fid);if(!f)return;
+  const tipo=todosTipos.find(t=>norm(t.nome)===norm(POLITICA_TIPO_NOME));
+  if(!tipo){alert('Rode antes a migração v104 (supabase/migracao_crm_v104_registro_empregado_politica.sql) no Supabase: ela cria o tipo de documento da política.');return;}
+  const anterior=politicaDocDoFunc(fid);
+  if(anterior&&!confirm('Este funcionário já tem a política gerada. Gerar de novo? (a anterior vai para o histórico)'))return;
+  if((!f.cpf||!f.cargo||!f.data_admissao)&&!confirm('Faltam CPF, função ou admissão na ficha — esses campos saem em branco para preencher à mão. Continuar?'))return;
+  const win=window.open('','_blank');
+  try{
+    const bytes=await pdfDocTimbrado(textoPolitica(f),f);
+    const ins=await sb.from('documentos').insert({tipo_id:tipo.id,funcionario_id:f.id,empresa_id:f.empresa_id||null,orgao:'RH',
+      descricao:'Política de privacidade e monitoramento de veículos, equipamentos, sistemas e cartão corporativo (preenchida pelo CRM — imprimir, colher as assinaturas e registrar a data na ficha → Admissão)',
+      data_emissao:hojeISO(),data_validade:null,dias_aviso:0,situacao:'vigente',criado_por:usuario?usuario.email:null}).select().single();
+    if(ins.error)throw ins.error;
+    const emp=empresaPorId(f.empresa_id),nomeArq=nomeArquivoPadrao({area:'RH',tipo:'DOC',desc:'POLITICA_PRIVACIDADE_MONITORAMENTO_'+f.nome,data:aaaammdd(hojeISO())})+'.pdf';
+    const caminho=`${(emp&&emp.sigla)||'GERAL'}/${ins.data.id}/${Date.now()}_${nomeArq}`;
+    const up=await sb.storage.from(BUCKET_DOCS).upload(caminho,new Blob([bytes],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false});
+    if(up.error){await sb.from('documentos').delete().eq('id',ins.data.id);throw up.error;}
+    const u2=await sb.from('documentos').update({arquivo:caminho,arquivo_nome:nomeArq}).eq('id',ins.data.id);if(u2.error)throw u2.error;
+    if(anterior)await sb.from('documentos').update({situacao:'substituido',substituido_por:ins.data.id,atualizado_em:new Date().toISOString()}).eq('id',anterior.id);
+    enviarAoSharePoint({bucket:BUCKET_DOCS,caminho,pasta:pastaColaborador(f),nome:nomeArq},true);
+    await carregarDocumentos();renderPoliticaFicha();
+    if(win)win.location.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+    toast('Política gerada e guardada em Documentos');
+  }catch(e){if(win)win.close();console.error(e);alert('Não foi possível gerar a política: '+(e.message||e));}
 }
 
 /* contracheques: PDF com cabeçalho (nome, CPF, admissão, função) */
@@ -16452,23 +16770,27 @@ async function pdfDocTimbrado(t,f,assinaturaEletronica){
   // Helvetica padrão não tem alguns caracteres: troca por equivalentes
   const lim=x=>String(x).replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/[^\x00-\xFF]/g,'');
   let pg,y;const novaPg=()=>{pg=doc.addPage([W,H]);pg.drawPage(fundo,{x:0,y:0,width:W,height:H});y=H-TOPO-6;};novaPg();
-  const par=(runs,{tam=9.5,alinhar='just',antes=0,depois=3,c=cor,medir=false}={})=>{
-    const lh=tam*1.22,pal=[];runs.forEach(([tx,b])=>lim(tx).split(/(\s+)/).filter(x=>x!=='').forEach(w=>pal.push({w,f:b?fb:fn})));
+  // v104: recuo (ind) e marcador opcional (lista com • ou 1.) para textos com itens
+  const par=(runs,{tam=9.5,alinhar='just',antes=0,depois=3,c=cor,medir=false,ind=0,marca=''}={})=>{
+    const lh=tam*1.22,pal=[],LW=larg-ind,X0=M+ind;runs.forEach(([tx,b])=>lim(tx).split(/(\s+)/).filter(x=>x!=='').forEach(w=>pal.push({w,f:b?fb:fn})));
     let linhas=[],at=[],la=0;
     pal.forEach(p=>{const esp=/^\s+$/.test(p.w);const wd=p.f.widthOfTextAtSize(esp?' ':p.w,tam);
-      if(!esp&&la+wd>larg&&at.length){while(at.length&&/^\s+$/.test(at[at.length-1].w))at.pop();linhas.push(at);at=[];la=0;}
+      if(!esp&&la+wd>LW&&at.length){while(at.length&&/^\s+$/.test(at[at.length-1].w))at.pop();linhas.push(at);at=[];la=0;}
       if(esp&&!at.length)return;at.push({...p,wd});la+=wd;});
     if(at.length)linhas.push(at);
     if(medir)return antes+linhas.length*lh+depois;
     y-=antes;
-    linhas.forEach((ln,i)=>{if(y-lh<RODAPE)novaPg();const esps=ln.filter(p=>/^\s+$/.test(p.w)).length,total=ln.reduce((s,p)=>s+p.wd,0);let x=M,extra=0;
-      if(alinhar==='centro')x=M+(larg-total)/2;else if(alinhar==='just'&&i<linhas.length-1&&esps)extra=(larg-total)/esps;
+    linhas.forEach((ln,i)=>{if(y-lh<RODAPE)novaPg();const esps=ln.filter(p=>/^\s+$/.test(p.w)).length,total=ln.reduce((s,p)=>s+p.wd,0);let x=X0,extra=0;
+      if(i===0&&marca){if(marca==='•')pg.drawCircle({x:X0-7,y:y-tam+tam*.33,size:1.5,color:c});else{const mk=lim(marca);pg.drawText(mk,{x:X0-fn.widthOfTextAtSize(mk,tam)-4,y:y-tam,size:tam,font:fn,color:c});}}
+      if(alinhar==='centro')x=X0+(LW-total)/2;else if(alinhar==='just'&&i<linhas.length-1&&esps)extra=(LW-total)/esps;
       ln.forEach(p=>{if(/^\s+$/.test(p.w)){x+=p.wd+extra;return;}pg.drawText(p.w,{x,y:y-tam,size:tam,font:p.f,color:c});x+=p.wd;});y-=lh;});
     y-=depois;};
+  // trecho com **negrito** → runs
+  const runsDe=tx=>String(tx).split(/(\*\*[^*]+\*\*)/).filter(Boolean).map(x=>/^\*\*.*\*\*$/.test(x)?[x.slice(2,-2),true]:[x,false]);
   par([[t.titulo,true]],{tam:12,alinhar:'centro',depois:1,c:pri});
   if(t.sub)par([[t.sub,true]],{tam:10,alinhar:'centro',depois:12});
   (t.partes||[]).forEach((r,i,a)=>par(r,{depois:i===a.length-1?8:3}));
-  par([[t.abertura,false]],{depois:8});
+  if(t.abertura)par([[t.abertura,false]],{depois:8});
   // v88: tabela opcional (ex.: itens do termo de entrega de uniformes) — {cab:[...],larg:[frações],linhas:[[...]],alinhar:['esq'|'centro',...]}
   if(t.tabela&&t.tabela.linhas&&t.tabela.linhas.length){
     const T=t.tabela,tam=9,lh=15,ws=T.larg.map(f=>f*larg),cinza=L.rgb(.93,.93,.93),borda=L.rgb(.6,.6,.6);
@@ -16482,6 +16804,12 @@ async function pdfDocTimbrado(t,f,assinaturaEletronica){
     linhaT(T.cab,true);T.linhas.forEach(l=>linhaT(l,false));y-=10;
   }
   (t.clausulas||[]).forEach(([a,b])=>par([[a+' ',true],[b,false]]));
+  // v104: blocos livres — {titulo}, {texto}, {item, marca?, nivel?}; título nunca sozinho no pé da página
+  (t.blocos||[]).forEach(b=>{
+    if(b.titulo){const hT=par([[b.titulo,true]],{tam:10,antes:6,depois:4,medir:true});if(y-hT-3*11.6<RODAPE)novaPg();par([[b.titulo,true]],{tam:10,antes:6,depois:4,c:pri});}
+    else if(b.item!=null){const ind=18+(b.nivel||0)*16;par(runsDe(b.item),{ind,marca:b.marca||'•',depois:2});}
+    else if(b.texto!=null)par(runsDe(b.texto),{ind:b.recuo||0,depois:4});
+  });
   const hoje=t.dataLocal?new Date(t.dataLocal+'T12:00:00'):new Date(),ms=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   const fecho=[[t.fecho,false]],local=[[assinaturaEletronica?`Rio de Janeiro, ${fmtData(String(assinaturaEletronica.assinado_em).slice(0,10))}.`:`Rio de Janeiro, ${hoje.getDate()} de ${ms[hoje.getMonth()]} de ${hoje.getFullYear()}.`,false]];
   // v69: o fecho, o local/data e as assinaturas ficam sempre na mesma página (assinatura nunca sozinha nem colada no rodapé)
