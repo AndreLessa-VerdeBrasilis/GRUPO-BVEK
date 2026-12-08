@@ -2635,6 +2635,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <div class="subaba" data-fi="registro">Registro de empregado</div>
       <div class="subaba" data-fi="admissao">Admissão e benefícios</div>
       <div class="subaba" data-fi="uniformes">Uniformes</div>
+      <div class="subaba" data-fi="equipamentos">Equipamentos</div>
       <div class="subaba" data-fi="contracheques">Contracheques</div>
       <div class="subaba" data-fi="vales">Vales e adiantamentos</div>
     </div>
@@ -2713,6 +2714,32 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       </div>
     </div>
 
+    <!-- v108: equipamentos entregues ao funcionário + termo de responsabilidade / devolução -->
+    <div class="painel-rh" id="fi-p-equipamentos">
+      <div class="secao">Com o funcionário</div>
+      <div id="fi-eq-com"></div>
+      <div class="so-edicao" id="fi-eq-form">
+        <div class="secao">Registrar entrega</div>
+        <p class="dica">Tudo o que for entregue no mesmo dia sai num termo de responsabilidade só, guardado em Documentos e na pasta do funcionário no SharePoint. Do cartão, use só os 4 últimos dígitos.</p>
+        <div class="form-grid" style="background:#f7f7f7;border-radius:8px;padding:12px 12px 0">
+          <div class="campo"><label>Data da entrega *</label><input type="date" id="fe-data"></div>
+          <div class="campo"><label>Tipo *</label><select id="fe-tipo" onchange="ajustarFormEquip()"></select></div>
+          <div class="campo full" id="fe-origem-campo"><label id="fe-origem-rot">Item do Inventário (opcional)</label><select id="fe-origem" onchange="preencherDeOrigemEquip()"></select></div>
+          <div class="campo"><label>Descrição *</label><input type="text" id="fe-desc" placeholder="ex.: Notebook"></div>
+          <div class="campo"><label>Marca / modelo</label><input type="text" id="fe-modelo"></div>
+          <div class="campo"><label id="fe-ident-rot">Nº de série</label><input type="text" id="fe-ident"></div>
+          <div class="campo"><label>Estado na entrega</label><input type="text" id="fe-estado" list="dl-estado-equip" placeholder="ex.: bom estado"></div>
+          <div class="campo"><label>Valor de referência (R$)</label><input type="text" id="fe-valor" inputmode="decimal" placeholder="opcional"></div>
+          <div class="campo full"><label id="fe-acess-rot">Acessórios entregues junto</label><input type="text" id="fe-acess" placeholder="ex.: carregador, mochila"></div>
+          <div class="campo full"><label>Observações</label><input type="text" id="fe-obs"></div>
+          <div class="campo full" style="text-align:right"><button class="btn-salvar" onclick="salvarEntregaEquip()">Registrar entrega e gerar termo</button></div>
+        </div>
+        <datalist id="dl-estado-equip"><option value="Novo"><option value="Bom estado"><option value="Bom estado, com marcas de uso"><option value="Usado, funcionando"></datalist>
+      </div>
+      <div class="secao">Devolvidos</div>
+      <div id="fi-eq-dev"></div>
+    </div>
+
     <div class="painel-rh" id="fi-p-contracheques">
       <div id="fi-cc-lista"></div>
       <div class="so-edicao">
@@ -2738,6 +2765,19 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 </div>
 
 <!-- MODAL VALE / EMPRÉSTIMO (v14) -->
+<!-- v108: devolução de equipamentos (gera o termo de devolução) -->
+<div class="modal-overlay" id="modal-equip-dev">
+  <div class="modal">
+    <h2>Devolução de equipamentos</h2>
+    <p class="dica">Marque o que está sendo devolvido agora. Os itens do mesmo dia saem num termo de devolução só.</p>
+    <div class="form-grid">
+      <div class="campo"><label>Data da devolução *</label><input type="date" id="ed-data"></div>
+    </div>
+    <div id="ed-lista" style="margin-top:8px"></div>
+    <div class="modal-btns"><button class="btn-sec" onclick="fecharModal('modal-equip-dev')">Cancelar</button><button class="btn-salvar" id="ed-btn" onclick="salvarDevolucaoEquip()">Registrar devolução e gerar termo</button></div>
+  </div>
+</div>
+
 <!-- v104: exportar ficha(s) de registro de empregado em PDF (para enviar a clientes) -->
 <div class="modal-overlay" id="modal-exp-ficha">
   <div class="modal">
@@ -10394,6 +10434,7 @@ async function carregarRH(){
   [todosRH,todosEmprestimos,todosDescontos,todosAdiant,todosContracheques,todasEntregas,todosEnvios]=r.slice(0,7).map(x=>x.data||[]);
   rhConfig=Object.fromEntries((r[7].data||[]).map(c=>[c.chave,c.valor]));
   atualizarDatalistsRH();
+  await carregarCautelas(); // v108: equipamentos com os funcionários (tabela própria; sem a migração não trava o RH)
 }
 async function recarregarFuncionariosRH(){
   const[a,b]=await Promise.all([sb.from('funcionarios').select('*').order('nome'),sb.from('funcionario_rh').select('*')]);
@@ -10549,9 +10590,9 @@ function preencherFichaDados(){
 }
 function renderFicha(){
   document.querySelectorAll('#fi-subabas .subaba').forEach(s=>{s.classList.toggle('ativo',s.dataset.fi===fichaSub);s.style.opacity=!fichaId&&s.dataset.fi!=='dados'?'.45':'';});
-  ['dados','registro','admissao','uniformes','contracheques','vales'].forEach(p=>$('fi-p-'+p).classList.toggle('ativo',p===fichaSub));
+  ['dados','registro','admissao','uniformes','equipamentos','contracheques','vales'].forEach(p=>$('fi-p-'+p).classList.toggle('ativo',p===fichaSub));
   if(!fichaId)return;
-  renderFichaRegistro();renderFichaAdmissao();renderPoliticaFicha();renderFichaUniformes();renderFichaCC();renderFichaVales();
+  renderFichaRegistro();renderFichaAdmissao();renderPoliticaFicha();renderFichaEquip();renderFichaUniformes();renderFichaCC();renderFichaVales();
 }
 async function salvarFichaDados(){
   if(!PERM.rhEditar)return;
@@ -10762,6 +10803,219 @@ async function gerarTermoUniformesDia(fid,data){
     if(r&&win)win.location.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));else if(win)win.close();
     toast('Termo de entrega guardado em Documentos');}
   catch(e){if(win)win.close();console.error(e);alert('Não foi possível gerar o termo: '+(e.message||e));}
+}
+
+/* v108: equipamentos entregues ao funcionário (notebook, celular, veículo, cartão…) —
+   termo de responsabilidade por entrega (mesmo dia) e termo de devolução, no papel timbrado */
+const EQUIP_TIPOS=[['notebook','Notebook','Nº de série','carregador, mochila, mouse'],['celular','Celular corporativo','IMEI / nº de série','carregador, capa, película, chip'],
+  ['tablet','Tablet','Nº de série','carregador, capa'],['veiculo','Veículo','Placa','documento (CRLV), chave reserva, cartão combustível, macaco, estepe, triângulo'],
+  ['cartao','Cartão corporativo','Final do cartão (4 últimos dígitos)','limite informado'],['chip','Chip / linha telefônica','Número da linha','—'],
+  ['ferramenta','Ferramenta / equipamento','Nº de série / patrimônio','maleta, acessórios'],['outro','Outro','Identificação','']];
+const EQUIP_DEV=[['bom','Devolvido em bom estado'],['com_avaria','Devolvido com avaria'],['nao_devolvido','Não devolvido (perda, furto, extravio)']];
+const TERMO_EQUIP_TIPO_NOME='Termo de responsabilidade de equipamentos',TERMO_EQUIP_DEV_NOME='Termo de devolução de equipamentos';
+let todasCautelas=[],v108Ok=true;
+const tipoEquip=k=>EQUIP_TIPOS.find(t=>t[0]===k)||EQUIP_TIPOS[EQUIP_TIPOS.length-1];
+async function carregarCautelas(){
+  const{data,error}=await sb.from('equipamento_cautelas').select('*').order('entregue_em',{ascending:false});
+  if(error){if(/equipamento_cautelas|does not exist|schema cache/i.test(error.message||''))v108Ok=false;else console.error(error);todasCautelas=[];return;}
+  v108Ok=true;todasCautelas=data||[];
+}
+function renderFichaEquip(){
+  if(!$('fi-p-equipamentos')||!fichaId)return;
+  if(!v108Ok){$('fi-eq-com').innerHTML='<p class="vazio">Falta atualizar o banco: rode a migração <code>supabase/migracao_crm_v108_equipamentos_termo_responsabilidade.sql</code> no Supabase e recarregue a página.</p>';$('fi-eq-dev').innerHTML='';$('fi-eq-form').style.display='none';return;}
+  $('fi-eq-form').style.display='';
+  if(!$('fe-tipo').options.length){preencherSelect($('fe-tipo'),EQUIP_TIPOS.map(t=>[t[0],t[1]]));ajustarFormEquip();}
+  if(!$('fe-data').value)$('fe-data').value=hojeISO();
+  const l=todasCautelas.filter(c=>c.funcionario_id===fichaId),com=l.filter(c=>!c.devolvido_em),dev=l.filter(c=>c.devolvido_em);
+  const desc=c=>`<strong>${esc(c.descricao)}</strong>${c.marca_modelo?' · '+esc(c.marca_modelo):''}<div class="dica" style="margin:0">${esc([tipoEquip(c.tipo)[1],c.identificacao&&(tipoEquip(c.tipo)[2].replace(/ \(.*\)/,'')+': '+c.identificacao),c.acessorios&&('com '+c.acessorios)].filter(Boolean).join(' · '))}</div>`;
+  const termo=(id,fn,fid,data)=>id?`<button class="btn-link" onclick="abrirTermoUniformes('${esc(id)}')">abrir</button>`:PERM.rhEditar?`<button class="btn-link" onclick="${fn}('${esc(fid)}','${esc(data)}')">gerar</button>`:'—';
+  $('fi-eq-com').innerHTML=com.length?`<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Entregue em</th><th>Equipamento</th><th>Estado</th><th>Termo</th><th></th></tr></thead><tbody>${com.map(c=>`<tr><td>${esc(fmtData(c.entregue_em))}</td><td>${desc(c)}</td><td>${esc(c.estado_entrega||'—')}</td>
+    <td>${termo(c.documento_id,'gerarTermoEquipDia',c.funcionario_id,c.entregue_em)}</td>
+    <td style="white-space:nowrap">${PERM.rhEditar?`<button class="btn-link" onclick="abrirDevolucaoEquip('${esc(c.id)}')">devolver</button> <button class="btn-link" style="color:var(--vermelho)" onclick="excluirCautela('${esc(c.id)}')">excluir</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+    ${PERM.rhEditar&&com.length>1?`<div style="text-align:right;margin-top:6px"><button class="btn-sec" onclick="abrirDevolucaoEquip()">Devolver vários</button></div>`:''}`:'<p class="vazio">Nenhum equipamento com o funcionário.</p>';
+  $('fi-eq-dev').innerHTML=dev.length?`<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Equipamento</th><th>Entregue</th><th>Devolvido</th><th>Situação</th><th>Termos</th></tr></thead><tbody>${dev.map(c=>`<tr><td>${desc(c)}</td><td>${esc(fmtData(c.entregue_em))}</td><td>${esc(fmtData(c.devolvido_em))}</td>
+    <td>${esc((EQUIP_DEV.find(d=>d[0]===c.estado_devolucao)||['',''])[1])}${c.obs_devolucao?`<div class="dica" style="margin:0">${esc(c.obs_devolucao)}</div>`:''}</td>
+    <td style="white-space:nowrap">entrega: ${termo(c.documento_id,'gerarTermoEquipDia',c.funcionario_id,c.entregue_em)} · devolução: ${termo(c.documento_devolucao_id,'gerarTermoDevolucaoDia',c.funcionario_id,c.devolvido_em)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="vazio">Nenhuma devolução registrada.</p>';
+}
+// opções de origem: itens do Inventário (equipamentos/veículos/ferramentas) ou cartões cadastrados em Saídas
+function opcoesOrigemEquip(tipo){
+  if(tipo==='cartao')return(todosCartoes||[]).filter(c=>c.ativo!==false).map(c=>['cartao:'+c.id,`${c.nome}${c.final?' — final '+c.final:''}`]);
+  const tiposInv=tipo==='veiculo'?['veiculo']:tipo==='ferramenta'?['ferramenta','equipamento']:['equipamento','outro','ferramenta'];
+  return(typeof todoInventario!=='undefined'?todoInventario:[]).filter(i=>i.ativo!==false&&tiposInv.includes(i.tipo)).map(i=>['inv:'+i.id,rotuloItemInv(i)+(i.numero_serie?' · '+i.numero_serie:'')]);
+}
+function ajustarFormEquip(){
+  const t=tipoEquip($('fe-tipo').value),ops=opcoesOrigemEquip(t[0]);
+  $('fe-ident-rot').textContent=t[2];$('fe-acess').placeholder=t[3]||'';$('fe-desc').placeholder='ex.: '+t[1];
+  $('fe-acess-rot').textContent=t[0]==='veiculo'?'Itens e documentos entregues junto (e km na entrega)':'Acessórios entregues junto';
+  $('fe-origem-rot').textContent=t[0]==='cartao'?'Cartão cadastrado em Saídas (opcional)':'Item do Inventário (opcional)';
+  $('fe-origem-campo').style.display=ops.length?'':'none';
+  preencherSelect($('fe-origem'),[['','— digitar os dados abaixo —'],...ops]);
+}
+function preencherDeOrigemEquip(){
+  const v=$('fe-origem').value;if(!v)return;const[k,id]=v.split(':');
+  if(k==='cartao'){const c=(todosCartoes||[]).find(x=>x.id===id);if(!c)return;$('fe-desc').value='Cartão corporativo';$('fe-modelo').value=c.banco||c.nome||'';$('fe-ident').value=c.final||'';}
+  else{const i=itemInvPorId(id);if(!i)return;$('fe-desc').value=i.nome||'';$('fe-modelo').value=i.marca_modelo||'';$('fe-ident').value=i.numero_serie||'';
+    if(i.valor_unitario!=null)$('fe-valor').value=String(i.valor_unitario).replace('.',',');
+    const est={novo:'Novo',bom:'Bom estado',regular:'Usado, funcionando'}[i.estado];if(est&&!$('fe-estado').value)$('fe-estado').value=est;}
+}
+async function salvarEntregaEquip(){
+  if(!PERM.rhEditar||!fichaId)return;
+  const data=$('fe-data').value,tipo=$('fe-tipo').value,descricao=$('fe-desc').value.trim();
+  if(!data||!tipo||!descricao){alert('Informe a data, o tipo e a descrição.');return;}
+  let ident=$('fe-ident').value.trim();
+  if(tipo==='cartao'){const d=ident.replace(/\D/g,'');if(d.length>4){alert('Do cartão guarde só os 4 últimos dígitos (nunca o número inteiro).');return;}ident=d;}
+  const vt=$('fe-valor').value.trim(),valor=vt?Number(vt.replace(/\./g,'').replace(',','.')):null;
+  if(vt&&!(valor>=0)){alert('Valor de referência inválido.');return;}
+  const o=$('fe-origem').value,[k,oid]=o?o.split(':'):[];
+  if(k==='inv'){const ja=todasCautelas.find(c=>c.inventario_item_id===oid&&!c.devolvido_em);
+    if(ja&&!confirm(`Este item do Inventário já está com ${(funcPorId(ja.funcionario_id)||{}).nome||'outro funcionário'} (entregue em ${fmtData(ja.entregue_em)}). Registrar a entrega mesmo assim?`))return;}
+  const win=window.open('','_blank');if(win)win.document.write('<p style="font-family:Arial;padding:30px">Gerando o termo de responsabilidade…</p>');
+  const{error}=await sb.from('equipamento_cautelas').insert({funcionario_id:fichaId,tipo,descricao,marca_modelo:$('fe-modelo').value.trim()||null,identificacao:ident||null,
+    acessorios:$('fe-acess').value.trim()||null,estado_entrega:$('fe-estado').value.trim()||null,valor,observacoes:$('fe-obs').value.trim()||null,
+    inventario_item_id:k==='inv'?oid:null,cartao_id:k==='cartao'?oid:null,entregue_em:data,criado_por:quemSou()});
+  if(error){if(win)win.close();erroSB(error);return;}
+  ['fe-desc','fe-modelo','fe-ident','fe-acess','fe-estado','fe-valor','fe-obs'].forEach(id=>$(id).value='');$('fe-origem').value='';
+  await carregarCautelas();renderFichaEquip();
+  try{const r=await guardarTermoEquip(fichaId,data,'entrega');renderFichaEquip();
+    if(r&&win)win.location.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));else if(win)win.close();
+    toast('Entrega registrada — termo de responsabilidade guardado em Documentos');}
+  catch(e){if(win)win.close();console.error(e);alert('A entrega foi registrada, mas o termo não foi gerado: '+(e.message||e));}
+}
+function abrirDevolucaoEquip(id){
+  const com=todasCautelas.filter(c=>c.funcionario_id===fichaId&&!c.devolvido_em);if(!com.length)return;
+  $('ed-data').value=hojeISO();
+  $('ed-lista').innerHTML=com.map(c=>`<div style="border:1px solid var(--borda);border-radius:8px;padding:8px 10px;margin-bottom:6px">
+    <label class="campo-check" style="margin:0"><input type="checkbox" data-ed-id="${esc(c.id)}" ${!id||c.id===id?'checked':''}><span><strong>${esc(c.descricao)}</strong>${c.marca_modelo?' · '+esc(c.marca_modelo):''}${c.identificacao?' · '+esc(c.identificacao):''} <span class="dica" style="margin:0">entregue em ${esc(fmtData(c.entregue_em))}</span></span></label>
+    <div class="form-grid" style="margin-top:6px"><div class="campo"><label>Situação</label><select data-ed-est="${esc(c.id)}">${EQUIP_DEV.map(d=>`<option value="${d[0]}">${esc(d[1])}</option>`).join('')}</select></div>
+    <div class="campo"><label>Observação (avaria, itens faltando, km…)</label><input type="text" data-ed-obs="${esc(c.id)}"></div></div></div>`).join('');
+  abrirModal('modal-equip-dev');
+}
+async function salvarDevolucaoEquip(){
+  if(!PERM.rhEditar||!fichaId)return;
+  const data=$('ed-data').value;if(!data){alert('Informe a data da devolução.');return;}
+  const ids=[...$('ed-lista').querySelectorAll('[data-ed-id]:checked')].map(c=>c.dataset.edId);
+  if(!ids.length){alert('Marque pelo menos um equipamento.');return;}
+  const pend=[];
+  for(const id of ids){const c=todasCautelas.find(x=>x.id===id);const est=$('ed-lista').querySelector(`[data-ed-est="${id}"]`).value,obs=$('ed-lista').querySelector(`[data-ed-obs="${id}"]`).value.trim();
+    if(c&&data<c.entregue_em){alert(`A devolução de "${c.descricao}" não pode ser antes da entrega (${fmtData(c.entregue_em)}).`);return;}
+    if(est!=='bom'&&!obs){alert('Descreva na observação a avaria ou o que aconteceu com o item não devolvido.');return;}
+    pend.push({id,est,obs});}
+  const btn=$('ed-btn');btn.disabled=true;
+  const win=window.open('','_blank');if(win)win.document.write('<p style="font-family:Arial;padding:30px">Gerando o termo de devolução…</p>');
+  try{
+    for(const p of pend){const{error}=await sb.from('equipamento_cautelas').update({devolvido_em:data,estado_devolucao:p.est,obs_devolucao:p.obs||null,atualizado_em:new Date().toISOString()}).eq('id',p.id);if(error)throw error;}
+    await carregarCautelas();fecharModal('modal-equip-dev');renderFichaEquip();
+    const r=await guardarTermoEquip(fichaId,data,'devolucao');renderFichaEquip();
+    if(r&&win)win.location.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));else if(win)win.close();
+    toast('Devolução registrada — termo de devolução guardado em Documentos');
+  }catch(e){if(win)win.close();console.error(e);alert('Não foi possível concluir a devolução: '+(e.message||e));await carregarCautelas();renderFichaEquip();}
+  finally{btn.disabled=false;}
+}
+async function excluirCautela(id){
+  const c=todasCautelas.find(x=>x.id===id);if(!c||!PERM.rhEditar)return;
+  if(!confirm(`Excluir o registro de "${c.descricao}"? Use só para lançamento errado (para devolução, use "devolver").\n\nO termo de responsabilidade deste dia é refeito sem este item.`))return;
+  const{error}=await sb.from('equipamento_cautelas').delete().eq('id',id);if(erroSB(error))return;
+  await carregarCautelas();
+  try{const resto=todasCautelas.filter(x=>x.funcionario_id===c.funcionario_id&&x.entregue_em===c.entregue_em);
+    if(resto.length)await guardarTermoEquip(c.funcionario_id,c.entregue_em,'entrega');
+    else if(c.documento_id){await sb.from('documentos').update({situacao:'substituido',atualizado_em:new Date().toISOString()}).eq('id',c.documento_id);await carregarDocumentos();}}
+  catch(e){console.error(e);alert('O registro foi excluído, mas o termo não foi atualizado: '+(e.message||e));}
+  renderFichaEquip();
+}
+async function gerarTermoEquipDia(fid,data){await gerarTermoEquipQualquer(fid,data,'entrega');}
+async function gerarTermoDevolucaoDia(fid,data){await gerarTermoEquipQualquer(fid,data,'devolucao');}
+async function gerarTermoEquipQualquer(fid,data,modo){
+  if(!PERM.rhEditar)return;const win=window.open('','_blank');
+  try{const r=await guardarTermoEquip(fid,data,modo);renderFichaEquip();
+    if(r&&win)win.location.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));else if(win)win.close();toast('Termo guardado em Documentos');}
+  catch(e){if(win)win.close();console.error(e);alert('Não foi possível gerar o termo: '+(e.message||e));}
+}
+const fmtValorEquip=v=>v==null||v===''?'':'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function textoTermoEquip(f,data,itens){
+  const E=TERMO_EMPREGADORA,tipos=new Set(itens.map(c=>c.tipo)),temValor=itens.some(c=>c.valor!=null);
+  const ti=x=>({titulo:x}),tx=x=>({texto:x}),it=x=>({item:x});
+  const b=[ti('1. FINALIDADE E PROPRIEDADE'),
+    tx('Os bens são de propriedade da EMPREGADORA (ou por ela contratados), cedidos em comodato, e devem ser usados exclusivamente no exercício das minhas funções, conforme a **Política de privacidade e monitoramento de veículos, equipamentos, sistemas e cartões corporativos**, que declaro conhecer e cumprir. É proibido emprestá-los, cedê-los ou permitir o seu uso por terceiros.'),
+    ti('2. GUARDA E CONSERVAÇÃO'),
+    it('Zelar pela guarda, conservação e segurança dos bens, protegendo-os contra quedas, danos, furtos e roubos;'),
+    it('Comunicar imediatamente ao gestor e ao RH qualquer dano, defeito, perda, furto ou roubo e, nos casos de furto ou roubo, registrar boletim de ocorrência;'),
+    it('Não abrir, consertar ou alterar os bens por conta própria; manutenção só com autorização da EMPREGADORA.')];
+  if(['notebook','celular','tablet','chip'].some(t=>tipos.has(t)))b.push(ti('3. EQUIPAMENTOS DE INFORMÁTICA E TELEFONIA'),
+    it('Manter senha de bloqueio e não compartilhar senhas e acessos;'),
+    it('Não instalar programas ou aplicativos sem autorização e não remover os sistemas de segurança e monitoramento;'),
+    it('Os dados e arquivos de trabalho pertencem à EMPREGADORA e devem permanecer nos equipamentos e sistemas da empresa;'),
+    it('Estou ciente de que os equipamentos e a linha podem ser monitorados, nos limites da Política citada e da LGPD.'));
+  if(tipos.has('veiculo'))b.push(ti('4. VEÍCULO'),
+    it('Possuir Carteira Nacional de Habilitação válida e compatível com o veículo, e informar ao RH qualquer suspensão ou vencimento;'),
+    it('Usar o veículo só a serviço, sem caronas a pessoas de fora da EMPREGADORA, respeitando o Código de Trânsito Brasileiro;'),
+    it('Fazer o check-list ao retirar e ao devolver o veículo e comunicar avarias, acidentes e multas no mesmo dia;'),
+    it('Autorizo a EMPREGADORA a me indicar como condutor(a) aos órgãos de trânsito pelas infrações cometidas enquanto o veículo estiver sob minha responsabilidade.'));
+  if(tipos.has('cartao'))b.push(ti('5. CARTÃO CORPORATIVO'),
+    it('Usar o cartão só para despesas da EMPREGADORA previamente autorizadas; são proibidas despesas pessoais e saques sem autorização;'),
+    it('Entregar ao financeiro os comprovantes fiscais de todas as despesas em até 5 (cinco) dias úteis;'),
+    it('Não compartilhar o cartão nem a senha e comunicar perda ou suspeita de uso indevido imediatamente, para o bloqueio.'));
+  b.push(ti('DEVOLUÇÃO E RESPONSABILIDADE'),
+    tx('Devolverei os bens, com os acessórios recebidos, no estado em que os recebi (ressalvado o desgaste natural pelo uso), quando solicitado pela EMPREGADORA ou no término do contrato de trabalho. Os danos, perdas ou despesas não autorizadas que eu causar por dolo, ou por culpa (negligência, imprudência ou imperícia), serão apurados pela EMPREGADORA, com direito à minha manifestação, e poderão ser descontados do meu salário e das verbas rescisórias, como autorizo neste termo, nos termos do art. 462, § 1º, da CLT e respeitado o limite do art. 477, § 5º, da CLT.'));
+  // números das seções: renumera na ordem em que entraram
+  let n=0;b.forEach(x=>{if(x.titulo&&!/^DEVOLU/.test(x.titulo))x.titulo=x.titulo.replace(/^\d+\./,(++n)+'.');else if(x.titulo)x.titulo=(++n)+'. '+x.titulo;});
+  return{
+    titulo:'TERMO DE RESPONSABILIDADE',
+    sub:'Entrega de equipamentos, veículos e cartões corporativos',
+    partes:[[['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ, integrante do Grupo BVEK.`,false]],
+      [['EMPREGADO(A): ',true],[`${String(f.nome||'').toUpperCase()}, CPF nº ${f.cpf?fmtCPF(f.cpf):'______________________'}, função ${f.cargo||'______________________________'}, admitido(a) em ${f.data_admissao?fmtData(f.data_admissao):'____/____/________'}.`,false]]],
+    abertura:`Eu, EMPREGADO(A) acima qualificado(a), declaro que recebi da EMPREGADORA, em ${fmtData(data)}, os bens relacionados abaixo, conferidos no ato da entrega, e assumo a responsabilidade pela sua guarda, uso correto e devolução, nas condições a seguir:`,
+    tabela:temValor?{cab:['Bem','Marca / modelo','Identificação','Acompanha','Estado','Valor ref.'],larg:[.18,.17,.17,.2,.14,.14],alinhar:['esq','esq','esq','esq','esq','dir'],
+        linhas:itens.map(c=>[c.descricao,c.marca_modelo||'-',identEquip(c),c.acessorios||'-',c.estado_entrega||'-',fmtValorEquip(c.valor)||'-'])}
+      :{cab:['Bem','Marca / modelo','Identificação','Acompanha','Estado'],larg:[.2,.19,.2,.25,.16],alinhar:['esq','esq','esq','esq','esq'],
+        linhas:itens.map(c=>[c.descricao,c.marca_modelo||'-',identEquip(c),c.acessorios||'-',c.estado_entrega||'-'])},
+    blocos:b,
+    fecho:'Por estar ciente e de acordo, assino o presente termo em 2 (duas) vias.',
+    dataLocal:data};
+}
+function identEquip(c){if(!c.identificacao)return'-';const r=tipoEquip(c.tipo)[2];return c.tipo==='cartao'?'final '+c.identificacao:c.tipo==='veiculo'?'placa '+c.identificacao:c.tipo==='celular'?'IMEI/série '+c.identificacao:c.identificacao;}
+function textoTermoDevolucao(f,data,itens){
+  const E=TERMO_EMPREGADORA,pend=itens.filter(c=>c.estado_devolucao!=='bom');
+  const b=[{titulo:'1. CONFERÊNCIA'},{texto:'Os bens foram conferidos no ato da devolução, na presença do(a) EMPREGADO(A), e a situação de cada um está registrada na tabela acima.'}];
+  if(pend.length)b.push({titulo:'2. ITENS COM AVARIA OU NÃO DEVOLVIDOS'},
+    {texto:'Os itens marcados com avaria ou como não devolvidos serão apurados pela EMPREGADORA, com direito à manifestação do(a) EMPREGADO(A), na forma do Termo de Responsabilidade assinado na entrega e da Política de privacidade e monitoramento. O registro neste termo não dá quitação sobre esses itens.'});
+  else b.push({titulo:'2. QUITAÇÃO'},{texto:'Os bens relacionados acima foram devolvidos em bom estado, ficando o(a) EMPREGADO(A) quitado(a) da responsabilidade pela guarda deles a partir desta data.'});
+  return{
+    titulo:'TERMO DE DEVOLUÇÃO DE EQUIPAMENTOS',
+    sub:'Devolução de equipamentos, veículos e cartões corporativos',
+    partes:[[['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ, integrante do Grupo BVEK.`,false]],
+      [['EMPREGADO(A): ',true],[`${String(f.nome||'').toUpperCase()}, CPF nº ${f.cpf?fmtCPF(f.cpf):'______________________'}, função ${f.cargo||'______________________________'}.`,false]]],
+    abertura:`A EMPREGADORA declara que, em ${fmtData(data)}, recebeu do(a) EMPREGADO(A) os bens relacionados abaixo, que estavam sob a sua responsabilidade:`,
+    tabela:{cab:['Bem','Identificação','Entregue em','Situação na devolução','Observação'],larg:[.22,.17,.13,.22,.26],alinhar:['esq','esq','centro','esq','esq'],
+      linhas:itens.map(c=>[c.descricao+(c.marca_modelo?' - '+c.marca_modelo:''),identEquip(c),fmtData(c.entregue_em),(EQUIP_DEV.find(d=>d[0]===c.estado_devolucao)||['','-'])[1],c.obs_devolucao||'-'])},
+    blocos:b,
+    fecho:'Por estarem de acordo, as partes assinam o presente termo.',
+    dataLocal:data};
+}
+async function guardarTermoEquip(fid,data,modo){
+  const f=funcPorId(fid);if(!f)throw new Error('funcionário não encontrado');
+  const dev=modo==='devolucao',nomeTipo=dev?TERMO_EQUIP_DEV_NOME:TERMO_EQUIP_TIPO_NOME,campo=dev?'documento_devolucao_id':'documento_id';
+  const tipo=todosTipos.find(t=>norm(t.nome)===norm(nomeTipo));
+  if(!tipo)throw new Error('tipo de documento "'+nomeTipo+'" não existe (rode a migração v108)');
+  const itens=todasCautelas.filter(c=>c.funcionario_id===fid&&(dev?c.devolvido_em===data:c.entregue_em===data)).sort((a,b)=>String(a.criado_em||'').localeCompare(String(b.criado_em||'')));
+  if(!itens.length)return null;
+  const bytes=await pdfDocTimbrado(dev?textoTermoDevolucao(f,data,itens):textoTermoEquip(f,data,itens),f);
+  const ins=await sb.from('documentos').insert({tipo_id:tipo.id,funcionario_id:f.id,empresa_id:f.empresa_id||null,orgao:'RH',
+    descricao:`${nomeTipo} — ${fmtData(data)} — ${itens.map(c=>c.descricao+(c.identificacao?' ('+identEquip(c)+')':'')).join(', ')} (imprimir e colher as assinaturas)`,
+    data_emissao:data,data_validade:null,dias_aviso:0,situacao:'vigente',criado_por:usuario?usuario.email:null}).select().single();
+  if(ins.error)throw ins.error;
+  const nomeArq=nomeArquivoPadrao({emp:'BVK',area:'RH',tipo:'DOC',desc:(dev?'TERMO_DEVOLUCAO_EQUIPAMENTOS_':'TERMO_RESPONSABILIDADE_EQUIPAMENTOS_')+f.nome,data:aaaammdd(data)})+'.pdf';
+  const emp=empresaPorId(f.empresa_id),caminho=`${(emp&&emp.sigla)||'GERAL'}/${ins.data.id}/${Date.now()}_${nomeArq}`;
+  const up=await sb.storage.from(BUCKET_DOCS).upload(caminho,new Blob([bytes],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false});
+  if(up.error){await sb.from('documentos').delete().eq('id',ins.data.id);throw up.error;}
+  await sb.from('documentos').update({arquivo:caminho,arquivo_nome:nomeArq}).eq('id',ins.data.id);
+  // o termo anterior do mesmo dia vai para o histórico
+  const antigos=[...new Set(itens.map(c=>c[campo]).filter(Boolean))];
+  if(antigos.length)await sb.from('documentos').update({situacao:'substituido',substituido_por:ins.data.id,atualizado_em:new Date().toISOString()}).in('id',antigos);
+  const r=await sb.from('equipamento_cautelas').update({[campo]:ins.data.id}).in('id',itens.map(c=>c.id));
+  if(r.error)console.warn('termo de equipamentos: não ligou aos itens',r.error);else itens.forEach(c=>c[campo]=ins.data.id);
+  await carregarDocumentos();
+  enviarAoSharePoint({bucket:BUCKET_DOCS,caminho,pasta:pastaColaborador(f),nome:nomeArq});
+  return{bytes,documento_id:ins.data.id};
 }
 
 /* v104: Registro de Empregado — campos da ficha da contabilidade (funcionario_rh.registro),
@@ -17000,13 +17254,18 @@ async function pdfDocTimbrado(t,f,assinaturaEletronica){
   // v88: tabela opcional (ex.: itens do termo de entrega de uniformes) — {cab:[...],larg:[frações],linhas:[[...]],alinhar:['esq'|'centro',...]}
   if(t.tabela&&t.tabela.linhas&&t.tabela.linhas.length){
     const T=t.tabela,tam=9,lh=15,ws=T.larg.map(f=>f*larg),cinza=L.rgb(.93,.93,.93),borda=L.rgb(.6,.6,.6);
-    const linhaT=(cels,cab)=>{if(y-lh<RODAPE){novaPg();if(!cab)linhaT(T.cab,true);}
-      let x=M;cels.forEach((tx,i)=>{const fo=cab?fb:fn;let v=lim(tx==null?'':tx);while(v.length>1&&fo.widthOfTextAtSize(v,tam)>ws[i]-8)v=v.slice(0,-1);
-        if(cab)pg.drawRectangle({x,y:y-lh,width:ws[i],height:lh,color:cinza});
-        pg.drawRectangle({x,y:y-lh,width:ws[i],height:lh,borderColor:borda,borderWidth:.5});
-        const al=(T.alinhar||[])[i],wt=fo.widthOfTextAtSize(v,tam);
-        pg.drawText(v,{x:al==='centro'?x+(ws[i]-wt)/2:x+4,y:y-lh+4.5,size:tam,font:fo,color:cor});x+=ws[i];});
-      y-=lh;};
+    // v108: texto longo quebra em várias linhas dentro da célula (antes era cortado)
+    const quebraT=(v,fo,w)=>{const out=[];let at='';v.split(/\s+/).filter(Boolean).forEach(p=>{const tt=at?at+' '+p:p;if(fo.widthOfTextAtSize(tt,tam)<=w||!at)at=tt;else{out.push(at);at=p;}});out.push(at);
+      return out.map(l=>{while(l.length>1&&fo.widthOfTextAtSize(l,tam)>w)l=l.slice(0,-1);return l;});};
+    const linhaT=(cels,cab)=>{const fo=cab?fb:fn,ls=cels.map((tx,i)=>quebraT(lim(tx==null?'':tx),fo,ws[i]-8)),h=lh+(Math.max(...ls.map(l=>l.length))-1)*tam*1.15;
+      if(y-h<RODAPE){novaPg();if(!cab)linhaT(T.cab,true);}
+      let x=M;ls.forEach((linhas,i)=>{
+        if(cab)pg.drawRectangle({x,y:y-h,width:ws[i],height:h,color:cinza});
+        pg.drawRectangle({x,y:y-h,width:ws[i],height:h,borderColor:borda,borderWidth:.5});
+        const al=(T.alinhar||[])[i];
+        linhas.forEach((v,k)=>{const wt=fo.widthOfTextAtSize(v,tam);pg.drawText(v,{x:al==='centro'?x+(ws[i]-wt)/2:al==='dir'?x+ws[i]-4-wt:x+4,y:y-lh+4.5-k*tam*1.15,size:tam,font:fo,color:cor});});
+        x+=ws[i];});
+      y-=h;};
     linhaT(T.cab,true);T.linhas.forEach(l=>linhaT(l,false));y-=10;
   }
   (t.clausulas||[]).forEach(([a,b])=>par([[a+' ',true],[b,false]]));
