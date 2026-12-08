@@ -119,6 +119,7 @@ body.drawer-aberto #drawer-fundo{display:block}
 .campo input:focus,.campo select:focus,.campo textarea:focus{border-color:var(--verde)}
 .campo input[readonly]{background:#f6f7f9;color:var(--texto2)}
 .campo textarea{min-height:64px;resize:vertical}
+.campo input[type=checkbox],.campo input[type=radio]{width:auto;padding:0}
 .campo .dica{font-size:11px;color:var(--texto2);margin-top:3px}
 .checkline{display:flex;align-items:center;gap:7px;font-size:13px}
 .botoes{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
@@ -196,6 +197,7 @@ const PERIOD_MESES={mensal:1,bimestral:2,trimestral:3,semestral:6,anual:12,biena
 
 /* ================= ESTADO ================= */
 const F={sec:'painel',perfil:null,user:null,ok:true,contas:[],movs:[],tits:[],cfg:{},clientes:[],projetos:[],notas:[],pags:[],mens:[],faturas:[],
+  cats:[],pre:[],notasTodas:[],sdCartao:[],anx:[],v111:true,dre:{ano:String(new Date().getFullYear()),regime:'caixa',abertos:{}},
   cx:{conta:'',mes:'',de:'',ate:'',busca:'',cat:'',sit:''},fl:{modo:'mensal',cat:false},pg:{tipo:'pagar',busca:'',ate:''},imp:null};
 
 /* ================= UTILITÁRIOS ================= */
@@ -284,6 +286,9 @@ async function carregar(){
     lerTudo('fin_titulos','*',q=>q.order('vencimento')),sb.from('fin_config').select('*').eq('id',1).maybeSingle()]);
   F.ok=!ct.error&&!mv.error&&!ti.error;
   F.contas=ct.data;F.movs=mv.data;F.tits=ti.data;F.cfg=cf.data||{};
+  // v111: plano de contas e pré-lançamentos (sem a migração v111 as telas novas avisam)
+  const[cg,pr]=await Promise.all([lerTudo('fin_categorias','*',q=>q.order('ordem')),sb.from('fin_prelancamentos').select('*').order('criado_em',{ascending:false}).limit(300)]);
+  F.v111=!cg.error&&!pr.error;F.cats=cg.data||[];F.pre=(pr.data||[]);
   const[cl,pj]=await Promise.all([sb.from('clientes').select('id,codigo,nome').order('nome'),sb.from('projetos').select('id,codigo,nome,cliente_id').order('codigo')]);
   F.clientes=cl.data||[];F.projetos=pj.data||[];
   await carregarCRM();
@@ -292,12 +297,12 @@ async function carregar(){
 async function carregarCRM(){
   const ini=inicioControle();
   const[nf,pg,ms,sd]=await Promise.all([
-    sb.from('notas_fiscais').select('id,numero,valor,valor_liquido,data_emissao,prazo_dias,vencimento,situacao,cliente_id,projeto_id,tomador_nome,descricao').eq('situacao','emitida'),
+    sb.from('notas_fiscais').select('id,numero,valor,valor_liquido,data_emissao,competencia,prazo_dias,vencimento,situacao,cliente_id,projeto_id,tomador_nome,descricao').neq('situacao','cancelada'),
     sb.from('pagamentos_autorizacao').select('id,favorecido,descricao,valor,vencimento,situacao,categoria,cliente_id,projeto_id,banco,forma').in('situacao',['pendente','autorizado']),
     sb.from('mensalidades').select('id,descricao,fornecedor,valor,periodicidade,proximo_vencimento,forma_pagamento,categoria,ativo').eq('ativo',true),
-    lerTudo('saidas','id,cartao_id,valor,fatura',q=>q.not('cartao_id','is',null).gte('fatura',inicioMes(somaMeses(ini,-1))))]);
-  F.notas=nf.data||[];F.pags=pg.data||[];F.mens=ms.data||[];
-  const porFat={};(sd.data||[]).forEach(s=>{if(!s.fatura)return;const k=String(s.fatura).slice(0,7);porFat[k]=r2((porFat[k]||0)+Number(s.valor||0));});
+    lerTudo('saidas','id,cartao_id,valor,fatura,data,categoria',q=>q.not('cartao_id','is',null).gte('data',`${Number(hoje().slice(0,4))-2}-01-01`))]);
+  F.notasTodas=nf.data||[];F.notas=F.notasTodas.filter(n=>n.situacao==='emitida');F.sdCartao=sd.data||[];F.pags=pg.data||[];F.mens=ms.data||[];
+  const porFat={};(sd.data||[]).forEach(s=>{if(!s.fatura||s.fatura<inicioMes(somaMeses(ini,-1)))return;const k=String(s.fatura).slice(0,7);porFat[k]=r2((porFat[k]||0)+Number(s.valor||0));});
   F.faturas=Object.entries(porFat).map(([k,v])=>({mes:k,valor:v}));
 }
 const inicioControle=()=>F.cfg.inicio_controle||somaDias(hoje(),-60);
@@ -346,15 +351,15 @@ const sinal=t=>t.tipo==='receber'?1:-1;
 
 /* ================= MENU E TELAS ================= */
 const SECOES=[
-  ['painel','Visão geral'],['caixa','Livro caixa'],['fluxo','Fluxo de caixa'],
+  ['painel','Visão geral'],['prelanc','Pré-lançamentos'],['caixa','Livro caixa'],['fluxo','Fluxo de caixa'],['dre','Resultados (DRE)'],
   ['pagar','Contas a pagar'],['receber','Contas a receber'],['conciliar','Conciliação'],
-  ['contas','Contas bancárias']];
+  ['contas','Contas bancárias'],['plano','Plano de contas']];
 function renderMenu(){
   const ab=titulosAbertos(),h=hoje();
   const venc=t=>ab.filter(x=>x.tipo===t&&x.vencimento&&x.vencimento<h).length;
   const naoConc=F.movs.filter(m=>!m.conciliado&&movValido(m)).length;
-  const cont={pagar:venc('pagar'),receber:venc('receber'),conciliar:naoConc};
-  $('menu').innerHTML=`<div class="grupo">Financeiro</div>`+SECOES.map(([k,n])=>`<button class="${F.sec===k?'ativo':''}" onclick="ir('${k}')">${esc(n)}${cont[k]?`<span class="cont ${k==='conciliar'?'':'alerta'}" title="${k==='conciliar'?'lançamentos a conciliar':'vencidas'}">${cont[k]}</span>`:''}</button>`).join('')+
+  const cont={pagar:venc('pagar'),receber:venc('receber'),conciliar:naoConc,prelanc:F.pre.filter(p=>p.situacao==='pendente').length};
+  $('menu').innerHTML=`<div class="grupo">Financeiro</div>`+SECOES.map(([k,n])=>`<button class="${F.sec===k?'ativo':''}" onclick="ir('${k}')">${esc(n)}${cont[k]?`<span class="cont ${k==='conciliar'||k==='prelanc'?'':'alerta'}" title="${k==='conciliar'?'lançamentos a conciliar':k==='prelanc'?'esperando aprovação':'vencidas'}">${cont[k]}</span>`:''}</button>`).join('')+
     `<div class="grupo">No CRM</div>
      <a href="/#financeiro" title="Abre a aba Financeiro do CRM">Pagamentos a autorizar</a>
      <a href="/#financeiro" title="Abre a aba Financeiro do CRM">Saídas e cartões</a>
@@ -364,7 +369,7 @@ function ir(s){F.sec=s;history.replaceState(null,'','?s='+s);render();window.scr
 function render(){
   renderMenu();
   if(!F.ok){$('conteudo').innerHTML=`<div class="aviso erro">As tabelas do Sistema Financeiro ainda não existem no banco. Rode a migração <strong>migracao_crm_v110_sistema_financeiro_contas_asaas.sql</strong> no SQL Editor do Supabase e recarregue esta página.</div>`;return;}
-  ({painel:telaPainel,caixa:telaCaixa,fluxo:telaFluxo,pagar:()=>telaTitulos('pagar'),receber:()=>telaTitulos('receber'),conciliar:telaConciliar,contas:telaContas}[F.sec]||telaPainel)();
+  ({painel:telaPainel,caixa:telaCaixa,fluxo:telaFluxo,pagar:()=>telaTitulos('pagar'),receber:()=>telaTitulos('receber'),conciliar:telaConciliar,contas:telaContas,dre:telaDRE,plano:telaPlano,prelanc:telaPre}[F.sec]||telaPainel)();
 }
 async function recarregar(){await carregar();render();}
 
@@ -402,6 +407,7 @@ function telaPainel(){
       <div class="caixa kpi clicavel" onclick="ir('caixa')"><span>Entradas no mês</span><b class="ent">${R(ent)}</b></div>
       <div class="caixa kpi clicavel" onclick="ir('caixa')"><span>Saídas no mês</span><b class="sai">${R(-sai)}</b></div>
       <div class="caixa kpi clicavel" onclick="ir('conciliar')"><span>Lançamentos a conciliar</span><b>${naoConc}</b></div>
+      <div class="caixa kpi clicavel ${F.pre.some(p=>p.situacao==='pendente')?'amarelo':''}" onclick="ir('prelanc')"><span>Pré-lançamentos a aprovar</span><b>${F.pre.filter(p=>p.situacao==='pendente').length}</b><span>WhatsApp e arquivos</span></div>
     </div>
     <div class="caixa grafico"><h3>Próximos 15 dias e vencidas</h3>
       ${prox.length?`<div class="tabela-wrap"><table class="t"><thead><tr><th>Vencimento</th><th>Conta</th><th>De onde vem</th><th class="num">Valor</th><th></th></tr></thead><tbody>${prox.map(t=>`<tr class="clic" onclick="abrirTitulo('${esc(t.chave)}')">
@@ -451,6 +457,7 @@ function telaCaixa(){
       <select onchange="F.cx.sit=this.value;telaCaixa()">${opts([['a_conciliar','A conciliar'],['conciliado','Conciliados']],x.sit,'Conciliados e a conciliar')}</select>
       <input type="search" placeholder="Buscar descrição, cliente, contrato…" value="${esc(x.busca)}" oninput="F.cx.busca=this.value;clearTimeout(telaCaixa._t);telaCaixa._t=setTimeout(()=>{telaCaixa();const e=document.querySelector('.filtros input[type=search]');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}},350)">
     </div>
+    ${F.cfg.bloqueado_ate?`<div class="mini" style="margin-bottom:8px">Período fechado até <strong>${fmtD(F.cfg.bloqueado_ate)}</strong>: lançamentos até essa data não mudam.</div>`:''}
     ${filtrado?'<div class="aviso info">Com filtro de busca, categoria ou situação a coluna Saldo some (o saldo só faz sentido com todos os lançamentos).</div>':''}
     <div class="caixa tabela-wrap rolagem"><table class="t"><thead><tr><th>Data</th>${x.conta?'':'<th>Conta</th>'}<th>Descrição</th><th>Categoria</th><th class="num">Entrada</th><th class="num">Saída</th><th class="num">Saldo</th><th>Situação</th></tr></thead><tbody>
       ${filtrado?'':`<tr class="grupo"><td colspan="${x.conta?6:7}">Saldo anterior${de!=='0000-01-01'?' (fim de '+fmtD(somaDias(de,-1))+')':''}</td><td class="num">${RS(saldoIni)}</td></tr>`}
@@ -618,7 +625,7 @@ async function baixar(t,op,silencioso){
   let mov=op.movimento||null;
   if(!mov&&!op.semCaixa){
     const linha={conta_id:op.conta,data:op.data,valor:r2(sinal(t)*Number(op.valor)),descricao:t.descricao,categoria:t.categoria||null,favorecido:t.favorecido||null,
-      cliente_id:t.cliente_id||null,projeto_id:t.projeto_id||null,origem:'manual',conciliado:true,conciliado_por:meuNome(),conciliado_em:agora,criado_por:meuNome()};
+      cliente_id:t.cliente_id||null,projeto_id:t.projeto_id||null,competencia:t.competencia||null,anexos:t.anexos||[],origem:'manual',conciliado:true,conciliado_por:meuNome(),conciliado_em:agora,criado_por:meuNome()};
     const{data,error}=await sb.from('fin_movimentos').insert(linha).select().single();if(erroSB(error))return false;mov=data;F.movs.push(mov);
   }
   const pagoEm=op.data||(mov&&mov.data)||hoje(),valorPago=r2(op.valor!=null?op.valor:t.valor);
@@ -669,6 +676,7 @@ async function confirmarBaixa(chave){
   if(modo==='extrato'){const id=(document.querySelector('input[name=bx-mov]:checked')||{}).value;const m=F.movs.find(x=>x.id===id);if(!m){alert('Escolha o lançamento do extrato.');return;}
     ok=await baixar(t,{movimento:m,data:m.data,valor:Math.abs(Number(m.valor))});}
   else if(modo==='novo'){const v=numBR($('bx-valor').value);if(!(v>0)){alert('Informe o valor.');return;}if(!val('bx-data')){alert('Informe a data.');return;}
+    if(bloqueado(val('bx-data'))){alert(`Período fechado até ${fmtD(F.cfg.bloqueado_ate)}: escolha uma data depois.`);return;}
     ok=await baixar(t,{conta:$('bx-conta').value,data:val('bx-data'),valor:v});}
   else{if(!confirm('Tirar da lista sem lançar no caixa?'))return;ok=await baixar(t,{semCaixa:true,data:hoje()});}
   if(ok)await recarregar();
@@ -692,50 +700,124 @@ function camposCliContrato(cli,pj,pre){
     <div class="campo"><label>Contrato</label><select id="${pre}-pj">${opts(F.projetos.filter(p=>!cli||p.cliente_id===cli).map(p=>[p.id,rotPj(p)]),pj,'—')}</select></div>`;
 }
 function filtrarContratos(pre){const c=$(pre+'-cli').value,atual=$(pre+'-pj').value;$(pre+'-pj').innerHTML=opts(F.projetos.filter(p=>!c||p.cliente_id===c).map(p=>[p.id,rotPj(p)]),atual,'—');}
-const listaCat=()=>`<datalist id="dl-cat">${[...CAT_ENTRADA,...CAT_SAIDA,CAT_TRANSF,...new Set(F.movs.map(m=>m.categoria).filter(Boolean))].filter((v,i,a)=>a.indexOf(v)===i).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
+const listaCat=()=>`<datalist id="dl-cat">${[...nomesCategorias(),CAT_TRANSF,...new Set(F.movs.map(m=>m.categoria).filter(Boolean))].filter((v,i,a)=>a.indexOf(v)===i).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
+
+/* ---------- Anexos e leitura com IA (v111) ---------- */
+// anexo = caminho na pasta "financeiro" ou "whatsapp:caminho" (arquivo que veio pelo WhatsApp)
+function partesAnexo(a){const m=String(a).match(/^(whatsapp|financeiro):(.+)$/);return m?{bucket:m[1],caminho:m[2]}:{bucket:'financeiro',caminho:String(a)};}
+const nomeAnexo=a=>decodeURIComponent(partesAnexo(a).caminho.split('/').pop()||'arquivo');
+async function abrirAnexo(a){const p=partesAnexo(a);const{data,error}=await sb.storage.from(p.bucket).createSignedUrl(p.caminho,600);if(error||!data){alert('Não consegui abrir o arquivo: '+((error&&error.message)||''));return;}window.open(data.signedUrl,'_blank');}
+async function enviarAnexo(f){
+  const nome=String(f.name||'arquivo').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-80);
+  const caminho=`fin/${hoje().slice(0,7)}/${uuid()}/${nome}`;
+  const{error}=await sb.storage.from('financeiro').upload(caminho,f,{contentType:f.type||undefined,upsert:false});
+  if(error){alert('Não consegui enviar o arquivo: '+error.message);return null;}return caminho;
+}
+function htmlAnexos(lista){
+  F.anx=[...(lista||[])];
+  return`<div class="sec">Anexos (comprovante, nota, boleto)</div><div id="anx-lista"></div>
+    <div class="filtros" style="margin-top:6px"><label class="btn" style="cursor:pointer">Anexar arquivo<input type="file" multiple accept="image/*,application/pdf" style="display:none" onchange="anexarArquivos(this.files,false);this.value=''"></label>
+    <label class="btn btn-p" style="cursor:pointer" title="Envia o arquivo e a IA preenche valor, datas, favorecido e categoria">Preencher com IA pelo arquivo<input type="file" accept="image/*,application/pdf" style="display:none" onchange="anexarArquivos(this.files,true);this.value=''"></label>
+    <span class="mini" id="ia-status"></span></div>`;
+}
+function renderAnexos(){const e=$('anx-lista');if(!e)return;e.innerHTML=F.anx.length?F.anx.map((a,i)=>`<div class="mini" style="display:flex;gap:10px;align-items:center;padding:3px 0"><a href="#" onclick="abrirAnexo(F.anx[${i}]);return false">${esc(nomeAnexo(a))}</a>${partesAnexo(a).bucket==='whatsapp'?'<span class="badge b-cinza">WhatsApp</span>':''}<button class="btn-link" onclick="lerAnexoIA(${i})">ler com IA</button><button class="btn-link" style="color:var(--vermelho)" onclick="F.anx.splice(${i},1);renderAnexos()">tirar</button></div>`).join(''):'<div class="mini">Nenhum anexo.</div>';}
+async function anexarArquivos(files,comIA){
+  for(const f of [...(files||[])]){const c=await enviarAnexo(f);if(c)F.anx.push(c);}
+  renderAnexos();if(comIA&&F.anx.length)await lerAnexoIA(F.anx.length-1);
+}
+async function chamarFuncao(nome,body){
+  const{data,error}=await sb.functions.invoke(nome,{body});
+  if(error){let msg=error.message;try{const j=await error.context.json();if(j&&j.erro)msg=j.erro;}catch(e){}
+    if(/Failed to send|not found|404/i.test(msg))msg=`A função "${nome}" ainda não foi publicada no Supabase (Edge Functions). `+msg;throw new Error(msg);}
+  if(data&&data.erro)throw new Error(data.erro);return data;
+}
+const nomesCategorias=()=>(F.cats.length?F.cats.filter(c=>c.ativo!==false).map(c=>c.nome):[...CAT_ENTRADA,...CAT_SAIDA]);
+async function lerIA(anexo,legenda){const p=partesAnexo(anexo);const r=await chamarFuncao('ler-documento',{bucket:p.bucket,caminho:p.caminho,categorias:nomesCategorias(),legenda:legenda||undefined});return r;}
+async function lerAnexoIA(i){
+  const st=$('ia-status');if(st)st.textContent='Lendo com IA…';
+  try{const r=await lerIA(F.anx[i]);if(r.nao_e_documento){if(st)st.textContent='A IA não reconheceu um documento financeiro neste arquivo.';return;}
+    preencherComIA(r.dados);if(st)st.textContent=`Preenchido pela IA (confiança ${r.dados.confianca}). Confira antes de salvar.`;}
+  catch(e){if(st)st.textContent='';alert('Leitura com IA: '+e.message);}
+}
+const RET_TIPOS=['ISS','INSS','IR','CSRF','Outras'];
+function retencaoDe(lista,tipo){return(lista||[]).filter(x=>{const t=String(x.tipo||'').toUpperCase();if(tipo==='CSRF')return/CSRF|CSLL|PIS|COFINS/.test(t);if(tipo==='IR')return/^IR/.test(t);if(tipo==='Outras')return!/ISS|INSS|^IR|CSRF|CSLL|PIS|COFINS/.test(t);return t===tipo;}).reduce((s,x)=>s+Number(x.valor||0),0);}
+function preencherComIA(d){
+  const set=(id,v)=>{const e=$(id);if(e&&v!=null&&v!=='')e.value=v;};
+  const obs=[d.observacoes,d.linha_digitavel?'Linha digitável: '+d.linha_digitavel:'',d.cnpj_cpf?'CNPJ/CPF: '+d.cnpj_cpf:''].filter(Boolean).join('\n');
+  if($('lm-desc')){ // lançamento no caixa
+    if($('lm-tipo')&&!$('lm-tipo').disabled)set('lm-tipo',d.tipo==='receber'?'entrada':'saida');
+    if(!$('lm-valor').readOnly&&d.valor)set('lm-valor',fmtMoeda(d.valor));
+    if(!$('lm-data').readOnly)set('lm-data',d.data_pagamento||d.vencimento||d.data_emissao);
+    set('lm-desc',d.descricao);set('lm-cat',d.categoria);set('lm-fav',d.favorecido);set('lm-doc',d.numero_documento);set('lm-comp',d.competencia);
+    if(obs&&!val('lm-obs'))set('lm-obs',obs);
+  }else if($('ti-desc')){ // conta a pagar / a receber
+    set('ti-desc',d.descricao);set('ti-fav',d.favorecido);set('ti-venc',d.vencimento||d.data_emissao);set('ti-comp',d.competencia);set('ti-cat',d.categoria);set('ti-doc',d.numero_documento);
+    if(d.valor_bruto&&d.retencoes&&d.retencoes.length){set('ti-bruto',fmtMoeda(d.valor_bruto));RET_TIPOS.forEach(t=>{const v=retencaoDe(d.retencoes,t);set('ti-ret-'+t,v?fmtMoeda(v):'');});recalcLiquido();}
+    if(d.valor)set('ti-valor',fmtMoeda(d.valor));
+    if(obs&&!val('ti-obs'))set('ti-obs',obs);
+  }
+}
+const bloqueado=d=>!!(F.cfg.bloqueado_ate&&d&&d<=F.cfg.bloqueado_ate);
+const avisoBloqueio=()=>`<div class="aviso alerta">Período fechado até ${fmtD(F.cfg.bloqueado_ate)}: este registro não pode ser alterado. ${ehAdmin()?'Para mudar, reabra o período em Contas bancárias.':'Peça ao administrador para reabrir o período.'}</div>`;
+async function marcarPreAprovado(preId,campos){
+  if(!preId)return;
+  await sb.from('fin_prelancamentos').update(Object.assign({situacao:'aprovado',decidido_por:meuNome(),decidido_em:new Date().toISOString()},campos)).eq('id',preId);
+}
+const preDe=id=>F.pre.find(p=>p.id===id);
+const anexoDoPre=p=>p&&p.arquivo?(p.bucket==='whatsapp'?'whatsapp:'+p.arquivo:p.arquivo):null;
 
 /* ---------- Lançamento (livro caixa) ---------- */
 function abrirLancamento(id,op={}){
-  const m=id?F.movs.find(x=>x.id===id):null,contas=contasAtivas();
+  const m=id?F.movs.find(x=>x.id===id):null,contas=contasAtivas(),pre=op.pre?preDe(op.pre):null,ia=(pre&&pre.ia)||{};
   const trav=m&&m.origem!=='manual'&&m.origem!=='transferencia';   // o que veio do banco: data, valor e conta não mudam
+  const fechado=m&&bloqueado(m.data);
   const t=m?F.tits.find(x=>x.movimento_id===m.id):null;
-  abrirDrawer(m?'Lançamento':'Novo lançamento no caixa',`
+  abrirDrawer(m?'Lançamento':pre?'Lançar no caixa (pré-lançamento)':'Novo lançamento no caixa',`
+    ${fechado?avisoBloqueio():''}
     ${op.pedirCategoria?'<div class="aviso alerta">Escolha a categoria para confirmar o lançamento.</div>':''}
+    ${pre?`<div class="aviso info">Pré-lançamento de ${esc(pre.remetente||'')}${pre.texto?': "'+esc(pre.texto)+'"':''}. Confira os dados lidos pela IA antes de salvar.</div>`:''}
     ${trav?`<div class="aviso info">Veio do ${esc(ORIGEM_MOV[m.origem])}${m.tipo_banco?' ('+esc(m.tipo_banco)+')':''}: conta, data e valor são os do banco e não mudam.${m.saldo_banco!=null?' Saldo no banco depois deste lançamento: '+R(m.saldo_banco)+'.':''}</div>`:''}
     <div class="form">
-      <div class="campo"><label>Conta</label><select id="lm-conta" ${trav?'disabled':''}>${opts(contas.map(c=>[c.id,c.nome]),m?m.conta_id:(F.cx.conta||(contas[0]||{}).id))}</select></div>
-      <div class="campo"><label>Data</label><input type="date" id="lm-data" value="${esc(m?m.data:hoje())}" ${trav?'readonly':''}></div>
-      <div class="campo"><label>Tipo</label><select id="lm-tipo" ${trav?'disabled':''}>${opts([['entrada','Entrada'],['saida','Saída']],m?(m.valor>0?'entrada':'saida'):'saida')}</select></div>
-      <div class="campo"><label>Valor</label><input type="text" id="lm-valor" value="${m?fmtMoeda(Math.abs(m.valor)):''}" placeholder="0,00" ${trav?'readonly':''}></div>
-      <div class="campo full"><label>Descrição</label><input type="text" id="lm-desc" value="${esc(m?m.descricao:'')}"></div>
-      <div class="campo"><label>Categoria</label><input type="text" id="lm-cat" list="dl-cat" value="${esc(m?m.categoria||'':'')}" placeholder="escolha ou digite">${listaCat()}</div>
-      <div class="campo"><label>Favorecido / pagador</label><input type="text" id="lm-fav" value="${esc(m?m.favorecido||'':'')}"></div>
+      <div class="campo"><label>Conta</label><select id="lm-conta" ${trav?'disabled':''}>${opts(contas.map(c=>[c.id,c.nome]),m?m.conta_id:(F.cx.conta||(contas.find(c=>c.integracao!=='asaas')||contas[0]||{}).id))}</select></div>
+      <div class="campo"><label>Data</label><input type="date" id="lm-data" value="${esc(m?m.data:(ia.data_pagamento||ia.vencimento||ia.data_emissao||hoje()))}" ${trav?'readonly':''}></div>
+      <div class="campo"><label>Tipo</label><select id="lm-tipo" ${trav?'disabled':''}>${opts([['entrada','Entrada'],['saida','Saída']],m?(m.valor>0?'entrada':'saida'):(ia.tipo==='receber'?'entrada':'saida'))}</select></div>
+      <div class="campo"><label>Valor</label><input type="text" id="lm-valor" value="${m?fmtMoeda(Math.abs(m.valor)):ia.valor?fmtMoeda(ia.valor):''}" placeholder="0,00" ${trav?'readonly':''}></div>
+      <div class="campo full"><label>Descrição</label><input type="text" id="lm-desc" value="${esc(m?m.descricao:ia.descricao||'')}"></div>
+      <div class="campo"><label>Categoria</label><input type="text" id="lm-cat" list="dl-cat" value="${esc(m?m.categoria||'':ia.categoria||'')}" placeholder="escolha ou digite">${listaCat()}</div>
+      <div class="campo"><label>Competência</label><input type="date" id="lm-comp" value="${esc(m?m.competencia||'':ia.competencia||'')}"><div class="dica">Mês a que a despesa/receita se refere (vazio = a data). Usado no DRE por competência.</div></div>
+      <div class="campo"><label>Favorecido / pagador</label><input type="text" id="lm-fav" value="${esc(m?m.favorecido||'':ia.favorecido||'')}"></div>
+      <div class="campo"><label>Documento</label><input type="text" id="lm-doc" value="${esc(m?m.documento||'':ia.numero_documento||'')}" placeholder="nº da nota, boleto…"></div>
       ${camposCliContrato(m?m.cliente_id:'',m?m.projeto_id:'','lm')}
-      <div class="campo"><label>Documento</label><input type="text" id="lm-doc" value="${esc(m?m.documento||'':'')}" placeholder="nº da nota, boleto…"></div>
-      <div class="campo" style="align-self:end"><label class="checkline"><input type="checkbox" id="lm-conc" ${m&&m.conciliado||op.pedirCategoria?'checked':''}> Conferido com o extrato (conciliado)</label></div>
-      <div class="campo full"><label>Observações</label><textarea id="lm-obs">${esc(m?m.observacoes||'':'')}</textarea></div>
+      <div class="campo full"><label class="checkline"><input type="checkbox" id="lm-conc" ${m&&m.conciliado||op.pedirCategoria?'checked':''}> Conferido com o extrato (conciliado)</label></div>
+      <div class="campo full"><label>Observações</label><textarea id="lm-obs">${esc(m?m.observacoes||'':ia.observacoes||'')}</textarea></div>
     </div>
+    ${htmlAnexos(m?m.anexos:(pre?[anexoDoPre(pre)].filter(Boolean):[]))}
     ${m?`<div class="mini" style="margin-top:8px">${esc(ORIGEM_MOV[m.origem]||'')}${m.criado_por?' · lançado por '+esc(m.criado_por):''}${m.conciliado_por?' · conciliado por '+esc(m.conciliado_por)+(m.conciliado_em?' em '+new Date(m.conciliado_em).toLocaleDateString('pt-BR'):''):''}</div>`:''}
-    ${t?`<div class="aviso ok" style="margin-top:12px">Ligado a: <strong>${esc(t.descricao)}</strong> (${esc(ORIGEM_TIT[t.origem]||'')}, vencimento ${fmtD(t.vencimento)}, ${R(t.valor)}). <button class="btn-link" onclick="desfazerLigacao('${m.id}')">desfazer ligação</button></div>`:''}
-    ${m&&!m.conciliado?`<div class="sec">Ligar a uma conta prevista</div><div class="sug">${sugestoes(m).map(x=>`<button onclick="ligar('${m.id}','${esc(x.t.chave)}')">${esc(x.t.descricao.slice(0,60))} · ${fmtD(x.t.vencimento)} · ${R(x.t.valor)}</button>`).join('')||'<span class="mini">sem sugestão</span>'} <button class="btn" onclick="escolherTitulo('${m.id}')">Escolher…</button></div>`:''}
-    ${m&&!m.transferencia_id?`<div class="sec">Transferência entre contas</div><button class="btn" onclick="marcarTransferencia('${m.id}')">É transferência para/de outra conta nossa…</button>`:''}
-    ${m&&m.transferencia_id?`<div class="aviso info" style="margin-top:12px">Transferência entre contas (a outra ponta está em ${esc(nomeConta((F.movs.find(x=>x.transferencia_id===m.transferencia_id&&x.id!==m.id)||{}).conta_id))}). <button class="btn-link" onclick="desfazerTransferencia('${m.id}')">não é transferência</button></div>`:''}
-    <div class="botoes">${m&&ehAdmin()?`<button class="btn btn-x" onclick="excluirLancamento('${m.id}')">Excluir</button>`:''}<button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarLancamento(${m?`'${m.id}'`:'null'})">Salvar</button></div>`);
+    ${t?`<div class="aviso ok" style="margin-top:12px">Ligado a: <strong>${esc(t.descricao)}</strong> (${esc(ORIGEM_TIT[t.origem]||'')}, vencimento ${fmtD(t.vencimento)}, ${R(t.valor)}). ${fechado?'':`<button class="btn-link" onclick="desfazerLigacao('${m.id}')">desfazer ligação</button>`}</div>`:''}
+    ${m&&!m.conciliado&&!fechado?`<div class="sec">Ligar a uma conta prevista</div><div class="sug">${sugestoes(m).map(x=>`<button onclick="ligar('${m.id}','${esc(x.t.chave)}')">${esc(x.t.descricao.slice(0,60))} · ${fmtD(x.t.vencimento)} · ${R(x.t.valor)}</button>`).join('')||'<span class="mini">sem sugestão</span>'} <button class="btn" onclick="escolherTitulo('${m.id}')">Escolher…</button></div>`:''}
+    ${m&&!m.transferencia_id&&!fechado?`<div class="sec">Transferência entre contas</div><button class="btn" onclick="marcarTransferencia('${m.id}')">É transferência para/de outra conta nossa…</button>`:''}
+    ${m&&m.transferencia_id?`<div class="aviso info" style="margin-top:12px">Transferência entre contas (a outra ponta está em ${esc(nomeConta((F.movs.find(x=>x.transferencia_id===m.transferencia_id&&x.id!==m.id)||{}).conta_id))}). ${fechado?'':`<button class="btn-link" onclick="desfazerTransferencia('${m.id}')">não é transferência</button>`}</div>`:''}
+    <div class="botoes">${m&&ehAdmin()&&!fechado?`<button class="btn btn-x" onclick="excluirLancamento('${m.id}')">Excluir</button>`:''}<button class="btn" onclick="fecharDrawer()">${fechado?'Fechar':'Cancelar'}</button>${fechado?'':`<button class="btn btn-p" onclick="salvarLancamento(${m?`'${m.id}'`:'null'},${pre?`'${pre.id}'`:'null'})">Salvar</button>`}</div>`);
+  renderAnexos();
 }
-async function salvarLancamento(id){
+async function salvarLancamento(id,preId){
   const m=id?F.movs.find(x=>x.id===id):null,trav=m&&m.origem!=='manual'&&m.origem!=='transferencia';
   const desc=val('lm-desc'),cat=val('lm-cat'),conc=$('lm-conc').checked;
   if(!desc){alert('Informe a descrição.');return;}
   if(conc&&!cat){alert('Para marcar como conciliado, escolha a categoria.');return;}
-  const reg={descricao:desc,categoria:cat,favorecido:val('lm-fav'),cliente_id:val('lm-cli'),projeto_id:val('lm-pj'),documento:val('lm-doc'),observacoes:val('lm-obs'),atualizado_em:new Date().toISOString()};
+  const reg={descricao:desc,categoria:cat,favorecido:val('lm-fav'),cliente_id:val('lm-cli'),projeto_id:val('lm-pj'),documento:val('lm-doc'),observacoes:val('lm-obs'),
+    competencia:val('lm-comp'),anexos:F.anx,atualizado_em:new Date().toISOString()};
   if(!trav){const v=numBR($('lm-valor').value);if(!(v>0)){alert('Informe o valor (sem sinal: escolha Entrada ou Saída).');return;}if(!val('lm-data')){alert('Informe a data.');return;}
-    Object.assign(reg,{conta_id:$('lm-conta').value,data:val('lm-data'),valor:r2($('lm-tipo').value==='entrada'?v:-v)});}
+    Object.assign(reg,{conta_id:$('lm-conta').value,data:val('lm-data'),valor:r2($('lm-tipo').value==='entrada'?v:-v)});
+    if(bloqueado(reg.data)){alert(`Período fechado até ${fmtD(F.cfg.bloqueado_ate)}: não dá para lançar nessa data.`);return;}}
   if(conc&&!(m&&m.conciliado))Object.assign(reg,{conciliado:true,conciliado_por:meuNome(),conciliado_em:new Date().toISOString()});
   if(!conc)Object.assign(reg,{conciliado:false});
-  let error;
+  let error,novo=null;
   if(m)({error}=await sb.from('fin_movimentos').update(reg).eq('id',id));
-  else({error}=await sb.from('fin_movimentos').insert(Object.assign(reg,{origem:'manual',criado_por:meuNome()})));
-  if(erroSB(error))return;fecharDrawer();await recarregar();toast('Lançamento salvo');
+  else({data:novo,error}=await sb.from('fin_movimentos').insert(Object.assign(reg,{origem:'manual',criado_por:meuNome(),prelancamento_id:preId||null})).select().single());
+  if(erroSB(error))return;
+  if(preId&&novo)await marcarPreAprovado(preId,{movimento_id:novo.id});
+  fecharDrawer();await recarregar();toast('Lançamento salvo');
 }
 async function excluirLancamento(id){
   const m=F.movs.find(x=>x.id===id);if(!m)return;
@@ -808,37 +890,66 @@ function abrirTitulo(chave,tipoNovo,op={}){
       <div class="botoes"><a class="btn" href="/#financeiro">Abrir no CRM</a><button class="btn btn-p" onclick="abrirBaixa('${esc(t.chave)}')">${t.tipo==='receber'?'Recebi':'Paguei'}</button></div>`);
     return;
   }
-  const tipo=t?t.tipo:tipoNovo||'pagar',novo=!t,mov=op.movId?F.movs.find(x=>x.id===op.movId):null;
-  const pago=t&&t.situacao==='pago';
+  const pre=op.pre?preDe(op.pre):null,ia=(pre&&pre.ia)||{};
+  const tipo=t?t.tipo:tipoNovo||ia.tipo||'pagar',novo=!t,mov=op.movId?F.movs.find(x=>x.id===op.movId):null;
+  const pago=t&&t.situacao==='pago',fechado=pago&&bloqueado(t.pago_em);
+  const rets=t?t.retencoes:(ia.retencoes||[]),bruto=t?t.valor_bruto:(ia.retencoes&&ia.retencoes.length?ia.valor_bruto:null);
+  const vIni=t?t.valor:mov?Math.abs(mov.valor):ia.valor;
   abrirDrawer(novo?`Nova conta ${tipo==='pagar'?'a pagar':'a receber'}`:esc(t.descricao),`
+    ${fechado?avisoBloqueio():''}
+    ${pre?`<div class="aviso info">Pré-lançamento de ${esc(pre.remetente||'')}${pre.texto?': "'+esc(pre.texto)+'"':''}. Confira os dados lidos pela IA antes de salvar.</div>`:''}
     ${pago?`<div class="aviso ok">${tipo==='pagar'?'Paga':'Recebida'} em ${fmtD(t.pago_em)} · ${R(t.valor_pago!=null?t.valor_pago:t.valor)}${t.movimento_id?'':' · sem lançamento no caixa'}.</div>`:''}
     ${t&&t.origem!=='manual'?`<div class="aviso info">Baixa de: ${esc(ORIGEM_TIT[t.origem])}.</div>`:''}
     <div class="form">
-      <div class="campo full"><label>Descrição</label><input type="text" id="ti-desc" value="${esc(t?t.descricao:mov?mov.descricao:'')}"></div>
-      <div class="campo"><label>${tipo==='pagar'?'Pagar a':'Receber de'}</label><input type="text" id="ti-fav" value="${esc(t?t.favorecido||'':mov?mov.favorecido||'':'')}"></div>
-      <div class="campo"><label>Valor</label><input type="text" id="ti-valor" value="${t?fmtMoeda(t.valor):mov?fmtMoeda(Math.abs(mov.valor)):''}" placeholder="0,00"></div>
-      <div class="campo"><label>Vencimento</label><input type="date" id="ti-venc" value="${esc(t?t.vencimento||'':mov?mov.data:'')}"></div>
-      <div class="campo"><label>Categoria</label><input type="text" id="ti-cat" list="dl-cat" value="${esc(t?t.categoria||'':'')}">${listaCat()}</div>
+      <div class="campo full"><label>Descrição</label><input type="text" id="ti-desc" value="${esc(t?t.descricao:mov?mov.descricao:ia.descricao||'')}"></div>
+      <div class="campo"><label>${tipo==='pagar'?'Pagar a':'Receber de'}</label><input type="text" id="ti-fav" value="${esc(t?t.favorecido||'':mov?mov.favorecido||'':ia.favorecido||'')}"></div>
+      <div class="campo"><label>Documento</label><input type="text" id="ti-doc" value="${esc(t?t.documento||'':ia.numero_documento||'')}" placeholder="nº da nota, boleto…"></div>
+      <div class="campo"><label>Vencimento</label><input type="date" id="ti-venc" value="${esc(t?t.vencimento||'':mov?mov.data:ia.vencimento||ia.data_emissao||'')}"></div>
+      <div class="campo"><label>Competência</label><input type="date" id="ti-comp" value="${esc(t?t.competencia||'':ia.competencia||'')}"><div class="dica">Mês do serviço/compra (vazio = vencimento).</div></div>
+      <div class="campo"><label>Categoria</label><input type="text" id="ti-cat" list="dl-cat" value="${esc(t?t.categoria||'':ia.categoria||'')}">${listaCat()}</div>
       <div class="campo"><label>Conta prevista</label><select id="ti-conta">${opts(contasAtivas().map(c=>[c.id,c.nome]),t?t.conta_id:(mov?mov.conta_id:''),'—')}</select></div>
-      <div class="campo"><label>Parcela</label><input type="text" id="ti-parc" value="${esc(t?t.parcela||'':'')}" placeholder="ex.: 2/6"></div>
       ${camposCliContrato(t?t.cliente_id:'',t?t.projeto_id:'','ti')}
-      ${novo&&!mov?`<div class="campo"><label>Repetir</label><select id="ti-rep">${opts([['1','Não repete'],...[2,3,4,5,6,10,12,18,24,36].map(n=>[String(n),n+' vezes (todo mês)'])],'1')}</select><div class="dica">Cria uma conta por mês, com a parcela (1/6, 2/6…).</div></div>`:''}
-      <div class="campo full"><label>Observações</label><textarea id="ti-obs">${esc(t?t.observacoes||'':'')}</textarea></div>
     </div>
-    <div class="botoes">${t&&ehAdmin()?`<button class="btn btn-x" onclick="excluirTitulo('${t.id}')">Excluir</button>`:''}${t&&!pago&&t.situacao!=='cancelado'?`<button class="btn" onclick="cancelarTitulo('${t.id}')">Cancelar a conta</button>`:''}
+    <div class="sec">Valor e retenções</div>
+    <div class="form">
+      <div class="campo"><label>Valor bruto (antes das retenções)</label><input type="text" id="ti-bruto" value="${bruto?fmtMoeda(bruto):''}" placeholder="só se houver retenção" oninput="recalcLiquido()"></div>
+      <div class="campo"><label>Valor ${tipo==='pagar'?'a pagar':'a receber'} (líquido)</label><input type="text" id="ti-valor" value="${vIni?fmtMoeda(vIni):''}" placeholder="0,00"></div>
+      ${RET_TIPOS.map(r=>`<div class="campo"><label>Retenção ${r==='CSRF'?'CSRF (CSLL, PIS, COFINS)':r==='IR'?'IR':r}</label><input type="text" id="ti-ret-${r}" value="${retencaoDe(rets,r)?fmtMoeda(retencaoDe(rets,r)):''}" oninput="recalcLiquido()"></div>`).join('')}
+    </div>
+    <div class="mini">Com valor bruto e retenções, o líquido é calculado sozinho (bruto − retenções). As retenções ficam registradas na conta; no DRE por competência, as retenções das notas fiscais do CRM entram como impostos.</div>
+    <div class="form" style="margin-top:10px">
+      ${novo&&!mov?`<div class="campo"><label>Repetir / parcelar</label><select id="ti-rep-modo" onchange="$('ti-rep-n').disabled=this.value==='unica'">${opts([['unica','Uma vez só'],['repetir','Repetir todo mês (mesmo valor)'],['parcelar','Parcelar (divide o valor)']],'unica')}</select></div>
+        <div class="campo"><label>Quantas vezes</label><select id="ti-rep-n" disabled>${opts([2,3,4,5,6,8,10,12,18,24,36].map(n=>[String(n),n+'x']),'2')}</select><div class="dica">Uma conta por mês, com a parcela (1/6, 2/6…).</div></div>`
+        :`<div class="campo"><label>Parcela</label><input type="text" id="ti-parc" value="${esc(t?t.parcela||'':'')}" placeholder="ex.: 2/6"></div>`}
+      <div class="campo full"><label>Observações</label><textarea id="ti-obs">${esc(t?t.observacoes||'':ia.observacoes||'')}</textarea></div>
+    </div>
+    ${htmlAnexos(t?t.anexos:(pre?[anexoDoPre(pre)].filter(Boolean):[]))}
+    <div class="botoes">${t&&ehAdmin()&&!fechado?`<button class="btn btn-x" onclick="excluirTitulo('${t.id}')">Excluir</button>`:''}${t&&!pago&&t.situacao!=='cancelado'?`<button class="btn" onclick="cancelarTitulo('${t.id}')">Cancelar a conta</button>`:''}
       ${t&&!pago?`<button class="btn" onclick="abrirBaixa('t|${t.id}')">${tipo==='receber'?'Recebi':'Paguei'}</button>`:''}
-      <button class="btn btn-p" onclick="salvarTitulo(${t?`'${t.id}'`:'null'},'${tipo}',${mov?`'${mov.id}'`:'null'})">${mov?'Salvar e ligar':'Salvar'}</button></div>`);
+      ${fechado?'':`<button class="btn btn-p" onclick="salvarTitulo(${t?`'${t.id}'`:'null'},'${tipo}',${mov?`'${mov.id}'`:'null'},${pre?`'${pre.id}'`:'null'})">${mov?'Salvar e ligar':'Salvar'}</button>`}</div>`);
+  renderAnexos();
 }
-async function salvarTitulo(id,tipo,movId){
+function lerRetencoes(){return RET_TIPOS.map(r=>({tipo:r,valor:r2(numBR(val('ti-ret-'+r)))})).filter(x=>x.valor>0);}
+function recalcLiquido(){const b=numBR(val('ti-bruto'));if(!(b>0))return;const s=lerRetencoes().reduce((t,x)=>t+x.valor,0);$('ti-valor').value=fmtMoeda(r2(b-s));}
+async function salvarTitulo(id,tipo,movId,preId){
   const desc=val('ti-desc'),v=numBR($('ti-valor').value);
   if(!desc||!(v>0)){alert('Informe a descrição e o valor.');return;}
-  const reg={tipo,descricao:desc,favorecido:val('ti-fav'),valor:r2(v),vencimento:val('ti-venc'),categoria:val('ti-cat'),conta_id:val('ti-conta'),parcela:val('ti-parc'),
-    cliente_id:val('ti-cli'),projeto_id:val('ti-pj'),observacoes:val('ti-obs'),atualizado_em:new Date().toISOString()};
+  const b=numBR(val('ti-bruto')),rets=lerRetencoes();
+  const reg={tipo,descricao:desc,favorecido:val('ti-fav'),valor:r2(v),valor_bruto:b>0?r2(b):null,retencoes:rets,documento:val('ti-doc'),vencimento:val('ti-venc'),competencia:val('ti-comp'),
+    categoria:val('ti-cat'),conta_id:val('ti-conta'),cliente_id:val('ti-cli'),projeto_id:val('ti-pj'),observacoes:val('ti-obs'),anexos:F.anx,atualizado_em:new Date().toISOString()};
+  if($('ti-parc'))reg.parcela=val('ti-parc');
   if(id){const{error}=await sb.from('fin_titulos').update(reg).eq('id',id);if(erroSB(error))return;fecharDrawer();await recarregar();toast('Salvo');return;}
-  const n=Number(val('ti-rep')||1),grupo=n>1?uuid():null,linhas=[];
-  for(let i=0;i<n;i++)linhas.push(Object.assign({},reg,{origem:'manual',criado_por:meuNome(),grupo_id:grupo,vencimento:reg.vencimento&&i?somaMeses(reg.vencimento,i):reg.vencimento,parcela:n>1?`${i+1}/${n}`:reg.parcela}));
+  const modo=val('ti-rep-modo')||'unica',n=modo==='unica'?1:Number(val('ti-rep-n')||2),grupo=n>1?uuid():null,linhas=[];
+  const div=(x,i)=>x==null?null:(i<n-1?r2(Math.floor(x/n*100)/100):r2(x-Math.floor(x/n*100)/100*(n-1)));
+  for(let i=0;i<n;i++){
+    const l=Object.assign({},reg,{origem:'manual',criado_por:meuNome(),grupo_id:grupo,prelancamento_id:preId||null,
+      vencimento:reg.vencimento&&i?somaMeses(reg.vencimento,i):reg.vencimento,competencia:reg.competencia&&i?somaMeses(reg.competencia,i):reg.competencia,parcela:n>1?`${i+1}/${n}`:(reg.parcela||null)});
+    if(modo==='parcelar'){l.valor=div(reg.valor,i);l.valor_bruto=div(reg.valor_bruto,i);l.retencoes=rets.map(x=>({tipo:x.tipo,valor:div(x.valor,i)}));}
+    if(i>0)l.anexos=reg.anexos;linhas.push(l);
+  }
   const{data,error}=await sb.from('fin_titulos').insert(linhas).select();if(erroSB(error))return;
   F.tits.push(...data);
+  if(preId)await marcarPreAprovado(preId,{titulo_id:data[0].id});
   if(movId){const m=F.movs.find(x=>x.id===movId);const t=Object.assign({chave:'t|'+data[0].id},data[0]);await baixar(t,{movimento:m,data:m.data,valor:Math.abs(Number(m.valor))});}
   fecharDrawer();await recarregar();toast(n>1?`${n} contas criadas`:'Conta criada');
 }
@@ -933,6 +1044,195 @@ async function gravarImportacao(){
   if(c&&!c.data_saldo_inicial)alert(`${c.nome} ainda não tem saldo inicial. Em Contas bancárias, informe o saldo do começo do dia ${fmtD(dmin)} (o saldo do dia anterior no extrato) para o saldo calculado bater com o banco.`);
 }
 
+/* ---------- Resultados (DRE) — v111 ---------- */
+const GRUPOS_DRE=[['receita_bruta','Receita operacional bruta'],['impostos','Impostos'],['despesa_variavel','Despesas variáveis (custo dos serviços)'],['despesa_operacional','Despesas operacionais'],
+  ['receita_financeira','Receitas financeiras'],['despesa_financeira','Despesas financeiras'],['fora_resultado','Fora do resultado (só mexe no caixa)']];
+function grupoDe(cat){const c=F.cats.find(x=>semAc(x.nome)===semAc(cat||''));return c?c.grupo:null;}
+// cada item: {mes:'AAAA-MM', cat, grupo, valor (+ receita / − despesa)}
+function itensDRE(){
+  const reg=F.dre.regime,out=[];
+  const add=(d,cat,valor,grupoForcado)=>{if(!d||!valor)return;let g=grupoForcado||grupoDe(cat);let c=cat||'Sem categoria';
+    if(!g){g=valor>0?'receita_financeira':'despesa_operacional';c=c+' (fora do plano)';}
+    out.push({mes:String(d).slice(0,7),cat:c,grupo:g,valor:Number(valor)});};
+  F.movs.forEach(m=>{if(ehTransf(m)||!movValido(m))return;if(semAc(m.categoria)===semAc('Fatura do cartão'))return; // a fatura entra pelas compras do cartão
+    if(reg==='competencia'&&m.vinculo_tipo==='nota')return; // na competência a receita vem da nota fiscal
+    add(reg==='competencia'?(m.competencia||m.data):m.data,m.categoria,m.valor);});
+  // compras dos cartões (Saídas e cartões do CRM): caixa = mês da fatura; competência = data da compra
+  F.sdCartao.forEach(s=>add(reg==='competencia'?s.data:(s.fatura||s.data),s.categoria||'Sem categoria',-Number(s.valor||0)));
+  if(reg==='competencia'){
+    F.notasTodas.forEach(n=>{const d=n.competencia||n.data_emissao;add(d,'Recebimento de cliente',Number(n.valor||0),'receita_bruta');
+      const ret=n.valor_liquido!=null?r2(Number(n.valor)-Number(n.valor_liquido)):0;if(ret>0)add(d,'Impostos retidos nas notas',-ret,'impostos');});
+  }
+  return out;
+}
+function telaDRE(){
+  if(!F.v111){$('conteudo').innerHTML=avisoV111();return;}
+  const ano=F.dre.ano,meses=[...Array(12)].map((_,i)=>`${ano}-${String(i+1).padStart(2,'0')}`);
+  const itens=itensDRE().filter(x=>x.mes.startsWith(ano));
+  const soma=(g,mes,cat)=>r2(itens.filter(x=>x.grupo===g&&(!mes||x.mes===mes)&&(!cat||x.cat===cat)).reduce((s,x)=>s+x.valor,0));
+  const linha=(mes)=>{const rb=soma('receita_bruta',mes),imp=soma('impostos',mes),rl=r2(rb+imp),dv=soma('despesa_variavel',mes),lb=r2(rl+dv),dop=soma('despesa_operacional',mes),lo=r2(lb+dop),rf=r2(soma('receita_financeira',mes)+soma('despesa_financeira',mes)),ll=r2(lo+rf);
+    return{rb,imp,rl,dv,lb,dop,lo,rf,ll,mb:rl?lb/rl:null,pdo:rl?-dop/rl:null,mo:rl?lo/rl:null,ml:rl?ll/rl:null};};
+  const L=meses.map(m=>linha(m)),T=linha(null);
+  const pct=v=>v==null?'<span class="mini">—</span>':`<span class="v">${(Math.abs(v)<0.0005?0:v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}%</span>`;
+  const val$=v=>v?RS(v):'<span class="mini">—</span>';
+  const catsDe=g=>[...new Set(itens.filter(x=>x.grupo===g).map(x=>x.cat))].sort();
+  const aberto=g=>!!F.dre.abertos[g];
+  const linhaGrupo=(g,nome,k)=>`<tr class="clic" onclick="F.dre.abertos['${g}']=!F.dre.abertos['${g}'];telaDRE()"><td>${aberto(g)?'▾':'▸'} ${esc(nome)}</td>${L.map(l=>`<td class="num">${val$(l[k])}</td>`).join('')}<td class="num"><strong>${val$(T[k])}</strong></td></tr>`+
+    (aberto(g)?catsDe(g).map(c=>`<tr><td style="padding-left:28px" class="mini">${esc(c)}</td>${meses.map(m=>`<td class="num mini">${val$(soma(g,m,c))}</td>`).join('')}<td class="num mini">${val$(soma(g,null,c))}</td></tr>`).join(''):'');
+  const linhaTot=(nome,k,forte)=>`<tr class="${forte?'total':''}"><td>${esc(nome)}</td>${L.map(l=>`<td class="num">${val$(l[k])}</td>`).join('')}<td class="num">${val$(T[k])}</td></tr>`;
+  const linhaPct=(nome,k)=>`<tr><td class="mini">${esc(nome)}</td>${L.map(l=>`<td class="num mini">${pct(l[k])}</td>`).join('')}<td class="num mini">${pct(T[k])}</td></tr>`;
+  const fora=[...new Set(itens.filter(x=>/\(fora do plano\)$/.test(x.cat)).map(x=>x.cat.replace(/ \(fora do plano\)$/,'')))];
+  const fr=soma('fora_resultado');
+  const anos=[];for(let a=Number(hoje().slice(0,4))+1;a>=2024;a--)anos.push([String(a),String(a)]);
+  $('conteudo').innerHTML=`
+    <div class="cab"><div><h2>Resultados (DRE)</h2><div class="sub">Demonstrativo de resultados mês a mês, montado pelo plano de contas. <strong>Regime de caixa</strong>: o que entrou e saiu das contas (compras do cartão no mês da fatura). <strong>Regime de competência</strong>: receita pelas notas fiscais emitidas (com as retenções em impostos) e despesas pelo mês de competência (compras do cartão na data da compra). Transferências e a "Fatura do cartão" não entram: as compras do cartão vêm de Saídas e cartões.</div></div>
+      <div class="acoes"><select class="btn" onchange="F.dre.ano=this.value;telaDRE()">${opts(anos,ano)}</select>
+        <div class="seg"><button class="${F.dre.regime==='caixa'?'ativo':''}" onclick="F.dre.regime='caixa';telaDRE()">Caixa</button><button class="${F.dre.regime==='competencia'?'ativo':''}" onclick="F.dre.regime='competencia';telaDRE()">Competência</button></div>
+        <button class="btn" onclick="excelDRE()">Excel</button><button class="btn" onclick="window.print()">Imprimir</button></div></div>
+    ${fora.length?`<div class="aviso alerta">Categorias usadas que não estão no plano de contas (entram como despesa operacional ou receita financeira): ${fora.map(esc).join(', ')}. <a href="#" onclick="ir('plano');return false">Arrumar no plano de contas</a></div>`:''}
+    ${F.dre.regime==='competencia'&&!ehAdmin()?'<div class="aviso info">As notas fiscais só aparecem para o administrador: no seu login a receita por competência fica sem elas.</div>':''}
+    <div class="caixa tabela-wrap"><table class="t fluxo"><thead><tr><th>Plano de contas</th>${meses.map(m=>`<th class="num">${esc(nomeMesCurto(m+'-01'))}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>
+      ${linhaGrupo('receita_bruta','Receita operacional bruta','rb')}
+      ${linhaGrupo('impostos','(−) Impostos','imp')}
+      ${linhaTot('Receita operacional líquida','rl',true)}
+      ${linhaGrupo('despesa_variavel','(−) Despesas variáveis','dv')}
+      ${linhaTot('Lucro bruto','lb',true)}${linhaPct('Margem bruta','mb')}
+      ${linhaGrupo('despesa_operacional','(−) Despesas operacionais','dop')}${linhaPct('% despesas operacionais','pdo')}
+      ${linhaTot('Lucro operacional','lo',true)}${linhaPct('Margem operacional','mo')}
+      <tr class="clic" onclick="F.dre.abertos.rf=!F.dre.abertos.rf;telaDRE()"><td>${F.dre.abertos.rf?'▾':'▸'} Resultado financeiro</td>${L.map(l=>`<td class="num">${val$(l.rf)}</td>`).join('')}<td class="num"><strong>${val$(T.rf)}</strong></td></tr>
+      ${F.dre.abertos.rf?['receita_financeira','despesa_financeira'].map(g=>catsDe(g).map(c=>`<tr><td style="padding-left:28px" class="mini">${esc(c)}</td>${meses.map(m=>`<td class="num mini">${val$(soma(g,m,c))}</td>`).join('')}<td class="num mini">${val$(soma(g,null,c))}</td></tr>`).join('')).join(''):''}
+      ${linhaTot('Lucro líquido','ll',true)}${linhaPct('Margem líquida','ml')}
+    </tbody></table></div>
+    <div class="mini" style="margin-top:8px">Fora do resultado no ano (aportes, retiradas, empréstimos, transferências): ${RS(fr)}. Clique nas linhas com ▸ para abrir as categorias.</div>`;
+  F.dre.ultimo={meses,L,T};
+}
+function excelDRE(){
+  const u=F.dre.ultimo;if(!u)return;
+  const nomes=[['Receita operacional bruta','rb'],['(−) Impostos','imp'],['Receita operacional líquida','rl'],['(−) Despesas variáveis','dv'],['Lucro bruto','lb'],['Margem bruta %','mb'],['(−) Despesas operacionais','dop'],['% despesas operacionais','pdo'],['Lucro operacional','lo'],['Margem operacional %','mo'],['Resultado financeiro','rf'],['Lucro líquido','ll'],['Margem líquida %','ml']];
+  const linhas=nomes.map(([n,k])=>{const o={'Plano de contas':n};u.meses.forEach((m,i)=>{const v=u.L[i][k];o[nomeMesCurto(m+'-01')]=v==null?'':(/%/.test(n)?r2(v*100):v);});const t=u.T[k];o.Total=t==null?'':(/%/.test(n)?r2(t*100):t);return o;});
+  const ws=XLSX.utils.json_to_sheet(linhas),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'DRE');XLSX.writeFile(wb,`DRE ${F.dre.ano} ${F.dre.regime==='caixa'?'CAIXA':'COMPETENCIA'}.xlsx`);
+}
+
+/* ---------- Plano de contas — v111 ---------- */
+function telaPlano(){
+  if(!F.v111){$('conteudo').innerHTML=avisoV111();return;}
+  const usadas=new Map();F.movs.forEach(m=>{if(m.categoria)usadas.set(m.categoria,(usadas.get(m.categoria)||0)+1);});F.tits.forEach(t=>{if(t.categoria)usadas.set(t.categoria,(usadas.get(t.categoria)||0)+1);});F.sdCartao.forEach(s=>{if(s.categoria)usadas.set(s.categoria,(usadas.get(s.categoria)||0)+1);});
+  const fora=[...usadas.keys()].filter(c=>!grupoDe(c)).sort();
+  $('conteudo').innerHTML=`
+    <div class="cab"><div><h2>Plano de contas</h2><div class="sub">Cada categoria pertence a um grupo do DRE. As categorias das Saídas e cartões do CRM entram com o mesmo nome. Mudar o grupo muda o DRE inteiro (inclusive os meses passados).</div></div>
+      <div class="acoes"><button class="btn btn-p" onclick="abrirCategoria(null)">+ Categoria</button></div></div>
+    ${fora.length?`<div class="aviso alerta"><strong>Usadas e fora do plano:</strong> ${fora.map(c=>`<button class="btn-link" onclick="abrirCategoria(null,'${esc(c).replace(/'/g,"\\'")}')">${esc(c)}</button> (${usadas.get(c)})`).join(' · ')}<br>Clique para incluir no plano escolhendo o grupo.</div>`:''}
+    ${GRUPOS_DRE.map(([g,n])=>{const l=F.cats.filter(c=>c.grupo===g).sort((a,b)=>(a.ordem||0)-(b.ordem||0)||a.nome.localeCompare(b.nome));return`<div class="sec">${esc(n)}</div><div class="caixa tabela-wrap"><table class="t"><tbody>${l.map(c=>`<tr class="clic ${c.ativo===false?'fora':''}" onclick="abrirCategoria('${c.id}')"><td>${esc(c.nome)}${c.ativo===false?' <span class="badge b-cinza">inativa</span>':''}</td><td class="num mini">${usadas.get(c.nome)||0} uso(s)</td></tr>`).join('')||'<tr><td class="vazio">Nenhuma categoria.</td></tr>'}</tbody></table></div>`;}).join('')}`;
+}
+function abrirCategoria(id,nomeNovo){
+  const c=id?F.cats.find(x=>x.id===id):null;
+  abrirDrawer(c?esc(c.nome):'Nova categoria',`<div class="form">
+    <div class="campo full"><label>Nome</label><input type="text" id="ct-nome" value="${esc(c?c.nome:nomeNovo||'')}"></div>
+    <div class="campo"><label>Grupo no DRE</label><select id="ct-grupo">${opts(GRUPOS_DRE,c?c.grupo:'despesa_operacional')}</select></div>
+    <div class="campo"><label>Ordem</label><input type="number" id="ct-ordem" value="${esc(c?c.ordem:0)}"></div>
+    <div class="campo full"><label class="checkline"><input type="checkbox" id="ct-ativo" ${!c||c.ativo!==false?'checked':''}> Em uso (aparece na lista ao lançar)</label></div></div>
+    ${c?'<div class="dica">Mudar o nome troca também nos lançamentos e contas que já usam esta categoria (menos os de período fechado).</div>':''}
+    <div class="botoes">${c&&ehAdmin()?`<button class="btn btn-x" onclick="excluirCategoria('${c.id}')">Excluir</button>`:''}<button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarCategoria(${c?`'${c.id}'`:'null'})">Salvar</button></div>`);
+}
+async function salvarCategoria(id){
+  const nome=val('ct-nome');if(!nome){alert('Informe o nome.');return;}
+  const reg={nome,grupo:$('ct-grupo').value,ordem:Number(val('ct-ordem')||0),ativo:$('ct-ativo').checked};
+  const c=id?F.cats.find(x=>x.id===id):null;
+  const{error}=id?await sb.from('fin_categorias').update(reg).eq('id',id):await sb.from('fin_categorias').insert(reg);
+  if(error){alert(/duplicate|unique/i.test(error.message)?'Já existe uma categoria com esse nome.':'Não foi possível salvar: '+error.message);return;}
+  if(c&&c.nome!==nome){
+    const r1=await sb.from('fin_movimentos').update({categoria:nome}).eq('categoria',c.nome);
+    const r2_=await sb.from('fin_titulos').update({categoria:nome}).eq('categoria',c.nome);
+    if(r1.error||r2_.error)alert('A categoria foi renomeada, mas alguns lançamentos não mudaram (período fechado?): '+((r1.error||r2_.error).message));
+  }
+  fecharDrawer();await recarregar();toast('Categoria salva');
+}
+async function excluirCategoria(id){const c=F.cats.find(x=>x.id===id);if(!c)return;
+  if(!confirm(`Excluir "${c.nome}" do plano? Os lançamentos com essa categoria ficam "fora do plano". Para só esconder da lista, desmarque "Em uso".`))return;
+  const{error}=await sb.from('fin_categorias').delete().eq('id',id);if(erroSB(error))return;fecharDrawer();await recarregar();}
+
+/* ---------- Pré-lançamentos (WhatsApp e arquivos) — v111 ---------- */
+function telaPre(){
+  if(!F.v111){$('conteudo').innerHTML=avisoV111();return;}
+  const pend=F.pre.filter(p=>p.situacao==='pendente'),dec=F.pre.filter(p=>p.situacao!=='pendente').slice(0,20);
+  const cfg=F.cfg;
+  $('conteudo').innerHTML=`
+    <div class="cab"><div><h2>Pré-lançamentos</h2><div class="sub">Notas, recibos, cupons, boletos e comprovantes que a equipe manda pelo WhatsApp da empresa (ou que você envia aqui). A IA lê o arquivo e preenche; o financeiro confere e aprova como conta a pagar/receber ou como lançamento já pago. Nada entra no caixa sem aprovação.</div></div>
+      <div class="acoes"><label class="btn btn-p" style="cursor:pointer">+ Enviar arquivos<input type="file" multiple accept="image/*,application/pdf" style="display:none" onchange="novosPre(this.files);this.value=''"></label></div></div>
+    <div class="aviso info"><strong>Como a equipe manda:</strong> foto ou PDF para o WhatsApp da empresa, com uma destas palavras na legenda: <em>${esc((cfg.whatsapp_palavras||'').split('|').join(', '))}</em> (ex.: "nota do combustível do caminhão", "recibo do almoço da equipe"). Vale para quem tem o celular na ficha de funcionário${(cfg.whatsapp_fones||[]).length?' e para os celulares extras da configuração':''}. ${cfg.whatsapp_ativo===false?'<strong>Recebimento pelo WhatsApp desligado.</strong>':''} <a href="#" onclick="configPre();return false">configurar</a></div>
+    ${pend.length?pend.map(p=>cartaoPre(p)).join(''):'<div class="aviso ok">Nenhum pré-lançamento esperando.</div>'}
+    <div id="pre-wa"></div>
+    ${dec.length?`<div class="sec" style="margin-top:22px">Últimos decididos</div><div class="caixa tabela-wrap"><table class="t"><tbody>${dec.map(p=>`<tr><td>${new Date(p.criado_em).toLocaleDateString('pt-BR')}</td><td>${esc(p.remetente||'')}<div class="mini">${esc(p.texto||p.nome_arquivo||'')}</div></td>
+      <td>${p.situacao==='aprovado'?'<span class="badge b-ok">aprovado</span>':'<span class="badge b-cinza">recusado</span>'}<div class="mini">${esc(p.decidido_por||'')}${p.motivo?' · '+esc(p.motivo):''}</div></td>
+      <td>${p.arquivo?`<button class="btn-link" onclick="abrirAnexo(anexoDoPre(preDe('${p.id}')))">arquivo</button>`:''}${p.movimento_id?` · <button class="btn-link" onclick="abrirLancamento('${p.movimento_id}')">lançamento</button>`:''}${p.titulo_id?` · <button class="btn-link" onclick="abrirTitulo('t|${p.titulo_id}')">conta</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+  pend.forEach(p=>{if(p.arquivo&&/^image\//.test(p.mime||'image/'))miniaturaPre(p);});
+  lerPendentesIA();
+  if(ehAdmin())outrosWhatsApp();
+}
+function cartaoPre(p){
+  const d=p.ia||{};
+  return`<div class="caixa" style="padding:14px 16px;margin-bottom:12px;display:grid;grid-template-columns:120px 1fr auto;gap:16px;align-items:start">
+    <div id="pre-img-${p.id}" style="width:120px;height:120px;border-radius:8px;background:#eef1f5;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer" onclick="abrirAnexo(anexoDoPre(preDe('${p.id}')))"><span class="mini">${/pdf/i.test(p.mime||p.nome_arquivo||'')?'PDF':'arquivo'}</span></div>
+    <div><div><strong>${esc(p.remetente||'Enviado aqui')}</strong> <span class="mini">${new Date(p.criado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})} · ${p.origem==='whatsapp'?'WhatsApp':'enviado no sistema'}</span></div>
+      ${p.texto?`<div class="mini" style="font-size:13px">"${esc(p.texto)}"</div>`:''}
+      <div style="margin-top:6px;font-size:13px">${p.ia?(p.ia.nao_e_documento?'<span class="badge b-alerta">a IA não reconheceu um documento financeiro</span>':
+        `${esc(d.descricao||'')} · <strong>${d.valor?R(d.valor):'sem valor'}</strong>${d.vencimento?' · vence '+fmtD(d.vencimento):''}${d.data_pagamento?' · pago em '+fmtD(d.data_pagamento):''}${d.categoria?' · '+esc(d.categoria):''}${d.favorecido?'<div class="mini">'+esc(d.favorecido)+'</div>':''}<span class="badge ${d.confianca==='alta'?'b-ok':d.confianca==='baixa'?'b-alerta':'b-cinza'}">IA: confiança ${esc(d.confianca||'')}</span>`)
+        :p.ia_erro?`<span class="badge b-alerta">IA: ${esc(p.ia_erro)}</span> <button class="btn-link" onclick="lerPreIA('${p.id}',true)">tentar de novo</button>`:'<span class="mini" id="pre-ia-'+p.id+'">aguardando leitura da IA…</span>'}</div></div>
+    <div class="acoes" style="flex-direction:column;align-items:stretch">
+      <button class="btn btn-p" onclick="abrirTitulo(null,'${d.tipo==='receber'?'receber':'pagar'}',{pre:'${p.id}'})">Conta a ${d.tipo==='receber'?'receber':'pagar'}</button>
+      <button class="btn" onclick="abrirLancamento(null,{pre:'${p.id}'})">Já pago: lançar no caixa</button>
+      <button class="btn btn-x" onclick="recusarPre('${p.id}')">Recusar</button></div></div>`;
+}
+async function miniaturaPre(p){const a=partesAnexo(anexoDoPre(p));const{data}=await sb.storage.from(a.bucket).createSignedUrl(a.caminho,600);const e=$('pre-img-'+p.id);if(data&&e)e.innerHTML=`<img src="${esc(data.signedUrl)}" style="width:100%;height:100%;object-fit:cover">`;}
+async function lerPreIA(id,forcar){
+  const p=preDe(id);if(!p||!p.arquivo)return;if(p.ia&&!forcar)return;
+  try{const r=await lerIA(anexoDoPre(p),p.texto);const ia=r.nao_e_documento?{nao_e_documento:true}:r.dados;
+    await sb.from('fin_prelancamentos').update({ia,ia_em:new Date().toISOString(),ia_erro:null}).eq('id',id);Object.assign(p,{ia,ia_erro:null});}
+  catch(e){await sb.from('fin_prelancamentos').update({ia_erro:String(e.message).slice(0,300)}).eq('id',id);Object.assign(p,{ia_erro:e.message});}
+  if(F.sec==='prelanc')telaPre();
+}
+let lendoPre=false;
+async function lerPendentesIA(){if(lendoPre)return;lendoPre=true;try{for(const p of F.pre.filter(x=>x.situacao==='pendente'&&!x.ia&&!x.ia_erro&&x.arquivo)){await lerPreIA(p.id);}}finally{lendoPre=false;}}
+async function novosPre(files){
+  for(const f of [...(files||[])]){const c=await enviarAnexo(f);if(!c)continue;
+    const{error}=await sb.from('fin_prelancamentos').insert({origem:'manual',bucket:'financeiro',arquivo:c,mime:f.type||null,nome_arquivo:f.name,remetente:meuNome(),criado_por:meuNome()});if(erroSB(error))return;}
+  await recarregar();toast('Arquivos enviados: a IA está lendo');
+}
+async function recusarPre(id){const m=prompt('Motivo da recusa (ex.: não é despesa da empresa, foto repetida):','');if(m===null)return;
+  const{error}=await sb.from('fin_prelancamentos').update({situacao:'recusado',motivo:m||null,decidido_por:meuNome(),decidido_em:new Date().toISOString()}).eq('id',id);if(erroSB(error))return;await recarregar();}
+async function outrosWhatsApp(){
+  const{data,error}=await sb.from('whatsapp_mensagens').select('id,fone,nome,tipo,texto,arquivo,midia_mime,midia_nome,data,funcionario_id').eq('direcao','recebida').in('tipo',['image','document']).not('arquivo','is',null).gte('data',somaDias(hoje(),-7)).order('data',{ascending:false}).limit(40);
+  if(error||!data)return;const usados=new Set(F.pre.map(p=>p.whatsapp_id));const l=data.filter(m=>!usados.has(m.id));const e=$('pre-wa');if(!e||!l.length)return;
+  e.innerHTML=`<div class="sec" style="margin-top:22px">Outras fotos e documentos recebidos no WhatsApp (7 dias)</div><div class="mini" style="margin-bottom:6px">Não viraram pré-lançamento (sem a palavra na legenda ou de celular que não é da equipe). Só o administrador vê esta lista.</div>
+    <div class="caixa tabela-wrap"><table class="t"><tbody>${l.map(m=>`<tr><td>${new Date(m.data).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(m.nome||m.fone)}<div class="mini">${esc(m.texto||m.midia_nome||m.tipo)}</div></td><td><button class="btn" onclick="waParaPre('${m.id}')">Usar como pré-lançamento</button></td></tr>`).join('')}</tbody></table></div>`;
+  F.waOutros=l;
+}
+async function waParaPre(id){const m=(F.waOutros||[]).find(x=>x.id===id);if(!m)return;
+  const{error}=await sb.from('fin_prelancamentos').insert({origem:'whatsapp',whatsapp_id:m.id,remetente:m.nome||m.fone,fone:m.fone,funcionario_id:m.funcionario_id,bucket:'whatsapp',arquivo:m.arquivo,mime:m.midia_mime,nome_arquivo:m.midia_nome,texto:m.texto,criado_por:meuNome()});
+  if(erroSB(error))return;await recarregar();}
+function configPre(){
+  const c=F.cfg;
+  abrirDrawer('Pré-lançamentos pelo WhatsApp',`<div class="form">
+    <div class="campo full"><label class="checkline"><input type="checkbox" id="cp-ativo" ${c.whatsapp_ativo!==false?'checked':''}> Criar pré-lançamento com as fotos/PDFs recebidos no WhatsApp</label></div>
+    <div class="campo full"><label>Palavras na legenda (separadas por vírgula)</label><input type="text" id="cp-pal" value="${esc((c.whatsapp_palavras||'').split('|').join(', '))}"><div class="dica">Basta uma delas na legenda. Deixe vazio para aceitar toda foto/PDF da equipe.</div></div>
+    <div class="campo full"><label>Celulares extras (além dos funcionários com celular na ficha)</label><input type="text" id="cp-fones" value="${esc((c.whatsapp_fones||[]).join(', '))}" placeholder="ex.: 21999998888, 21988887777"><div class="dica">Sócios e pessoas do escritório que não estão no cadastro de funcionários.</div></div></div>
+    <div class="botoes"><button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarConfigPre()">Salvar</button></div>`);
+}
+async function salvarConfigPre(){
+  const pal=(val('cp-pal')||'').split(',').map(s=>s.trim()).filter(Boolean).map(s=>s.replace(/[|()\[\]\\.*+?^$]/g,'')).join('|');
+  const fones=(val('cp-fones')||'').split(',').map(s=>s.replace(/\D/g,'')).filter(s=>s.length>=8);
+  fecharDrawer();await salvarConfig({whatsapp_ativo:$('cp-ativo')?$('cp-ativo').checked:true,whatsapp_palavras:pal,whatsapp_fones:fones});
+}
+const avisoV111=()=>`<div class="aviso erro">Esta tela precisa da migração <strong>migracao_crm_v111_financeiro_dre_bloqueio_prelancamentos.sql</strong>. Rode no SQL Editor do Supabase e recarregue a página.</div>`;
+
+/* ---------- Bloqueio de período ---------- */
+async function fecharPeriodo(ate){
+  if(!ehAdmin())return;
+  if(ate&&!confirm(`Fechar o período até ${fmtD(ate)}? Ninguém poderá criar, alterar ou apagar lançamentos com data até esse dia (o ASAAS continua lançando o que o banco informar).`))return;
+  if(!ate&&!confirm('Reabrir todos os períodos?'))return;
+  await salvarConfig({bloqueado_ate:ate||null,bloqueado_por:ate?meuNome():null});
+}
+
 /* ---------- Contas bancárias e ligação com o ASAAS ---------- */
 function telaContas(){
   const cfg=F.cfg,asa=F.contas.find(c=>c.integracao==='asaas');
@@ -967,6 +1267,7 @@ function telaContas(){
       <div class="sec" style="margin-top:0">Configuração</div>
       <div class="form" style="max-width:640px">
         <div class="campo"><label>Início do controle</label><input type="date" value="${esc(cfg.inicio_controle||'')}" onchange="salvarConfig({inicio_controle:this.value||null})"><div class="dica">Pagamentos, mensalidades e faturas do CRM que venceram antes desta data não aparecem como "a pagar" (as notas fiscais em aberto aparecem sempre).</div></div>
+        <div class="campo"><label>Período fechado até</label><input type="date" value="${esc(cfg.bloqueado_ate||'')}" ${ehAdmin()?'':'disabled'} onchange="fecharPeriodo(this.value||null)"><div class="dica">${cfg.bloqueado_ate?'Fechado por '+esc(cfg.bloqueado_por||'')+'. ':''}Lançamentos e baixas até esta data ficam travados (só o administrador fecha e reabre).${ehAdmin()?` <button class="btn-link" onclick="fecharPeriodo('${somaDias(inicioMes(hoje()),-1)}')">Fechar até o fim do mês passado</button>`:''}</div></div>
         <div class="campo"><label>Dia do vencimento da fatura do cartão</label><input type="number" min="1" max="28" value="${esc(cfg.dia_venc_fatura||10)}" onchange="salvarConfig({dia_venc_fatura:Number(this.value)||10})"><div class="dica">A fatura de cada mês (soma das compras em Saídas e cartões) entra como conta a pagar neste dia.</div></div>
       </div>
     </div>`;
