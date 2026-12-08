@@ -1533,6 +1533,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <div class="subaba" data-rh="envio">Envio à contabilidade</div>
       <div class="subaba" data-rh="comunicacao" id="rh-sub-comunicacao">Comunicação interna</div>
       <div class="subaba" data-rh="assinaturas">Assinaturas</div>
+      <div class="subaba" data-rh="equipamentos">Equipamentos</div>
       <div class="subaba" data-rh="politicas" id="rh-sub-politicas">Políticas</div>
       <div class="subaba" data-rh="denuncias" id="rh-sub-denuncias">Denúncias <span id="rh-den-badge"></span></div>
       <div class="subaba" data-rh="curriculos" id="rh-sub-curriculos">Currículos</div>
@@ -1681,6 +1682,25 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       </div>
 
       <!-- v30: assinatura eletrônica do ponto pelos funcionários -->
+      <!-- v109: quadro geral dos equipamentos (com quem está cada um) -->
+      <div class="painel-rh" id="rh-p-equipamentos">
+        <div class="kpis" id="eq-kpis"></div>
+        <div class="filtros">
+          <input type="search" id="eq-busca" placeholder="Buscar por equipamento, série/placa ou funcionário" oninput="renderRHEquip()">
+          <select id="eq-tipo" onchange="renderRHEquip()"></select>
+          <select id="eq-sit" onchange="renderRHEquip()">
+            <option value="com">Com os funcionários</option>
+            <option value="desligados">Com funcionários desligados</option>
+            <option value="semtermo">Sem termo gerado</option>
+            <option value="devolvidos">Devolvidos</option>
+            <option value="problema">Devolvidos com avaria ou não devolvidos</option>
+            <option value="todos">Todos</option>
+          </select>
+          <span class="dica" id="eq-contagem"></span>
+        </div>
+        <div class="tabela-wrap"><table class="tabela" id="tabela-equip"></table></div>
+      </div>
+
       <div class="painel-rh" id="rh-p-assinaturas">
         <div class="barra-acoes" style="margin-bottom:10px"><span></span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sec" id="as-btn-assrep" onclick="$('as-assrep-arq').click()" title="Imagem da assinatura do representante da empresa (André). Ela sai automaticamente nos termos de adesão e nas declarações de premiação">Assinatura do representante</button><input type="file" id="as-assrep-arq" accept="image/png,image/jpeg" style="display:none" onchange="enviarAssinaturaRep(this.files[0]);this.value=''"><button class="btn-sec" id="as-btn-termos" onclick="gerarTermosAdesao()" title="Preenche o termo de adesão com os dados da empresa e de cada funcionário que usa o ponto eletrônico e guarda em Documentos">Gerar termos de adesão preenchidos</button></div></div>
         <div class="info-box" id="as-info" style="display:block;line-height:1.5"></div>
@@ -2765,19 +2785,6 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 </div>
 
 <!-- MODAL VALE / EMPRÉSTIMO (v14) -->
-<!-- v108: devolução de equipamentos (gera o termo de devolução) -->
-<div class="modal-overlay" id="modal-equip-dev">
-  <div class="modal">
-    <h2>Devolução de equipamentos</h2>
-    <p class="dica">Marque o que está sendo devolvido agora. Os itens do mesmo dia saem num termo de devolução só.</p>
-    <div class="form-grid">
-      <div class="campo"><label>Data da devolução *</label><input type="date" id="ed-data"></div>
-    </div>
-    <div id="ed-lista" style="margin-top:8px"></div>
-    <div class="modal-btns"><button class="btn-sec" onclick="fecharModal('modal-equip-dev')">Cancelar</button><button class="btn-salvar" id="ed-btn" onclick="salvarDevolucaoEquip()">Registrar devolução e gerar termo</button></div>
-  </div>
-</div>
-
 <!-- v104: exportar ficha(s) de registro de empregado em PDF (para enviar a clientes) -->
 <div class="modal-overlay" id="modal-exp-ficha">
   <div class="modal">
@@ -3314,6 +3321,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 <div class="modal-overlay" id="modal-desligar">
   <div class="modal modal-sm">
     <h2 id="dlg-titulo">Desligar funcionário</h2>
+    <div id="dlg-equip"></div>
     <p class="modal-sub">O funcionário sai da lista de ativos, da folha e dos avisos; os documentos dele são arquivados. <strong>Nada é apagado</strong> — a ficha, os contracheques e o histórico continuam guardados (filtro <em>Desligados</em>). Lembre de mover a pasta para <em>01.2.1.2_DESLIGADOS</em> e de dar baixa no Secullum e na contabilidade.</p>
     <div class="form-grid" style="grid-template-columns:1fr">
       <div class="campo"><label>Data do desligamento (último dia trabalhado) *</label><input type="date" id="dlg-data"></div>
@@ -3324,6 +3332,19 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <button class="btn-cancelar" onclick="fecharModal('modal-desligar')">Cancelar</button>
       <button class="btn-excluir" onclick="confirmarDesligamento()">Desligar</button>
     </div>
+  </div>
+</div>
+
+<!-- v108: devolução de equipamentos (gera o termo de devolução) -->
+<div class="modal-overlay" id="modal-equip-dev">
+  <div class="modal">
+    <h2>Devolução de equipamentos</h2>
+    <p class="dica">Marque o que está sendo devolvido agora. Os itens do mesmo dia saem num termo de devolução só.</p>
+    <div class="form-grid">
+      <div class="campo"><label>Data da devolução *</label><input type="date" id="ed-data"></div>
+    </div>
+    <div id="ed-lista" style="margin-top:8px"></div>
+    <div class="modal-btns"><button class="btn-sec" onclick="fecharModal('modal-equip-dev')">Cancelar</button><button class="btn-salvar" id="ed-btn" onclick="salvarDevolucaoEquip()">Registrar devolução e gerar termo</button></div>
   </div>
 </div>
 
@@ -6992,6 +7013,7 @@ function abrirDesligamento(id){
   $('dlg-titulo').textContent='Desligar '+f.nome;
   preencherSelect($('dlg-motivo'),MOTIVOS_DESLIG.map(m=>[m,m]),'Selecione');
   $('dlg-data').value=hojeISO();$('dlg-obs').value='';
+  renderDesligEquip();
   abrirModal('modal-desligar');
 }
 async function recarregarFuncionariosRH(){
@@ -7006,6 +7028,9 @@ async function confirmarDesligamento(){
   const data=$('dlg-data').value,motivo=$('dlg-motivo').value,obs=$('dlg-obs').value.trim();
   if(!data){alert('Informe a data do desligamento (último dia trabalhado).');return;}
   if(!motivo){alert('Escolha o motivo do desligamento.');return;}
+  // v109: avisa (sem impedir) o que ainda está com o funcionário
+  const pend=equipComFunc(f.id);
+  if(pend.length&&!confirm(`${f.nome} ainda está com:\n\n${pend.map(c=>'- '+c.descricao+(c.identificacao?' ('+identEquip(c)+')':'')).join('\n')}\n\nO certo é registrar a devolução antes (ou marcar "não devolvido", para o desconto entrar na rescisão). Desligar mesmo assim?`))return;
   let r=await sb.from('funcionarios').update({ativo:false,data_desligamento:data,motivo_desligamento:motivo,obs_desligamento:obs||null}).eq('id',f.id);
   if(r.error&&/desligamento/i.test(r.error.message||'')){
     if(!confirm('A migração v57 ainda não foi rodada no Supabase: a data e o motivo NÃO serão guardados.\n\nDesligar mesmo assim?'))return;
@@ -10517,9 +10542,9 @@ function renderRH(){
   if(['comunicacao','politicas','denuncias'].includes(rhSub)&&!PERM.rhEditar)rhSub='funcionarios';
   ['rh-sub-comunicacao','rh-sub-politicas','rh-sub-denuncias'].forEach(id=>$(id).style.display=PERM.rhEditar?'':'none');
   document.querySelectorAll('#rh-subabas .subaba').forEach(s=>s.classList.toggle('ativo',s.dataset.rh===rhSub));
-  ['funcionarios','vales','contracheques','envio','comunicacao','assinaturas','politicas','denuncias'].forEach(p=>$('rh-p-'+p).classList.toggle('ativo',p===rhSub));
+  ['funcionarios','vales','contracheques','envio','comunicacao','assinaturas','equipamentos','politicas','denuncias'].forEach(p=>$('rh-p-'+p).classList.toggle('ativo',p===rhSub));
   renderAvisosRH();
-  ({funcionarios:renderRHFuncionarios,vales:renderRHVales,contracheques:renderRHContracheques,envio:renderRHEnvio,comunicacao:renderComunicados,assinaturas:renderAssinaturasPonto,politicas:renderPoliticasRH,denuncias:renderDenunciasRH}[rhSub]||(()=>{}))();
+  ({funcionarios:renderRHFuncionarios,vales:renderRHVales,contracheques:renderRHContracheques,envio:renderRHEnvio,comunicacao:renderComunicados,assinaturas:renderAssinaturasPonto,equipamentos:renderRHEquip,politicas:renderPoliticasRH,denuncias:renderDenunciasRH}[rhSub]||(()=>{}))();
 }
 function tagEmpresa(f){const e=empresaPorId(f.empresa_id);return e?` <span class="card-empresa-tag tag-${esc(e.sigla)}">${esc(e.sigla)}</span>`:'';}
 function renderRHFuncionarios(){
@@ -10881,8 +10906,10 @@ async function salvarEntregaEquip(){
     toast('Entrega registrada — termo de responsabilidade guardado em Documentos');}
   catch(e){if(win)win.close();console.error(e);alert('A entrega foi registrada, mas o termo não foi gerado: '+(e.message||e));}
 }
-function abrirDevolucaoEquip(id){
-  const com=todasCautelas.filter(c=>c.funcionario_id===fichaId&&!c.devolvido_em);if(!com.length)return;
+let eqDevFid=null;
+function abrirDevolucaoEquip(id,fid){
+  eqDevFid=fid||fichaId;
+  const com=equipComFunc(eqDevFid);if(!com.length)return;
   $('ed-data').value=hojeISO();
   $('ed-lista').innerHTML=com.map(c=>`<div style="border:1px solid var(--borda);border-radius:8px;padding:8px 10px;margin-bottom:6px">
     <label class="campo-check" style="margin:0"><input type="checkbox" data-ed-id="${esc(c.id)}" ${!id||c.id===id?'checked':''}><span><strong>${esc(c.descricao)}</strong>${c.marca_modelo?' · '+esc(c.marca_modelo):''}${c.identificacao?' · '+esc(c.identificacao):''} <span class="dica" style="margin:0">entregue em ${esc(fmtData(c.entregue_em))}</span></span></label>
@@ -10891,7 +10918,8 @@ function abrirDevolucaoEquip(id){
   abrirModal('modal-equip-dev');
 }
 async function salvarDevolucaoEquip(){
-  if(!PERM.rhEditar||!fichaId)return;
+  const fid=eqDevFid||fichaId;
+  if(!PERM.rhEditar||!fid)return;
   const data=$('ed-data').value;if(!data){alert('Informe a data da devolução.');return;}
   const ids=[...$('ed-lista').querySelectorAll('[data-ed-id]:checked')].map(c=>c.dataset.edId);
   if(!ids.length){alert('Marque pelo menos um equipamento.');return;}
@@ -10904,11 +10932,11 @@ async function salvarDevolucaoEquip(){
   const win=window.open('','_blank');if(win)win.document.write('<p style="font-family:Arial;padding:30px">Gerando o termo de devolução…</p>');
   try{
     for(const p of pend){const{error}=await sb.from('equipamento_cautelas').update({devolvido_em:data,estado_devolucao:p.est,obs_devolucao:p.obs||null,atualizado_em:new Date().toISOString()}).eq('id',p.id);if(error)throw error;}
-    await carregarCautelas();fecharModal('modal-equip-dev');renderFichaEquip();
-    const r=await guardarTermoEquip(fichaId,data,'devolucao');renderFichaEquip();
+    await carregarCautelas();fecharModal('modal-equip-dev');atualizarTelasEquip();
+    const r=await guardarTermoEquip(fid,data,'devolucao');atualizarTelasEquip();
     if(r&&win)win.location.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'}));else if(win)win.close();
     toast('Devolução registrada — termo de devolução guardado em Documentos');
-  }catch(e){if(win)win.close();console.error(e);alert('Não foi possível concluir a devolução: '+(e.message||e));await carregarCautelas();renderFichaEquip();}
+  }catch(e){if(win)win.close();console.error(e);alert('Não foi possível concluir a devolução: '+(e.message||e));await carregarCautelas();atualizarTelasEquip();}
   finally{btn.disabled=false;}
 }
 async function excluirCautela(id){
@@ -10921,6 +10949,46 @@ async function excluirCautela(id){
     else if(c.documento_id){await sb.from('documentos').update({situacao:'substituido',atualizado_em:new Date().toISOString()}).eq('id',c.documento_id);await carregarDocumentos();}}
   catch(e){console.error(e);alert('O registro foi excluído, mas o termo não foi atualizado: '+(e.message||e));}
   renderFichaEquip();
+}
+function equipComFunc(fid){return todasCautelas.filter(c=>c.funcionario_id===fid&&!c.devolvido_em);}
+// redesenha o que estiver aberto: ficha, janela de desligamento e quadro geral do RH
+function atualizarTelasEquip(){
+  if($('modal-ficha').classList.contains('aberto'))renderFichaEquip();
+  if($('modal-desligar').classList.contains('aberto'))renderDesligEquip();
+  if(typeof tabAtual!=='undefined'&&tabAtual==='rh'&&rhSub==='equipamentos')renderRHEquip();
+}
+// v109: no desligamento, mostra o que ainda está com o funcionário (só avisa; não impede)
+function renderDesligEquip(){
+  const el=$('dlg-equip');if(!el)return;const pend=desligId?equipComFunc(desligId):[];
+  el.innerHTML=pend.length?`<div class="info-box" style="display:block;border-left:4px solid var(--vermelho);background:#fff5f5;line-height:1.5;margin:8px 0">
+    <strong>Ainda está com o funcionário:</strong><ul style="margin:6px 0 6px 18px;padding:0">${pend.map(c=>`<li>${esc(c.descricao)}${c.marca_modelo?' · '+esc(c.marca_modelo):''}${c.identificacao?' · '+esc(identEquip(c)):''} <span class="dica" style="margin:0">desde ${esc(fmtData(c.entregue_em))}</span></li>`).join('')}</ul>
+    <span class="dica" style="margin:0">Registre a devolução antes de desligar. O que não voltar marque como "não devolvido", para o desconto poder entrar nas verbas da rescisão.${pend.some(c=>c.tipo==='cartao')?' <strong>Bloqueie o cartão no banco hoje.</strong>':''}</span>
+    ${PERM.rhEditar?`<div style="margin-top:8px"><button class="btn-sec" type="button" onclick="abrirDevolucaoEquip(null,desligId)">Registrar devolução</button></div>`:''}</div>`:'';
+}
+// v109: quadro geral — todos os equipamentos e com quem estão
+function renderRHEquip(){
+  if(!$('tabela-equip'))return;
+  if(!v108Ok){$('eq-kpis').innerHTML='';$('tabela-equip').innerHTML='<tbody><tr><td class="vazio">Falta rodar a migração <code>supabase/migracao_crm_v108_equipamentos_termo_responsabilidade.sql</code> no Supabase.</td></tr></tbody>';return;}
+  if(!$('eq-tipo').options.length)preencherSelect($('eq-tipo'),EQUIP_TIPOS.map(t=>[t[0],t[1]]),'Todos os tipos');
+  const fOk=c=>{const f=funcPorId(c.funcionario_id);return f&&filtraEmpresa([f]).length;};
+  const base=todasCautelas.filter(fOk),com=base.filter(c=>!c.devolvido_em);
+  const desl=com.filter(c=>(funcPorId(c.funcionario_id)||{}).ativo===false),semTermo=com.filter(c=>!c.documento_id),prob=base.filter(c=>c.devolvido_em&&c.estado_devolucao&&c.estado_devolucao!=='bom');
+  const k=(r,v,sub,cor,sit)=>`<div class="kpi" style="cursor:pointer${cor?';--kpi-cor:'+cor:''}" onclick="$('eq-sit').value='${sit}';renderRHEquip()"><div class="rot">${esc(r)}</div><div class="val"${cor&&v?` style="color:${cor}"`:''}>${v}</div><div class="sub">${esc(sub)}</div></div>`;
+  $('eq-kpis').innerHTML=k('Com os funcionários',com.length,'equipamentos em uso','','com')+k('Com desligados',desl.length,'recuperar ou dar baixa',desl.length?'var(--vermelho)':'','desligados')
+    +k('Sem termo',semTermo.length,'termo ainda não gerado',semTermo.length?'#b7791f':'','semtermo')+k('Avaria / não devolvidos',prob.length,'apurar',prob.length?'var(--vermelho)':'','problema');
+  const sit=$('eq-sit').value,tipo=$('eq-tipo').value,q=norm($('eq-busca').value);
+  let l={com,desligados:desl,semtermo:semTermo,devolvidos:base.filter(c=>c.devolvido_em),problema:prob,todos:base}[sit]||com;
+  if(tipo)l=l.filter(c=>c.tipo===tipo);
+  if(q)l=l.filter(c=>{const f=funcPorId(c.funcionario_id)||{};return norm([c.descricao,c.marca_modelo,c.identificacao,f.nome,f.cargo].join(' ')).includes(q);});
+  l=[...l].sort((a,b)=>(a.devolvido_em?1:0)-(b.devolvido_em?1:0)||String(b.entregue_em).localeCompare(String(a.entregue_em)));
+  $('eq-contagem').textContent=l.length+' equipamento(s)';
+  $('tabela-equip').innerHTML=l.length?`<thead><tr><th>Equipamento</th><th>Identificação</th><th>Com quem</th><th>Desde</th><th>Situação</th><th>Termo</th></tr></thead><tbody>${l.map(c=>{const f=funcPorId(c.funcionario_id)||{},dsl=f.ativo===false&&!c.devolvido_em;
+    const st=c.devolvido_em?`devolvido em ${fmtData(c.devolvido_em)}${c.estado_devolucao&&c.estado_devolucao!=='bom'?` — <strong style="color:var(--vermelho)">${esc((EQUIP_DEV.find(d=>d[0]===c.estado_devolucao)||['',''])[1])}</strong>`:''}`:dsl?'<strong style="color:var(--vermelho)">funcionário desligado</strong>':'em uso';
+    return`<tr${dsl?' style="background:#fff5f5"':''}><td><strong>${esc(c.descricao)}</strong>${c.marca_modelo?`<div class="dica" style="margin:0">${esc(c.marca_modelo)} · ${esc(tipoEquip(c.tipo)[1])}</div>`:`<div class="dica" style="margin:0">${esc(tipoEquip(c.tipo)[1])}</div>`}</td>
+      <td>${esc(c.identificacao?identEquip(c):'—')}</td><td><button class="btn-link" onclick="abrirFicha('${esc(c.funcionario_id)}','equipamentos')">${esc(f.nome||'—')}</button>${f.cargo?`<div class="dica" style="margin:0">${esc(f.cargo)}</div>`:''}</td>
+      <td>${esc(fmtData(c.entregue_em))}</td><td>${st}</td>
+      <td>${c.documento_id?`<button class="btn-link" onclick="abrirTermoUniformes('${esc(c.documento_id)}')">abrir</button>`:PERM.rhEditar?`<button class="btn-link" onclick="gerarTermoEquipQualquer('${esc(c.funcionario_id)}','${esc(c.entregue_em)}','entrega').then(atualizarTelasEquip)">gerar</button>`:'—'}</td></tr>`;}).join('')}</tbody>`
+    :'<tbody><tr><td class="vazio">Nenhum equipamento nesta situação.</td></tr></tbody>';
 }
 async function gerarTermoEquipDia(fid,data){await gerarTermoEquipQualquer(fid,data,'entrega');}
 async function gerarTermoDevolucaoDia(fid,data){await gerarTermoEquipQualquer(fid,data,'devolucao');}
