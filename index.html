@@ -1293,7 +1293,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <div class="tabela-wrap rolagem" style="margin-bottom:16px"><table class="crg-grade" id="crg-grade"></table></div>
       <div class="barra-acoes" style="margin-top:6px"><h2 style="font-size:16px">Agenda do escritório no mês</h2><span class="dica" id="crg-esc-info" style="margin:0"></span></div>
       <div class="tabela-wrap" style="margin-bottom:16px"><table class="tabela" id="crg-agenda"></table></div>
-      <div class="barra-acoes" style="margin-top:6px"><h2 style="font-size:16px">Quem trabalhou onde (e em que dias)</h2></div>
+      <div class="barra-acoes" style="margin-top:6px"><h2 style="font-size:16px">Quem trabalhou onde (e em que dias)</h2><button class="btn-sec" onclick="excelOndeCrono()" title="Apontamento de mão de obra do mês: dias por funcionário e por contrato">Excel</button></div>
       <div class="tabela-wrap" style="margin-bottom:16px"><table class="tabela" id="crg-onde"></table></div>
       <div id="crg-inter-box"><div class="barra-acoes" style="margin-top:6px"><h2 style="font-size:16px">Intermitentes no mês → folha</h2></div>
       <div class="tabela-wrap" style="margin-bottom:16px"><table class="tabela" id="crg-intermitentes"></table></div></div>
@@ -2245,6 +2245,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     <div id="mpj-sp"></div>
     <div class="modal-btns">
       <button class="btn-sec" id="mpj-resultado" style="display:none" onclick="fecharModal('modal-projeto');abrirResultadoContrato(projetoEditandoId)">Custos × recebido</button>
+      <button class="btn-sec" id="mpj-med" style="display:none" onclick="fecharModal('modal-projeto');abrirMedicoes(projetoEditandoId)">Medições</button>
       <button class="btn-sec" id="mpj-nfp" style="display:none" onclick="fecharModal('modal-projeto');abrirNFP(null,projetoEditandoId)">Notas e pedidos</button>
       <button class="btn-sec" id="mpj-portal" style="display:none" onclick="abrirPortalContrato(projetoEditandoId)">Portal do cliente</button>
       <button class="btn-cancelar" onclick="fecharModal('modal-projeto')">Cancelar</button>
@@ -3518,6 +3519,25 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     </div>
     <div id="rc-corpo"></div>
     <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-resultado')">Fechar</button></div>
+  </div>
+</div>
+<!-- v112: medições do contrato (boletim de medição, só administrador) -->
+<div class="modal-overlay" id="modal-medicoes">
+  <div class="modal modal-lg">
+    <h2>Medições do contrato</h2>
+    <p class="modal-sub" id="med-sub"></p>
+    <div id="med-corpo"></div>
+    <div class="modal-btns">
+      <span id="med-acoes" style="display:none;gap:8px;flex-wrap:wrap;margin-right:auto">
+        <button class="btn-sec" onclick="voltarMedicoes()">Voltar à lista</button>
+        <button class="btn-sec" id="med-btn-excluir" onclick="excluirMedicao()">Excluir</button>
+        <button class="btn-sec" onclick="boletimMedicao()">Boletim (PDF)</button>
+        <button class="btn-sec" onclick="notaDaMedicao()">Lançar nota fiscal</button>
+        <button class="btn-salvar" onclick="salvarMedicao()">Salvar</button>
+      </span>
+      <button class="btn-cancelar" onclick="fecharModal('modal-medicoes')">Fechar</button>
+      <button class="btn-novo" id="med-btn-nova" onclick="novaMedicao()">+ Nova medição</button>
+    </div>
   </div>
 </div>
 <div class="modal-overlay" id="modal-lanc-contrato">
@@ -6494,6 +6514,7 @@ function abrirModalProjeto(id=null,cardId=null,clienteId=null){
   modoLeitura('modal-projeto',!PERM.projetos);
   $('mpj-portal').style.display=id&&PERM.admin?'':'none';
   $('mpj-resultado').style.display=id&&PERM.verLucro?'':'none';
+  if($('mpj-med'))$('mpj-med').style.display=id&&PERM.verLucro?'':'none';
   $('mpj-nfp').style.display=id&&PERM.verLucro?'':'none';
   abrirModal('modal-projeto');
 }
@@ -8968,6 +8989,7 @@ async function abrirResultadoContrato(pid){
   const[l,c,s]=await Promise.all([sb.from('contratos_lancamentos').select('*').order('data'),
     sb.from('cronograma').select('*').eq('situacao','ativo').not('projeto_id','is',null),
     sb.from('saidas').select('*').not('projeto_id','is',null),carregarNFP()]);
+  {const m=await sb.from('medicoes').select('projeto_id,numero,valor,itens');rcMedicoes=m.error?[]:(m.data||[]);} // v112
   rcV78=!l.error;if(l.error&&!/contratos_lancamentos|schema cache|does not exist/i.test(l.error.message||''))console.error(l.error);
   rcLanc=l.data||[];rcCrono=c.data||[];rcSaidas=(s.data||[]).filter(x=>x.projeto_id);
   preencherSelect($('rc-proj'),filtraEmpresa(todosProjetos).slice().sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo))).map(p=>[p.id,projetoRotulo(p)]),'Todos os contratos (resumo)');
@@ -9056,6 +9078,7 @@ function renderResultado(){
       ${k('Resultado',R(r.resultado),r.margem==null?'recebido − custos':`margem de ${String(r.margem).replace('.',',')}%`,cor(r.resultado))}</div>
     ${prevTxt||avTxt?`<div style="line-height:1.6;background:var(--fundo,#f4f6f8);border-radius:10px;padding:10px 14px;font-size:13px"><strong>Previsto na proposta / contrato recorrente</strong><br>${[prevTxt,avTxt].filter(Boolean).join('<br>')}${pv.custoPrevisto?`<br>Custo previsto no período: <strong>${esc(R(pv.custoPrevisto))}</strong> · custo real: <strong>${esc(R(r.custo))}</strong> (${r.custo<=pv.custoPrevisto?'dentro':'<span style="color:var(--vermelho)">acima</span>'} do previsto)`:''}</div>`
       :`<div style="line-height:1.5;background:#fff7ec;border-radius:10px;padding:10px 14px;font-size:13px">Este contrato não tem proposta fechada nem contrato recorrente ligado, então não há valor previsto. Para aparecer: no Funil, ligue a proposta a este contrato; se for mensal, ligue o contrato recorrente a essa proposta.</div>`}
+    ${blocoOrcadoRealizado(pid)}
     ${ms.length>1?`<h3 style="margin:16px 0 6px">Mês a mês</h3><div class="tabela-wrap"><table class="tabela"><thead><tr><th>Mês</th><th class="num">Previsto</th><th class="num">Recebido</th><th class="num">Compras</th><th class="num">Mão de obra</th><th class="num">Outros custos</th><th class="num">Resultado</th></tr></thead><tbody>${
       ms.map(x=>`<tr><td>${esc(nomeMes(x.m+'-01'))}</td><td class="num">${x.prev?R(x.prev):'—'}</td><td class="num">${R(x.rec)}</td><td class="num">${R(x.comp)}</td><td class="num">${R(x.mo)}</td><td class="num">${R(x.out)}</td><td class="num" style="${cor(x.res)}"><strong>${R(x.res)}</strong></td></tr>`).join('')}</tbody></table></div>`:''}
     <div class="barra-acoes" style="margin-top:16px"><h3 style="margin:0">Notas fiscais do contrato</h3><button class="btn-novo" onclick="abrirNota(null,{projeto_id:$('rc-proj').value})">+ Nota fiscal</button></div>
@@ -9074,6 +9097,197 @@ function renderResultado(){
   box.querySelectorAll('[data-rcl]').forEach(tr=>tr.onclick=()=>abrirLancContrato(tr.dataset.rcl));
   box.querySelectorAll('[data-rcnf]').forEach(tr=>tr.onclick=()=>abrirNota(tr.dataset.rcnf));
 }
+/* ---- v112: medição por etapa (boletim de medição) — só administrador ---- */
+// Cada contrato tem as suas medições (nº 01, 02…). A base é a proposta fechada ligada ao contrato:
+// cada item da planilha recebe o % executado no período; o valor medido vira a nota fiscal.
+const MED_SIT=[['rascunho','Rascunho'],['enviada','Enviada ao cliente'],['aprovada','Aprovada pelo cliente'],['faturada','Faturada (nota emitida)']];
+const fmtNum=v=>Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+let medLista=[],medPid=null,medEd=null,medV112=true;
+function cardsBaseContrato(pid){return todosCards.filter(c=>c.projeto_id===pid&&ganha(c)).sort((a,b)=>String(b.criado_em||'').localeCompare(String(a.criado_em||'')));}
+async function abrirMedicoes(pid){
+  if(!PERM.verLucro||!pid)return;
+  medPid=pid;medEd=null;
+  const r=await sb.from('medicoes').select('*').eq('projeto_id',pid).order('numero');
+  medV112=!r.error;medLista=r.data||[];
+  const p=todosProjetos.find(x=>x.id===pid)||{};$('med-sub').textContent=projetoRotulo(p);
+  renderMedicoes();abrirModal('modal-medicoes');
+}
+const medContratado=its=>its.reduce((t,i)=>t+Number(i.vt||0),0);
+function medAcumAnterior(numero){const a={};medLista.filter(m=>m.numero<numero).forEach(m=>(m.itens||[]).forEach(i=>{a[i.k]=(a[i.k]||0)+Number(i.valor||0);}));return a;}
+function renderMedicoes(){
+  const box=$('med-corpo');
+  if(!medV112){box.innerHTML='<div class="info-box" style="display:block"><strong>Falta atualizar o banco de dados (v112).</strong> No Supabase, abra <em>SQL Editor → New query</em>, cole o arquivo <code>supabase/migracao_crm_v112_medicoes_contrato.sql</code> e clique em <em>Run</em>.</div>';return;}
+  if(medEd){renderEditorMedicao();return;}
+  const R=v=>'R$ '+fmtMoeda(v),ult=medLista[medLista.length-1];
+  const contratado=ult?medContratado(ult.itens||[]):0,medido=medLista.reduce((t,m)=>t+Number(m.valor||0),0);
+  box.innerHTML=`${medLista.length?`<div class="kpis" style="margin-top:4px">
+      <div class="kpi"><div class="rot">Contratado</div><div class="val">${contratado?R(contratado):'—'}</div></div>
+      <div class="kpi"><div class="rot">Medido até agora</div><div class="val">${R(medido)}</div><div class="sub">${contratado?String(Math.round(medido/contratado*1000)/10).replace('.',',')+'% executado':''}</div></div>
+      <div class="kpi"><div class="rot">Saldo a medir</div><div class="val">${contratado?R(contratado-medido):'—'}</div></div></div>`:''}
+    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Medição</th><th>Período</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>${
+      medLista.length?medLista.map(m=>`<tr class="clicavel" data-med="${esc(m.id)}"><td><strong>Nº ${String(m.numero).padStart(2,'0')}</strong></td><td>${esc(fmtData(m.periodo_ini))} a ${esc(fmtData(m.periodo_fim))}</td><td class="num">${R(m.valor)}</td><td><span class="badge ${m.situacao==='faturada'?'badge-ok':m.situacao==='rascunho'?'badge-cinza':'badge-hoje'}">${esc(rotulo(MED_SIT,m.situacao))}</span></td></tr>`).join('')
+      :'<tr><td colspan="4" class="vazio">Nenhuma medição ainda.</td></tr>'}</tbody></table></div>
+    <p class="dica">A primeira medição usa os itens da proposta fechada ligada a este contrato. Sem proposta, dá para medir por linhas livres (ex.: serviços do mês).</p>`;
+  box.querySelectorAll('[data-med]').forEach(tr=>tr.onclick=()=>editarMedicao(tr.dataset.med));
+  $('med-btn-nova').style.display='';$('med-acoes').style.display='none';
+}
+async function novaMedicao(){
+  const num=(medLista.reduce((t,m)=>Math.max(t,m.numero),0))+1,ult=medLista[medLista.length-1];
+  let itens=[],card=null;
+  if(ult){itens=(ult.itens||[]).map(i=>({...i,perc:0,valor:0}));card=todosCards.find(c=>c.id===ult.card_id)||null;}
+  else{
+    card=cardsBaseContrato(medPid)[0]||null;
+    if(card){const r=await lerItens(card.id),its=(r.data||[]).map(x=>typeof x==='string'?JSON.parse(x):x);
+      const titulo={};its.forEach(i=>{const it=String(i.item||'').trim();if(it&&!it.includes('.'))titulo[it]=i.descricao;});
+      itens=its.filter(i=>Number(i.valor_total||0)>0).map((i,n)=>{const it=String(i.item||'').trim(),pre=it.split('.')[0];
+        return{k:it||('L'+n),item:it,etapa:it.includes('.')&&titulo[pre]?`${pre}. ${titulo[pre]}`:'',descricao:i.descricao||'',unidade:i.unidade||'',qtd:Number(i.quantidade||0),vt:Number(i.valor_total||0),perc:0,valor:0};});}
+    if(!itens.length)itens=[{k:'L1',item:'',etapa:'',descricao:'Serviços do período',unidade:'',qtd:0,vt:0,perc:0,valor:0}];
+  }
+  const h=hojeISO(),ini=ult&&ult.periodo_fim?somarDias(ult.periodo_fim,1):h.slice(0,7)+'-01';
+  medEd={id:null,numero:num,card_id:card?card.id:null,periodo_ini:ini,periodo_fim:h<ini?ini:h,itens,situacao:'rascunho',observacoes:''};
+  renderMedicoes();
+}
+function editarMedicao(id){const m=medLista.find(x=>x.id===id);if(!m)return;medEd=JSON.parse(JSON.stringify(m));medEd.itens=medEd.itens||[];renderMedicoes();}
+function renderEditorMedicao(){
+  const e=medEd,ant=medAcumAnterior(e.numero),R=v=>'R$ '+fmtMoeda(v),pc=v=>String(Math.round(v*10)/10).replace('.',',')+'%';
+  const fat=e.situacao==='faturada';
+  let etapa=null;
+  const linhas=e.itens.map((i,n)=>{const a=ant[i.k]||0,pa=i.vt?a/i.vt*100:0,acum=i.vt?(a+Number(i.valor||0))/i.vt*100:0,est=acum>100.05;
+    const cab=i.etapa&&i.etapa!==etapa?`<tr><td colspan="7" style="background:var(--verde-claro);font-weight:700;color:var(--verde)">${esc(i.etapa)}</td></tr>`:'';etapa=i.etapa||etapa;
+    return cab+`<tr><td>${esc(i.item)}</td><td>${i.vt?esc(i.descricao):`<input type="text" value="${esc(i.descricao)}" data-mdd="${n}" style="width:100%">`}${i.unidade?`<div class="dica" style="margin:0">${esc(fmtNum(i.qtd))} ${esc(i.unidade)}</div>`:''}</td>
+      <td class="num">${i.vt?R(i.vt):'—'}</td><td class="num">${i.vt?pc(pa):'—'}</td>
+      <td class="num">${i.vt?`<input type="number" min="0" max="100" step="0.1" value="${i.perc||''}" data-mdp="${n}" style="width:72px;text-align:right" ${fat?'disabled':''}>`:''}</td>
+      <td class="num"><input type="text" inputmode="numeric" value="${i.valor?fmtMoeda(i.valor):''}" data-mdv="${n}" style="width:110px;text-align:right" ${fat?'disabled':''}></td>
+      <td class="num" style="${est?'color:var(--vermelho);font-weight:700':''}">${i.vt?pc(acum):'—'}</td></tr>`;}).join('');
+  const tot=e.itens.reduce((t,i)=>t+Number(i.valor||0),0),contr=medContratado(e.itens),antT=Object.values(ant).reduce((t,v)=>t+v,0);
+  $('med-corpo').innerHTML=`<div class="form-grid" style="margin-top:4px">
+      <div class="campo"><label>Medição</label><input type="text" value="Nº ${String(e.numero).padStart(2,'0')}" readonly></div>
+      <div class="campo"><label>Situação</label><select id="med-sit">${MED_SIT.map(([k,v])=>`<option value="${k}" ${k===e.situacao?'selected':''}>${v}</option>`).join('')}</select></div>
+      <div class="campo"><label>De</label><input type="date" id="med-ini" value="${esc(e.periodo_ini||'')}"></div>
+      <div class="campo"><label>Até</label><input type="date" id="med-fim" value="${esc(e.periodo_fim||'')}"></div></div>
+    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Item</th><th>Descrição</th><th class="num">Contratado</th><th class="num">Anterior</th><th class="num">Este período (%)</th><th class="num">Este período (R$)</th><th class="num">Acumulado</th></tr></thead>
+      <tbody>${linhas}</tbody><tfoot><tr><td colspan="2"><strong>Total</strong></td><td class="num">${contr?R(contr):'—'}</td><td class="num">${R(antT)}</td><td></td><td class="num"><strong id="med-tot">${R(tot)}</strong></td><td class="num">${contr?pc((antT+tot)/contr*100):'—'}</td></tr></tfoot></table></div>
+    ${fat?'':`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn-sec" onclick="linhaLivreMedicao()">+ Linha livre</button>${e.itens.some(i=>i.vt)?`<button type="button" class="btn-sec" onclick="medirRestante()">Medir tudo o que falta</button>`:''}</div>`}
+    <div class="campo" style="margin-top:10px"><label>Observações (saem no boletim)</label><textarea id="med-obs" rows="2">${esc(e.observacoes||'')}</textarea></div>`;
+  const box=$('med-corpo');
+  box.querySelectorAll('[data-mdp]').forEach(inp=>inp.onchange=()=>{const i=e.itens[+inp.dataset.mdp];i.perc=Math.max(0,Number(inp.value)||0);i.valor=Math.round(i.vt*i.perc)/100;lerCabMedicao();renderEditorMedicao();});
+  box.querySelectorAll('[data-mdv]').forEach(inp=>{inp.oninput=()=>mascaraMoeda(inp);inp.onchange=()=>{const i=e.itens[+inp.dataset.mdv];i.valor=parseMoeda(inp.value)||0;i.perc=i.vt?Math.round(i.valor/i.vt*1000)/10:0;lerCabMedicao();renderEditorMedicao();};});
+  box.querySelectorAll('[data-mdd]').forEach(inp=>inp.onchange=()=>{e.itens[+inp.dataset.mdd].descricao=inp.value;});
+  $('med-btn-nova').style.display='none';$('med-acoes').style.display='inline-flex';
+  $('med-btn-excluir').style.display=e.id&&!fat?'':'none';
+}
+function lerCabMedicao(){if(!medEd||!$('med-ini'))return;medEd.periodo_ini=$('med-ini').value||null;medEd.periodo_fim=$('med-fim').value||null;medEd.situacao=$('med-sit').value;medEd.observacoes=$('med-obs').value;}
+function linhaLivreMedicao(){lerCabMedicao();medEd.itens.push({k:'L'+Date.now(),item:'',etapa:'',descricao:'',unidade:'',qtd:0,vt:0,perc:0,valor:0});renderEditorMedicao();}
+function medirRestante(){lerCabMedicao();const ant=medAcumAnterior(medEd.numero);medEd.itens.forEach(i=>{if(!i.vt)return;i.valor=Math.max(0,Math.round((i.vt-(ant[i.k]||0))*100)/100);i.perc=Math.round(i.valor/i.vt*1000)/10;});renderEditorMedicao();}
+function voltarMedicoes(){medEd=null;renderMedicoes();}
+async function salvarMedicao(silencioso){
+  lerCabMedicao();const e=medEd;if(!e)return null;
+  if(!e.periodo_ini||!e.periodo_fim||e.periodo_fim<e.periodo_ini){alert('Informe o período da medição.');return null;}
+  const itens=e.itens.filter(i=>i.vt||Number(i.valor||0)||String(i.descricao||'').trim()).map(i=>({k:i.k,item:i.item,etapa:i.etapa,descricao:i.descricao,unidade:i.unidade,qtd:i.qtd,vt:i.vt,perc:i.perc,valor:Math.round(Number(i.valor||0)*100)/100}));
+  const ant=medAcumAnterior(e.numero),passou=itens.filter(i=>i.vt&&(ant[i.k]||0)+i.valor>i.vt+0.01);
+  if(passou.length&&!confirm(`${passou.length} item(ns) passam de 100% do contratado. Salvar mesmo assim?`))return null;
+  const d={projeto_id:medPid,card_id:e.card_id,numero:e.numero,periodo_ini:e.periodo_ini,periodo_fim:e.periodo_fim,itens,valor:Math.round(itens.reduce((t,i)=>t+i.valor,0)*100)/100,
+    situacao:e.situacao,observacoes:e.observacoes||null,atualizado_em:new Date().toISOString()};
+  const r=e.id?await sb.from('medicoes').update(d).eq('id',e.id).select().single():await sb.from('medicoes').insert({...d,criado_por:quemSou()}).select().single();
+  if(erroSB(r.error))return null;
+  medLista=medLista.filter(x=>x.id!==r.data.id).concat(r.data).sort((a,b)=>a.numero-b.numero);medEd=JSON.parse(JSON.stringify(r.data));
+  if(!silencioso){toast('Medição salva');renderMedicoes();}
+  return r.data;
+}
+async function excluirMedicao(){
+  if(!medEd||!medEd.id)return;
+  if(medLista.some(m=>m.numero>medEd.numero)){alert('Só dá para excluir a última medição do contrato.');return;}
+  if(!confirm(`Excluir a medição nº ${String(medEd.numero).padStart(2,'0')}?`))return;
+  const{error}=await sb.from('medicoes').delete().eq('id',medEd.id);if(erroSB(error))return;
+  medLista=medLista.filter(x=>x.id!==medEd.id);medEd=null;renderMedicoes();toast('Medição excluída');
+}
+const nomeMedicao=(p,m)=>`${p.codigo||'CONTRATO'}-MED-${String(m.numero).padStart(2,'0')}`;
+async function boletimMedicao(){
+  const m=await salvarMedicao(true);if(!m)return;renderMedicoes();
+  const p=todosProjetos.find(x=>x.id===medPid)||{},emp=empresaPorId(p.empresa_id)||{},T=temaEmpresa(emp.sigla),cli=clientePorId(p.cliente_id)||{};
+  const card=todosCards.find(c=>c.id===m.card_id),ant=medAcumAnterior(m.numero),R=v=>'R$ '+fmtMoeda(v),pc=v=>String(Math.round(v*10)/10).replace('.',',')+'%';
+  const contr=medContratado(m.itens),antT=Object.values(ant).reduce((t,v)=>t+v,0),nome=nomeMedicao(p,m);
+  let etapa=null;
+  const linhas=m.itens.map(i=>{const a=ant[i.k]||0;const cab=i.etapa&&i.etapa!==etapa?`<tr class="et"><td colspan="7">${esc(i.etapa)}</td></tr>`:'';etapa=i.etapa||etapa;
+    return cab+`<tr><td>${esc(i.item)}</td><td>${esc(i.descricao)}${i.unidade?` <small>(${esc(fmtNum(i.qtd))} ${esc(i.unidade)})</small>`:''}</td><td class="n">${i.vt?R(i.vt):''}</td><td class="n">${i.vt?pc(a/i.vt*100):''}</td><td class="n">${i.vt?pc(i.valor/i.vt*100):''}</td><td class="n">${i.vt?pc((a+i.valor)/i.vt*100):''}</td><td class="n">${R(i.valor)}</td></tr>`;}).join('');
+  const win=window.open('','_blank');if(!win){alert('Libere as janelas (pop-ups) deste site para gerar o boletim.');return;}
+  win.document.open();win.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(nome)}</title><style>
+    @page{size:A4;margin:14mm}body{font-family:Arial,sans-serif;font-size:11px;color:#222}
+    .topo{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #${T.principal};padding-bottom:8px;margin-bottom:12px}.topo img{height:46px}
+    .tit{text-align:right}.tit b{display:block;font-size:15px;color:#${T.principal}}
+    .dados{display:grid;grid-template-columns:1fr 1fr;gap:3px 18px;margin-bottom:12px}.dados div span{color:#666}
+    table{width:100%;border-collapse:collapse}th{background:#${T.claro};color:#${T.principal};font-size:10px;text-align:left;padding:5px;border-bottom:1px solid #${T.linha}}
+    td{padding:4px 5px;border-bottom:1px solid #eee;vertical-align:top}.n{text-align:right;white-space:nowrap}tr.et td{background:#${T.zebra};font-weight:bold;color:#${T.principal}}
+    .res{margin:12px 0 0 auto;width:55%}.res td{border:0;padding:3px 5px}.res tr:last-child td{font-weight:bold;border-top:1px solid #${T.linha}}
+    .obs{margin-top:10px;white-space:pre-wrap}.assin{display:flex;gap:40px;margin-top:46px}.assin div{flex:1;border-top:1px solid #333;padding-top:4px;text-align:center}
+    ${CSS_QUEBRA_PAGINA}</style></head><body>
+    <div class="topo"><img src="${urlLogo(T.sigla,'logo')}" alt=""><div class="tit"><b>BOLETIM DE MEDIÇÃO Nº ${String(m.numero).padStart(2,'0')}</b>${esc(nome)}</div></div>
+    <div class="dados"><div><span>Contrato:</span> ${esc(p.codigo||'')} — ${esc(p.nome||'')}</div><div><span>Período:</span> ${esc(fmtData(m.periodo_ini))} a ${esc(fmtData(m.periodo_fim))}</div>
+      <div><span>Contratante:</span> ${esc(cli.razao_social||cli.nome||'')}</div><div><span>Contratada:</span> ${esc(emp.nome||'')}</div>
+      ${card?`<div><span>Proposta:</span> ${esc(card.numero_proposta||'')}</div>`:''}${p.local?`<div><span>Local:</span> ${esc(p.local)}</div>`:''}</div>
+    <table><thead><tr><th>Item</th><th>Descrição</th><th class="n">Contratado</th><th class="n">Anterior</th><th class="n">Este período</th><th class="n">Acumulado</th><th class="n">Valor do período</th></tr></thead><tbody>${linhas}</tbody></table>
+    <table class="res">${contr?`<tr><td>Valor contratado</td><td class="n">${R(contr)}</td></tr><tr><td>Medido até a medição anterior</td><td class="n">${R(antT)}</td></tr>`:''}
+      <tr><td>Valor desta medição</td><td class="n">${R(m.valor)}</td></tr>${contr?`<tr><td>Acumulado (${pc((antT+m.valor)/contr*100)})</td><td class="n">${R(antT+m.valor)}</td></tr><tr><td>Saldo a medir</td><td class="n">${R(contr-antT-m.valor)}</td></tr>`:''}</table>
+    ${m.observacoes?`<div class="obs"><b>Observações:</b> ${esc(m.observacoes)}</div>`:''}
+    <div class="junto"><div class="assin"><div>${esc(emp.nome||'Contratada')}<br><small>Responsável pela execução</small></div><div>${esc(cli.razao_social||cli.nome||'Contratante')}<br><small>Aprovação · nome e data</small></div></div></div>
+    </body></html>`);
+  win.document.close();imprimirQuandoCarregar(win);
+}
+async function notaDaMedicao(){
+  const m=await salvarMedicao(true);if(!m)return;
+  const p=todosProjetos.find(x=>x.id===medPid)||{};
+  fecharModal('modal-medicoes');await carregarNFP();abrirNota(null,{projeto_id:medPid});
+  $('nf-valor').value=fmtMoeda(m.valor);
+  $('nf-descricao').value=`Medição nº ${String(m.numero).padStart(2,'0')} — ${fmtData(m.periodo_ini)} a ${fmtData(m.periodo_fim)}${p.nome?' — '+p.nome:''}`;
+  if(m.situacao!=='faturada')await sb.from('medicoes').update({situacao:'faturada',atualizado_em:new Date().toISOString()}).eq('id',m.id);
+  toast('Confira e salve a nota: a medição foi marcada como faturada');
+}
+
+/* ---- v112: orçado × realizado por grupo (no Custos × recebido do contrato) ---- */
+// Previsto = composição de preço da proposta fechada (mão de obra, materiais, equipamentos, terceiros, logística/outros).
+// Realizado desde o início = mão de obra do Cronograma + Saídas ligadas ao contrato (pela categoria) + outros custos lançados.
+// Com medição: custo previsto até aqui = custo previsto × % executado (medido ÷ contratado) → estouro ou economia.
+const OR_GRUPOS=[['mo','Mão de obra'],['mat','Materiais e insumos'],['eq','Equipamentos'],['ter','Terceiros'],['out','Logística e outros']];
+function grupoOrcDaCategoria(cat){
+  const g=(GRUPOS_SAIDA.find(([,cs])=>cs.includes(cat))||[''])[0];
+  if(g==='Materiais'||g==='Insumos')return'mat';if(g==='Equipamentos e ferramentas')return'eq';if(g==='Serviços')return'ter';if(g==='Pessoal')return'mo';
+  const c=semAcento(cat||'').toLowerCase();if(/terceir|subcontrat/.test(c))return'ter';if(/equipamento/.test(c))return'eq';if(/material|insumo/.test(c))return'mat';return'out';
+}
+let rcMedicoes=[];
+function blocoOrcadoRealizado(pid){
+  const card=cardsBaseContrato(pid).find(c=>c.composicao&&Array.isArray(c.composicao.equipe));if(!card)return'';
+  let cp;try{cp=calcComposicao(card.composicao);}catch(e){return'';}
+  const prev={mo:cp.mo,mat:cp.mat,eq:cp.eq,ter:cp.ter,out:cp.mob+cp.doc};
+  const real={mo:0,mat:0,eq:0,ter:0,out:0};
+  const mo=maoDeObraContratos('2000-01-01',hojeISO())[pid];real.mo+=mo?mo.total:0;
+  rcSaidas.filter(x=>x.projeto_id===pid).forEach(x=>{real[grupoOrcDaCategoria(x.categoria)]+=Number(x.valor||0);});
+  rcLanc.filter(x=>x.projeto_id===pid&&x.tipo==='custo').forEach(x=>{real[grupoOrcDaCategoria(x.categoria)]+=Number(x.valor||0);});
+  const tp=Object.values(prev).reduce((a,b)=>a+b,0),tr=Object.values(real).reduce((a,b)=>a+b,0),R=v=>'R$ '+fmtMoeda(v);
+  const meds=rcMedicoes.filter(m=>m.projeto_id===pid),medido=meds.reduce((t,m)=>t+Number(m.valor||0),0),contr=Number(card.valor_estimado||0)||medContratado((meds[meds.length-1]||{}).itens||[]);
+  const exec=contr>0&&medido>0?Math.min(1,medido/contr):null;
+  const barra=(r,p)=>{const pc=p>0?r/p*100:(r>0?100:0);return`<div style="height:6px;border-radius:6px;background:#eef1f5;overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.min(100,pc)}%;background:${pc>100?'var(--vermelho)':'var(--verde)'}"></div></div><span class="dica" style="margin:0">${p>0?String(Math.round(pc)).replace('.',',')+'% do previsto':''}</span>`;};
+  let est='';
+  if(exec!=null){const prevAte=tp*exec,dif=prevAte-tr;
+    est=`<div style="margin-top:8px;padding:8px 12px;border-radius:8px;background:${dif<0?'#fdecea':'#e8f5e9'};font-size:13px">Executado (medições): <strong>${String(Math.round(exec*1000)/10).replace('.',',')}%</strong> · custo previsto até aqui ${esc(R(prevAte))} · custo real ${esc(R(tr))} → <strong style="color:${dif<0?'var(--vermelho)':'var(--verde)'}">${dif<0?'estouro de '+esc(R(-dif)):'economia de '+esc(R(dif))}</strong></div>`;}
+  return`<h3 style="margin:16px 0 6px">Orçado × realizado <span class="dica" style="display:inline">(desde o início do contrato · previsto da composição da proposta ${esc(card.numero_proposta||'')})</span></h3>
+    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Grupo</th><th class="num">Previsto</th><th class="num">Realizado</th><th style="width:34%">Consumido</th></tr></thead><tbody>
+      ${OR_GRUPOS.filter(([k])=>prev[k]||real[k]).map(([k,n])=>`<tr><td>${esc(n)}</td><td class="num">${R(prev[k])}</td><td class="num">${R(real[k])}</td><td>${barra(real[k],prev[k])}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td><strong>Total</strong></td><td class="num"><strong>${R(tp)}</strong></td><td class="num"><strong>${R(tr)}</strong></td><td>${barra(tr,tp)}</td></tr></tfoot></table></div>${est}
+    ${exec==null?'<p class="dica">Lance as medições do contrato para ver se o custo está dentro do previsto para o que já foi executado.</p>':''}`;
+}
+
+/* ---- v112: apontamento de mão de obra em Excel (Cronograma → Quem trabalhou onde) ---- */
+let crgOndeUltimo={linhas:[],ini:'',fim:''};
+async function excelOndeCrono(){
+  const{linhas,ini,fim}=crgOndeUltimo;if(!linhas.length){alert('Ninguém alocado neste mês com estes filtros.');return;}
+  let X;try{X=await carregarXLSX();}catch(e){alert('Não consegui abrir o gerador de planilhas. Tente de novo.');return;}
+  const det=linhas.map(x=>({Funcionário:x.nome,Cliente:x.f.cli?`${x.f.cli.codigo||''} ${x.f.cli.nome||''}`.trim():'',Contrato:x.f.rot,Dias:x.dias.size,'Datas':[...x.dias].sort().map(d=>fmtData(d)).join(', ')}));
+  const porF={};linhas.forEach(x=>{const r=porF[x.nome]=porF[x.nome]||{Funcionário:x.nome,'Dias no mês':new Set(),Contratos:new Set()};x.dias.forEach(d=>r['Dias no mês'].add(d));r.Contratos.add(x.f.rot);});
+  const res=Object.values(porF).map(r=>({Funcionário:r.Funcionário,'Dias trabalhados':r['Dias no mês'].size,Contratos:[...r.Contratos].join('; ')})).sort((a,b)=>a.Funcionário.localeCompare(b.Funcionário,'pt-BR'));
+  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.json_to_sheet(res),'Resumo');X.utils.book_append_sheet(wb,X.utils.json_to_sheet(det),'Por contrato');
+  X.writeFile(wb,`APONTAMENTO DE MAO DE OBRA ${ini.slice(0,7)}.xlsx`);
+}
+
 function mudouTipoLancContrato(){const c=$('rcl-tipo').value==='custo';$('rcl-cat-box').style.display=c?'':'none';$('rcl-titulo').textContent=(rcLancEditando?'':'Novo ')+(c?'custo':'recebimento');}
 function abrirLancContrato(id,tipo){
   const pid=$('rc-proj').value;if(!pid)return;const p=todosProjetos.find(x=>x.id===pid)||{};
@@ -13233,6 +13447,7 @@ function renderOndeCrono(ativas,ini,fim,busca){
     (cliOrd(a.f.cli).localeCompare(cliOrd(b.f.cli),'pt-BR',{numeric:true})||String(a.f.ord).localeCompare(String(b.f.ord),'pt-BR',{numeric:true})||a.nome.localeCompare(b.nome,'pt-BR')));
   const onde=x=>`<span class="crg-cor" style="background:${corAloc(x.l)}"></span>${x.f.cli?`<span class="cod">${esc(x.f.cli.codigo||'')}</span> ${esc(x.f.cli.nome)} · `:''}<strong>${esc(x.f.rot)}</strong>${x.f.sub?` <span class="dica" style="margin:0;display:inline">${esc(x.f.sub)}</span>`:''}`;
   const diasTxt=x=>[...x.dias].sort().map(d=>d.slice(8)).join(', ')+'/'+ini.slice(5,7);
+  crgOndeUltimo={linhas:ls,ini,fim}; // v112: Excel do apontamento
   $('crg-onde').innerHTML=`<thead><tr>${porFunc?'<th>Funcionário</th><th>Onde (cliente / contrato)</th>':'<th>Onde (cliente / contrato)</th><th>Funcionário</th>'}<th>Dias</th><th class="num">Total</th></tr></thead><tbody>`+
     (ls.length?ls.map(x=>`<tr class="clicavel" data-crg-linha="${esc(x.l.id)}">${porFunc?`<td><strong>${esc(x.nome)}</strong></td><td>${onde(x)}</td>`:`<td>${onde(x)}</td><td><strong>${esc(x.nome)}</strong></td>`}<td class="crg-dias-lista">${esc(diasTxt(x))}</td><td class="num"><strong>${x.dias.size}</strong></td></tr>`).join('')
     :'<tr><td colspan="4" class="vazio">Ninguém alocado neste mês com estes filtros.</td></tr>')+'</tbody>';
