@@ -34,6 +34,9 @@ a{color:var(--verde)}
 .btn-topo{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn-topo:hover{background:rgba(255,255,255,.2)}
 #user-nome{font-size:13px;opacity:.9;white-space:nowrap}
+.btn-olho{display:inline-flex;align-items:center;justify-content:center;flex:none;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:8px;width:34px;height:32px;padding:0;cursor:pointer}
+.btn-olho:hover{background:rgba(255,255,255,.2)}
+.btn-olho.ativo{background:rgba(255,255,255,.3);border-color:rgba(255,255,255,.45)}
 .layout{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 56px)}
 .menu{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow:auto;padding:16px 12px;border-right:1px solid rgba(15,23,42,.06);background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .menu .grupo{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--texto2);margin:14px 10px 6px}
@@ -161,7 +164,7 @@ body.ocultar .v{filter:blur(6px);user-select:none}
   <div class="topbar">
     <div class="topbar-logo"><img src="/img/icone-192.png" alt="">GRUPO BVEK <small>· Sistema Financeiro</small></div>
     <div class="esp"></div>
-    <button class="btn-topo" id="btn-olho" onclick="alternarOlho()" title="Esconder os valores da tela">Esconder valores</button>
+    <button class="btn-olho" id="btn-olho" type="button" onclick="alternarOlho()" aria-pressed="false" title="Esconder os valores (quando tem alguém olhando)"></button>
     <span id="user-nome"></span>
     <a class="btn-topo" href="/">Voltar ao CRM</a>
     <button class="btn-topo" onclick="sair()">Sair</button>
@@ -246,7 +249,11 @@ const ehTransf=m=>!!m.transferencia_id||m.categoria===CAT_TRANSF;
 
 /* ================= OLHINHO ================= */
 function alternarOlho(){const on=!document.body.classList.contains('ocultar');aplicarOlho(on);try{localStorage.setItem('bvek_ocultar_valores',on?'1':'0');}catch(e){}}
-function aplicarOlho(on){document.body.classList.toggle('ocultar',on);$('btn-olho').textContent=on?'Mostrar valores':'Esconder valores';}
+// mesmo olhinho do CRM (aberto = valores à mostra; fechado = valores embaçados)
+const SVG_OLHO='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+const SVG_OLHO_FECHADO='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10c2.2 3 5.4 5 9 5s6.8-2 9-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.2 13.6 4.5 16M10 15l-.6 2.8M14 15l.6 2.8M17.8 13.6 19.5 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function aplicarOlho(on){document.body.classList.toggle('ocultar',on);const b=$('btn-olho');b.innerHTML=on?SVG_OLHO_FECHADO:SVG_OLHO;b.classList.toggle('ativo',on);b.setAttribute('aria-pressed',on?'true':'false');
+  b.title=on?'Valores escondidos — clique para mostrar':'Esconder os valores (quando tem alguém olhando)';}
 
 /* ================= LOGIN ================= */
 async function entrar(){
@@ -264,7 +271,7 @@ async function iniciar(){
   F.perfil=p;
   $('tela-login').style.display='none';$('app').style.display='block';
   $('user-nome').textContent=(p&&p.nome)||user.email;
-  try{aplicarOlho(localStorage.getItem('bvek_ocultar_valores')==='1');}catch(e){}
+  let olho=false;try{olho=localStorage.getItem('bvek_ocultar_valores')==='1';}catch(e){}aplicarOlho(olho);
   if(!p||p.ativo===false||!['administrador','administrativo'].includes(p.perfil)){
     $('menu').innerHTML='';$('conteudo').innerHTML=`<div class="aviso alerta">O Sistema Financeiro é só para os perfis Administrador e Administrativo. <a href="/">Voltar ao CRM</a>.</div>`;return;
   }
