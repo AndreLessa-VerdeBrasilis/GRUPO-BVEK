@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>GRUPO-BVEK | Sistema Financeiro</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/icone-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<meta name="theme-color" content="#0C4982">
+<script src="/vendor/supabase-js-2.117.3.js"></script>
+<script src="/vendor/xlsx-0.18.5.full.min.js"></script>
+<style>
+/* Sistema Financeiro (v110) — mesma identidade do CRM e do /gestao (azul #0C4982, vidro fosco, botões v91) */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--verde:#0C4982;--verde-escuro:#083463;--verde-claro:#EAF2F8;--borda:#dde2e8;--texto:#1f2933;--texto2:#66707c;--vermelho:#c0392b;--amarelo:#fff3cd;--ok:#1b5e20}
+body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--texto);font-size:14px;
+  background:radial-gradient(1100px 560px at 8% -8%,rgba(12,73,130,.11),transparent 62%),radial-gradient(900px 520px at 100% 4%,rgba(46,125,50,.07),transparent 60%),#f2f4f7;background-attachment:fixed;min-height:100vh}
+body.drawer-aberto{overflow:hidden}
+button,input,select,textarea{font-family:inherit}
+a{color:var(--verde)}
+#tela-login{min-height:100vh;display:none;align-items:center;justify-content:center;background:linear-gradient(135deg,#0C4982,#062a4d);padding:16px}
+.login-box{background:#fff;border-radius:16px;padding:44px 38px;width:360px;max-width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.login-box h1{color:var(--verde);font-size:24px;text-align:center}
+.login-box p{color:var(--texto2);font-size:13px;text-align:center;margin:4px 0 26px}
+.erro{color:var(--vermelho);font-size:13px;margin-top:8px;text-align:center}
+#app{display:none}
+.topbar{position:sticky;top:0;z-index:50;height:56px;display:flex;align-items:center;gap:14px;padding:0 20px;color:#fff;
+  background:rgba(12,73,130,.88);-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);border-bottom:1px solid rgba(255,255,255,.12)}
+.topbar-logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:1px;white-space:nowrap}
+.topbar-logo img{width:34px;height:34px;background:#fff;border-radius:8px;padding:3px}
+.topbar-logo small{font-weight:500;letter-spacing:.3px;opacity:.85}
+.topbar .esp{flex:1}
+.btn-topo{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn-topo:hover{background:rgba(255,255,255,.2)}
+#user-nome{font-size:13px;opacity:.9;white-space:nowrap}
+.layout{display:grid;grid-template-columns:230px 1fr;min-height:calc(100vh - 56px)}
+.menu{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);overflow:auto;padding:16px 12px;border-right:1px solid rgba(15,23,42,.06);background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.menu .grupo{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--texto2);margin:14px 10px 6px}
+.menu button,.menu a{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--texto);font-size:13.5px;text-align:left;cursor:pointer;text-decoration:none}
+.menu button:hover,.menu a:hover{background:rgba(12,73,130,.06)}
+.menu button.ativo{background:rgba(12,73,130,.1);color:var(--verde);font-weight:600}
+.menu .cont{font-size:11px;font-weight:600;border-radius:20px;padding:1px 7px;background:#eef1f5;color:#555}
+.menu .cont.alerta{background:#f8d7da;color:#842029}
+.conteudo{padding:22px 28px 60px;min-width:0}
+.cab{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.cab h2{font-size:21px;font-weight:600}
+.cab .sub{font-size:13px;color:var(--texto2);margin-top:3px;max-width:760px;line-height:1.45}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-size:13px;font-weight:600;border-radius:8px;cursor:pointer;border:1px solid var(--borda);background:#fff;color:var(--verde);text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--verde-claro)}
+.btn-p{background:var(--verde);border-color:var(--verde);color:#fff}
+.btn-p:hover{background:var(--verde-escuro)}
+.btn-x{color:var(--vermelho)}
+.btn[disabled]{opacity:.45;cursor:default;pointer-events:none}
+.btn-link{background:none;border:0;color:var(--verde);cursor:pointer;font-size:13px;padding:0;text-decoration:underline}
+.caixa{background:rgba(255,255,255,.82);border:1px solid rgba(15,23,42,.08);border-radius:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{padding:14px 16px}
+.kpi b{display:block;font-size:22px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--texto2)}
+.kpi.vermelho b{color:var(--vermelho)}.kpi.amarelo b{color:#9a6b00}.kpi.verde b{color:var(--ok)}
+.kpi.clicavel{cursor:pointer}.kpi.clicavel:hover{border-color:#b9cfe5}
+.contas-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:18px}
+.conta-c{padding:14px 16px;border-left:4px solid var(--verde);cursor:pointer}
+.conta-c:hover{border-color:#b9cfe5}
+.conta-c .nm{font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.conta-c .sd{font-size:22px;font-weight:600;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.conta-c .mini{line-height:1.5}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.filtros input,.filtros select{padding:7px 10px;border:1px solid var(--borda);border-radius:8px;font-size:13px;background:#fff}
+.filtros input[type=search]{min-width:220px;flex:1;max-width:360px}
+.filtros label{font-size:13px;color:var(--texto2);display:flex;gap:5px;align-items:center}
+.aviso{padding:12px 14px;border-radius:10px;font-size:13px;line-height:1.5;margin-bottom:14px;border:1px solid}
+.aviso.info{background:rgba(234,242,248,.85);border-color:#cfe0ef;color:#163b5c}
+.aviso.alerta{background:#fff8e1;border-color:#f3dfa1;color:#6b4e00}
+.aviso.erro{background:#fdecea;border-color:#f5c2c0;color:#7a1f1a}
+.aviso.ok{background:#e8f5e9;border-color:#c8e6c9;color:#1b5e20}
+.tabela-wrap{overflow:auto}
+.tabela-wrap.rolagem{max-height:calc(100vh - 230px)}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{position:sticky;top:0;z-index:2;background:#f7f9fb;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--texto2);font-weight:700;padding:9px 10px;border-bottom:1px solid var(--borda);white-space:nowrap}
+table.t td{padding:8px 10px;border-bottom:1px solid rgba(15,23,42,.06);vertical-align:top}
+table.t td.num,table.t th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t tr.clic{cursor:pointer}
+table.t tr.clic:hover td{background:rgba(12,73,130,.04)}
+table.t tr.grupo td{background:rgba(12,73,130,.05);font-weight:600;font-size:12px;color:var(--verde)}
+table.t tr.total td{font-weight:700;background:#f7f9fb}
+.fluxo td:first-child{white-space:nowrap;font-weight:600}
+table.t tr.fora td{opacity:.5}
+table.t th.ck,table.t td.ck{width:30px;padding-right:0}
+.ent{color:var(--ok)}.sai{color:var(--vermelho)}
+.mini{font-size:12px;color:var(--texto2);margin-top:2px;line-height:1.4}
+.vazio{padding:28px;text-align:center;color:var(--texto2)}
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap;margin:1px 2px 1px 0}
+.b-vencido{background:#f8d7da;color:#842029}.b-alerta{background:#fff3cd;color:#7a5a00}.b-ok{background:#e8f5e9;color:#1b5e20}.b-cinza{background:#eef1f5;color:#555}.b-azul{background:#e3edf7;color:#163b5c}
+.seg{display:inline-flex;border:1px solid var(--borda);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:transparent;padding:7px 14px;font-size:13px;cursor:pointer;color:var(--texto2)}
+.seg button.ativo{background:var(--verde);color:#fff;font-weight:600}
+.grafico{padding:14px 16px;margin-bottom:16px}
+.grafico h3{font-size:14px;font-weight:600;margin-bottom:8px}
+.sug{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.sug button{font-size:12px;border:1px solid #b9cfe5;background:#f3f8fc;color:#163b5c;border-radius:6px;padding:3px 8px;cursor:pointer;text-align:left}
+.sug button:hover{background:#e3edf7}
+#drawer-fundo{position:fixed;inset:0;background:rgba(15,23,42,.28);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);z-index:80;display:none}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(720px,100%);background:rgba(255,255,255,.98);z-index:90;box-shadow:-12px 0 40px rgba(0,0,0,.14);transform:translateX(102%);transition:transform .2s ease;display:flex;flex-direction:column}
+body.drawer-aberto #drawer{transform:none}
+body.drawer-aberto #drawer-fundo{display:block}
+.dr-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 22px 12px;border-bottom:1px solid rgba(15,23,42,.07)}
+.dr-cab h3{font-size:17px;font-weight:600;line-height:1.35}
+.dr-x{border:0;background:transparent;font-size:22px;line-height:1;width:34px;height:34px;border-radius:8px;cursor:pointer;color:#555;flex:none}
+.dr-x:hover{background:#eef1f5}
+.dr-corpo{padding:16px 22px 40px;overflow:auto;flex:1}
+.sec{margin:18px 0 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--verde)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.form .full{grid-column:1/-1}
+.campo label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+.campo input,.campo select,.campo textarea{width:100%;padding:8px 10px;border:1px solid var(--borda);border-radius:8px;font-size:13.5px;background:#fff;outline:none}
+.campo input:focus,.campo select:focus,.campo textarea:focus{border-color:var(--verde)}
+.campo input[readonly]{background:#f6f7f9;color:var(--texto2)}
+.campo textarea{min-height:64px;resize:vertical}
+.campo .dica{font-size:11px;color:var(--texto2);margin-top:3px}
+.checkline{display:flex;align-items:center;gap:7px;font-size:13px}
+.botoes{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:rgba(31,41,51,.92);color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:200;display:none;max-width:90vw}
+.toast.mostrar{display:block}
+.carregando{padding:40px;text-align:center;color:var(--texto2)}
+.opcoes-baixa label{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px solid var(--borda);border-radius:10px;margin-bottom:8px;cursor:pointer;background:#fff;font-size:13px}
+.opcoes-baixa label:has(input:checked){border-color:#9fbedd;background:#f3f8fc}
+/* olhinho: esconde os valores quando tem alguém olhando */
+body.ocultar .v{filter:blur(6px);user-select:none}
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .menu{position:sticky;top:56px;height:auto;display:flex;gap:4px;overflow-x:auto;padding:8px;z-index:40;background:rgba(255,255,255,.92);border-right:0;border-bottom:1px solid rgba(15,23,42,.06)}
+  .menu .grupo{display:none}
+  .menu button,.menu a{width:auto;white-space:nowrap}
+  .conteudo{padding:14px 12px 50px}
+  .topbar{padding:0 10px;gap:8px}.topbar-logo small,#user-nome{display:none}
+  .form{grid-template-columns:1fr}
+  .campo input,.campo select,.campo textarea,.filtros input,.filtros select{font-size:16px}
+}
+@media print{.topbar,.menu,.acoes,.filtros,.btn{display:none!important}.layout{display:block}.tabela-wrap.rolagem{max-height:none}body{background:#fff}}
+</style>
+</head>
+<body>
+
+<div id="tela-login">
+  <div class="login-box">
+    <h1>GRUPO BVEK</h1>
+    <p>Sistema Financeiro</p>
+    <div class="campo" style="margin-bottom:12px"><label>E-mail</label><input type="email" id="lg-email" autocomplete="username"></div>
+    <div class="campo"><label>Senha</label><input type="password" id="lg-senha" autocomplete="current-password"></div>
+    <button class="btn btn-p" style="width:100%;justify-content:center;margin-top:18px;padding:11px" onclick="entrar()">Entrar</button>
+    <div class="erro" id="lg-erro"></div>
+    <p style="margin:18px 0 0">É o mesmo login do CRM.</p>
+  </div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-logo"><img src="/img/icone-192.png" alt="">GRUPO BVEK <small>· Sistema Financeiro</small></div>
+    <div class="esp"></div>
+    <button class="btn-topo" id="btn-olho" onclick="alternarOlho()" title="Esconder os valores da tela">Esconder valores</button>
+    <span id="user-nome"></span>
+    <a class="btn-topo" href="/">Voltar ao CRM</a>
+    <button class="btn-topo" onclick="sair()">Sair</button>
+  </div>
+  <div class="layout">
+    <nav class="menu" id="menu"></nav>
+    <main class="conteudo" id="conteudo"><div class="carregando">Carregando…</div></main>
+  </div>
+</div>
+
+<div id="drawer-fundo" onclick="fecharDrawer()"></div>
+<aside id="drawer" aria-hidden="true">
+  <div class="dr-cab"><h3 id="dr-tit"></h3><button class="dr-x" onclick="fecharDrawer()" title="Fechar">×</button></div>
+  <div class="dr-corpo" id="dr-corpo"></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL='https://smusenaszgkqkjjwblyi.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNtdXNlbmFzemdrcWtqandibHlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0MTIwNTMsImV4cCI6MjA5Nzk4ODA1M30.IU1Z9ddIUpktjHvWqrSZaEWuo4gbmZfrfmYJ_NoXbWs';
+const sb=window.sbTeste||supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+/* ================= LISTAS ================= */
+const CAT_ENTRADA=['Recebimento de cliente','Antecipação de recebíveis','Rendimento de aplicação','Aporte de sócio','Empréstimo recebido','Estorno / devolução','Outras entradas'];
+// as mesmas categorias das Saídas do CRM + as que só aparecem no extrato do banco
+const CAT_SAIDA=['Material de obra','Material de limpeza','Ferramentas e equipamentos','Aluguel de equipamento','EPI e uniforme','Mudas, adubo e insumos de jardinagem','Combustível','Pedágio e estacionamento','Transporte e frete','Alimentação','Hospedagem','Serviço de terceiros','Descarte de resíduos / caçamba','Escritório e papelaria','Software e assinaturas','Taxas, documentos e impostos','Manutenção de veículos','Farmácia / remédios','Salário',
+  'Fatura do cartão','Folha de pagamento','Pró-labore / retirada de sócio','Benefícios (VA, VT, saúde)','Impostos sobre notas','Encargos (FGTS, INSS)','Aluguel e condomínio','Água, luz, telefone e internet','Tarifas bancárias','Pagamento de empréstimo','Outros'];
+const CAT_TRANSF='Transferência entre contas';
+const TIPOS_CONTA=[['corrente','Conta corrente'],['pagamentos','Conta de pagamentos'],['aplicacao','Aplicação'],['caixa','Caixa (dinheiro)']];
+const ORIGEM_MOV={manual:'Digitado',ofx:'Extrato OFX',csv:'Extrato CSV',asaas:'ASAAS',transferencia:'Transferência'};
+const ORIGEM_TIT={manual:'Lançada aqui',nota:'Nota fiscal (CRM)',pagamento:'Pagamento autorizado (CRM)',mensalidade:'Mensalidade (CRM)',fatura:'Fatura do cartão (CRM)'};
+const PERIOD_MESES={mensal:1,bimestral:2,trimestral:3,semestral:6,anual:12,bienal:24,unica:0};
+
+/* ================= ESTADO ================= */
+const F={sec:'painel',perfil:null,user:null,ok:true,contas:[],movs:[],tits:[],cfg:{},clientes:[],projetos:[],notas:[],pags:[],mens:[],faturas:[],
+  cx:{conta:'',mes:'',de:'',ate:'',busca:'',cat:'',sit:''},fl:{modo:'mensal',cat:false},pg:{tipo:'pagar',busca:'',ate:''},imp:null};
+
+/* ================= UTILITÁRIOS ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=n=>Math.round((Number(n)||0)*100)/100;
+const fmtMoeda=n=>(Number(n)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const R=n=>`<span class="v">R$ ${fmtMoeda(n)}</span>`;
+const RS=n=>`<span class="v ${n<0?'sai':n>0?'ent':''}">${n<0?'−':''}R$ ${fmtMoeda(Math.abs(n))}</span>`;
+function isoLocal(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+const hoje=()=>isoLocal(new Date());
+function dataLocal(s){if(!s)return null;const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d);}
+function fmtD(s){const d=dataLocal(s);return d?d.toLocaleDateString('pt-BR'):'';}
+function somaDias(s,n){const d=dataLocal(s);d.setDate(d.getDate()+n);return isoLocal(d);}
+function somaMeses(s,n){const d=dataLocal(s),dia=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const ult=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(dia,ult));return isoLocal(d);}
+const diasAte=s=>Math.round((dataLocal(s)-dataLocal(hoje()))/864e5);
+const inicioMes=s=>String(s).slice(0,7)+'-01';
+const fimMes=s=>somaDias(somaMeses(inicioMes(s),1),-1);
+const nomeMes=s=>{const d=dataLocal(inicioMes(s));const t=d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});return t.charAt(0).toUpperCase()+t.slice(1);};
+const nomeMesCurto=s=>{const d=dataLocal(inicioMes(s));return d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+'/'+String(d.getFullYear()).slice(2);};
+const semAc=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const val=id=>{const e=$(id);if(!e)return null;if(e.type==='checkbox')return e.checked;const v=String(e.value).trim();return v===''?null:v;};
+function numBR(s){if(s==null)return NaN;let t=String(s).trim().replace(/R\$|\s/g,'');if(!t)return NaN;let neg=false;
+  if(/^\(.*\)$/.test(t)){neg=true;t=t.slice(1,-1);} if(/-$/.test(t)){neg=true;t=t.slice(0,-1);} if(/^[-−]/.test(t)){neg=!neg;t=t.slice(1);}
+  if(/[DdCc]$/.test(t)){if(/[Dd]$/.test(t))neg=!neg;t=t.slice(0,-1);}
+  if(t.includes(',')&&t.includes('.')){if(t.lastIndexOf(',')>t.lastIndexOf('.'))t=t.replace(/\./g,'').replace(',','.');else t=t.replace(/,/g,'');}
+  else if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');
+  else if((t.match(/\./g)||[]).length>1)t=t.replace(/\./g,'');
+  const n=Number(t);return isNaN(n)?NaN:(neg?-n:n);}
+function dataBR(s){const t=String(s||'').trim();let m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(m){let y=Number(m[3]);if(y<100)y+=2000;return`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;}
+  m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return`${m[1]}-${m[2]}-${m[3]}`;m=t.match(/^(\d{4})(\d{2})(\d{2})/);if(m)return`${m[1]}-${m[2]}-${m[3]}`;return null;}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('mostrar');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('mostrar'),3500);}
+function erroSB(error){if(!error)return false;console.error(error);alert('Não foi possível salvar: '+(error.message||error));return true;}
+const meuNome=()=>(F.perfil&&F.perfil.nome)||(F.user&&F.user.email)||'';
+const ehAdmin=()=>F.perfil&&F.perfil.perfil==='administrador';
+function uuid(){return crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16);});}
+const opts=(l,sel,vazio)=>(vazio!==undefined?`<option value="">${esc(vazio)}</option>`:'')+l.map(([k,v])=>`<option value="${esc(k)}"${String(k)===String(sel==null?'':sel)?' selected':''}>${esc(v)}</option>`).join('');
+const contaDe=id=>F.contas.find(c=>c.id===id);
+const nomeConta=id=>(contaDe(id)||{nome:'?'}).nome;
+const cliDe=id=>F.clientes.find(c=>c.id===id);
+const pjDe=id=>F.projetos.find(p=>p.id===id);
+const rotCli=c=>c?`${c.codigo?c.codigo+' ':''}${c.nome||''}`:'';
+const rotPj=p=>p?`${p.codigo?p.codigo+' ':''}${p.nome||''}`:'';
+const contasAtivas=()=>F.contas.filter(c=>c.ativo!==false).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
+const ehTransf=m=>!!m.transferencia_id||m.categoria===CAT_TRANSF;
+
+/* ================= OLHINHO ================= */
+function alternarOlho(){const on=!document.body.classList.contains('ocultar');aplicarOlho(on);try{localStorage.setItem('bvek_ocultar_valores',on?'1':'0');}catch(e){}}
+function aplicarOlho(on){document.body.classList.toggle('ocultar',on);$('btn-olho').textContent=on?'Mostrar valores':'Esconder valores';}
+
+/* ================= LOGIN ================= */
+async function entrar(){
+  $('lg-erro').textContent='';
+  const{error}=await sb.auth.signInWithPassword({email:$('lg-email').value.trim(),password:$('lg-senha').value});
+  if(error){$('lg-erro').textContent=/invalid login/i.test(error.message||'')?'E-mail ou senha incorretos.':'Não foi possível entrar: '+error.message;return;}
+  iniciar();
+}
+async function sair(){await sb.auth.signOut();location.reload();}
+async function iniciar(){
+  const{data:{user}}=await sb.auth.getUser();
+  if(!user){$('tela-login').style.display='flex';$('app').style.display='none';return;}
+  F.user=user;
+  const{data:p}=await sb.from('perfis').select('*').eq('id',user.id).maybeSingle();
+  F.perfil=p;
+  $('tela-login').style.display='none';$('app').style.display='block';
+  $('user-nome').textContent=(p&&p.nome)||user.email;
+  try{aplicarOlho(localStorage.getItem('bvek_ocultar_valores')==='1');}catch(e){}
+  if(!p||p.ativo===false||!['administrador','administrativo'].includes(p.perfil)){
+    $('menu').innerHTML='';$('conteudo').innerHTML=`<div class="aviso alerta">O Sistema Financeiro é só para os perfis Administrador e Administrativo. <a href="/">Voltar ao CRM</a>.</div>`;return;
+  }
+  const s=new URLSearchParams(location.search).get('s');if(s)F.sec=s;
+  F.cx.mes=hoje().slice(0,7);
+  await carregar();render();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharDrawer();if(e.key==='Enter'&&$('tela-login').style.display==='flex')entrar();});
+
+/* ================= DADOS ================= */
+async function lerTudo(tab,sel='*',filtro){
+  const out=[];
+  for(let i=0;i<200000;i+=1000){let q=sb.from(tab).select(sel).range(i,i+999);if(filtro)q=filtro(q);const{data,error}=await q;if(error)return{data:out,error};out.push(...(data||[]));if(!data||data.length<1000)break;}
+  return{data:out,error:null};
+}
+async function carregar(){
+  const[ct,mv,ti,cf]=await Promise.all([
+    lerTudo('fin_contas','*',q=>q.order('ordem')),lerTudo('fin_movimentos','*',q=>q.order('data').order('criado_em')),
+    lerTudo('fin_titulos','*',q=>q.order('vencimento')),sb.from('fin_config').select('*').eq('id',1).maybeSingle()]);
+  F.ok=!ct.error&&!mv.error&&!ti.error;
+  F.contas=ct.data;F.movs=mv.data;F.tits=ti.data;F.cfg=cf.data||{};
+  const[cl,pj]=await Promise.all([sb.from('clientes').select('id,codigo,nome').order('nome'),sb.from('projetos').select('id,codigo,nome,cliente_id').order('codigo')]);
+  F.clientes=cl.data||[];F.projetos=pj.data||[];
+  await carregarCRM();
+}
+// o que já existe no CRM e vira "a pagar / a receber" sozinho (sem lançar de novo)
+async function carregarCRM(){
+  const ini=inicioControle();
+  const[nf,pg,ms,sd]=await Promise.all([
+    sb.from('notas_fiscais').select('id,numero,valor,valor_liquido,data_emissao,prazo_dias,vencimento,situacao,cliente_id,projeto_id,tomador_nome,descricao').eq('situacao','emitida'),
+    sb.from('pagamentos_autorizacao').select('id,favorecido,descricao,valor,vencimento,situacao,categoria,cliente_id,projeto_id,banco,forma').in('situacao',['pendente','autorizado']),
+    sb.from('mensalidades').select('id,descricao,fornecedor,valor,periodicidade,proximo_vencimento,forma_pagamento,categoria,ativo').eq('ativo',true),
+    lerTudo('saidas','id,cartao_id,valor,fatura',q=>q.not('cartao_id','is',null).gte('fatura',inicioMes(somaMeses(ini,-1))))]);
+  F.notas=nf.data||[];F.pags=pg.data||[];F.mens=ms.data||[];
+  const porFat={};(sd.data||[]).forEach(s=>{if(!s.fatura)return;const k=String(s.fatura).slice(0,7);porFat[k]=r2((porFat[k]||0)+Number(s.valor||0));});
+  F.faturas=Object.entries(porFat).map(([k,v])=>({mes:k,valor:v}));
+}
+const inicioControle=()=>F.cfg.inicio_controle||somaDias(hoje(),-60);
+
+/* ================= CÁLCULOS ================= */
+function movValido(m){const c=contaDe(m.conta_id);return !(c&&c.data_saldo_inicial&&m.data<c.data_saldo_inicial);}
+function saldoAte(contaIds,d){
+  let s=0;
+  contaIds.forEach(id=>{const c=contaDe(id);if(!c)return;s+=Number(c.saldo_inicial||0);});
+  F.movs.forEach(m=>{if(contaIds.includes(m.conta_id)&&movValido(m)&&m.data<=d)s+=Number(m.valor);});
+  return r2(s);
+}
+const saldoHoje=id=>saldoAte([id],'9999-12-31');
+// títulos abertos: os lançados aqui + os que vêm do CRM e ainda não tiveram baixa
+function baixados(){const s=new Set();F.tits.forEach(t=>{if(t.origem!=='manual'&&t.ref)s.add(t.origem+'|'+t.ref);});return s;}
+function titulosAbertos(){
+  const ini=inicioControle(),bx=baixados(),out=[];
+  F.tits.filter(t=>t.origem==='manual'&&t.situacao==='aberto').forEach(t=>out.push(Object.assign({},t,{chave:'t|'+t.id,auto:false})));
+  // notas fiscais emitidas e não recebidas (todas: é dinheiro que o cliente deve)
+  F.notas.forEach(n=>{if(bx.has('nota|'+n.id))return;
+    const venc=n.vencimento||somaDias(n.data_emissao,Number(n.prazo_dias||30));
+    const c=cliDe(n.cliente_id);
+    out.push({chave:'nota|'+n.id,auto:true,origem:'nota',ref:n.id,tipo:'receber',descricao:`Nota fiscal ${n.numero}`+(n.descricao?' — '+String(n.descricao).slice(0,80):''),
+      favorecido:c?c.nome:(n.tomador_nome||''),valor:Number(n.valor_liquido||n.valor||0),vencimento:venc,categoria:'Recebimento de cliente',cliente_id:n.cliente_id,projeto_id:n.projeto_id});});
+  // pagamentos a autorizar / autorizados do CRM
+  F.pags.forEach(p=>{if(bx.has('pagamento|'+p.id))return;if(!p.vencimento||p.vencimento<ini)return;
+    out.push({chave:'pagamento|'+p.id,auto:true,origem:'pagamento',ref:p.id,tipo:'pagar',descricao:p.descricao||p.favorecido,favorecido:p.favorecido,valor:Number(p.valor||0),vencimento:p.vencimento,
+      categoria:p.categoria||null,cliente_id:p.cliente_id,projeto_id:p.projeto_id,obs:p.situacao==='pendente'?'aguardando autorização':'autorizado'});});
+  // mensalidades (as do cartão de crédito entram pela fatura)
+  F.mens.forEach(m=>{if(!m.proximo_vencimento||m.forma_pagamento==='cartao')return;const ref=m.id+'|'+m.proximo_vencimento;if(bx.has('mensalidade|'+ref))return;if(m.proximo_vencimento<ini)return;
+    out.push({chave:'mensalidade|'+ref,auto:true,origem:'mensalidade',ref,mens_id:m.id,tipo:'pagar',descricao:m.descricao,favorecido:m.fornecedor||'',valor:Number(m.valor||0),vencimento:m.proximo_vencimento,categoria:'Software e assinaturas'});});
+  // faturas dos cartões (soma das compras de Saídas e cartões)
+  const dia=Number(F.cfg.dia_venc_fatura||10);
+  F.faturas.forEach(f=>{const venc=`${f.mes}-${String(Math.min(dia,28)).padStart(2,'0')}`;if(bx.has('fatura|'+f.mes))return;if(venc<ini||!(f.valor>0))return;
+    out.push({chave:'fatura|'+f.mes,auto:true,origem:'fatura',ref:f.mes,tipo:'pagar',descricao:`Fatura do cartão — ${nomeMes(f.mes+'-01')}`,favorecido:'Itaú Empresas',valor:f.valor,vencimento:venc,categoria:'Fatura do cartão',obs:'soma das compras em Saídas e cartões'});});
+  return out.sort((a,b)=>String(a.vencimento||'9999').localeCompare(String(b.vencimento||'9999')));
+}
+// previsão das mensalidades nos meses seguintes (só para o fluxo de caixa)
+function mensalidadesFuturas(ate){
+  const out=[];
+  F.mens.forEach(m=>{if(!m.proximo_vencimento||m.forma_pagamento==='cartao')return;const k=PERIOD_MESES[m.periodicidade]||0;if(!k)return;
+    let d=somaMeses(m.proximo_vencimento,k);while(d<=ate){out.push({tipo:'pagar',valor:Number(m.valor||0),vencimento:d,categoria:'Software e assinaturas',descricao:m.descricao});d=somaMeses(d,k);}});
+  return out;
+}
+const sinal=t=>t.tipo==='receber'?1:-1;
+
+/* ================= MENU E TELAS ================= */
+const SECOES=[
+  ['painel','Visão geral'],['caixa','Livro caixa'],['fluxo','Fluxo de caixa'],
+  ['pagar','Contas a pagar'],['receber','Contas a receber'],['conciliar','Conciliação'],
+  ['contas','Contas bancárias']];
+function renderMenu(){
+  const ab=titulosAbertos(),h=hoje();
+  const venc=t=>ab.filter(x=>x.tipo===t&&x.vencimento&&x.vencimento<h).length;
+  const naoConc=F.movs.filter(m=>!m.conciliado&&movValido(m)).length;
+  const cont={pagar:venc('pagar'),receber:venc('receber'),conciliar:naoConc};
+  $('menu').innerHTML=`<div class="grupo">Financeiro</div>`+SECOES.map(([k,n])=>`<button class="${F.sec===k?'ativo':''}" onclick="ir('${k}')">${esc(n)}${cont[k]?`<span class="cont ${k==='conciliar'?'':'alerta'}" title="${k==='conciliar'?'lançamentos a conciliar':'vencidas'}">${cont[k]}</span>`:''}</button>`).join('')+
+    `<div class="grupo">No CRM</div>
+     <a href="/#financeiro" title="Abre a aba Financeiro do CRM">Pagamentos a autorizar</a>
+     <a href="/#financeiro" title="Abre a aba Financeiro do CRM">Saídas e cartões</a>
+     <a href="/#financeiro" title="Abre a aba Financeiro do CRM">Mensalidades</a>`;
+}
+function ir(s){F.sec=s;history.replaceState(null,'','?s='+s);render();window.scrollTo(0,0);}
+function render(){
+  renderMenu();
+  if(!F.ok){$('conteudo').innerHTML=`<div class="aviso erro">As tabelas do Sistema Financeiro ainda não existem no banco. Rode a migração <strong>migracao_crm_v110_sistema_financeiro_contas_asaas.sql</strong> no SQL Editor do Supabase e recarregue esta página.</div>`;return;}
+  ({painel:telaPainel,caixa:telaCaixa,fluxo:telaFluxo,pagar:()=>telaTitulos('pagar'),receber:()=>telaTitulos('receber'),conciliar:telaConciliar,contas:telaContas}[F.sec]||telaPainel)();
+}
+async function recarregar(){await carregar();render();}
+
+/* ---------- Visão geral ---------- */
+function telaPainel(){
+  const h=hoje(),ab=titulosAbertos(),ini=inicioMes(h),fim=fimMes(h);
+  const contas=contasAtivas(),ids=contas.map(c=>c.id);
+  const total=saldoAte(ids,'9999-12-31');
+  const soma=(l)=>r2(l.reduce((s,t)=>s+Number(t.valor||0),0));
+  const rec30=ab.filter(t=>t.tipo==='receber'&&t.vencimento&&t.vencimento<=somaDias(h,30)),pag30=ab.filter(t=>t.tipo==='pagar'&&t.vencimento&&t.vencimento<=somaDias(h,30));
+  const vRec=ab.filter(t=>t.tipo==='receber'&&t.vencimento&&t.vencimento<h),vPag=ab.filter(t=>t.tipo==='pagar'&&t.vencimento&&t.vencimento<h);
+  const doMes=F.movs.filter(m=>m.data>=ini&&m.data<=fim&&!ehTransf(m)&&movValido(m));
+  const ent=r2(doMes.filter(m=>m.valor>0).reduce((s,m)=>s+Number(m.valor),0)),sai=r2(doMes.filter(m=>m.valor<0).reduce((s,m)=>s+Number(m.valor),0));
+  const naoConc=F.movs.filter(m=>!m.conciliado&&movValido(m)).length;
+  const semSaldo=contas.filter(c=>!c.data_saldo_inicial);
+  const asa=contas.find(c=>c.integracao==='asaas');
+  const prox=ab.filter(t=>t.vencimento&&t.vencimento<=somaDias(h,15)).slice(0,25);
+  $('conteudo').innerHTML=`
+    <div class="cab"><div><h2>Visão geral</h2><div class="sub">Saldo de cada conta da Verde Brasilis, o que entra e sai nos próximos dias e o que falta conciliar. ${esc(nomeMes(h))}.</div></div>
+      <div class="acoes"><button class="btn" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirImportar()">Importar extrato</button>${asa?`<button class="btn" onclick="sincronizarAsaas()">Buscar no ASAAS agora</button>`:''}</div></div>
+    ${semSaldo.length?`<div class="aviso alerta">Falta o <strong>saldo inicial</strong> de: ${semSaldo.map(c=>`<a href="#" onclick="abrirConta('${c.id}');return false">${esc(c.nome)}</a>`).join(', ')}. Sem ele o saldo calculado não bate com o banco: informe o saldo do começo de um dia e, a partir desse dia, importe/lance o extrato.</div>`:''}
+    ${F.cfg.asaas_ultimo_erro?`<div class="aviso erro"><strong>ASAAS:</strong> ${esc(F.cfg.asaas_ultimo_erro)} <a href="#" onclick="ir('contas');return false">ver ligação</a></div>`:''}
+    <div class="contas-g">${contas.map(c=>{const s=saldoHoje(c.id),nc=F.movs.filter(m=>m.conta_id===c.id&&!m.conciliado&&movValido(m)).length,ult=F.movs.filter(m=>m.conta_id===c.id).slice(-1)[0];
+      const dif=c.saldo_banco!=null?r2(Number(c.saldo_banco)-s):null;
+      return`<div class="caixa conta-c" style="border-left-color:${esc(c.cor||'#0C4982')}" onclick="F.cx.conta='${c.id}';ir('caixa')">
+        <div class="nm"><span>${esc(c.nome)}</span>${c.integracao==='asaas'?'<span class="badge b-azul">automático</span>':''}</div>
+        <div class="sd ${s<0?'sai':''}">${R(s)}</div>
+        <div class="mini">${c.saldo_banco!=null?`No banco: ${R(c.saldo_banco)}${c.saldo_banco_em?' em '+new Date(c.saldo_banco_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}${dif?` <span class="badge b-alerta">diferença ${R(dif)}</span>`:' <span class="badge b-ok">bate</span>'}<br>`:''}
+        ${ult?'Último lançamento: '+fmtD(ult.data):'Nenhum lançamento ainda'}${nc?` · <span class="badge b-cinza">${nc} a conciliar</span>`:''}</div></div>`;}).join('')}</div>
+    <div class="kpis">
+      <div class="caixa kpi"><span>Saldo de todas as contas</span><b class="${total<0?'sai':''}">${R(total)}</b></div>
+      <div class="caixa kpi verde clicavel" onclick="ir('receber')"><span>A receber em 30 dias</span><b>${R(soma(rec30))}</b><span>${rec30.length} conta(s)</span></div>
+      <div class="caixa kpi vermelho clicavel" onclick="ir('pagar')"><span>A pagar em 30 dias</span><b>${R(soma(pag30))}</b><span>${pag30.length} conta(s)</span></div>
+      <div class="caixa kpi ${vRec.length||vPag.length?'amarelo':''}"><span>Vencidas</span><b>${vRec.length+vPag.length}</b><span>${vRec.length} a receber (${R(soma(vRec))}) · ${vPag.length} a pagar (${R(soma(vPag))})</span></div>
+      <div class="caixa kpi clicavel" onclick="ir('caixa')"><span>Entradas no mês</span><b class="ent">${R(ent)}</b></div>
+      <div class="caixa kpi clicavel" onclick="ir('caixa')"><span>Saídas no mês</span><b class="sai">${R(-sai)}</b></div>
+      <div class="caixa kpi clicavel" onclick="ir('conciliar')"><span>Lançamentos a conciliar</span><b>${naoConc}</b></div>
+    </div>
+    <div class="caixa grafico"><h3>Próximos 15 dias e vencidas</h3>
+      ${prox.length?`<div class="tabela-wrap"><table class="t"><thead><tr><th>Vencimento</th><th>Conta</th><th>De onde vem</th><th class="num">Valor</th><th></th></tr></thead><tbody>${prox.map(t=>`<tr class="clic" onclick="abrirTitulo('${esc(t.chave)}')">
+        <td>${fmtD(t.vencimento)} ${etiquetaVenc(t.vencimento)}</td><td>${esc(t.descricao)}<div class="mini">${esc(t.favorecido||'')}</div></td><td><span class="badge b-cinza">${esc(ORIGEM_TIT[t.origem]||'')}</span></td>
+        <td class="num ${t.tipo==='receber'?'ent':'sai'}">${t.tipo==='receber'?'+':'−'} ${R(t.valor)}</td><td><button class="btn" onclick="event.stopPropagation();abrirBaixa('${esc(t.chave)}')">${t.tipo==='receber'?'Recebi':'Paguei'}</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="vazio">Nada vencendo nos próximos 15 dias.</div>'}
+    </div>
+    ${asa?`<div class="mini">ASAAS: ${F.cfg.asaas_ultima_sync?'última busca '+new Date(F.cfg.asaas_ultima_sync).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+(F.cfg.asaas_ultimo_resumo?' — '+esc(F.cfg.asaas_ultimo_resumo):''):'ainda não buscou'}. A busca automática roda a cada 3 horas.</div>`:''}`;
+}
+function etiquetaVenc(d){if(!d)return'';const n=diasAte(d);return`<span class="badge ${n<0?'b-vencido':n<=3?'b-alerta':'b-cinza'}">${n<0?'venceu há '+(-n)+' dia(s)':n===0?'hoje':'em '+n+' dia(s)'}</span>`;}
+
+/* ---------- Livro caixa ---------- */
+function periodoCaixa(){const x=F.cx;if(x.mes)return[inicioMes(x.mes+'-01'),fimMes(x.mes+'-01')];return[x.de||'0000-01-01',x.ate||'9999-12-31'];}
+function movsCaixa(){
+  const x=F.cx,[de,ate]=periodoCaixa(),b=semAc(x.busca);
+  return F.movs.filter(m=>(!x.conta||m.conta_id===x.conta)&&m.data>=de&&m.data<=ate
+    &&(!x.cat||(x.cat==='__sem'?!m.categoria:m.categoria===x.cat))
+    &&(!x.sit||(x.sit==='a_conciliar'?!m.conciliado:x.sit==='conciliado'?m.conciliado:true))
+    &&(!b||semAc([m.descricao,m.categoria,m.favorecido,m.documento,m.observacoes,rotCli(cliDe(m.cliente_id)),rotPj(pjDe(m.projeto_id))].join(' ')).includes(b)));
+}
+function telaCaixa(){
+  const x=F.cx,[de,ate]=periodoCaixa(),contas=contasAtivas();
+  const ids=x.conta?[x.conta]:F.contas.map(c=>c.id);
+  const lista=movsCaixa();
+  const filtrado=!!(x.busca||x.cat||x.sit);
+  let saldo=saldoAte(ids,somaDias(de==='0000-01-01'?'0001-01-02':de,-1));
+  const saldoIni=saldo;
+  const cats=[...new Set(F.movs.map(m=>m.categoria).filter(Boolean))].sort();
+  let ent=0,sai=0;
+  const linhas=lista.map(m=>{const vale=movValido(m);if(vale)saldo=r2(saldo+Number(m.valor));if(!ehTransf(m)||x.conta){if(m.valor>0)ent+=Number(m.valor);else sai+=Number(m.valor);}
+    const c=cliDe(m.cliente_id),pj=pjDe(m.projeto_id);
+    return`<tr class="clic ${vale?'':'fora'}" onclick="abrirLancamento('${m.id}')">
+      <td>${fmtD(m.data)}</td>${x.conta?'':`<td>${esc(nomeConta(m.conta_id))}</td>`}
+      <td>${esc(m.descricao)}${m.favorecido?`<div class="mini">${esc(m.favorecido)}</div>`:''}${pj||c?`<div class="mini">${esc(pj?rotPj(pj):rotCli(c))}</div>`:''}</td>
+      <td>${m.categoria?esc(m.categoria):'<span class="badge b-alerta">a classificar</span>'}${m.transferencia_id?' <span class="badge b-azul">transferência</span>':''}</td>
+      <td class="num ent">${m.valor>0?R(m.valor):''}</td><td class="num sai">${m.valor<0?R(-m.valor):''}</td>
+      <td class="num">${filtrado?'':RS(saldo)}</td>
+      <td>${m.conciliado?'<span class="badge b-ok" title="Conferido com o extrato / ligado à conta prevista">ok</span>':'<span class="badge b-cinza">conciliar</span>'} <span class="mini">${esc(ORIGEM_MOV[m.origem]||'')}</span></td></tr>`;}).join('');
+  const meses=[];for(let i=-24;i<=2;i++)meses.push(somaMeses(inicioMes(hoje()),i).slice(0,7));
+  $('conteudo').innerHTML=`
+    <div class="cab"><div><h2>Livro caixa</h2><div class="sub">Todas as entradas e saídas em ordem de data, com o saldo dia a dia. Escolha uma conta para ver o saldo dela; em "Todas as contas" o saldo é o do grupo (as transferências entre contas se anulam).</div></div>
+      <div class="acoes"><button class="btn btn-p" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirTransferencia()">+ Transferência</button><button class="btn" onclick="abrirImportar()">Importar extrato</button><button class="btn" onclick="excelCaixa()">Excel</button></div></div>
+    <div class="filtros">
+      <select onchange="F.cx.conta=this.value;telaCaixa()">${opts(contas.map(c=>[c.id,c.nome]),x.conta,'Todas as contas')}</select>
+      <select onchange="F.cx.mes=this.value;telaCaixa()">${opts([['','Período livre'],...meses.reverse().map(m=>[m,nomeMes(m+'-01')])],x.mes)}</select>
+      ${x.mes?'':`<label>de <input type="date" value="${esc(x.de)}" onchange="F.cx.de=this.value;telaCaixa()"></label><label>até <input type="date" value="${esc(x.ate)}" onchange="F.cx.ate=this.value;telaCaixa()"></label>`}
+      <select onchange="F.cx.cat=this.value;telaCaixa()">${opts([['__sem','A classificar'],...cats.map(c=>[c,c])],x.cat,'Todas as categorias')}</select>
+      <select onchange="F.cx.sit=this.value;telaCaixa()">${opts([['a_conciliar','A conciliar'],['conciliado','Conciliados']],x.sit,'Conciliados e a conciliar')}</select>
+      <input type="search" placeholder="Buscar descrição, cliente, contrato…" value="${esc(x.busca)}" oninput="F.cx.busca=this.value;clearTimeout(telaCaixa._t);telaCaixa._t=setTimeout(()=>{telaCaixa();const e=document.querySelector('.filtros input[type=search]');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}},350)">
+    </div>
+    ${filtrado?'<div class="aviso info">Com filtro de busca, categoria ou situação a coluna Saldo some (o saldo só faz sentido com todos os lançamentos).</div>':''}
+    <div class="caixa tabela-wrap rolagem"><table class="t"><thead><tr><th>Data</th>${x.conta?'':'<th>Conta</th>'}<th>Descrição</th><th>Categoria</th><th class="num">Entrada</th><th class="num">Saída</th><th class="num">Saldo</th><th>Situação</th></tr></thead><tbody>
+      ${filtrado?'':`<tr class="grupo"><td colspan="${x.conta?6:7}">Saldo anterior${de!=='0000-01-01'?' (fim de '+fmtD(somaDias(de,-1))+')':''}</td><td class="num">${RS(saldoIni)}</td></tr>`}
+      ${linhas||`<tr><td colspan="9" class="vazio">Nenhum lançamento neste período.</td></tr>`}
+      <tr class="total"><td colspan="${x.conta?3:4}">Total do período (${lista.length} lançamento(s))${x.conta?'':' — sem as transferências entre contas'}</td><td class="num ent">${R(ent)}</td><td class="num sai">${R(-sai)}</td><td class="num">${filtrado?'':RS(saldo)}</td><td></td></tr>
+    </tbody></table></div>
+    <div class="mini" style="margin-top:8px">Linhas apagadas: lançamentos de antes do saldo inicial da conta (não entram no saldo).</div>`;
+}
+function excelCaixa(){
+  const lista=movsCaixa();
+  const linhas=lista.map(m=>({Data:fmtD(m.data),Conta:nomeConta(m.conta_id),Descrição:m.descricao,Favorecido:m.favorecido||'',Categoria:m.categoria||'',Cliente:rotCli(cliDe(m.cliente_id)),Contrato:rotPj(pjDe(m.projeto_id)),
+    Entrada:m.valor>0?Number(m.valor):'',Saída:m.valor<0?-Number(m.valor):'',Documento:m.documento||'',Origem:ORIGEM_MOV[m.origem]||'',Conciliado:m.conciliado?'sim':'não',Observações:m.observacoes||''}));
+  const ws=XLSX.utils.json_to_sheet(linhas),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Livro caixa');
+  const[de,ate]=periodoCaixa();XLSX.writeFile(wb,`LIVRO CAIXA ${F.cx.conta?nomeConta(F.cx.conta)+' ':''}${F.cx.mes||(de+' a '+ate)}.xlsx`);
+}
+
+/* ---------- Fluxo de caixa ---------- */
+function periodosFluxo(){
+  const h=hoje(),out=[];
+  if(F.fl.modo==='semanal'){
+    const d=dataLocal(h);const seg=somaDias(h,-((d.getDay()+6)%7));
+    for(let i=-4;i<12;i++){const a=somaDias(seg,i*7);out.push({de:a,ate:somaDias(a,6),nome:fmtD(a).slice(0,5)+' a '+fmtD(somaDias(a,6)).slice(0,5)});}
+  }else{
+    for(let i=-6;i<6;i++){const a=somaMeses(inicioMes(h),i);out.push({de:a,ate:fimMes(a),nome:nomeMesCurto(a)});}
+  }
+  return out;
+}
+function telaFluxo(){
+  const h=hoje(),per=periodosFluxo(),ids=F.contas.map(c=>c.id);
+  const ab=titulosAbertos().concat(mensalidadesFuturas(per[per.length-1].ate));
+  let saldo=saldoAte(ids,somaDias(per[0].de,-1));
+  const linhas=per.map((p,i)=>{
+    const movs=F.movs.filter(m=>m.data>=p.de&&m.data<=p.ate&&!ehTransf(m)&&movValido(m));
+    const ent=r2(movs.filter(m=>m.valor>0).reduce((s,m)=>s+Number(m.valor),0)),sai=r2(movs.filter(m=>m.valor<0).reduce((s,m)=>s-Number(m.valor),0));
+    const atual=p.de<=h&&h<=p.ate,futuro=p.de>h;
+    // previsto: vencimento no período; o que já venceu e não foi pago entra no período de hoje
+    const prev=ab.filter(t=>{const v=t.vencimento||h;return(atual&&v<=p.ate)||(futuro&&v>=p.de&&v<=p.ate);});
+    const pr=r2(prev.filter(t=>t.tipo==='receber').reduce((s,t)=>s+Number(t.valor),0)),pp=r2(prev.filter(t=>t.tipo==='pagar').reduce((s,t)=>s+Number(t.valor),0));
+    const ini=saldo;saldo=r2(saldo+ent-sai+((atual||futuro)?pr-pp:0));
+    return{p,ent,sai,pr,pp,ini,fim:saldo,atual,futuro,movs,prev};
+  });
+  const maxAbs=Math.max(1,...linhas.map(l=>Math.abs(l.fim)));
+  const temNeg=linhas.some(l=>l.fim<0),temPos=linhas.some(l=>l.fim>0);
+  const W=Math.max(560,linhas.length*56),H=170,bw=W/linhas.length,zero=!temNeg?H:!temPos?6:H/2,alt=(!temNeg||!temPos)?H-10:H/2-8;
+  const svg=`<svg viewBox="0 0 ${W} ${H+24}" style="width:100%;height:auto;max-height:240px" class="v">
+    <line x1="0" x2="${W}" y1="${zero}" y2="${zero}" stroke="#ccd5de"/>
+    ${linhas.map((l,i)=>{const hgt=Math.abs(l.fim)/maxAbs*alt,y=l.fim>=0?zero-hgt:zero;return`<rect x="${i*bw+bw*.18}" y="${y}" width="${bw*.64}" height="${Math.max(1,hgt)}" rx="3" fill="${l.fim<0?'#c0392b':l.futuro?'#9fbedd':'#0C4982'}"><title>${esc(l.p.nome)}: R$ ${fmtMoeda(l.fim)}</title></rect>
+      <text x="${i*bw+bw/2}" y="${H+16}" font-size="10.5" text-anchor="middle" fill="${l.atual?'#0C4982':'#66707c'}" font-weight="${l.atual?700:400}">${esc(l.p.nome.split(' a ')[0])}</text>`;}).join('')}</svg>`;
+  const td=(v,cls='')=>`<td class="num ${cls}">${v?R(v):'<span class="mini">—</span>'}</td>`;
+  let tabCat='';
+  if(F.fl.cat){
+    const cats={};linhas.forEach((l,i)=>{l.movs.forEach(m=>{const k=(m.valor>0?'E|':'S|')+(m.categoria||'A classificar');cats[k]=cats[k]||Array(linhas.length).fill(0);cats[k][i]+=Number(m.valor);});
+      if(l.atual||l.futuro)l.prev.forEach(t=>{const k=(t.tipo==='receber'?'E|':'S|')+(t.categoria||'A classificar')+' (previsto)';cats[k]=cats[k]||Array(linhas.length).fill(0);cats[k][i]+=sinal(t)*Number(t.valor);});});
+    const ks=Object.keys(cats).sort();
+    const bloco=(pre,tit)=>{const l=ks.filter(k=>k.startsWith(pre));return l.length?`<tr class="grupo"><td colspan="${linhas.length+1}">${tit}</td></tr>`+l.map(k=>`<tr><td>${esc(k.slice(2))}</td>${cats[k].map(v=>`<td class="num ${v<0?'sai':'ent'}">${v?R(Math.abs(v)):''}</td>`).join('')}</tr>`).join(''):'';};
+    tabCat=`<div class="caixa tabela-wrap" style="margin-top:16px"><table class="t"><thead><tr><th>Categoria</th>${linhas.map(l=>`<th class="num">${esc(l.p.nome)}</th>`).join('')}</tr></thead><tbody>${bloco('E|','Entradas')}${bloco('S|','Saídas')}</tbody></table></div>`;
+  }
+  $('conteudo').innerHTML=`
+    <div class="cab"><div><h2>Fluxo de caixa</h2><div class="sub">Passado: o que entrou e saiu de verdade (livro caixa). Hoje e daqui para frente: mais as contas a pagar e a receber previstas — as lançadas aqui e as que vêm do CRM (notas fiscais, pagamentos autorizados, mensalidades e faturas dos cartões). O que venceu e não foi pago conta no período de hoje. Transferências entre contas não entram.</div></div>
+      <div class="acoes"><div class="seg"><button class="${F.fl.modo==='mensal'?'ativo':''}" onclick="F.fl.modo='mensal';telaFluxo()">Por mês</button><button class="${F.fl.modo==='semanal'?'ativo':''}" onclick="F.fl.modo='semanal';telaFluxo()">Por semana</button></div>
+      <button class="btn" onclick="F.fl.cat=!F.fl.cat;telaFluxo()">${F.fl.cat?'Esconder categorias':'Ver por categoria'}</button><button class="btn" onclick="excelFluxo()">Excel</button></div></div>
+    <div class="caixa grafico"><h3>Saldo no fim de cada período (azul claro = previsto)</h3>${svg}</div>
+    <div class="caixa tabela-wrap"><table class="t fluxo"><thead><tr><th></th>${linhas.map(l=>`<th class="num" style="${l.atual?'color:var(--verde)':''}">${esc(l.p.nome)}${l.atual?'<br>(hoje)':l.futuro?'<br>(previsto)':''}</th>`).join('')}</tr></thead><tbody>
+      <tr><td>Saldo inicial</td>${linhas.map(l=>`<td class="num">${RS(l.ini)}</td>`).join('')}</tr>
+      <tr><td>Entradas realizadas</td>${linhas.map(l=>td(l.ent,'ent')).join('')}</tr>
+      <tr><td>Saídas realizadas</td>${linhas.map(l=>td(l.sai,'sai')).join('')}</tr>
+      <tr><td>A receber (previsto)</td>${linhas.map(l=>l.atual||l.futuro?td(l.pr,'ent'):'<td></td>').join('')}</tr>
+      <tr><td>A pagar (previsto)</td>${linhas.map(l=>l.atual||l.futuro?td(l.pp,'sai'):'<td></td>').join('')}</tr>
+      <tr class="total"><td>Saldo final</td>${linhas.map(l=>`<td class="num">${RS(l.fim)}</td>`).join('')}</tr>
+    </tbody></table></div>${tabCat}`;
+  F.fl.ultimo=linhas;
+}
+function excelFluxo(){
+  const l=F.fl.ultimo||[];
+  const linhas=[['Saldo inicial','ini'],['Entradas realizadas','ent'],['Saídas realizadas','sai'],['A receber (previsto)','pr'],['A pagar (previsto)','pp'],['Saldo final','fim']]
+    .map(([n,k])=>Object.assign({'':n},Object.fromEntries(l.map(x=>[x.p.nome,(k==='pr'||k==='pp')&&!(x.atual||x.futuro)?'':x[k]]))));
+  const ws=XLSX.utils.json_to_sheet(linhas),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Fluxo de caixa');XLSX.writeFile(wb,`FLUXO DE CAIXA ${hoje()}.xlsx`);
+}
+
+/* ---------- Contas a pagar / a receber ---------- */
+function telaTitulos(tipo){
+  F.pg.tipo=tipo;
+  const h=hoje(),b=semAc(F.pg.busca);
+  const lista=titulosAbertos().filter(t=>t.tipo===tipo&&(!F.pg.ate||(t.vencimento||'')<=F.pg.ate)&&(!b||semAc([t.descricao,t.favorecido,t.categoria,rotCli(cliDe(t.cliente_id)),rotPj(pjDe(t.projeto_id))].join(' ')).includes(b)));
+  const tot=r2(lista.reduce((s,t)=>s+Number(t.valor||0),0)),venc=lista.filter(t=>t.vencimento&&t.vencimento<h);
+  const pagos=F.tits.filter(t=>t.tipo===tipo&&t.situacao==='pago').sort((a,b)=>String(b.pago_em||'').localeCompare(String(a.pago_em||''))).slice(0,30);
+  const nome=tipo==='pagar'?'Contas a pagar':'Contas a receber';
+  $('conteudo').innerHTML=`
+    <div class="cab"><div><h2>${nome}</h2><div class="sub">${tipo==='pagar'
+      ?'Lançadas aqui + o que já está no CRM: pagamentos a autorizar/autorizados, mensalidades (as que não são no cartão) e as faturas dos cartões (soma das compras em Saídas e cartões). Não lance de novo o que já vem do CRM: só dê a baixa quando pagar.'
+      :'Lançadas aqui + as notas fiscais emitidas e ainda não recebidas (Contratos → Notas e pedidos do CRM). Ao dar baixa numa nota, ela também fica "recebida" no CRM.'}
+      Pagamentos e mensalidades que venceram antes de ${fmtD(inicioControle())} (início do controle, em Contas bancárias) não aparecem.</div></div>
+      <div class="acoes"><button class="btn btn-p" onclick="abrirTitulo(null,'${tipo}')">+ Nova conta ${tipo==='pagar'?'a pagar':'a receber'}</button></div></div>
+    <div class="kpis"><div class="caixa kpi"><span>Total em aberto</span><b>${R(tot)}</b><span>${lista.length} conta(s)</span></div>
+      <div class="caixa kpi ${venc.length?'vermelho':''}"><span>Vencidas</span><b>${R(venc.reduce((s,t)=>s+Number(t.valor||0),0))}</b><span>${venc.length} conta(s)</span></div>
+      <div class="caixa kpi"><span>Próximos 7 dias</span><b>${R(lista.filter(t=>t.vencimento>=h&&t.vencimento<=somaDias(h,7)).reduce((s,t)=>s+Number(t.valor||0),0))}</b></div></div>
+    <div class="filtros"><input type="search" placeholder="Buscar…" value="${esc(F.pg.busca)}" oninput="F.pg.busca=this.value;clearTimeout(telaTitulos._t);telaTitulos._t=setTimeout(()=>{telaTitulos('${tipo}');const e=document.querySelector('.filtros input[type=search]');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}},350)">
+      <label>vencendo até <input type="date" value="${esc(F.pg.ate)}" onchange="F.pg.ate=this.value;telaTitulos('${tipo}')"></label></div>
+    <div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Vencimento</th><th>Descrição</th><th>Categoria</th><th>De onde vem</th><th class="num">Valor</th><th></th></tr></thead><tbody>
+      ${lista.map(t=>{const pj=pjDe(t.projeto_id),c=cliDe(t.cliente_id);return`<tr class="clic" onclick="abrirTitulo('${esc(t.chave)}')"><td>${t.vencimento?fmtD(t.vencimento)+'<br>'+etiquetaVenc(t.vencimento):'<span class="mini">sem data</span>'}</td>
+        <td>${esc(t.descricao)}${t.parcela?` <span class="badge b-cinza">${esc(t.parcela)}</span>`:''}<div class="mini">${esc([t.favorecido,pj?rotPj(pj):rotCli(c)].filter(Boolean).join(' · '))}</div></td>
+        <td>${esc(t.categoria||'')}</td><td><span class="badge b-cinza">${esc(ORIGEM_TIT[t.origem]||'')}</span>${t.obs?`<div class="mini">${esc(t.obs)}</div>`:''}</td>
+        <td class="num">${R(t.valor)}</td><td><button class="btn" onclick="event.stopPropagation();abrirBaixa('${esc(t.chave)}')">${tipo==='receber'?'Recebi':'Paguei'}</button></td></tr>`;}).join('')||`<tr><td colspan="6" class="vazio">Nada em aberto.</td></tr>`}
+    </tbody></table></div>
+    ${pagos.length?`<div class="sec" style="margin-top:22px">Últimas baixas</div><div class="caixa tabela-wrap"><table class="t"><thead><tr><th>${tipo==='pagar'?'Pago':'Recebido'} em</th><th>Descrição</th><th>Conta</th><th class="num">Valor</th><th></th></tr></thead><tbody>
+      ${pagos.map(t=>`<tr class="clic" onclick="abrirTitulo('t|${t.id}')"><td>${fmtD(t.pago_em)}</td><td>${esc(t.descricao)}<div class="mini">${esc(ORIGEM_TIT[t.origem]||'')}</div></td><td>${t.movimento_id?esc(nomeConta((F.movs.find(m=>m.id===t.movimento_id)||{}).conta_id)):'<span class="mini">sem lançamento no caixa</span>'}</td><td class="num">${R(t.valor_pago!=null?t.valor_pago:t.valor)}</td><td></td></tr>`).join('')}
+    </tbody></table></div>`:''}`;
+}
+
+/* ---------- Conciliação ---------- */
+function sugestoes(m,limite=4){
+  const tipo=m.valor>0?'receber':'pagar',v=Math.abs(Number(m.valor));
+  return titulosAbertos().filter(t=>t.tipo===tipo).map(t=>{const dv=Math.abs(Number(t.valor)-v),dd=t.vencimento?Math.abs(Math.round((dataLocal(m.data)-dataLocal(t.vencimento))/864e5)):30;
+    return{t,dv,dd,nota:(dv<0.01?0:dv<=v*0.02?50:999)+dd};}).filter(x=>x.dv<0.01&&x.dd<=20||x.dv<=v*0.02&&x.dd<=10).sort((a,b)=>a.nota-b.nota).slice(0,limite);
+}
+function telaConciliar(){
+  const lista=F.movs.filter(m=>!m.conciliado&&movValido(m)).sort((a,b)=>a.data.localeCompare(b.data));
+  const exatos=lista.map(m=>({m,s:sugestoes(m,2)})).filter(x=>x.s.length===1&&x.s[0].dv<0.01&&x.s[0].dd<=5);
+  $('conteudo').innerHTML=`
+    <div class="cab"><div><h2>Conciliação</h2><div class="sub">Cada linha do extrato (importada, do ASAAS ou digitada) é ligada à conta prevista (nota, pagamento, mensalidade, fatura ou conta lançada aqui) ou confirmada com a categoria. As sugestões aparecem quando o valor bate e a data está perto do vencimento.</div></div>
+      <div class="acoes">${exatos.length?`<button class="btn btn-p" onclick="ligarExatos()">Ligar os ${exatos.length} que batem certinho</button>`:''}</div></div>
+    ${lista.length?`<div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Data</th><th>Conta</th><th>Descrição</th><th class="num">Valor</th><th>Ligar a</th><th></th></tr></thead><tbody>
+      ${lista.map(m=>{const s=sugestoes(m);return`<tr><td>${fmtD(m.data)}</td><td>${esc(nomeConta(m.conta_id))}</td>
+        <td><a href="#" onclick="abrirLancamento('${m.id}');return false">${esc(m.descricao)}</a>${m.categoria?`<div class="mini">${esc(m.categoria)}</div>`:'<div class="mini"><span class="badge b-alerta">a classificar</span></div>'}</td>
+        <td class="num">${RS(Number(m.valor))}</td>
+        <td><div class="sug">${s.map(x=>`<button onclick="ligar('${m.id}','${esc(x.t.chave)}')" title="${esc(ORIGEM_TIT[x.t.origem]||'')}">${esc(x.t.descricao.slice(0,60))} · ${fmtD(x.t.vencimento)} · ${R(x.t.valor)}${x.dv>=0.01?' (valor diferente)':''}</button>`).join('')||'<span class="mini">sem sugestão</span>'}</div></td>
+        <td style="white-space:nowrap"><button class="btn" onclick="escolherTitulo('${m.id}')">Escolher…</button> <button class="btn" onclick="confirmarSemTitulo('${m.id}')" title="Não havia conta prevista: só confirma o lançamento">Confirmar</button></td></tr>`;}).join('')}
+    </tbody></table></div>`:'<div class="aviso ok">Tudo conciliado.</div>'}`;
+}
+async function ligarExatos(){
+  const lista=F.movs.filter(m=>!m.conciliado&&movValido(m)).map(m=>({m,s:sugestoes(m,2)})).filter(x=>x.s.length===1&&x.s[0].dv<0.01&&x.s[0].dd<=5);
+  if(!confirm(`Ligar ${lista.length} lançamento(s) às contas previstas com o mesmo valor e vencimento até 5 dias de diferença?`))return;
+  const usados=new Set();let n=0;
+  for(const x of lista){const t=x.s[0].t;if(usados.has(t.chave))continue;usados.add(t.chave);if(await baixar(t,{movimento:x.m,data:x.m.data,valor:Math.abs(Number(x.m.valor))},true))n++;}
+  await recarregar();toast(`${n} lançamento(s) ligados`);
+}
+async function ligar(movId,chave){
+  const m=F.movs.find(x=>x.id===movId),t=titulosAbertos().find(x=>x.chave===chave);if(!m||!t)return;
+  if(Math.abs(Math.abs(Number(m.valor))-Number(t.valor))>=0.01&&!confirm(`O valor do extrato (R$ ${fmtMoeda(Math.abs(m.valor))}) é diferente do previsto (R$ ${fmtMoeda(t.valor)}). Ligar mesmo assim? Fica registrado o valor do extrato.`))return;
+  if(await baixar(t,{movimento:m,data:m.data,valor:Math.abs(Number(m.valor))}))await recarregar();
+}
+function escolherTitulo(movId){
+  const m=F.movs.find(x=>x.id===movId);if(!m)return;
+  const tipo=m.valor>0?'receber':'pagar';
+  const lista=titulosAbertos().filter(t=>t.tipo===tipo);
+  abrirDrawer(`Ligar a uma conta ${tipo==='pagar'?'a pagar':'a receber'}`,`
+    <div class="aviso info">${fmtD(m.data)} · ${esc(nomeConta(m.conta_id))} · ${esc(m.descricao)} · <strong>${RS(Number(m.valor))}</strong></div>
+    <div class="filtros"><input type="search" id="et-busca" placeholder="Buscar…" oninput="filtrarEscolha()"></div>
+    <div class="caixa tabela-wrap"><table class="t"><tbody id="et-lista">${lista.map(t=>`<tr class="clic" data-b="${esc(semAc(t.descricao+' '+(t.favorecido||'')+' '+t.valor))}" onclick="ligar('${m.id}','${esc(t.chave)}')">
+      <td>${fmtD(t.vencimento)}</td><td>${esc(t.descricao)}<div class="mini">${esc(ORIGEM_TIT[t.origem]||'')}${t.favorecido?' · '+esc(t.favorecido):''}</div></td><td class="num">${R(t.valor)}</td></tr>`).join('')||'<tr><td class="vazio">Nenhuma conta em aberto.</td></tr>'}</tbody></table></div>
+    <div class="botoes"><button class="btn" onclick="abrirTitulo(null,'${tipo}',{movId:'${m.id}'})">Não está na lista: criar a conta e ligar</button></div>`);
+}
+function filtrarEscolha(){const b=semAc($('et-busca').value);document.querySelectorAll('#et-lista tr').forEach(tr=>tr.style.display=!b||(tr.dataset.b||'').includes(b)?'':'none');}
+async function confirmarSemTitulo(movId){
+  const m=F.movs.find(x=>x.id===movId);if(!m)return;
+  if(!m.categoria){abrirLancamento(movId,{pedirCategoria:true});return;}
+  const{error}=await sb.from('fin_movimentos').update({conciliado:true,conciliado_por:meuNome(),conciliado_em:new Date().toISOString(),atualizado_em:new Date().toISOString()}).eq('id',movId);
+  if(erroSB(error))return;Object.assign(m,{conciliado:true});render();toast('Confirmado');
+}
+
+/* ---------- BAIXA (pagar / receber) ---------- */
+// t = título aberto (lançado aqui ou do CRM); op = {movimento (já no extrato) | conta, data, valor | semCaixa}
+async function baixar(t,op,silencioso){
+  const agora=new Date().toISOString();
+  let mov=op.movimento||null;
+  if(!mov&&!op.semCaixa){
+    const linha={conta_id:op.conta,data:op.data,valor:r2(sinal(t)*Number(op.valor)),descricao:t.descricao,categoria:t.categoria||null,favorecido:t.favorecido||null,
+      cliente_id:t.cliente_id||null,projeto_id:t.projeto_id||null,origem:'manual',conciliado:true,conciliado_por:meuNome(),conciliado_em:agora,criado_por:meuNome()};
+    const{data,error}=await sb.from('fin_movimentos').insert(linha).select().single();if(erroSB(error))return false;mov=data;F.movs.push(mov);
+  }
+  const pagoEm=op.data||(mov&&mov.data)||hoje(),valorPago=r2(op.valor!=null?op.valor:t.valor);
+  let tituloId=null;
+  if(t.origem==='manual'){
+    const{error}=await sb.from('fin_titulos').update({situacao:'pago',pago_em:pagoEm,valor_pago:valorPago,movimento_id:mov?mov.id:null,atualizado_em:agora}).eq('id',t.id);if(erroSB(error))return false;tituloId=t.id;
+  }else{
+    const reg={tipo:t.tipo,origem:t.origem,ref:t.ref,descricao:t.descricao,favorecido:t.favorecido||null,valor:r2(t.valor),vencimento:t.vencimento||null,categoria:t.categoria||null,
+      cliente_id:t.cliente_id||null,projeto_id:t.projeto_id||null,situacao:'pago',pago_em:pagoEm,valor_pago:valorPago,movimento_id:mov?mov.id:null,conta_id:mov?mov.conta_id:null,criado_por:meuNome()};
+    const{data,error}=await sb.from('fin_titulos').upsert(reg,{onConflict:'origem,ref'}).select().single();if(erroSB(error))return false;tituloId=data.id;
+    // o que muda no CRM
+    if(t.origem==='nota'){const{error:e2}=await sb.from('notas_fiscais').update({situacao:'recebida',data_recebimento:pagoEm,valor_recebido:valorPago,atualizado_em:agora}).eq('id',t.ref);if(e2&&!silencioso)alert('A baixa foi feita, mas não consegui marcar a nota como recebida no CRM: '+e2.message);}
+    if(t.origem==='mensalidade'){const m=F.mens.find(x=>x.id===t.mens_id);if(m){const k=PERIOD_MESES[m.periodicidade]||0;let prox=k?somaMeses(m.proximo_vencimento,k):null;
+      await sb.from('mensalidades').update({ultimo_pagamento:pagoEm,proximo_vencimento:prox,atualizado_em:agora}).eq('id',m.id);}}
+  }
+  if(mov){const upd={conciliado:true,conciliado_por:meuNome(),conciliado_em:agora,vinculo_tipo:t.origem==='manual'?'titulo':t.origem,vinculo_ref:t.origem==='manual'?t.id:t.ref,atualizado_em:agora};
+    if(!mov.categoria&&t.categoria)upd.categoria=t.categoria;if(!mov.cliente_id&&t.cliente_id)upd.cliente_id=t.cliente_id;if(!mov.projeto_id&&t.projeto_id)upd.projeto_id=t.projeto_id;if(!mov.favorecido&&t.favorecido)upd.favorecido=t.favorecido;
+    const{error}=await sb.from('fin_movimentos').update(upd).eq('id',mov.id);if(error&&!silencioso)alert('A baixa foi feita, mas o lançamento não ficou marcado como conciliado: '+error.message);}
+  if(!silencioso){fecharDrawer();toast(t.tipo==='receber'?'Recebimento registrado':'Pagamento registrado');}
+  return true;
+}
+function abrirBaixa(chave){
+  const t=titulosAbertos().find(x=>x.chave===chave);if(!t){toast('Essa conta já não está em aberto');return;}
+  const tipo=t.tipo,contas=contasAtivas();
+  const cand=F.movs.filter(m=>!m.conciliado&&(tipo==='receber'?m.valor>0:m.valor<0)).map(m=>({m,dv:Math.abs(Math.abs(Number(m.valor))-Number(t.valor)),dd:t.vencimento?Math.abs(Math.round((dataLocal(m.data)-dataLocal(t.vencimento))/864e5)):99}))
+    .sort((a,b)=>(a.dv<0.01?0:1)-(b.dv<0.01?0:1)||a.dd-b.dd).slice(0,40);
+  const contaPrev=t.conta_id||(contas.find(c=>c.integracao!=='asaas')||contas[0]||{}).id;
+  abrirDrawer(`${tipo==='receber'?'Recebi':'Paguei'}: ${esc(t.descricao)}`,`
+    <div class="aviso info">${esc(ORIGEM_TIT[t.origem]||'')} · vencimento ${fmtD(t.vencimento)||'sem data'} · <strong>${R(t.valor)}</strong>${t.favorecido?' · '+esc(t.favorecido):''}</div>
+    <div class="opcoes-baixa">
+      <label><input type="radio" name="bx-modo" value="extrato" ${cand.length?'checked':''} onchange="modoBaixa()"><div><strong>Já está no extrato</strong> (importado, do ASAAS ou digitado): escolher o lançamento<div class="mini">Não cria lançamento novo, só liga.</div></div></label>
+      <label><input type="radio" name="bx-modo" value="novo" ${cand.length?'':'checked'} onchange="modoBaixa()"><div><strong>Lançar no caixa agora</strong><div class="mini">Para conta sem extrato importado (ou que ainda vai ser importado: depois o importador avisa repetido).</div></div></label>
+      <label><input type="radio" name="bx-modo" value="sem" onchange="modoBaixa()"><div><strong>Foi pago antes do controle</strong>: só tirar da lista<div class="mini">Não mexe no saldo.</div></div></label>
+    </div>
+    <div id="bx-extrato">${cand.length?`<div class="caixa tabela-wrap" style="max-height:300px"><table class="t"><tbody>${cand.map(({m,dv})=>`<tr><td class="ck"><input type="radio" name="bx-mov" value="${m.id}" ${dv<0.01&&cand[0].m.id===m.id?'checked':''}></td><td>${fmtD(m.data)}</td><td>${esc(nomeConta(m.conta_id))}<div class="mini">${esc(m.descricao)}</div></td><td class="num">${RS(Number(m.valor))}${dv<0.01?' <span class="badge b-ok">mesmo valor</span>':''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mini">Nenhum lançamento a conciliar com este sinal.</div>'}</div>
+    <div id="bx-novo" class="form" style="display:none">
+      <div class="campo"><label>Conta</label><select id="bx-conta">${opts(contas.map(c=>[c.id,c.nome]),contaPrev)}</select></div>
+      <div class="campo"><label>Data</label><input type="date" id="bx-data" value="${hoje()}"></div>
+      <div class="campo"><label>Valor ${tipo==='receber'?'recebido':'pago'}</label><input type="text" id="bx-valor" value="${fmtMoeda(t.valor)}"></div>
+    </div>
+    <div class="botoes"><button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="confirmarBaixa('${esc(chave)}')">Confirmar</button></div>`);
+  modoBaixa();
+}
+function modoBaixa(){const m=(document.querySelector('input[name=bx-modo]:checked')||{}).value;$('bx-extrato').style.display=m==='extrato'?'':'none';$('bx-novo').style.display=m==='novo'?'grid':'none';}
+async function confirmarBaixa(chave){
+  const t=titulosAbertos().find(x=>x.chave===chave);if(!t)return;
+  const modo=(document.querySelector('input[name=bx-modo]:checked')||{}).value;let ok=false;
+  if(modo==='extrato'){const id=(document.querySelector('input[name=bx-mov]:checked')||{}).value;const m=F.movs.find(x=>x.id===id);if(!m){alert('Escolha o lançamento do extrato.');return;}
+    ok=await baixar(t,{movimento:m,data:m.data,valor:Math.abs(Number(m.valor))});}
+  else if(modo==='novo'){const v=numBR($('bx-valor').value);if(!(v>0)){alert('Informe o valor.');return;}if(!val('bx-data')){alert('Informe a data.');return;}
+    ok=await baixar(t,{conta:$('bx-conta').value,data:val('bx-data'),valor:v});}
+  else{if(!confirm('Tirar da lista sem lançar no caixa?'))return;ok=await baixar(t,{semCaixa:true,data:hoje()});}
+  if(ok)await recarregar();
+}
+// desfaz a ligação (o lançamento volta para "a conciliar" e a conta volta a ficar em aberto)
+async function desfazerLigacao(movId){
+  const m=F.movs.find(x=>x.id===movId);if(!m)return;
+  const t=F.tits.find(x=>x.movimento_id===movId);
+  if(!confirm('Desfazer a ligação? O lançamento volta para "a conciliar"'+(t?' e a conta volta a ficar em aberto':'')+'.'+(t&&t.origem==='nota'?'\n\nA nota fiscal continua "recebida" no CRM: se não foi recebida, mude lá.':'')+(t&&t.origem==='mensalidade'?'\n\nO próximo vencimento da mensalidade no CRM não volta sozinho.':'')))return;
+  if(t){if(t.origem==='manual'){const{error}=await sb.from('fin_titulos').update({situacao:'aberto',pago_em:null,valor_pago:null,movimento_id:null,atualizado_em:new Date().toISOString()}).eq('id',t.id);if(erroSB(error))return;}
+    else{const{error}=await sb.from('fin_titulos').delete().eq('id',t.id);if(error){alert('Só o Administrador desfaz a baixa do que vem do CRM.');return;}}}
+  const{error}=await sb.from('fin_movimentos').update({conciliado:false,conciliado_por:null,conciliado_em:null,vinculo_tipo:null,vinculo_ref:null,atualizado_em:new Date().toISOString()}).eq('id',movId);if(erroSB(error))return;
+  fecharDrawer();await recarregar();toast('Ligação desfeita');
+}
+
+/* ---------- Drawer ---------- */
+function abrirDrawer(tit,corpo){$('dr-tit').innerHTML=tit;$('dr-corpo').innerHTML=corpo;$('dr-corpo').scrollTop=0;document.body.classList.add('drawer-aberto');$('drawer').setAttribute('aria-hidden','false');}
+function fecharDrawer(){document.body.classList.remove('drawer-aberto');$('drawer').setAttribute('aria-hidden','true');}
+function camposCliContrato(cli,pj,pre){
+  return`<div class="campo"><label>Cliente</label><select id="${pre}-cli" onchange="filtrarContratos('${pre}')">${opts(F.clientes.map(c=>[c.id,rotCli(c)]),cli,'—')}</select></div>
+    <div class="campo"><label>Contrato</label><select id="${pre}-pj">${opts(F.projetos.filter(p=>!cli||p.cliente_id===cli).map(p=>[p.id,rotPj(p)]),pj,'—')}</select></div>`;
+}
+function filtrarContratos(pre){const c=$(pre+'-cli').value,atual=$(pre+'-pj').value;$(pre+'-pj').innerHTML=opts(F.projetos.filter(p=>!c||p.cliente_id===c).map(p=>[p.id,rotPj(p)]),atual,'—');}
+const listaCat=()=>`<datalist id="dl-cat">${[...CAT_ENTRADA,...CAT_SAIDA,CAT_TRANSF,...new Set(F.movs.map(m=>m.categoria).filter(Boolean))].filter((v,i,a)=>a.indexOf(v)===i).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
+
+/* ---------- Lançamento (livro caixa) ---------- */
+function abrirLancamento(id,op={}){
+  const m=id?F.movs.find(x=>x.id===id):null,contas=contasAtivas();
+  const trav=m&&m.origem!=='manual'&&m.origem!=='transferencia';   // o que veio do banco: data, valor e conta não mudam
+  const t=m?F.tits.find(x=>x.movimento_id===m.id):null;
+  abrirDrawer(m?'Lançamento':'Novo lançamento no caixa',`
+    ${op.pedirCategoria?'<div class="aviso alerta">Escolha a categoria para confirmar o lançamento.</div>':''}
+    ${trav?`<div class="aviso info">Veio do ${esc(ORIGEM_MOV[m.origem])}${m.tipo_banco?' ('+esc(m.tipo_banco)+')':''}: conta, data e valor são os do banco e não mudam.${m.saldo_banco!=null?' Saldo no banco depois deste lançamento: '+R(m.saldo_banco)+'.':''}</div>`:''}
+    <div class="form">
+      <div class="campo"><label>Conta</label><select id="lm-conta" ${trav?'disabled':''}>${opts(contas.map(c=>[c.id,c.nome]),m?m.conta_id:(F.cx.conta||(contas[0]||{}).id))}</select></div>
+      <div class="campo"><label>Data</label><input type="date" id="lm-data" value="${esc(m?m.data:hoje())}" ${trav?'readonly':''}></div>
+      <div class="campo"><label>Tipo</label><select id="lm-tipo" ${trav?'disabled':''}>${opts([['entrada','Entrada'],['saida','Saída']],m?(m.valor>0?'entrada':'saida'):'saida')}</select></div>
+      <div class="campo"><label>Valor</label><input type="text" id="lm-valor" value="${m?fmtMoeda(Math.abs(m.valor)):''}" placeholder="0,00" ${trav?'readonly':''}></div>
+      <div class="campo full"><label>Descrição</label><input type="text" id="lm-desc" value="${esc(m?m.descricao:'')}"></div>
+      <div class="campo"><label>Categoria</label><input type="text" id="lm-cat" list="dl-cat" value="${esc(m?m.categoria||'':'')}" placeholder="escolha ou digite">${listaCat()}</div>
+      <div class="campo"><label>Favorecido / pagador</label><input type="text" id="lm-fav" value="${esc(m?m.favorecido||'':'')}"></div>
+      ${camposCliContrato(m?m.cliente_id:'',m?m.projeto_id:'','lm')}
+      <div class="campo"><label>Documento</label><input type="text" id="lm-doc" value="${esc(m?m.documento||'':'')}" placeholder="nº da nota, boleto…"></div>
+      <div class="campo" style="align-self:end"><label class="checkline"><input type="checkbox" id="lm-conc" ${m&&m.conciliado||op.pedirCategoria?'checked':''}> Conferido com o extrato (conciliado)</label></div>
+      <div class="campo full"><label>Observações</label><textarea id="lm-obs">${esc(m?m.observacoes||'':'')}</textarea></div>
+    </div>
+    ${m?`<div class="mini" style="margin-top:8px">${esc(ORIGEM_MOV[m.origem]||'')}${m.criado_por?' · lançado por '+esc(m.criado_por):''}${m.conciliado_por?' · conciliado por '+esc(m.conciliado_por)+(m.conciliado_em?' em '+new Date(m.conciliado_em).toLocaleDateString('pt-BR'):''):''}</div>`:''}
+    ${t?`<div class="aviso ok" style="margin-top:12px">Ligado a: <strong>${esc(t.descricao)}</strong> (${esc(ORIGEM_TIT[t.origem]||'')}, vencimento ${fmtD(t.vencimento)}, ${R(t.valor)}). <button class="btn-link" onclick="desfazerLigacao('${m.id}')">desfazer ligação</button></div>`:''}
+    ${m&&!m.conciliado?`<div class="sec">Ligar a uma conta prevista</div><div class="sug">${sugestoes(m).map(x=>`<button onclick="ligar('${m.id}','${esc(x.t.chave)}')">${esc(x.t.descricao.slice(0,60))} · ${fmtD(x.t.vencimento)} · ${R(x.t.valor)}</button>`).join('')||'<span class="mini">sem sugestão</span>'} <button class="btn" onclick="escolherTitulo('${m.id}')">Escolher…</button></div>`:''}
+    ${m&&!m.transferencia_id?`<div class="sec">Transferência entre contas</div><button class="btn" onclick="marcarTransferencia('${m.id}')">É transferência para/de outra conta nossa…</button>`:''}
+    ${m&&m.transferencia_id?`<div class="aviso info" style="margin-top:12px">Transferência entre contas (a outra ponta está em ${esc(nomeConta((F.movs.find(x=>x.transferencia_id===m.transferencia_id&&x.id!==m.id)||{}).conta_id))}). <button class="btn-link" onclick="desfazerTransferencia('${m.id}')">não é transferência</button></div>`:''}
+    <div class="botoes">${m&&ehAdmin()?`<button class="btn btn-x" onclick="excluirLancamento('${m.id}')">Excluir</button>`:''}<button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarLancamento(${m?`'${m.id}'`:'null'})">Salvar</button></div>`);
+}
+async function salvarLancamento(id){
+  const m=id?F.movs.find(x=>x.id===id):null,trav=m&&m.origem!=='manual'&&m.origem!=='transferencia';
+  const desc=val('lm-desc'),cat=val('lm-cat'),conc=$('lm-conc').checked;
+  if(!desc){alert('Informe a descrição.');return;}
+  if(conc&&!cat){alert('Para marcar como conciliado, escolha a categoria.');return;}
+  const reg={descricao:desc,categoria:cat,favorecido:val('lm-fav'),cliente_id:val('lm-cli'),projeto_id:val('lm-pj'),documento:val('lm-doc'),observacoes:val('lm-obs'),atualizado_em:new Date().toISOString()};
+  if(!trav){const v=numBR($('lm-valor').value);if(!(v>0)){alert('Informe o valor (sem sinal: escolha Entrada ou Saída).');return;}if(!val('lm-data')){alert('Informe a data.');return;}
+    Object.assign(reg,{conta_id:$('lm-conta').value,data:val('lm-data'),valor:r2($('lm-tipo').value==='entrada'?v:-v)});}
+  if(conc&&!(m&&m.conciliado))Object.assign(reg,{conciliado:true,conciliado_por:meuNome(),conciliado_em:new Date().toISOString()});
+  if(!conc)Object.assign(reg,{conciliado:false});
+  let error;
+  if(m)({error}=await sb.from('fin_movimentos').update(reg).eq('id',id));
+  else({error}=await sb.from('fin_movimentos').insert(Object.assign(reg,{origem:'manual',criado_por:meuNome()})));
+  if(erroSB(error))return;fecharDrawer();await recarregar();toast('Lançamento salvo');
+}
+async function excluirLancamento(id){
+  const m=F.movs.find(x=>x.id===id);if(!m)return;
+  if(F.tits.some(t=>t.movimento_id===id)){alert('Este lançamento está ligado a uma conta paga/recebida. Desfaça a ligação antes de excluir.');return;}
+  if(!confirm(`Excluir o lançamento "${m.descricao}" de ${fmtD(m.data)}?`+(m.origem!=='manual'?'\n\nVeio do banco: se importar/buscar o mesmo período de novo, ele volta.':'')))return;
+  const ids=m.transferencia_id?F.movs.filter(x=>x.transferencia_id===m.transferencia_id&&x.origem==='transferencia').map(x=>x.id):[];
+  const{error}=await sb.from('fin_movimentos').delete().in('id',[id,...ids]);if(erroSB(error))return;fecharDrawer();await recarregar();toast('Excluído');
+}
+
+/* ---------- Transferência entre contas ---------- */
+function abrirTransferencia(){
+  const contas=contasAtivas();
+  abrirDrawer('Transferência entre contas',`
+    <div class="aviso info">Use para conta sem extrato importado. Se as duas contas têm extrato (OFX ou ASAAS), não lance aqui: abra o lançamento que veio do banco e clique em "É transferência…", para não contar duas vezes.</div>
+    <div class="form">
+      <div class="campo"><label>Sai da conta</label><select id="tr-de">${opts(contas.map(c=>[c.id,c.nome]),(contas[0]||{}).id)}</select></div>
+      <div class="campo"><label>Entra na conta</label><select id="tr-para">${opts(contas.map(c=>[c.id,c.nome]),(contas[1]||{}).id)}</select></div>
+      <div class="campo"><label>Data</label><input type="date" id="tr-data" value="${hoje()}"></div>
+      <div class="campo"><label>Valor</label><input type="text" id="tr-valor" placeholder="0,00"></div>
+      <div class="campo full"><label>Descrição</label><input type="text" id="tr-desc" value="Transferência entre contas"></div>
+    </div>
+    <div class="botoes"><button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarTransferencia()">Salvar</button></div>`);
+}
+async function salvarTransferencia(){
+  const de=$('tr-de').value,para=$('tr-para').value,v=numBR($('tr-valor').value),d=val('tr-data'),desc=val('tr-desc')||'Transferência entre contas';
+  if(de===para){alert('Escolha contas diferentes.');return;}if(!(v>0)||!d){alert('Informe a data e o valor.');return;}
+  const tid=uuid(),base={data:d,categoria:CAT_TRANSF,origem:'transferencia',transferencia_id:tid,conciliado:true,conciliado_por:meuNome(),conciliado_em:new Date().toISOString(),criado_por:meuNome()};
+  const{error}=await sb.from('fin_movimentos').insert([Object.assign({},base,{conta_id:de,valor:-r2(v),descricao:`${desc} → ${nomeConta(para)}`}),Object.assign({},base,{conta_id:para,valor:r2(v),descricao:`${desc} ← ${nomeConta(de)}`})]);
+  if(erroSB(error))return;fecharDrawer();await recarregar();toast('Transferência lançada');
+}
+function marcarTransferencia(movId){
+  const m=F.movs.find(x=>x.id===movId);if(!m)return;
+  const cand=F.movs.filter(x=>x.id!==m.id&&x.conta_id!==m.conta_id&&!x.transferencia_id&&Math.abs(Number(x.valor)+Number(m.valor))<0.01&&Math.abs(Math.round((dataLocal(x.data)-dataLocal(m.data))/864e5))<=5);
+  const contas=contasAtivas().filter(c=>c.id!==m.conta_id);
+  abrirDrawer('É transferência entre contas',`
+    <div class="aviso info">${fmtD(m.data)} · ${esc(nomeConta(m.conta_id))} · ${esc(m.descricao)} · <strong>${RS(Number(m.valor))}</strong></div>
+    ${cand.length?`<div class="sec">A outra ponta já está no extrato da outra conta</div><div class="caixa tabela-wrap"><table class="t"><tbody>${cand.map(x=>`<tr class="clic" onclick="ligarTransferencia('${m.id}','${x.id}')"><td>${fmtD(x.data)}</td><td>${esc(nomeConta(x.conta_id))}<div class="mini">${esc(x.descricao)}</div></td><td class="num">${RS(Number(x.valor))}</td></tr>`).join('')}</tbody></table></div>`:''}
+    <div class="sec">Ou lançar a outra ponta (conta sem extrato)</div>
+    <div class="form"><div class="campo"><label>${m.valor<0?'Entrou na conta':'Saiu da conta'}</label><select id="mt-conta">${opts(contas.map(c=>[c.id,c.nome]))}</select></div></div>
+    <div class="botoes"><button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="ligarTransferencia('${m.id}',null)">Lançar a outra ponta</button></div>`);
+}
+async function ligarTransferencia(movId,outroId){
+  const m=F.movs.find(x=>x.id===movId);if(!m)return;const tid=uuid(),agora=new Date().toISOString();
+  const upd={transferencia_id:tid,categoria:CAT_TRANSF,conciliado:true,conciliado_por:meuNome(),conciliado_em:agora,atualizado_em:agora};
+  let{error}=await sb.from('fin_movimentos').update(upd).eq('id',movId);if(erroSB(error))return;
+  if(outroId)({error}=await sb.from('fin_movimentos').update(upd).eq('id',outroId));
+  else({error}=await sb.from('fin_movimentos').insert({conta_id:$('mt-conta').value,data:m.data,valor:-Number(m.valor),descricao:`${m.descricao} (${m.valor<0?'←':'→'} ${nomeConta(m.conta_id)})`,categoria:CAT_TRANSF,origem:'transferencia',transferencia_id:tid,conciliado:true,conciliado_por:meuNome(),conciliado_em:agora,criado_por:meuNome()}));
+  if(erroSB(error))return;fecharDrawer();await recarregar();toast('Marcado como transferência');
+}
+async function desfazerTransferencia(movId){
+  const m=F.movs.find(x=>x.id===movId);if(!m||!m.transferencia_id)return;
+  if(!confirm('Não é transferência? As duas pontas voltam a ser lançamentos comuns (a ponta lançada à mão é apagada).'))return;
+  const par=F.movs.filter(x=>x.transferencia_id===m.transferencia_id);
+  const apagar=par.filter(x=>x.origem==='transferencia').map(x=>x.id),manter=par.filter(x=>x.origem!=='transferencia').map(x=>x.id);
+  if(apagar.length){const{error}=await sb.from('fin_movimentos').delete().in('id',apagar);if(error){alert('Só o Administrador apaga lançamentos: '+error.message);return;}}
+  if(manter.length){const{error}=await sb.from('fin_movimentos').update({transferencia_id:null,categoria:null,conciliado:false,atualizado_em:new Date().toISOString()}).in('id',manter);if(erroSB(error))return;}
+  fecharDrawer();await recarregar();
+}
+
+/* ---------- Conta a pagar / a receber ---------- */
+function abrirTitulo(chave,tipoNovo,op={}){
+  let t=null;
+  if(chave){t=chave.startsWith('t|')?F.tits.find(x=>x.id===chave.slice(2)):titulosAbertos().find(x=>x.chave===chave);if(t&&chave.startsWith('t|'))t=Object.assign({chave:'t|'+t.id},t);}
+  if(t&&t.origem&&t.origem!=='manual'&&!t.id){
+    // vem do CRM: só mostra e oferece a baixa
+    abrirDrawer(esc(t.descricao),`<div class="aviso info">Vem do CRM (${esc(ORIGEM_TIT[t.origem])}). Para mudar valor ou vencimento, mude lá: aqui só se dá a baixa quando for ${t.tipo==='receber'?'recebida':'paga'}.</div>
+      <div class="form"><div class="campo"><label>Vencimento</label><input readonly value="${fmtD(t.vencimento)}"></div><div class="campo"><label>Valor</label><input readonly value="R$ ${fmtMoeda(t.valor)}"></div>
+      <div class="campo"><label>Favorecido</label><input readonly value="${esc(t.favorecido||'')}"></div><div class="campo"><label>Categoria</label><input readonly value="${esc(t.categoria||'')}"></div>
+      ${t.projeto_id||t.cliente_id?`<div class="campo full"><label>Cliente / contrato</label><input readonly value="${esc(rotPj(pjDe(t.projeto_id))||rotCli(cliDe(t.cliente_id)))}"></div>`:''}${t.obs?`<div class="campo full"><label>Situação no CRM</label><input readonly value="${esc(t.obs)}"></div>`:''}</div>
+      <div class="botoes"><a class="btn" href="/#financeiro">Abrir no CRM</a><button class="btn btn-p" onclick="abrirBaixa('${esc(t.chave)}')">${t.tipo==='receber'?'Recebi':'Paguei'}</button></div>`);
+    return;
+  }
+  const tipo=t?t.tipo:tipoNovo||'pagar',novo=!t,mov=op.movId?F.movs.find(x=>x.id===op.movId):null;
+  const pago=t&&t.situacao==='pago';
+  abrirDrawer(novo?`Nova conta ${tipo==='pagar'?'a pagar':'a receber'}`:esc(t.descricao),`
+    ${pago?`<div class="aviso ok">${tipo==='pagar'?'Paga':'Recebida'} em ${fmtD(t.pago_em)} · ${R(t.valor_pago!=null?t.valor_pago:t.valor)}${t.movimento_id?'':' · sem lançamento no caixa'}.</div>`:''}
+    ${t&&t.origem!=='manual'?`<div class="aviso info">Baixa de: ${esc(ORIGEM_TIT[t.origem])}.</div>`:''}
+    <div class="form">
+      <div class="campo full"><label>Descrição</label><input type="text" id="ti-desc" value="${esc(t?t.descricao:mov?mov.descricao:'')}"></div>
+      <div class="campo"><label>${tipo==='pagar'?'Pagar a':'Receber de'}</label><input type="text" id="ti-fav" value="${esc(t?t.favorecido||'':mov?mov.favorecido||'':'')}"></div>
+      <div class="campo"><label>Valor</label><input type="text" id="ti-valor" value="${t?fmtMoeda(t.valor):mov?fmtMoeda(Math.abs(mov.valor)):''}" placeholder="0,00"></div>
+      <div class="campo"><label>Vencimento</label><input type="date" id="ti-venc" value="${esc(t?t.vencimento||'':mov?mov.data:'')}"></div>
+      <div class="campo"><label>Categoria</label><input type="text" id="ti-cat" list="dl-cat" value="${esc(t?t.categoria||'':'')}">${listaCat()}</div>
+      <div class="campo"><label>Conta prevista</label><select id="ti-conta">${opts(contasAtivas().map(c=>[c.id,c.nome]),t?t.conta_id:(mov?mov.conta_id:''),'—')}</select></div>
+      <div class="campo"><label>Parcela</label><input type="text" id="ti-parc" value="${esc(t?t.parcela||'':'')}" placeholder="ex.: 2/6"></div>
+      ${camposCliContrato(t?t.cliente_id:'',t?t.projeto_id:'','ti')}
+      ${novo&&!mov?`<div class="campo"><label>Repetir</label><select id="ti-rep">${opts([['1','Não repete'],...[2,3,4,5,6,10,12,18,24,36].map(n=>[String(n),n+' vezes (todo mês)'])],'1')}</select><div class="dica">Cria uma conta por mês, com a parcela (1/6, 2/6…).</div></div>`:''}
+      <div class="campo full"><label>Observações</label><textarea id="ti-obs">${esc(t?t.observacoes||'':'')}</textarea></div>
+    </div>
+    <div class="botoes">${t&&ehAdmin()?`<button class="btn btn-x" onclick="excluirTitulo('${t.id}')">Excluir</button>`:''}${t&&!pago&&t.situacao!=='cancelado'?`<button class="btn" onclick="cancelarTitulo('${t.id}')">Cancelar a conta</button>`:''}
+      ${t&&!pago?`<button class="btn" onclick="abrirBaixa('t|${t.id}')">${tipo==='receber'?'Recebi':'Paguei'}</button>`:''}
+      <button class="btn btn-p" onclick="salvarTitulo(${t?`'${t.id}'`:'null'},'${tipo}',${mov?`'${mov.id}'`:'null'})">${mov?'Salvar e ligar':'Salvar'}</button></div>`);
+}
+async function salvarTitulo(id,tipo,movId){
+  const desc=val('ti-desc'),v=numBR($('ti-valor').value);
+  if(!desc||!(v>0)){alert('Informe a descrição e o valor.');return;}
+  const reg={tipo,descricao:desc,favorecido:val('ti-fav'),valor:r2(v),vencimento:val('ti-venc'),categoria:val('ti-cat'),conta_id:val('ti-conta'),parcela:val('ti-parc'),
+    cliente_id:val('ti-cli'),projeto_id:val('ti-pj'),observacoes:val('ti-obs'),atualizado_em:new Date().toISOString()};
+  if(id){const{error}=await sb.from('fin_titulos').update(reg).eq('id',id);if(erroSB(error))return;fecharDrawer();await recarregar();toast('Salvo');return;}
+  const n=Number(val('ti-rep')||1),grupo=n>1?uuid():null,linhas=[];
+  for(let i=0;i<n;i++)linhas.push(Object.assign({},reg,{origem:'manual',criado_por:meuNome(),grupo_id:grupo,vencimento:reg.vencimento&&i?somaMeses(reg.vencimento,i):reg.vencimento,parcela:n>1?`${i+1}/${n}`:reg.parcela}));
+  const{data,error}=await sb.from('fin_titulos').insert(linhas).select();if(erroSB(error))return;
+  F.tits.push(...data);
+  if(movId){const m=F.movs.find(x=>x.id===movId);const t=Object.assign({chave:'t|'+data[0].id},data[0]);await baixar(t,{movimento:m,data:m.data,valor:Math.abs(Number(m.valor))});}
+  fecharDrawer();await recarregar();toast(n>1?`${n} contas criadas`:'Conta criada');
+}
+async function cancelarTitulo(id){if(!confirm('Cancelar esta conta? Ela sai da lista (fica guardada como cancelada).'))return;
+  const{error}=await sb.from('fin_titulos').update({situacao:'cancelado',atualizado_em:new Date().toISOString()}).eq('id',id);if(erroSB(error))return;fecharDrawer();await recarregar();}
+async function excluirTitulo(id){const t=F.tits.find(x=>x.id===id);if(!t)return;
+  if(t.situacao==='pago'&&t.movimento_id){alert('Esta conta já foi paga e está ligada a um lançamento. Desfaça a ligação no lançamento antes.');return;}
+  if(!confirm(`Excluir "${t.descricao}"?`+(t.origem!=='manual'?'\n\nÉ a baixa de algo do CRM: excluindo, volta a aparecer em aberto.':'')))return;
+  const{error}=await sb.from('fin_titulos').delete().eq('id',id);if(erroSB(error))return;fecharDrawer();await recarregar();}
+
+/* ---------- Importar extrato (OFX ou CSV) ---------- */
+function abrirImportar(){
+  F.imp=null;const contas=contasAtivas();
+  abrirDrawer('Importar extrato',`
+    <div class="aviso info">Baixe o extrato no site do banco (<strong>OFX</strong> é o melhor; também aceita <strong>CSV</strong>) e escolha o arquivo. O que já foi importado é ignorado; o que parece repetido de um lançamento digitado fica desmarcado para você conferir. O ASAAS não precisa: ele entra sozinho.</div>
+    <div class="form"><div class="campo"><label>Conta</label><select id="im-conta" onchange="if(F.imp)previaImportacao()">${opts(contas.map(c=>[c.id,c.nome]),F.cx.conta||(contas.find(c=>c.integracao!=='asaas')||contas[0]||{}).id)}</select></div>
+      <div class="campo"><label>Arquivo</label><input type="file" id="im-arq" accept=".ofx,.qfx,.csv,.txt" onchange="lerArquivoExtrato(this.files[0])"></div></div>
+    <div id="im-map"></div><div id="im-previa"></div>`);
+}
+async function textoArquivo(f){const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes('�'))t=new TextDecoder('windows-1252').decode(buf);return t;}
+async function lerArquivoExtrato(f){
+  if(!f)return;const t=await textoArquivo(f);
+  if(/<OFX>|OFXHEADER|<STMTTRN>/i.test(t)){F.imp={tipo:'ofx',linhas:lerOFX(t),saldo:saldoOFX(t),nome:f.name};$('im-map').innerHTML='';previaImportacao();return;}
+  // CSV: o usuário confirma quais colunas são data, descrição e valor
+  const sep=(t.split('\n').slice(0,5).join('\n').match(/;/g)||[]).length>=(t.split('\n').slice(0,5).join('\n').match(/,/g)||[]).length/2?';':',';
+  const rows=lerCSV(t,sep).filter(r=>r.some(c=>String(c).trim()));
+  let cab=rows.findIndex(r=>r.some(c=>/data/i.test(c))&&r.some(c=>/valor|cr[eé]dito|d[eé]bito|lan[cç]amento|hist[oó]rico|descri/i.test(c)));if(cab<0)cab=0;
+  const head=rows[cab].map(c=>String(c).trim());
+  const acha=re=>head.findIndex(c=>re.test(semAc(c)));
+  F.imp={tipo:'csv',rows:rows.slice(cab+1),head,nome:f.name,map:{data:acha(/^data|dt/),desc:acha(/hist|descri|lanc|memo/),valor:acha(/^valor|montante|quantia/),cred:acha(/credito|entrada/),deb:acha(/debito|saida/)}};
+  desenharMapaCSV();previaImportacao();
+}
+function desenharMapaCSV(){
+  const m=F.imp.map,o=F.imp.head.map((h,i)=>[String(i),h||('coluna '+(i+1))]);
+  const sel=(k,rot,vazio)=>`<div class="campo"><label>${rot}</label><select onchange="F.imp.map.${k}=this.value===''?-1:Number(this.value);previaImportacao()">${opts(o,m[k]>=0?String(m[k]):'',vazio)}</select></div>`;
+  $('im-map').innerHTML=`<div class="sec">Colunas do arquivo</div><div class="form">${sel('data','Data','—')}${sel('desc','Descrição','—')}${sel('valor','Valor (com sinal)','— (usar crédito/débito)')}${sel('cred','Crédito (entradas)','—')}${sel('deb','Débito (saídas)','—')}</div>`;
+}
+function lerCSV(t,sep){const out=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++;}else q=false;}else c+=ch;}
+  else if(ch==='"')q=true;else if(ch===sep){row.push(c);c='';}else if(ch==='\n'){row.push(c.replace(/\r$/,''));out.push(row);row=[];c='';}else c+=ch;}if(c||row.length){row.push(c);out.push(row);}return out;}
+function tagOFX(b,n){const m=b.match(new RegExp('<'+n+'>([^<\\r\\n]*)','i'));return m?m[1].trim():'';}
+function lerOFX(t){
+  const out=[];const blocos=t.split(/<STMTTRN>/i).slice(1);
+  blocos.forEach(b=>{b=b.split(/<\/STMTTRN>/i)[0];const d=dataBR(tagOFX(b,'DTPOSTED'));const v=numBR(tagOFX(b,'TRNAMT'));if(!d||isNaN(v))return;
+    const memo=tagOFX(b,'MEMO'),nome=tagOFX(b,'NAME');const desc=[nome,memo].filter((x,i,a)=>x&&a.indexOf(x)===i).join(' — ')||tagOFX(b,'TRNTYPE')||'Lançamento';
+    out.push({data:d,valor:r2(v),descricao:desc.replace(/\s+/g,' '),fitid:tagOFX(b,'FITID'),tipo:tagOFX(b,'TRNTYPE'),doc:tagOFX(b,'CHECKNUM')});});
+  return out;
+}
+function saldoOFX(t){const m=t.match(/<LEDGERBAL>([\s\S]*?)(<\/LEDGERBAL>|<AVAILBAL>|<\/STMTRS>)/i);if(!m)return null;const v=numBR(tagOFX(m[1],'BALAMT'));const d=dataBR(tagOFX(m[1],'DTASOF'));return isNaN(v)?null:{valor:r2(v),data:d};}
+function linhasCSV(){
+  const m=F.imp.map;if(m.data<0||m.desc<0||(m.valor<0&&m.cred<0&&m.deb<0))return[];
+  return F.imp.rows.map(r=>{const d=dataBR(r[m.data]);let v;
+    if(m.valor>=0)v=numBR(r[m.valor]);else{const c=m.cred>=0?numBR(r[m.cred]):NaN,db=m.deb>=0?numBR(r[m.deb]):NaN;v=(isNaN(c)?0:Math.abs(c))-(isNaN(db)?0:Math.abs(db));if(isNaN(c)&&isNaN(db))v=NaN;}
+    const desc=String(r[m.desc]||'').trim().replace(/\s+/g,' ');
+    if(!d||isNaN(v)||!v||/saldo/i.test(desc)&&!/pix|ted|doc/i.test(desc))return null;return{data:d,valor:r2(v),descricao:desc||'Lançamento'};}).filter(Boolean);
+}
+function previaImportacao(){
+  const conta=$('im-conta').value;
+  const lin=F.imp.tipo==='ofx'?F.imp.linhas:linhasCSV();
+  const existentes=F.movs.filter(m=>m.conta_id===conta);
+  const ids=new Set(existentes.map(m=>m.id_externo).filter(Boolean));
+  const cont={};
+  F.imp.prev=lin.map(l=>{
+    let ext;
+    if(l.fitid)ext=`ofx:${l.fitid}:${l.data}:${l.valor.toFixed(2)}`;
+    else{const k=`${l.data}|${l.valor.toFixed(2)}|${semAc(l.descricao).replace(/[^a-z0-9]/g,'').slice(0,40)}`;cont[k]=(cont[k]||0)+1;ext=`h:${k}|${cont[k]}`;}
+    const ja=ids.has(ext);
+    const parecido=!ja&&existentes.some(m=>m.origem!=='ofx'&&m.origem!=='csv'&&m.data===l.data&&Math.abs(Number(m.valor)-l.valor)<0.01);
+    return Object.assign({},l,{ext,ja,parecido,marcado:!ja&&!parecido});
+  });
+  const p=F.imp.prev,novos=p.filter(x=>!x.ja);
+  const ent=r2(p.filter(x=>x.valor>0).reduce((s,x)=>s+x.valor,0)),sai=r2(p.filter(x=>x.valor<0).reduce((s,x)=>s+x.valor,0));
+  $('im-previa').innerHTML=p.length?`
+    <div class="aviso ${novos.length?'info':'ok'}" style="margin-top:12px">${esc(F.imp.nome)}: ${p.length} linha(s) de ${fmtD(p.map(x=>x.data).sort()[0])} a ${fmtD(p.map(x=>x.data).sort().slice(-1)[0])} · entradas ${R(ent)} · saídas ${R(-sai)} · <strong>${novos.length} nova(s)</strong>${p.length-novos.length?`, ${p.length-novos.length} já importada(s)`:''}${F.imp.saldo?` · saldo no banco ${R(F.imp.saldo.valor)}${F.imp.saldo.data?' em '+fmtD(F.imp.saldo.data):''}`:''}</div>
+    <div class="caixa tabela-wrap" style="max-height:48vh"><table class="t"><thead><tr><th class="ck"><input type="checkbox" onchange="F.imp.prev.forEach(x=>{if(!x.ja)x.marcado=this.checked});previaMarcar()"></th><th>Data</th><th>Descrição</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>
+      ${p.map((x,i)=>`<tr class="${x.ja?'fora':''}"><td class="ck"><input type="checkbox" data-i="${i}" ${x.marcado?'checked':''} ${x.ja?'disabled':''} onchange="F.imp.prev[${i}].marcado=this.checked;previaMarcar()"></td><td>${fmtD(x.data)}</td><td>${esc(x.descricao)}</td><td class="num">${RS(x.valor)}</td>
+        <td>${x.ja?'<span class="badge b-cinza">já importada</span>':x.parecido?'<span class="badge b-alerta">parece repetida de um lançamento digitado</span>':'<span class="badge b-ok">nova</span>'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="botoes"><span class="mini" id="im-cont"></span><button class="btn btn-p" onclick="gravarImportacao()">Importar marcadas</button></div>`:(F.imp.tipo==='csv'?'<div class="aviso alerta" style="margin-top:12px">Escolha as colunas de data, descrição e valor (ou crédito/débito).</div>':'<div class="aviso alerta" style="margin-top:12px">Não achei lançamentos neste arquivo.</div>');
+  previaMarcar();
+}
+function previaMarcar(){const n=(F.imp.prev||[]).filter(x=>x.marcado).length;if($('im-cont'))$('im-cont').textContent=n+' marcada(s)';document.querySelectorAll('#im-previa input[data-i]').forEach(c=>{c.checked=!!F.imp.prev[c.dataset.i].marcado;});}
+async function gravarImportacao(){
+  const conta=$('im-conta').value,c=contaDe(conta),lin=F.imp.prev.filter(x=>x.marcado&&!x.ja);
+  if(!lin.length){alert('Nenhuma linha marcada.');return;}
+  const origem=F.imp.tipo;
+  const regs=lin.map(x=>({conta_id:conta,data:x.data,valor:x.valor,descricao:x.descricao.slice(0,500),documento:x.doc||null,origem,id_externo:x.ext,tipo_banco:x.tipo||null,criado_por:meuNome(),dados:{arquivo:F.imp.nome}}));
+  let n=0;for(let i=0;i<regs.length;i+=300){const{data,error}=await sb.from('fin_movimentos').upsert(regs.slice(i,i+300),{onConflict:'conta_id,id_externo',ignoreDuplicates:true}).select('id');if(erroSB(error))return;n+=(data||[]).length;}
+  if(F.imp.saldo&&c)await sb.from('fin_contas').update({saldo_banco:F.imp.saldo.valor,saldo_banco_em:(F.imp.saldo.data?F.imp.saldo.data+'T23:59:00':new Date().toISOString())}).eq('id',conta);
+  fecharDrawer();F.cx.conta=conta;await recarregar();
+  const dmin=lin.map(x=>x.data).sort()[0];
+  toast(`${n} lançamento(s) importados`);
+  if(c&&!c.data_saldo_inicial)alert(`${c.nome} ainda não tem saldo inicial. Em Contas bancárias, informe o saldo do começo do dia ${fmtD(dmin)} (o saldo do dia anterior no extrato) para o saldo calculado bater com o banco.`);
+}
+
+/* ---------- Contas bancárias e ligação com o ASAAS ---------- */
+function telaContas(){
+  const cfg=F.cfg,asa=F.contas.find(c=>c.integracao==='asaas');
+  $('conteudo').innerHTML=`
+    <div class="cab"><div><h2>Contas bancárias</h2><div class="sub">Contas da Verde Brasilis. O saldo calculado = saldo inicial (no começo do dia informado) + tudo o que foi lançado/importado daquele dia em diante. Para bater com o banco, o saldo inicial precisa ser o do mesmo dia em que começam os lançamentos.</div></div>
+      <div class="acoes"><button class="btn btn-p" onclick="abrirConta(null)">+ Conta</button></div></div>
+    <div class="caixa tabela-wrap" style="margin-bottom:18px"><table class="t"><thead><tr><th>Conta</th><th>Banco / agência / conta</th><th>Saldo inicial</th><th class="num">Saldo calculado</th><th class="num">Saldo no banco</th><th>Extrato</th></tr></thead><tbody>
+      ${F.contas.map(c=>`<tr class="clic ${c.ativo===false?'fora':''}" onclick="abrirConta('${c.id}')"><td><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${esc(c.cor||'#0C4982')};margin-right:6px"></span>${esc(c.nome)}${c.ativo===false?' <span class="badge b-cinza">inativa</span>':''}</td>
+        <td>${esc([c.banco,c.agencia?'ag. '+c.agencia:'',c.numero?'c/c '+c.numero:''].filter(Boolean).join(' · '))}</td>
+        <td>${c.data_saldo_inicial?R(c.saldo_inicial)+' em '+fmtD(c.data_saldo_inicial):'<span class="badge b-alerta">falta</span>'}</td>
+        <td class="num">${RS(saldoHoje(c.id))}</td><td class="num">${c.saldo_banco!=null?R(c.saldo_banco):''}</td>
+        <td>${c.integracao==='asaas'?'<span class="badge b-azul">automático (ASAAS)</span>':'importar OFX/CSV ou digitar'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="caixa" style="padding:16px 18px;margin-bottom:18px">
+      <div class="sec" style="margin-top:0">Ligação com o ASAAS</div>
+      ${asa?`<p class="mini" style="font-size:13px;line-height:1.55">A cada 3 horas o sistema busca no ASAAS o extrato e o saldo da conta <strong>${esc(asa.nome)}</strong> e lança no livro caixa (cobranças recebidas já com o nome do cliente; taxas como "Tarifas bancárias"). Nada é lançado duas vezes.<br>
+        Última busca: <strong>${cfg.asaas_ultima_sync?new Date(cfg.asaas_ultima_sync).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'ainda não buscou'}</strong>${cfg.asaas_ultimo_resumo?' — '+esc(cfg.asaas_ultimo_resumo):''}</p>
+        ${cfg.asaas_ultimo_erro?`<div class="aviso erro" style="margin-top:10px">${esc(cfg.asaas_ultimo_erro)}</div>`:''}
+        <div class="filtros" style="margin-top:10px"><label class="checkline"><input type="checkbox" ${cfg.asaas_ativo!==false?'checked':''} onchange="salvarConfig({asaas_ativo:this.checked})"> Busca automática ligada</label>
+          <label>de <input type="date" id="as-de"></label><label>até <input type="date" id="as-ate"></label>
+          <button class="btn" onclick="testarAsaas()">Testar a chave</button><button class="btn btn-p" onclick="sincronizarAsaas(val('as-de'),val('as-ate'))">Buscar agora</button></div>
+        <div class="mini">Sem datas, busca desde 5 dias antes do último lançamento do ASAAS (na primeira vez, desde o saldo inicial da conta).</div>
+        <details style="margin-top:10px;font-size:13px;line-height:1.6"><summary style="cursor:pointer;color:var(--verde);font-weight:600">Como ligar (uma vez só)</summary>
+          <ol style="margin:8px 0 0 20px">
+            <li>No ASAAS: <strong>Integrações → Chaves de API → Gerar chave</strong>. Pode ser uma chave só de leitura do extrato (permissão de extrato/financeiro). Copie a chave (ela aparece uma vez só).</li>
+            <li>No Supabase: <strong>Edge Functions → Secrets → Add new secret</strong>, nome <code>ASAAS_API_KEY</code>, valor = a chave. A chave fica só lá: não vai para o código nem para o navegador.</li>
+            <li>Publique a função <code>asaas</code> (pasta <code>supabase/functions/asaas</code> do repositório).</li>
+            <li>Aqui: informe o saldo inicial da conta ASAAS e clique em <strong>Testar a chave</strong> e depois <strong>Buscar agora</strong>.</li>
+          </ol></details>`:'<div class="aviso alerta">Nenhuma conta com ligação ASAAS. Abra a conta do ASAAS e escolha "Automático (ASAAS)" em Extrato.</div>'}
+    </div>
+    <div class="caixa" style="padding:16px 18px">
+      <div class="sec" style="margin-top:0">Configuração</div>
+      <div class="form" style="max-width:640px">
+        <div class="campo"><label>Início do controle</label><input type="date" value="${esc(cfg.inicio_controle||'')}" onchange="salvarConfig({inicio_controle:this.value||null})"><div class="dica">Pagamentos, mensalidades e faturas do CRM que venceram antes desta data não aparecem como "a pagar" (as notas fiscais em aberto aparecem sempre).</div></div>
+        <div class="campo"><label>Dia do vencimento da fatura do cartão</label><input type="number" min="1" max="28" value="${esc(cfg.dia_venc_fatura||10)}" onchange="salvarConfig({dia_venc_fatura:Number(this.value)||10})"><div class="dica">A fatura de cada mês (soma das compras em Saídas e cartões) entra como conta a pagar neste dia.</div></div>
+      </div>
+    </div>`;
+}
+async function salvarConfig(c){const{error}=await sb.from('fin_config').update(Object.assign(c,{atualizado_em:new Date().toISOString()})).eq('id',1);if(erroSB(error))return;await recarregar();toast('Configuração salva');}
+function abrirConta(id){
+  const c=id?contaDe(id):null;
+  abrirDrawer(c?esc(c.nome):'Nova conta',`
+    <div class="form">
+      <div class="campo"><label>Nome</label><input type="text" id="cb-nome" value="${esc(c?c.nome:'')}"></div>
+      <div class="campo"><label>Banco</label><input type="text" id="cb-banco" value="${esc(c?c.banco||'':'')}"></div>
+      <div class="campo"><label>Agência</label><input type="text" id="cb-ag" value="${esc(c?c.agencia||'':'')}"></div>
+      <div class="campo"><label>Conta</label><input type="text" id="cb-num" value="${esc(c?c.numero||'':'')}"></div>
+      <div class="campo"><label>Tipo</label><select id="cb-tipo">${opts(TIPOS_CONTA,c?c.tipo:'corrente')}</select></div>
+      <div class="campo"><label>Extrato</label><select id="cb-integ">${opts([['manual','Importar OFX/CSV ou digitar'],['asaas','Automático (ASAAS)']],c?c.integracao:'manual')}</select></div>
+      <div class="campo"><label>Saldo inicial</label><input type="text" id="cb-saldo" value="${c?fmtMoeda(c.saldo_inicial):'0,00'}"><div class="dica">Use − para saldo negativo.</div></div>
+      <div class="campo"><label>No começo do dia</label><input type="date" id="cb-dsaldo" value="${esc(c?c.data_saldo_inicial||'':'')}"><div class="dica">= saldo final do dia anterior no extrato. Lançamentos de antes deste dia não contam.</div></div>
+      <div class="campo"><label>Cor</label><input type="color" id="cb-cor" value="${esc(c&&c.cor||'#0C4982')}" style="height:38px;padding:3px"></div>
+      <div class="campo"><label>Ordem</label><input type="number" id="cb-ordem" value="${esc(c?c.ordem:F.contas.length+1)}"></div>
+      <div class="campo full"><label class="checkline"><input type="checkbox" id="cb-ativo" ${!c||c.ativo!==false?'checked':''}> Conta em uso</label></div>
+      <div class="campo full"><label>Observações</label><textarea id="cb-obs">${esc(c?c.observacoes||'':'')}</textarea></div>
+    </div>
+    <div class="botoes"><button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarConta(${c?`'${c.id}'`:'null'})">Salvar</button></div>`);
+}
+async function salvarConta(id){
+  const nome=val('cb-nome');if(!nome){alert('Informe o nome.');return;}
+  const s=numBR($('cb-saldo').value);
+  const reg={nome,banco:val('cb-banco'),agencia:val('cb-ag'),numero:val('cb-num'),tipo:$('cb-tipo').value,integracao:$('cb-integ').value,saldo_inicial:isNaN(s)?0:r2(s),data_saldo_inicial:val('cb-dsaldo'),
+    cor:$('cb-cor').value,ordem:Number(val('cb-ordem')||0),ativo:$('cb-ativo').checked,observacoes:val('cb-obs'),atualizado_em:new Date().toISOString()};
+  if(reg.integracao==='asaas'&&F.contas.some(c=>c.integracao==='asaas'&&c.id!==id)){alert('Já existe outra conta com ligação ASAAS.');return;}
+  if(!id){const vb=await sb.from('empresas').select('id').eq('sigla','VB').maybeSingle();reg.empresa_id=vb.data?vb.data.id:null;}
+  const{error}=id?await sb.from('fin_contas').update(reg).eq('id',id):await sb.from('fin_contas').insert(reg);
+  if(erroSB(error))return;fecharDrawer();await recarregar();toast('Conta salva');
+}
+async function chamarAsaas(body){
+  const{data,error}=await sb.functions.invoke('asaas',{body});
+  if(error){let msg=error.message;try{const j=await error.context.json();if(j&&j.erro)msg=j.erro;}catch(e){}
+    if(/Failed to send|not found|404/i.test(msg))msg='A função "asaas" ainda não foi publicada no Supabase (Edge Functions). '+msg;throw new Error(msg);}
+  if(data&&data.erro)throw new Error(data.erro);return data;
+}
+async function testarAsaas(){try{const r=await chamarAsaas({acao:'testar'});alert(`A chave funciona (${r.ambiente}). Saldo no ASAAS: R$ ${fmtMoeda(r.saldo)}.`);}catch(e){alert('ASAAS: '+e.message);}}
+async function sincronizarAsaas(de,ate){
+  toast('Buscando no ASAAS…');
+  try{const r=await chamarAsaas({acao:'sincronizar',inicio:de||undefined,fim:ate||undefined});await recarregar();alert('ASAAS: '+r.resumo);}
+  catch(e){await recarregar();alert('ASAAS: '+e.message);}
+}
+
+iniciar();
+</script>
+</body>
+</html>

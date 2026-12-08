@@ -1305,6 +1305,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     <div id="tab-financeiro" style="display:none">
       <div class="barra-acoes">
         <h2>Financeiro</h2>
+        <a class="btn-novo" id="fin-btn-sistema" href="/financeiro" style="display:none;text-decoration:none" title="Contas bancárias, livro caixa, fluxo de caixa, contas a pagar e a receber e conciliação">Abrir o Sistema Financeiro</a>
       </div>
       <div class="subabas" id="fin-subabas">
         <div class="subaba ativo" data-fin="pagamentos" id="fin-sub-pagamentos">Pagamentos a autorizar</div>
@@ -14045,6 +14046,8 @@ function atualizarBadgeFin(){
   if(bs)bs.innerHTML=m?`<span class="badge badge-hoje">${m}</span>`:'';
 }
 function renderFinanceiro(){
+  // v110: contas bancárias, livro caixa e fluxo ficam no Sistema Financeiro (/financeiro), só administrador e administrativo
+  if($('fin-btn-sistema'))$('fin-btn-sistema').style.display=(meuPerfil&&['administrador','administrativo'].includes(meuPerfil.perfil))?'':'none';
   if(!PERM.pagamentos&&finSub==='pagamentos')finSub='saidas';
   if(!PERM.mensalidades&&finSub==='mensalidades')finSub='saidas';
   document.querySelectorAll('#fin-subabas .subaba').forEach(s=>s.classList.toggle('ativo',s.dataset.fin===finSub));

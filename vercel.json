@@ -47,6 +47,10 @@
     {
       "source": "/gestao",
       "destination": "/gestao.html"
+    },
+    {
+      "source": "/financeiro",
+      "destination": "/financeiro.html"
     }
   ]
 }
