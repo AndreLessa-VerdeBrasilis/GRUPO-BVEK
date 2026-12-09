@@ -904,24 +904,6 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 .olho-vlr{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:28px;height:28px;margin-left:8px;padding:0;border:1px solid var(--borda);border-radius:8px;background:rgba(255,255,255,.7);color:var(--texto2);cursor:pointer}
 .olho-vlr:hover{color:var(--texto);background:#fff}
 .olho-vlr.ativo{color:#fff;background:var(--verde);border-color:var(--verde)}
-/* v113: mapa de cotação */
-.ct-tabela td,.ct-tabela th{vertical-align:top}
-.ct-tabela .num{text-align:right}
-.ct-cel input[type=text],.ct-rod input[type=text]{width:100%;min-width:90px}
-.ct-linha{display:flex;gap:6px;align-items:center}
-.ct-linha input[type=radio]{width:15px;height:15px;flex:none;accent-color:var(--verde)}
-.ct-sub{font-size:11px;color:var(--texto2);text-align:right;margin-top:2px}
-.ct-menor{background:#e6f1fb}
-.ct-esc{box-shadow:inset 0 0 0 2px var(--verde)}
-.ct-acoes{font-weight:400;font-size:11px;margin-top:2px}
-.ct-acoes a{color:var(--texto2)}
-.ct-falta{font-size:11px;color:#9a6b00}
-.ct-rod td{background:rgba(0,0,0,.025)}
-.ct-escolha{background:rgba(0,0,0,.02)}
-.ct-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:6px}
-.ct-cards>div{border:1px solid var(--borda);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
-.ct-cards span{font-size:12px;color:var(--texto2)}.ct-cards strong{font-size:17px}.ct-cards em{font-style:normal;font-size:11px;color:var(--texto2)}
-.ct-card-esc{background:var(--verde-claro)}
 </style>
 </head>
 <body>
@@ -2019,7 +2001,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
         </div>
         <div class="dica" style="margin:-4px 0 6px">Dias do serviço. No item 2, cada função da equipe pode ter os próprios dias (ex.: só parte da equipe trabalha no domingo).</div>
         <div class="secao">2. Equipe (mão de obra própria)</div><div id="cp-equipe"></div>
-        <div class="secao">3. Materiais <button class="btn-sec so-edicao" style="text-transform:none;letter-spacing:0" onclick="abrirCotacao()" title="Compare o preço de cada material em várias lojas e leve o escolhido para a composição">Mapa de cotação</button></div><div id="cp-materiais"></div>
+        <div class="secao">3. Materiais</div><div id="cp-materiais"></div>
         <div class="secao">4. Equipamentos e locações</div><div id="cp-equipamentos"></div>
         <div class="secao">5. Serviços de terceiros</div><div id="cp-terceiros"></div>
         <div class="secao">6. Mobilização e logística</div><div id="cp-mobilizacao"></div>
@@ -2067,27 +2049,6 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
   </div>
 </div>
 <!-- MODAL RECORTE DE IMAGEM DO PDF (v71) -->
-<!-- MODAL MAPA DE COTAÇÃO DOS MATERIAIS (v113) -->
-<div class="modal-overlay" id="modal-cotacao">
-  <div class="modal modal-lg" style="max-width:1150px">
-    <h2 id="ct-titulo">Mapa de cotação dos materiais</h2>
-    <p class="modal-sub">Lance o preço unitário que cada loja passou. O CRM marca o menor preço de cada item e soma o total de cada loja com o frete. Ao aplicar, o preço escolhido entra nos materiais da composição e o frete das lojas escolhidas entra em Mobilização e logística.</p>
-    <div class="form-grid" style="grid-template-columns:minmax(220px,2fr) auto minmax(140px,1fr);align-items:end">
-      <div class="campo"><label>Loja consultada</label><input type="text" id="ct-nova-loja" list="dl-fornecedores" placeholder="Nome da loja" onkeydown="if(event.key==='Enter'){event.preventDefault();addLojaCot();}"></div>
-      <div class="campo"><button class="btn-sec so-edicao" onclick="addLojaCot()">+ Loja</button></div>
-      <div class="campo"><label>Data da cotação</label><input type="date" id="ct-data"></div>
-    </div>
-    <div id="ct-mapa" style="overflow-x:auto"></div>
-    <div id="ct-resumo" style="margin-top:10px"></div>
-    <div class="campo-check so-edicao" style="margin-top:8px"><input type="checkbox" id="ct-registrar" checked><label for="ct-registrar">Guardar os preços cotados na base de Fornecedores (entram no preço de referência dos materiais)</label></div>
-    <div class="modal-btns">
-      <button class="btn-cancelar" onclick="fecharModal('modal-cotacao')">Fechar</button>
-      <button class="btn-sec" onclick="imprimirCotacao()">Imprimir mapa</button>
-      <button class="btn-sec so-edicao" onclick="menorPrecoTodosCot()">Menor preço de cada item</button>
-      <button class="btn-salvar so-edicao" id="ct-btn-aplicar" onclick="aplicarCotacao()">Aplicar na composição</button>
-    </div>
-  </div>
-</div>
 <div class="modal-overlay" id="modal-recorte">
   <div class="modal modal-lg" style="max-width:900px">
     <h2>Recortar imagem do PDF</h2>
@@ -15796,160 +15757,6 @@ async function aplicarComposicao(acao){
     const c=todosCards.find(x=>x.id===cardEditandoId);if(c)c.composicao=composicaoLocal;}
   fecharModal('modal-composicao');resumoComposicaoNoCard();
   toast(acao==='itens'?'Itens gerados — confira e clique em Salvar':acao==='preco'?'Preço levado para o card — clique em Salvar':'Composição guardada');
-}
-/* ================= MAPA DE COTAÇÃO DOS MATERIAIS (v113) ================= */
-// Dentro da composição de preço da proposta: preço unitário de cada loja por material, frete e prazo por loja.
-// O CRM marca o menor preço de cada item; o preço escolhido vai para a composição e o frete das lojas
-// escolhidas vira linha em Mobilização e logística. Fica no JSON da composição (comp.cotacao), sem tabela nova.
-// Os preços cotados podem ir para a base de Fornecedores (precos_fornecedor, origem cotacao), sem duplicar.
-let cot=null;
-const novoIdCot=p=>p+Math.random().toString(36).slice(2,9);
-function cotNova(){return{data:hojeISO(),lojas:[],precos:{},escolha:{},registrados:{},card_id:cardEditandoId||null};}
-function abrirCotacao(){
-  if(!comp)return;
-  lerCabecalhoComp();
-  if(!comp.materiais.length){alert('Lance antes os materiais da composição (item 3). Depois abra o mapa para comparar as lojas.');return;}
-  comp.materiais.forEach(r=>{if(!r.ck)r.ck=novoIdCot('m');});
-  if(!comp.cotacao)comp.cotacao=cotNova();
-  cot=comp.cotacao;
-  ['precos','escolha','registrados'].forEach(k=>{if(!cot[k])cot[k]={};});if(!cot.lojas)cot.lojas=[];
-  $('ct-titulo').textContent='Mapa de cotação dos materiais'+($('card-titulo').value?' — '+$('card-titulo').value:'');
-  $('ct-data').value=cot.data||hojeISO();$('ct-nova-loja').value='';
-  $('ct-registrar').checked=PERM.fornEditar!==false;$('ct-registrar').disabled=!PERM.fornEditar;
-  renderCotacao();abrirModal('modal-cotacao');
-  if(!cot.lojas.length)setTimeout(()=>$('ct-nova-loja').focus(),60);
-}
-function precoCot(ck,lid){const v=((cot.precos||{})[ck]||{})[lid];return v>0?Number(v):null;}
-function menorCot(ck){let m=null;cot.lojas.forEach(l=>{const p=precoCot(ck,l.id);if(p!=null&&(!m||p<m.preco))m={loja:l.id,preco:p};});return m;}
-// loja escolhida do item: a escolhida à mão (se ainda tem preço), senão a de menor preço
-function escolhaCot(ck){const e=(cot.escolha||{})[ck];if(e&&precoCot(ck,e)!=null)return e;const m=menorCot(ck);return m?m.loja:null;}
-function totaisCot(){
-  const mats=comp.materiais.filter(r=>r.ck);
-  const porLoja={};cot.lojas.forEach(l=>{let s=0,n=0;mats.forEach(r=>{const p=precoCot(r.ck,l.id);if(p!=null){s+=p*n0(r.qtd);n++;}});porLoja[l.id]={itens:s,cotados:n,total:s+n0(l.frete)};});
-  const usadas=new Set(),usadasMenor=new Set();let esc=0,menor=0,semPreco=0;
-  mats.forEach(r=>{const e=escolhaCot(r.ck);if(!e){semPreco++;return;}esc+=precoCot(r.ck,e)*n0(r.qtd);usadas.add(e);const m=menorCot(r.ck);menor+=m.preco*n0(r.qtd);usadasMenor.add(m.loja);});
-  const frete=set=>[...set].reduce((s,id)=>s+n0((cot.lojas.find(l=>l.id===id)||{}).frete),0);
-  const completas=cot.lojas.filter(l=>porLoja[l.id].cotados===mats.length&&mats.length).sort((a,b)=>porLoja[a.id].total-porLoja[b.id].total);
-  return{mats,porLoja,usadas,escolhida:esc+frete(usadas),melhor:menor+frete(usadasMenor),usadasMenor,semPreco,umaLoja:completas[0]||null};
-}
-function renderCotacao(){
-  // guarda o campo em que a pessoa está digitando para voltar a ele depois de redesenhar
-  const a=document.activeElement,foco=a&&a.dataset&&a.dataset.ctf?{f:a.dataset.ctf,s:a.selectionStart}:null;
-  const mats=comp.materiais.filter(r=>r.ck),T=totaisCot(),ed=PERM.funil,R=v=>'R$ '+fmtMoeda(v);
-  const nl=cot.lojas.length;
-  if(!nl){$('ct-mapa').innerHTML='<div class="info-box" style="display:block">Acrescente as lojas consultadas no campo acima (as cadastradas em Fornecedores aparecem na lista; loja nova é cadastrada só com o nome). Depois lance o preço unitário de cada material.</div>';$('ct-resumo').innerHTML='';return;}
-  const th=cot.lojas.map(l=>`<th class="ct-col" style="min-width:150px">${esc(l.nome)}${ed?`<div class="ct-acoes"><a href="#" data-ct-todos="${esc(l.id)}" title="Comprar tudo o que esta loja cotou nela">escolher tudo</a> · <a href="#" data-ct-rm="${esc(l.id)}" title="Tirar a loja do mapa">tirar</a></div>`:''}</th>`).join('');
-  const linhas=mats.map(r=>{const m=menorCot(r.ck),e=escolhaCot(r.ck);
-    return`<tr><td>${esc(r.descricao||'(sem nome)')}</td><td>${esc(r.unidade||'')}</td><td class="num">${esc(n0(r.qtd).toLocaleString('pt-BR',{maximumFractionDigits:3}))}</td>${cot.lojas.map(l=>{const p=precoCot(r.ck,l.id),menorAqui=p!=null&&m&&p===m.preco&&cot.lojas.length>1,escAqui=e===l.id;
-      return`<td class="ct-cel${menorAqui?' ct-menor':''}${escAqui?' ct-esc':''}"><div class="ct-linha"><input type="radio" name="ct-e-${esc(r.ck)}" data-ct-esc="${esc(r.ck)}" data-l="${esc(l.id)}" ${escAqui?'checked':''} ${p==null||!ed?'disabled':''} title="Comprar este item nesta loja"><input type="text" inputmode="decimal" data-ctf="p|${esc(r.ck)}|${esc(l.id)}" value="${p!=null?esc(fmtMoeda(p)):''}" placeholder="preço un." ${ed?'':'disabled'}></div><div class="ct-sub">${p!=null?R(p*n0(r.qtd)):'&nbsp;'}</div></td>`;}).join('')}
-      <td class="ct-escolha">${e?`<strong>${esc((cot.lojas.find(l=>l.id===e)||{}).nome||'')}</strong><div class="ct-sub">${R(precoCot(r.ck,e)*n0(r.qtd))}</div>`:'<span class="dica">sem preço</span>'}</td></tr>`;}).join('');
-  const rod=(rot,cel,ult)=>`<tr class="ct-rod"><td colspan="3"><strong>${rot}</strong></td>${cot.lojas.map(cel).join('')}<td class="ct-escolha">${ult||''}</td></tr>`;
-  $('ct-mapa').innerHTML=`<table class="tabela-itens ct-tabela"><thead><tr><th>Material</th><th style="width:55px">Un.</th><th style="width:60px" class="num">Qtd.</th>${th}<th style="min-width:140px">Escolhida</th></tr></thead><tbody>${linhas}</tbody><tfoot>
-    ${rod('Itens',l=>{const p=T.porLoja[l.id];return`<td class="num">${R(p.itens)}${p.cotados<mats.length?`<div class="ct-falta">cotou ${p.cotados} de ${mats.length}</div>`:''}</td>`;})}
-    ${rod('Frete',l=>`<td><input type="text" inputmode="decimal" data-ctf="f|${esc(l.id)}" value="${n0(l.frete)?esc(fmtMoeda(n0(l.frete))):''}" placeholder="0,00" ${ed?'':'disabled'}></td>`)}
-    ${rod('Prazo de entrega',l=>`<td><input type="text" data-ctf="z|${esc(l.id)}" value="${esc(l.prazo||'')}" placeholder="ex.: 2 dias, retirada" ${ed?'':'disabled'}></td>`)}
-    ${rod('Total da loja',l=>`<td class="num"><strong>${R(T.porLoja[l.id].total)}</strong></td>`,`<strong>${R(T.escolhida)}</strong><div class="ct-sub">${T.usadas.size} loja(s), com frete</div>`)}
-  </tfoot></table>`;
-  const dif=T.escolhida-T.melhor;
-  $('ct-resumo').innerHTML=`<div class="ct-cards">
-    <div><span>Menor preço de cada item</span><strong>${R(T.melhor)}</strong><em>${T.usadasMenor.size} loja(s), com frete</em></div>
-    <div><span>Tudo numa loja só</span><strong>${T.umaLoja?R(T.porLoja[T.umaLoja.id].total):'—'}</strong><em>${T.umaLoja?esc(T.umaLoja.nome):'nenhuma loja cotou todos os itens'}</em></div>
-    <div class="ct-card-esc"><span>Escolha atual</span><strong>${R(T.escolhida)}</strong><em>${dif>0.005?R(dif)+' acima do menor preço':'é o menor preço'}${T.semPreco?` · ${T.semPreco} item(ns) sem preço`:''}</em></div></div>
-    <div class="dica">Azul claro = menor preço do item. Marque a bolinha para comprar o item em outra loja (ex.: prazo melhor ou para juntar o frete).</div>`;
-  const tab=$('ct-mapa');
-  tab.querySelectorAll('[data-ctf]').forEach(inp=>{
-    inp.oninput=()=>{const[t,x,y]=inp.dataset.ctf.split('|');
-      if(t==='p'){const v=parseMoeda(inp.value);if(!cot.precos[x])cot.precos[x]={};if(v>0)cot.precos[x][y]=v;else delete cot.precos[x][y];}
-      else{const l=cot.lojas.find(z=>z.id===x);if(!l)return;if(t==='f')l.frete=parseMoeda(inp.value)||0;else l.prazo=inp.value;}
-      renderCotacao();};
-  });
-  tab.querySelectorAll('[data-ct-esc]').forEach(rb=>rb.onchange=()=>{cot.escolha[rb.dataset.ctEsc]=rb.dataset.l;renderCotacao();});
-  tab.querySelectorAll('[data-ct-todos]').forEach(b=>b.onclick=ev=>{ev.preventDefault();mats.forEach(r=>{if(precoCot(r.ck,b.dataset.ctTodos)!=null)cot.escolha[r.ck]=b.dataset.ctTodos;});renderCotacao();});
-  tab.querySelectorAll('[data-ct-rm]').forEach(b=>b.onclick=ev=>{ev.preventDefault();const l=cot.lojas.find(z=>z.id===b.dataset.ctRm);
-    if(!confirm(`Tirar ${l.nome} do mapa? Os preços dela saem do mapa (o que já foi guardado na base de Fornecedores continua lá).`))return;
-    cot.lojas=cot.lojas.filter(z=>z.id!==l.id);Object.values(cot.precos).forEach(o=>delete o[l.id]);Object.keys(cot.escolha).forEach(k=>{if(cot.escolha[k]===l.id)delete cot.escolha[k];});renderCotacao();});
-  if(foco){const el=tab.querySelector(`[data-ctf="${foco.f}"]`);if(el){el.focus();try{el.setSelectionRange(foco.s,foco.s);}catch(e){}}}
-}
-function addLojaCot(){
-  const nome=$('ct-nova-loja').value.trim();if(!nome)return;
-  if(cot.lojas.some(l=>norm(l.nome)===norm(nome))){alert('Esta loja já está no mapa.');return;}
-  const f=fornecedorPorNome(nome);
-  cot.lojas.push({id:novoIdCot('l'),nome:f?f.nome:nome,fornecedor_id:f?f.id:null,frete:0,prazo:''});
-  $('ct-nova-loja').value='';renderCotacao();$('ct-nova-loja').focus();
-}
-function menorPrecoTodosCot(){cot.escolha={};renderCotacao();}
-async function aplicarCotacao(){
-  cot.data=$('ct-data').value||hojeISO();
-  const T=totaisCot();if(!T.usadas.size){alert('Lance ao menos um preço antes de aplicar.');return;}
-  const dt=fmtData(cot.data);
-  T.mats.forEach(r=>{const e=escolhaCot(r.ck);if(!e)return;const l=cot.lojas.find(z=>z.id===e),n=cot.lojas.filter(z=>precoCot(r.ck,z.id)!=null).length;
-    r.custo_unit=precoCot(r.ck,e);r.dica=`Cotação de ${dt}: ${l.nome}${l.prazo?' (entrega: '+l.prazo+')':''} · ${n} loja(s) consultada(s)${n>1?' · menor '+fmtPreco(menorCot(r.ck).preco):''}`;});
-  // frete das lojas escolhidas vira linha em Mobilização e logística (as linhas antigas do mapa são trocadas)
-  comp.mobilizacao=(comp.mobilizacao||[]).filter(x=>!x.cot_frete);
-  cot.lojas.filter(l=>T.usadas.has(l.id)&&n0(l.frete)>0).forEach(l=>comp.mobilizacao.push({descricao:'Frete de materiais — '+l.nome,valor:n0(l.frete),cot_frete:true}));
-  cot.aplicada_em=new Date().toISOString();cot.aplicada_por=quemSou();
-  let aviso='';
-  if($('ct-registrar').checked&&PERM.fornEditar){const btn=$('ct-btn-aplicar');btn.disabled=true;try{aviso=await registrarPrecosCot(T.mats);}finally{btn.disabled=false;}}
-  renderBlocoComp('materiais');renderBlocoComp('mobilizacao');renderResumoComp();fecharModal('modal-cotacao');
-  if(aviso)alert(aviso);
-  toast('Preços da cotação aplicados — clique em Guardar composição');
-}
-// guarda os preços cotados na base de Fornecedores; reaplicar a mesma cotação atualiza (não duplica)
-async function registrarPrecosCot(mats){
-  if(cot.card_id&&cardEditandoId&&cot.card_id!==cardEditandoId){cot.registrados={};}  // proposta duplicada: preços próprios
-  if(!cot.card_id&&cardEditandoId)cot.card_id=cardEditandoId;
-  const card=cardEditandoId?todosCards.find(c=>c.id===cardEditandoId):null;
-  const ref=(card&&card.numero_proposta)||$('card-titulo').value.trim()||'proposta';
-  const erros=[];let novos=0,alterados=0;
-  for(const l of cot.lojas){
-    let f=l.fornecedor_id&&fornecedorPorId(l.fornecedor_id)||fornecedorPorNome(l.nome);
-    const temPreco=mats.some(r=>precoCot(r.ck,l.id)!=null);
-    if(!f&&temPreco){const{data,error}=await sb.from('fornecedores').insert({nome:l.nome,categorias:[],criado_por:quemSou()}).select().single();
-      if(error){const{data:ex}=await sb.from('fornecedores').select('*').ilike('nome',l.nome).limit(1);f=(ex||[])[0]||null;if(!f){erros.push(l.nome+': '+error.message);continue;}}else f=data;
-      todosFornecedores.push(f);}
-    if(f)l.fornecedor_id=f.id;
-    for(const r of mats){
-      const k=r.ck+'|'+l.id,p=precoCot(r.ck,l.id),reg=cot.registrados[k];
-      if(p==null){if(reg){await sb.from('precos_fornecedor').delete().eq('id',reg.id);delete cot.registrados[k];}continue;}
-      if(!String(r.descricao||'').trim())continue;
-      let mid=r.material_id&&materialPorId(r.material_id)?r.material_id:null;
-      if(!mid){const m=todosMateriais.find(x=>norm(x.nome)===norm(r.descricao)&&norm(x.unidade||'')===norm(r.unidade||''))||materialPorRotulo(r.descricao);
-        if(m)mid=m.id;else{const{data,error}=await sb.from('materiais').insert({nome:r.descricao.trim(),unidade:(r.unidade||'').trim()||null}).select().single();
-          if(error){erros.push(r.descricao+': '+error.message);continue;}todosMateriais.push(data);mid=data.id;}
-        r.material_id=mid;}
-      const dados={material_id:mid,fornecedor_id:f?f.id:null,preco:p,unidade:(r.unidade||'').trim()||null,quantidade:n0(r.qtd)||null,data:cot.data,origem:'cotacao',frete_incluso:false,observacoes:'Cotação da proposta '+ref};
-      if(reg){if(reg.preco===p&&reg.data===cot.data&&reg.material_id===mid)continue;
-        const{data,error}=await sb.from('precos_fornecedor').update(dados).eq('id',reg.id).select('id');
-        if(!error&&data&&data.length){cot.registrados[k]={id:reg.id,preco:p,data:cot.data,material_id:mid};alterados++;continue;}}
-      const{data,error}=await sb.from('precos_fornecedor').insert({...dados,criado_por:quemSou()}).select('id').single();
-      if(error){erros.push(r.descricao+' / '+l.nome+': '+error.message);continue;}
-      cot.registrados[k]={id:data.id,preco:p,data:cot.data,material_id:mid};novos++;
-    }
-  }
-  await carregarFornecedores();
-  if(erros.length)return`Os preços foram aplicados na composição, mas alguns não foram guardados na base de Fornecedores:\n\n${erros.slice(0,8).join('\n')}`;
-  if(novos||alterados)toast(`Base de Fornecedores: ${novos} preço(s) novo(s)${alterados?`, ${alterados} atualizado(s)`:''}`);
-  return'';
-}
-function imprimirCotacao(){
-  cot.data=$('ct-data').value||cot.data;
-  const T=totaisCot(),R=v=>'R$ '+fmtMoeda(v);if(!cot.lojas.length){alert('O mapa ainda não tem lojas.');return;}
-  const card=cardEditandoId?todosCards.find(c=>c.id===cardEditandoId):null;
-  const cab=`<th>Material</th><th>Un.</th><th>Qtd.</th>${cot.lojas.map(l=>`<th>${esc(l.nome)}</th>`).join('')}<th>Escolhida</th>`;
-  const lin=T.mats.map(r=>{const m=menorCot(r.ck),e=escolhaCot(r.ck);return`<tr><td>${esc(r.descricao||'')}</td><td>${esc(r.unidade||'')}</td><td class="n">${esc(n0(r.qtd).toLocaleString('pt-BR'))}</td>${cot.lojas.map(l=>{const p=precoCot(r.ck,l.id);return`<td class="n${p!=null&&m&&p===m.preco?' menor':''}${e===l.id?' esc':''}">${p!=null?fmtPreco(p)+'<br><small>'+R(p*n0(r.qtd))+'</small>':'—'}</td>`;}).join('')}<td>${e?esc(cot.lojas.find(l=>l.id===e).nome):'—'}</td></tr>`;}).join('');
-  const rod=(rot,f,u)=>`<tr class="rod"><td colspan="3">${rot}</td>${cot.lojas.map(f).join('')}<td>${u||''}</td></tr>`;
-  const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Mapa de cotação</title><style>${CSS_QUEBRA_PAGINA}
-    body{font-family:Arial,sans-serif;font-size:11px;color:#222;margin:20px}h1{font-size:16px;margin:0 0 4px}p{margin:0 0 10px;color:#555}
-    table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;vertical-align:top}th{background:#f3f4f6;text-align:left}
-    .n{text-align:right}.menor{background:#e6f1fb}.esc{font-weight:bold;outline:2px solid #1E3A5F;outline-offset:-2px}.rod td{background:#fafafa;font-weight:bold}small{color:#666;font-weight:normal}
-    .res{margin-top:12px;display:flex;gap:24px}@page{size:A4 landscape;margin:12mm}</style></head><body>
-    <h1>Mapa de cotação dos materiais</h1><p>${esc((card&&card.numero_proposta?card.numero_proposta+' · ':'')+($('card-titulo').value||''))} · cotação de ${esc(fmtData(cot.data))}</p>
-    <table><thead><tr>${cab}</tr></thead><tbody>${lin}</tbody><tfoot>
-    ${rod('Itens',l=>`<td class="n">${R(T.porLoja[l.id].itens)}</td>`)}${rod('Frete',l=>`<td class="n">${R(n0(l.frete))}</td>`)}
-    ${rod('Prazo de entrega',l=>`<td>${esc(l.prazo||'—')}</td>`)}${rod('Total da loja',l=>`<td class="n">${R(T.porLoja[l.id].total)}</td>`,R(T.escolhida))}</tfoot></table>
-    <div class="res junto"><div>Menor preço de cada item: <b>${R(T.melhor)}</b></div><div>Tudo numa loja só: <b>${T.umaLoja?R(T.porLoja[T.umaLoja.id].total)+' ('+esc(T.umaLoja.nome)+')':'—'}</b></div><div>Escolha: <b>${R(T.escolhida)}</b></div></div>
-    <p style="margin-top:8px">Azul = menor preço do item; contorno = loja escolhida.</p><script>window.onload=()=>window.print()<\/script></body></html>`;
-  const w=window.open('','_blank');if(!w){alert('Permita pop-ups para este site.');return;}w.document.write(html);w.document.close();
 }
 function itensDaComposicao(c,r){
   const f=r.fatorVenda,itens=[];let n=0;const r2=v=>Math.round(v*100)/100;
