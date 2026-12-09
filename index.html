@@ -4145,10 +4145,12 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <div class="campo oc-bdi-res"><label>BDI resultante</label><div id="oc-bdi">—</div></div>
     </div>
     <div class="dica" id="oc-aviso-lucro" style="display:none;color:#9a6b00">Lucro por dia: informe os dias do serviço (dias úteis, sábados e domingos) para o lucro entrar no preço.</div>
-    <datalist id="oc-dl-livre"></datalist>
+    <datalist id="oc-dl-livre"></datalist><datalist id="oc-dl-doc"></datalist>
+    <datalist id="oc-dl-seg"><option value="Seguro garantia do contrato"><option value="Seguro de responsabilidade civil da obra"><option value="Seguro de riscos de engenharia"><option value="Seguro de vida e acidentes pessoais (exigência do cliente)"><option value="Seguro de equipamentos"></datalist>
     <div id="oc-etapas"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" class="so-edicao">
       <button class="btn-sec" onclick="addEtapaOrc()">+ Etapa</button>
+      <button class="btn-sec" onclick="addEtapasPadraoOrc()" title="Acrescenta as etapas padrão que estiverem faltando: materiais e equipamentos, equipe, serviços, transporte, documentação e seguros">+ Etapas padrão</button>
       <button class="btn-sec" onclick="atualizarCustosOrc()" title="Busca de novo o custo de cada serviço na base (SINAPI do mês mais novo e base Própria). Custos digitados à mão não mudam.">Atualizar custos pela base</button>
       <button class="btn-sec" onclick="abrirCatalogo()">Ver insumos e composições</button>
       <button class="btn-sec" onclick="abrirParametrosPreco()" title="Custo por dia das funções, adicionais, BDI, lucro por tipo de cliente, impostos e documentos">Parâmetros</button>
@@ -16284,29 +16286,39 @@ function ligarBuscaBase(inp,box,aoEscolher,opc){
 // (PDF da proposta e da OS, custos previstos, orçado × realizado, IA), também em cards.composicao (composicaoDoOrcamento).
 let orcamentoLocal=null,orc=null;
 const TIPO_LINHA_LABEL={composicao:'composição',insumo:'insumo',material:'material',equipe:'equipe',livre:'livre'};
+// v118: etapas que já vêm prontas num orçamento novo (nome editável; dá para tirar, mudar a ordem e acrescentar outras).
+// A etapa sem nenhuma linha não vai para a proposta. "tipo" só ajuda: grupo do item livre e as sugestões de descrição.
+const ETAPAS_PADRAO_ORC=[
+  {tipo:'material',titulo:'MATERIAIS E EQUIPAMENTOS',dica:'Digite para buscar materiais dos Fornecedores, insumos da SINAPI/Própria ou acrescente um item livre (material ou equipamento)'},
+  {tipo:'equipe',titulo:'EQUIPE (MÃO DE OBRA)',dica:'Use "+ Equipe (dias)" para cada função; ou busque a mão de obra na SINAPI/Própria'},
+  {tipo:'servico',titulo:'SERVIÇOS',dica:'Digite para buscar serviços (composições da SINAPI e da base Própria) ou acrescente um serviço de terceiros'},
+  {tipo:'transporte',titulo:'TRANSPORTE E MOBILIZAÇÃO',dica:'Transporte da equipe, combustível, frete, caçamba, mobilização de equipamentos…'},
+  {tipo:'documentacao',titulo:'DOCUMENTAÇÃO',dica:'Documentos dos Parâmetros (ART, PGR, ASO…) ou outro documento'},
+  {tipo:'seguros',titulo:'SEGUROS',dica:'Só seguro específico desta proposta (o BDI já tem "Seguros e garantia %")'}];
+const etapaPadraoOrc=tipo=>ETAPAS_PADRAO_ORC.find(x=>x.tipo===tipo);
+const etapasPadraoNovas=()=>ETAPAS_PADRAO_ORC.map(x=>({id:novoIdOrc(),tipo:x.tipo,titulo:x.titulo,itens:[]}));
 function orcNovo(){
   const card=cardEditandoId?todosCards.find(c=>c.id===cardEditandoId):null;
   const emp=$('card-empresa-id').value||(card&&card.empresa_id)||'';
-  const titulo=$('card-titulo').value.trim();
   return{tabela:'nd',empresa_id:emp,tipo_cliente:'',turno:'diurno',dias_uteis:0,sabados:0,domingos:0,
     bdi:Object.assign({},precoCfg.bdi,{tributos:tributosDaEmpresa(emp),lucro:0,lucro_tipo:'pct',lucro_dia:0}),
-    etapas:[{id:novoIdOrc(),titulo:titulo?titulo.toUpperCase():'SERVIÇOS',itens:[]}]};
+    etapas:etapasPadraoNovas()};
 }
 const novoIdOrc=()=>Math.random().toString(36).slice(2,10);
 // proposta antiga (só com a composição de preço) → orçamento
 function orcDeComposicao(c){
-  const o=orcNovo(),it=[];
+  const o=orcNovo(),E=t=>o.etapas.find(e=>e.tipo===t).itens;let it=E('equipe');
   Object.assign(o,{empresa_id:c.empresa_id||o.empresa_id,tipo_cliente:c.tipo_cliente||'',turno:c.turno||'diurno',dias_uteis:n0(c.dias_uteis),sabados:n0(c.sabados),domingos:n0(c.domingos)});
   o.bdi=Object.assign({},o.bdi,c.bdi||{});if(!o.bdi.lucro_tipo)o.bdi.lucro_tipo='pct';
   (c.equipe||[]).forEach(r=>{const x={id:novoIdOrc(),tipo:'equipe',funcao:r.funcao||'',qtd:n0(r.qtd)||1,custo_dia:n0(r.custo_dia),du:r.du??'',sab:r.sab??'',dom:r.dom??'',memoria:''};if(linhaEqAntiga(r))x.dias=r.dias;it.push(x);});
-  const livre=(descricao,unidade,qtd,custo,grupo,extra)=>it.push(Object.assign({id:novoIdOrc(),tipo:'livre',descricao:descricao||'',unidade:unidade||'vb',qtd:n0(qtd),custo_manual:n0(custo),grupo,memoria:''},extra||{}));
-  (c.materiais||[]).forEach(r=>livre(r.descricao,r.unidade||'un',r.qtd,r.custo_unit,'material',r.material_id?{material_id:r.material_id}:null));
-  (c.equipamentos||[]).forEach(r=>livre(r.descricao,r.unidade||'un',r.qtd,r.custo_unit,'equipamento'));
-  (c.terceiros||[]).forEach(r=>livre(r.descricao,'vb',1,r.valor,'outros'));
-  (c.mobilizacao||[]).forEach(r=>livre(r.descricao,'vb',1,r.valor,'outros'));
-  (c.documentos||[]).forEach(r=>livre(r.nome||r.descricao,'un',r.qtd||1,r.custo,'outros'));
-  (c.servicos||[]).forEach(r=>it.push({id:novoIdOrc(),tipo:'livre',descricao:r.descricao,unidade:r.unidade||'vb',qtd:n0(r.qtd)||1,custo_manual:n0(r.qtd)?(n0(r.mo)+n0(r.mat)+n0(r.eq)+n0(r.out))/n0(r.qtd):0,grupo:'outros',memoria:''}));
-  o.etapas[0].itens=it;o.convertida_da_composicao=true;
+  const livre=(descricao,unidade,qtd,custo,grupo,extra,et)=>E(et).push(Object.assign({id:novoIdOrc(),tipo:'livre',descricao:descricao||'',unidade:unidade||'vb',qtd:n0(qtd),custo_manual:n0(custo),grupo,memoria:''},extra||{}));
+  (c.materiais||[]).forEach(r=>livre(r.descricao,r.unidade||'un',r.qtd,r.custo_unit,'material',r.material_id?{material_id:r.material_id}:null,'material'));
+  (c.equipamentos||[]).forEach(r=>livre(r.descricao,r.unidade||'un',r.qtd,r.custo_unit,'equipamento',null,'material'));
+  (c.terceiros||[]).forEach(r=>livre(r.descricao,'vb',1,r.valor,'outros',null,'servico'));
+  (c.mobilizacao||[]).forEach(r=>livre(r.descricao,'vb',1,r.valor,'outros',null,'transporte'));
+  (c.documentos||[]).forEach(r=>livre(r.nome||r.descricao,'un',r.qtd||1,r.custo,'outros',null,'documentacao'));
+  (c.servicos||[]).forEach(r=>E('servico').push({id:novoIdOrc(),tipo:'livre',descricao:r.descricao,unidade:r.unidade||'vb',qtd:n0(r.qtd)||1,custo_manual:n0(r.qtd)?(n0(r.mo)+n0(r.mat)+n0(r.eq)+n0(r.out))/n0(r.qtd):0,grupo:'outros',memoria:''}));
+  o.convertida_da_composicao=true;
   return o;
 }
 async function abrirOrcamento(){
@@ -16318,7 +16330,7 @@ async function abrirOrcamento(){
   else if(composicaoLocal&&((composicaoLocal.equipe||[]).length||(composicaoLocal.materiais||[]).length||(composicaoLocal.equipamentos||[]).length||(composicaoLocal.terceiros||[]).length||(composicaoLocal.mobilizacao||[]).length||(composicaoLocal.documentos||[]).length)){
     orc=orcDeComposicao(composicaoLocal);aviso='Esta proposta tinha a composição de preço antiga: ela foi trazida para cá (equipe, materiais, equipamentos, terceiros, mobilização e documentos). Confira e clique em Guardar.';}
   else orc=orcNovo();
-  if(!orc.etapas||!orc.etapas.length)orc.etapas=[{id:novoIdOrc(),titulo:'SERVIÇOS',itens:[]}];
+  if(!orc.etapas||!orc.etapas.length)orc.etapas=etapasPadraoNovas();
   if(!orc.empresa_id)orc.empresa_id=$('card-empresa-id').value||'';
   if(!orc.bdi.lucro_tipo)orc.bdi.lucro_tipo='pct';
   ['turno','dias_uteis','sabados','domingos'].forEach(k=>{if(orc[k]==null)orc[k]=k==='turno'?'diurno':0;});
@@ -16326,6 +16338,7 @@ async function abrirOrcamento(){
   preencherSelect($('oc-empresa'),todasEmpresas.map(e=>[e.id,`${e.nome} (${e.sigla})`]),'—');
   $('cp-dl-funcoes').innerHTML=(precoCfg.funcoes||[]).map(f=>`<option value="${esc(f.nome)}">`).join('');
   $('oc-dl-livre').innerHTML=[...((precoCfg.documentos||[]).map(d=>d.nome)),...[...$('cp-dl-mob').options].map(o=>o.value)].map(v=>`<option value="${esc(v)}">`).join('');
+  $('oc-dl-doc').innerHTML=(precoCfg.documentos||[]).map(d=>`<option value="${esc(d.nome)}">`).join('');
   $('oc-tipo').value=orc.tipo_cliente||'';$('oc-empresa').value=orc.empresa_id||'';$('oc-tabela').value=orc.tabela||'nd';
   $('oc-turno').value=orc.turno||'diurno';$('oc-du').value=orc.dias_uteis||'';$('oc-sab').value=orc.sabados||'';$('oc-dom').value=orc.domingos||'';
   $('oc-titulo').textContent='Orçamento da proposta'+($('card-titulo').value?' — '+$('card-titulo').value:'');
@@ -16383,7 +16396,10 @@ function celulaDescOrc(it,k,ed){
       <label>dom./fer.<input type="number" step="any" min="0" value="${esc(it.dom??'')}" placeholder="${ph('domingos')}" data-oc="${k}.dom"></label></div>
       <div class="dica">${esc(descEquipe(it))}${it.dias!=null&&it.dias!==''?' · linha antiga: preencha os dias para separar':''}</div></div>`
       :`${esc(it.funcao||'')}<div class="dica">${esc(descEquipe(it))} · R$ ${fmtMoeda(it.custo_dia)}/dia</div>`;}
-  if(it.tipo==='livre'&&ed)return`<input value="${esc(it.descricao||'')}" list="oc-dl-livre" data-oc="${k}.descricao" data-oc-livre-desc="${k}" placeholder="Descrição (terceiros, mobilização, documento…)">`;
+  if(it.tipo==='livre'&&ed){const t=(orc.etapas[+k.split('.')[0]]||{}).tipo;
+    const dl={documentacao:'oc-dl-doc',transporte:'cp-dl-mob',seguros:'oc-dl-seg'}[t]||'oc-dl-livre';
+    const ph={material:'Descrição do material ou equipamento',documentacao:'Documento (ex.: ART, PGR, ASO)',transporte:'Transporte, frete, combustível, mobilização…',seguros:'Seguro desta proposta',servico:'Serviço de terceiros ou outro serviço'}[t]||'Descrição (terceiros, mobilização, documento…)';
+    return`<input value="${esc(it.descricao||'')}" list="${dl}" data-oc="${k}.descricao" data-oc-livre-desc="${k}" placeholder="${ph}">`;}
   return esc(it.descricao||'');
 }
 function renderOrcamento(soTotais){
@@ -16394,7 +16410,7 @@ function renderOrcamento(soTotais){
         <span class="oc-etapa-tot" data-oc-etot="${ei}"></span>
         ${ed?`<button class="btn-link" data-oc-sobe="${ei}" title="Subir a etapa">subir</button><button class="btn-link" data-oc-desce="${ei}" title="Descer a etapa">descer</button><button class="btn-link" style="color:#b42318" data-oc-rmet="${ei}">tirar etapa</button>`:''}</div>
       <table class="tabela-itens oc-tab"><thead><tr><th style="width:52px">Item</th><th style="width:96px">Código</th><th>Descrição</th><th style="width:76px">Un.</th><th style="width:90px">Quant.</th><th style="width:150px">Memória de cálculo</th><th style="width:110px;text-align:right">Custo unit.</th><th style="width:110px;text-align:right">Custo total</th><th style="width:70px">BDI %</th><th style="width:110px;text-align:right">Preço unit.</th><th style="width:120px;text-align:right">Preço total</th><th style="width:28px"></th></tr></thead>
-      <tbody>${(e.itens||[]).map((it,ii)=>{const k=ei+'.'+ii,cu=cuLinhaOrc(it),pu=precoLinhaOrc(it,F),q=n0(it.qtd);
+      <tbody>${!(e.itens||[]).length&&etapaPadraoOrc(e.tipo)?`<tr><td colspan="12" class="dica" style="padding:8px 10px">${esc(etapaPadraoOrc(e.tipo).dica)} · etapa sem linhas não entra na proposta</td></tr>`:''}${(e.itens||[]).map((it,ii)=>{const k=ei+'.'+ii,cu=cuLinhaOrc(it),pu=precoLinhaOrc(it,F),q=n0(it.qtd);
         const daBase=['composicao','insumo','material'].includes(it.tipo);
         const sem=daBase&&(!it.cu||((it.cu[orc.tabela]||{}).custo==null))&&(it.custo_manual==null||it.custo_manual==='');
         const cBase=daBase?((it.cu&&(it.cu[orc.tabela]||it.cu.nd))||{}).custo||0:0;
@@ -16430,7 +16446,7 @@ function renderOrcamento(soTotais){
     R.querySelectorAll('[data-oc-sobe]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ocSobe;if(i>0){[orc.etapas[i-1],orc.etapas[i]]=[orc.etapas[i],orc.etapas[i-1]];renderOrcamento();}});
     R.querySelectorAll('[data-oc-desce]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ocDesce;if(i<orc.etapas.length-1){[orc.etapas[i+1],orc.etapas[i]]=[orc.etapas[i],orc.etapas[i+1]];renderOrcamento();}});
     const focar=sel=>{const x=R.querySelector(sel);if(x){x.focus();if(x.select)x.select();}};
-    R.querySelectorAll('[data-oc-livre]').forEach(b=>b.onclick=()=>{const ei=b.dataset.ocLivre,e=orc.etapas[+ei];e.itens.push({id:novoIdOrc(),tipo:'livre',descricao:'',unidade:'vb',qtd:1,custo_manual:0,grupo:'outros',memoria:''});renderOrcamento();focar(`[data-oc="${ei}.${e.itens.length-1}.descricao"]`);});
+    R.querySelectorAll('[data-oc-livre]').forEach(b=>b.onclick=()=>{const ei=b.dataset.ocLivre,e=orc.etapas[+ei];e.itens.push({id:novoIdOrc(),tipo:'livre',descricao:'',unidade:e.tipo==='material'?'un':'vb',qtd:1,custo_manual:0,grupo:e.tipo==='material'?'material':'outros',memoria:''});renderOrcamento();focar(`[data-oc="${ei}.${e.itens.length-1}.descricao"]`);});
     R.querySelectorAll('[data-oc-equipe]').forEach(b=>b.onclick=()=>{const ei=b.dataset.ocEquipe,e=orc.etapas[+ei];e.itens.push({id:novoIdOrc(),tipo:'equipe',funcao:'',qtd:1,custo_dia:0,du:'',sab:'',dom:'',memoria:''});renderOrcamento();focar(`[data-oc="${ei}.${e.itens.length-1}.funcao"]`);});
     R.querySelectorAll('[data-oc-busca]').forEach(inp=>ligarBuscaBase(inp,inp.nextElementSibling,x=>{const ei=inp.dataset.ocBusca,e=orc.etapas[+ei];
       if(x._tipo==='material')e.itens.push({id:novoIdOrc(),tipo:'material',base:'fornecedores',material_id:x.id,codigo:'',descricao:x.descricao,unidade:x.unidade||'un',grupo:'material',qtd:1,memoria:'',custo_manual:null,bdi:null,
@@ -16457,6 +16473,10 @@ function renderOrcamento(soTotais){
     <div><span>BDI efetivo</span><strong>${T.custo>0?fmtPct(Math.round((T.preco/T.custo-1)*10000)/100):'—'}</strong></div>
     <div class="oc-preco"><span>Preço total</span><strong>R$ ${fmtMoeda(T.preco)}</strong></div>`;
 }
+function addEtapasPadraoOrc(){const tem=new Set(orc.etapas.map(e=>e.tipo).filter(Boolean));
+  const faltam=ETAPAS_PADRAO_ORC.filter(x=>!tem.has(x.tipo)&&!orc.etapas.some(e=>norm(e.titulo||'')===norm(x.titulo)));
+  if(!faltam.length){toast('As etapas padrão já estão no orçamento');return;}
+  faltam.forEach(x=>orc.etapas.push({id:novoIdOrc(),tipo:x.tipo,titulo:x.titulo,itens:[]}));renderOrcamento();toast(`${faltam.length} etapa(s) padrão acrescentada(s)`);}
 function addEtapaOrc(){orc.etapas.push({id:novoIdOrc(),titulo:'',itens:[]});renderOrcamento();const t=document.querySelectorAll('[data-oc-tit]');if(t.length)t[t.length-1].focus();}
 async function atualizarCustosOrc(){
   const refs=[];orc.etapas.forEach(e=>(e.itens||[]).forEach(it=>{if(it.tipo==='composicao'||it.tipo==='insumo')refs.push({tipo:it.tipo,base:it.base,codigo:it.codigo});}));
