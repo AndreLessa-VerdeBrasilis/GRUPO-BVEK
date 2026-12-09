@@ -2016,6 +2016,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <button class="btn-versao so-edicao" id="btn-reativar-rev" style="display:none;background:var(--verde)" onclick="reativarRevisao()" title="Esta revisão volta a valer no funil (com o mesmo número) e a revisão que está valendo sai como Revisada">Reativar esta revisão</button>
       <button class="btn-sec so-edicao" id="btn-duplicar" style="display:none" onclick="duplicarProposta()" title="Abre uma proposta nova com tudo desta copiado (itens, textos, pagamento, composição, imagens e detalhe da OS). Troque o cliente se quiser: o número novo é gerado ao salvar.">Duplicar</button>
       <button class="btn-projeto so-edicao" id="btn-projeto" style="display:none" onclick="abrirModalProjeto(null,cardEditandoId)">Gerar contrato</button>
+      <button class="btn-projeto so-edicao" id="btn-vincular-proj" style="display:none" onclick="abrirVincularContrato(cardEditandoId)" title="Para contrato que já foi aberto em Contratos sem passar pelo funil: liga esta proposta a ele (a OS e o número passam a usar o código do contrato)">Vincular a contrato existente</button>
       <button class="btn-pdf" id="btn-pdf" style="display:none" onclick="gerarPDF()" title="Abre a proposta para imprimir e guarda o PDF sozinho na proposta e na pasta do cliente">Gerar proposta</button>
       <button class="btn-sec" id="btn-email-prop" style="display:none" onclick="abrirEmailProposta()" title="Envia a proposta por e-mail com o PDF anexado">Enviar por e-mail</button>
       <button class="btn-sec so-edicao" id="btn-os-det" style="display:none" onclick="abrirOSDetalhe()" title="O que a equipe precisa saber para executar: condições do local, o que está e o que não está incluído, como deve ficar no final (só sai na OS)">Detalhar execução (OS)</button>
@@ -2298,6 +2299,21 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <button class="btn-sec" id="mpj-portal" style="display:none" onclick="abrirPortalContrato(projetoEditandoId)">Portal do cliente</button>
       <button class="btn-cancelar" onclick="fecharModal('modal-projeto')">Cancelar</button>
       <button class="btn-salvar so-edicao" id="mpj-salvar" onclick="salvarProjeto()">Criar contrato</button>
+    </div>
+  </div>
+</div>
+
+<!-- v120: VINCULAR PROPOSTA A CONTRATO JÁ EXISTENTE -->
+<div class="modal-overlay" id="modal-vincular-proj">
+  <div class="modal modal-sm">
+    <h2>Vincular a contrato existente</h2>
+    <p class="modal-sub">Use quando o contrato já foi aberto em Contratos sem passar pelo funil. A proposta passa a pertencer ao contrato: o número troca o 0000 pelo número do contrato (as outras versões acompanham) e a Ordem de Serviço sai com o código do contrato. Nenhum contrato novo é criado.</p>
+    <div class="campo full"><label>Proposta</label><input type="text" id="vp-proposta" readonly></div>
+    <div class="campo full"><label>Contrato *</label><select id="vp-contrato"></select><div class="dica" id="vp-dica"></div></div>
+    <div class="campo-check"><input type="checkbox" id="vp-todos" onchange="opcoesVincularContrato()"><label for="vp-todos">Mostrar contratos de todos os clientes</label></div>
+    <div class="modal-btns">
+      <button class="btn-cancelar" onclick="fecharModal('modal-vincular-proj')">Cancelar</button>
+      <button class="btn-salvar" onclick="salvarVincularContrato()">Vincular</button>
     </div>
   </div>
 </div>
@@ -5990,7 +6006,7 @@ async function abrirModalCard(id=null){
   document.querySelectorAll('#modal-card .campo-preenchido').forEach(e=>e.classList.remove('campo-preenchido'));
   $('card-prob').value='';$('card-origem').value='';$('card-motivo-perda').value='';
   $('card-recorrente').checked=false;$('campo-recorrencia').style.display='none';
-  ['btn-excluir','btn-versao','btn-reativar-rev','btn-duplicar','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto'].forEach(b=>$(b).style.display='none');duplicandoDe=null;
+  ['btn-excluir','btn-versao','btn-reativar-rev','btn-duplicar','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto','btn-vincular-proj'].forEach(b=>$(b).style.display='none');duplicandoDe=null;
   $('etapa-box').style.display='none';$('numero-box').style.display='none';$('perda-box').style.display='none';$('aceite-box').style.display='none';$('card-colinha').innerHTML='';
   $('card-extras').style.display='none';$('novo-contato-box').style.display='none';
   $('cobranca-box').style.display='none';$('card-prox-cobranca').value='';$('cobranca-info').textContent='';
@@ -6017,6 +6033,7 @@ async function abrirModalCard(id=null){
     $('projeto-display').innerHTML=proj?`Contrato <span class="cod">${esc(proj.codigo)}</span>`:'';
     if(proj){$('numero-box').style.display='flex';}
     $('btn-projeto').style.display=(card.etapa==='fechada'&&!card.projeto_id)?'inline-block':'none';
+    $('btn-vincular-proj').style.display=(card.etapa==='fechada'&&!card.projeto_id)?'inline-block':'none'; // v120
     $('card-etapa-select').value=ETAPAS.concat([ETAPA_REVISADA]).some(e=>e.id===card.etapa)?card.etapa:'elaboracao';
     preencherAceite(card);
     $('etapa-desde').textContent=card.etapa_desde?`(desde ${fmtData(card.etapa_desde)})`:'';
@@ -6294,7 +6311,7 @@ async function duplicarProposta(){
   arquivoPdfNovo=null;$('card-arquivo').value='';
   $('card-arquivo-info').innerHTML='Envie o PDF da proposta: o arquivo fica guardado no atendimento e o CRM tenta preencher os campos sozinho (confira os campos destacados em amarelo).';
   imagensRemovidas=[];renderImagensCard();
-  ['btn-excluir','btn-versao','btn-reativar-rev','btn-duplicar','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto'].forEach(b=>$(b).style.display='none');
+  ['btn-excluir','btn-versao','btn-reativar-rev','btn-duplicar','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto','btn-vincular-proj'].forEach(b=>$(b).style.display='none');
   ['etapa-box','numero-box','perda-box','aceite-box','card-extras','cobranca-box','card-versoes-box'].forEach(b=>$(b).style.display='none');
   $('card-colinha').innerHTML='';$('card-prox-cobranca').value='';$('cobranca-info').textContent='';
   $('card-motivo-perda').value='';$('card-motivo-detalhe').value='';$('card-etapa-select').value='elaboracao';
@@ -6659,6 +6676,38 @@ function abrirModalProjeto(id=null,cardId=null,clienteId=null){
   if($('mpj-med'))$('mpj-med').style.display=id&&PERM.verLucro?'':'none';
   $('mpj-nfp').style.display=id&&PERM.verLucro?'':'none';
   abrirModal('modal-projeto');
+}
+/* v120: proposta do funil ligada a um contrato que já existe (aberto direto em Contratos) */
+let vpCardId=null;
+function abrirVincularContrato(cardId){
+  const c=todosCards.find(x=>x.id===cardId);if(!c)return;
+  vpCardId=cardId;fecharModal('modal-card');
+  $('vp-proposta').value=[numeroProposta(c),c.titulo].filter(Boolean).join(' — ');
+  $('vp-todos').checked=false;opcoesVincularContrato();
+  abrirModal('modal-vincular-proj');
+}
+function opcoesVincularContrato(){
+  const c=todosCards.find(x=>x.id===vpCardId);if(!c)return;
+  const todos=$('vp-todos').checked;
+  const l=todosProjetos.filter(p=>(todos||p.cliente_id===c.cliente_id)&&p.status!=='Cancelado').sort((a,b)=>(b.seq||0)-(a.seq||0));
+  const temProp=p=>todosCards.some(k=>k.id!==c.id&&(k.projeto_id===p.id||k.id===p.card_id));
+  $('vp-contrato').innerHTML=l.length?'<option value="">Escolha o contrato</option>'+l.map(p=>{const cli=clientePorId(p.cliente_id);
+    return`<option value="${esc(p.id)}">${esc(p.codigo)} ${esc(p.nome)}${todos&&cli?' — '+esc(cli.nome):''}${p.status!=='Em andamento'?' ('+esc(p.status)+')':''}${temProp(p)?' · já tem proposta':''}</option>`;}).join(''):'<option value="">Nenhum contrato deste cliente</option>';
+  $('vp-dica').textContent=l.length?'':'Este cliente não tem contrato aberto. Marque "todos os clientes" ou use "Gerar contrato" na proposta.';
+}
+async function salvarVincularContrato(){
+  const c=todosCards.find(x=>x.id===vpCardId),pid=$('vp-contrato').value;
+  if(!c)return;if(!pid){alert('Escolha o contrato.');return;}
+  const p=todosProjetos.find(x=>x.id===pid);if(!p)return;
+  if(p.cliente_id!==c.cliente_id&&!confirm(`O contrato ${p.codigo} é de outro cliente (${(clientePorId(p.cliente_id)||{}).nome||''}).\n\nO número da proposta vai passar a usar o código desse cliente. Vincular mesmo assim?`))return;
+  const{error}=await sb.from('cards').update({projeto_id:pid}).eq('id',c.id);
+  if(erroSB(error,'Não foi possível vincular'))return;
+  if(!p.card_id)await sb.from('projetos').update({card_id:c.id}).eq('id',pid);
+  await sb.from('os_detalhes').update({projeto_id:pid}).eq('card_id',c.id);
+  fecharModal('modal-vincular-proj');
+  await Promise.all([carregarProjetos(),carregarCards()]);renderTabAtual();
+  toast(`Proposta vinculada ao contrato ${p.codigo}`);
+  abrirModalCard(c.id);
 }
 async function salvarProjeto(){
   const nome=semAcento($('mpj-nome').value).toUpperCase().trim();
