@@ -947,6 +947,71 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 .sinapi-faixa{display:none;position:fixed;left:16px;bottom:16px;z-index:3000;max-width:560px;background:#fff;border:1px solid var(--borda);border-left:4px solid #2E6DB4;border-radius:8px;padding:10px 14px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
 .sinapi-faixa.mostrar{display:block}.sinapi-faixa.aviso{border-left-color:#c58a00}.sinapi-faixa.ok{border-left-color:#2f8f46}.sinapi-faixa.erro{border-left-color:#b42318}
 @media(max-width:900px){.cat-corpo{grid-template-columns:1fr}.cat-lista,.cat-detalhe{max-height:none}.oc-rodape{bottom:0}}
+/* ===== v121: boas-vindas, aniversários, agenda do RH, férias e cronograma físico-financeiro ===== */
+#pd-saudacao,#ie-saudacao{display:none}
+.bv-boasvindas{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 16px;padding:18px 22px;border-radius:14px;
+  background:linear-gradient(120deg,rgba(12,73,130,.10),rgba(50,153,72,.10));border:1px solid rgba(12,73,130,.14)}
+.bv-boasvindas:empty{display:none}
+.bv-oi{font-size:22px;font-weight:700;color:var(--azul,#0C4982);line-height:1.25}
+.bv-data{font-size:13px;color:var(--texto2);margin-top:2px;text-transform:capitalize}
+.bv-frase{font-size:14px;margin-top:8px;color:var(--texto,#222);max-width:720px}
+.bv-resumo{display:flex;gap:10px;flex-wrap:wrap}
+.bv-chip{background:rgba(255,255,255,.75);border:1px solid var(--borda);border-radius:10px;padding:8px 12px;min-width:96px;cursor:pointer;text-align:left}
+.bv-chip b{display:block;font-size:20px;color:var(--azul,#0C4982)}
+.bv-chip span{font-size:12px;color:var(--texto2)}
+.bv-aniv{margin-top:10px;padding:8px 12px;border-radius:10px;background:rgba(255,193,7,.16);border:1px solid rgba(255,193,7,.45);font-size:14px}
+.bv-aniv.eu{background:rgba(50,153,72,.14);border-color:rgba(50,153,72,.4)}
+.aniv-item .dia{display:inline-block;min-width:46px;font-weight:700;color:var(--azul,#0C4982)}
+.aniv-hoje{background:rgba(255,193,7,.14)}
+#modal-parabens .modal{max-width:520px;text-align:center}
+.parabens-titulo{font-size:28px;font-weight:800;color:#0C4982;margin:6px 0 4px}
+.parabens-texto{font-size:16px;line-height:1.6;margin:10px 0 4px}
+.parabens-confete{height:70px;position:relative;overflow:hidden}
+.parabens-confete i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:confete 2.4s linear infinite}
+@keyframes confete{to{transform:translateY(90px) rotate(320deg);opacity:.2}}
+/* agenda do RH */
+.rha-dia{margin:14px 0 6px;font-weight:700;font-size:13px;color:var(--texto2)}
+.rha-dia::first-letter{text-transform:uppercase}
+.rha-dia.hoje{color:var(--azul,#0C4982)}
+.rha-item{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:9px 12px;border:1px solid var(--borda);border-radius:10px;background:rgba(255,255,255,.8);margin-bottom:6px}
+.rha-item.atrasado{border-left:4px solid var(--vermelho,#c0392b)}
+.rha-item.feito{opacity:.55}
+.rha-item.feito strong{text-decoration:line-through}
+.rha-tipo{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:#eef2f7;color:#40546b;margin-right:6px}
+.rha-tipo.documento{background:#fdecea;color:#a93226}.rha-tipo.ferias{background:#e8f5e9;color:#2e7d32}
+.rha-tipo.folha,.rha-tipo.envio,.rha-tipo.adiantamento{background:#e3f2fd;color:#1565c0}
+.rha-tipo.experiencia{background:#fff3e0;color:#a5520b}.rha-tipo.aniversario{background:#fff8e1;color:#8a6d00}
+.rha-acoes{display:flex;gap:6px;flex-shrink:0;align-items:center}
+/* férias */
+.fe-saldo{font-weight:700}
+.fe-vencido{color:var(--vermelho,#c0392b);font-weight:700}
+.fe-per{font-size:12px;color:var(--texto2)}
+/* cronograma físico-financeiro (Gantt) */
+.ff-wrap{overflow:auto;border:1px solid var(--borda);border-radius:10px;background:#fff;max-height:62vh}
+.ff-tab{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}
+.ff-tab th,.ff-tab td{border-bottom:1px solid #eef0f3;padding:3px 5px;white-space:nowrap;background:#fff}
+.ff-tab thead th{position:sticky;top:0;z-index:3;background:#f6f8fb;font-weight:600;color:#40546b}
+.ff-tab .ff-fixa{position:sticky;left:0;z-index:2}
+.ff-tab thead .ff-fixa{z-index:4}
+.ff-tab tr.ff-etapa td{background:#f3f6fa;font-weight:700}
+.ff-tab input,.ff-tab select{font-size:12px;padding:3px 5px;border:1px solid transparent;border-radius:5px;background:transparent;font-family:inherit;width:100%}
+.ff-tab input:hover,.ff-tab input:focus{border-color:var(--borda);background:#fff}
+.ff-tab .ff-nome{min-width:240px}
+.ff-tab td.ff-g{padding:0;min-width:16px;width:16px;border-left:1px solid #f1f3f6;position:relative}
+.ff-tab td.ff-g.fds{background:#fafbfc}
+.ff-tab td.ff-g.hoje{box-shadow:inset 2px 0 0 #e74c3c}
+.ff-bar{position:absolute;top:5px;bottom:5px;left:0;right:0;background:#4f86c6}
+.ff-bar.ini{left:2px;border-top-left-radius:4px;border-bottom-left-radius:4px}
+.ff-bar.fim{right:2px;border-top-right-radius:4px;border-bottom-right-radius:4px}
+.ff-bar.etapa{background:#1E3A5F;top:8px;bottom:8px}
+.ff-bar.feito{background:#2e7d32}
+.ff-mes{font-size:11px}
+.ff-fin{margin-top:16px}
+.ff-geral .ff-linha{display:grid;grid-template-columns:320px 1fr;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #eef0f3;cursor:pointer}
+.ff-geral .ff-trilho{position:relative;height:16px;background:#f3f5f8;border-radius:8px}
+.ff-geral .ff-trilho i{position:absolute;top:2px;bottom:2px;background:#4f86c6;border-radius:6px}
+.ff-geral .ff-trilho b{position:absolute;top:2px;bottom:2px;background:#2e7d32;border-radius:6px}
+.ff-geral .ff-trilho em{position:absolute;top:-2px;bottom:-2px;width:2px;background:#e74c3c}
 </style>
 </head>
 <body>
@@ -1094,7 +1159,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     <div class="tab" data-tab="funil" data-comercial id="tab-btn-funil">Funil de Propostas</div>
     <div class="tab" data-tab="clientes" data-comercial>Clientes</div>
     <div class="tab" data-tab="projetos" data-comercial>Contratos</div>
-    <div class="tab" data-tab="cronograma" id="tab-btn-cronograma" style="display:none">Cronograma</div>
+    <div class="tab" data-tab="cronograma" id="tab-btn-cronograma" style="display:none">Agenda</div>
     <div class="tab" data-tab="diario" id="tab-btn-diario" style="display:none">Diário de obra <span id="tab-diario-badge"></span></div>
     <div class="tab" data-tab="fornecedores" data-comercial>Fornecedores</div>
     <div class="tab" data-tab="inventario" data-comercial>Inventário <span id="tab-inv-badge"></span></div>
@@ -1133,6 +1198,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
         </div>
       </div>
       <!-- v62.1: caixas do painel personalizáveis (ordem, largura, altura, esconder) -->
+      <div class="bv-boasvindas" id="pd-boasvindas"></div>
       <div class="aviso" id="pd-dica-edicao" style="display:none">Arraste as caixas pelo <strong>⠿</strong> (ou use as setas) para mudar a ordem. Escolha a <strong>largura</strong> e a <strong>altura</strong> de cada uma, ou esconda as que não usa. Tudo fica salvo no seu login.</div>
       <div class="ie-escondidas" id="pd-escondidas"></div>
       <div class="ie-grade" id="pd-grade">
@@ -1150,8 +1216,9 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
         </div>
         <!-- v45: agenda do escritório e quem está em campo -->
         <div class="painel" id="pa-agenda" style="display:none"><h3>🏢 Agenda do escritório <span class="contagem" id="pa-ag-cont"></span></h3><div id="p-agenda" class="lista-mini"></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn-sec" onclick="abrirEventoEscritorio()">+ Evento do escritório</button><button class="btn-link" onclick="abrirTab('cronograma')">ver no Cronograma →</button></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn-sec" onclick="abrirEventoEscritorio()">+ Evento do escritório</button><button class="btn-link" onclick="abrirTab('cronograma')">ver na Agenda →</button></div></div>
         <div class="painel" id="pa-campo" style="display:none"><h3>👷 Quem está onde hoje <span class="contagem" id="pa-campo-cont"></span></h3><div id="p-campo" class="lista-mini"></div></div>
+        <div class="painel" id="pa-aniv"><h3>🎂 Aniversários <span class="contagem" id="pa-aniv-cont"></span></h3><div id="p-aniv" class="lista-mini"></div></div>
         <div class="painel" id="pa-docs"><h3>📄 Documentos e certidões <span class="contagem" id="pa-docs-cont"></span></h3><div id="p-docs-resumo" class="resumo-docs"></div><div id="p-docs" class="lista-mini"></div></div>
         <div class="painel" id="pa-cobr" style="display:none"><h3>📞 Cobrar retorno de propostas <span class="contagem" id="pa-cobr-cont"></span></h3><div id="p-cobr" class="lista-mini"></div></div>
         <div class="painel pd-cx-funil" id="pa-f-funil"><h3>Funil — propostas em aberto por etapa</h3><p class="pd-nota">Barra = quantidade de propostas na etapa · à direita, quantas e quanto valem. Clique para abrir o funil.</p><div id="p-funil"></div></div>
@@ -1191,6 +1258,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
           <button class="btn-sec" id="ie-btn-editar" onclick="alternarEdicaoInicio()" title="Mudar a ordem, o tamanho e quais caixas aparecem">Personalizar painel</button>
         </div>
       </div>
+      <div class="bv-boasvindas" id="ie-boasvindas"></div>
       <div class="aviso" id="ie-dica-edicao" style="display:none">Arraste as caixas pelo <strong>⠿</strong> (ou use as setas) para mudar a ordem. Escolha a <strong>largura</strong> e a <strong>altura</strong> de cada uma, ou esconda as que não usa. Tudo fica salvo no seu login.</div>
       <div class="ie-escondidas" id="ie-escondidas"></div>
       <div class="ie-grade" id="ie-grade"></div>
@@ -1256,6 +1324,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
         <h2>Contratos</h2>
         <!-- v85: botões juntos à direita (antes ficavam espalhados pela barra) -->
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn-sec" id="btn-fisfin-contratos" style="display:none" onclick="abrirFisFinGeral()">Cronograma físico-financeiro</button>
           <button class="btn-sec" id="btn-resultado-contratos" style="display:none" onclick="abrirResultadoContrato()">Custos × recebido</button>
           <button class="btn-sec" id="btn-nfp-contratos" style="display:none" onclick="abrirNFP()">Notas e pedidos <span id="nfp-badge"></span></button>
           <button class="btn-novo" id="btn-novo-projeto" onclick="abrirModalProjeto()">+ Novo Contrato</button>
@@ -1273,7 +1342,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     </div>
 
 
-    <!-- DIÁRIO DE OBRA (v51): um diário por projeto e dia com equipe no Cronograma; o encarregado preenche pelo celular -->
+    <!-- DIÁRIO DE OBRA (v51): um diário por projeto e dia com equipe na Agenda; o encarregado preenche pelo celular -->
     <div id="tab-diario" style="display:none">
       <div class="barra-acoes">
         <h2>Diário de obra</h2>
@@ -1302,7 +1371,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     <!-- CRONOGRAMA (v41): funcionários alocados por projeto/cliente, ligado ao Outlook e à folha do mês -->
     <div id="tab-cronograma" style="display:none">
       <div class="barra-acoes">
-        <h2>Cronograma de contratos e equipes</h2>
+        <h2>Agenda de contratos e equipes</h2>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn-sec" id="crg-btn-sync" onclick="sincronizarOutlook(false)">Sincronizar com Outlook</button>
           <button class="btn-sec" id="crg-btn-wa" onclick="abrirConfigConvocacao()" style="display:none" title="WhatsApp da convocação (só administrador)">WhatsApp</button>
@@ -1574,6 +1643,8 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     <!-- v34: barra do grupo RH (funcionários, benefícios, vales, contracheques, envio, comunicação, ponto, currículos) -->
     <div class="subabas" id="rh-subabas" style="display:none">
       <div class="subaba ativo" data-rh="funcionarios">Funcionários</div>
+      <div class="subaba" data-rh="agenda">Agenda do RH <span id="rh-ag-badge"></span></div>
+      <div class="subaba" data-rh="ferias">Férias</div>
       <div class="subaba" data-rh="beneficios" id="rh-sub-beneficios">Benefícios</div>
       <div class="subaba" data-rh="vales">Vales e adiantamentos</div>
       <div class="subaba" data-rh="contracheques">Contracheques e premiações</div>
@@ -1748,6 +1819,37 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
         <div class="tabela-wrap"><table class="tabela" id="tabela-equip"></table></div>
       </div>
 
+      <!-- v121: AGENDA DO RH (ligada ao Outlook da caixa do RH) -->
+      <div class="painel-rh" id="rh-p-agenda">
+        <div class="barra-acoes" style="margin-bottom:10px">
+          <div class="dica" style="margin:0">Compromissos do RH e avisos automáticos (documentos a renovar, férias, folha, envio à contabilidade, adiantamento, fim da experiência e aniversários). Tudo vai para o Outlook de <strong id="rha-caixa"></strong> com lembrete. Evento criado nessa caixa do Outlook com <strong>[RH]</strong> no assunto também aparece aqui.<br><span id="rha-sync"></span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn-sec" id="rha-btn-caixa" onclick="mudarCaixaRH()">Caixa do Outlook</button>
+            <button class="btn-sec" id="rha-btn-sync" onclick="sincronizarAgendaRH(false)">Sincronizar com o Outlook</button>
+            <button class="btn-novo" id="rha-novo" onclick="abrirEventoRH(null)">+ Compromisso</button>
+          </div>
+        </div>
+        <div class="kpis" id="rha-kpis"></div>
+        <div class="filtros">
+          <input type="search" id="rha-busca" placeholder="Buscar" oninput="renderAgendaRH()">
+          <select id="rha-tipo" onchange="rhAgFiltro=this.value;renderAgendaRH()">
+            <option value="todos">Tudo</option><option value="manual">Compromissos</option><option value="documento">Documentos</option><option value="ferias">Férias</option>
+            <option value="folha">Folha</option><option value="envio">Envio à contabilidade</option><option value="adiantamento">Adiantamento</option><option value="experiencia">Experiência</option><option value="aniversario">Aniversários</option>
+          </select>
+          <select id="rha-dias" onchange="rhAgDias=+this.value;renderAgendaRH()"><option value="30">Próximos 30 dias</option><option value="60" selected>Próximos 60 dias</option><option value="120">Próximos 120 dias</option></select>
+        </div>
+        <div id="rha-lista"></div>
+      </div>
+      <!-- v121: FÉRIAS -->
+      <div class="painel-rh" id="rh-p-ferias">
+        <div class="info-box" style="display:block;line-height:1.5;margin-bottom:10px">Cada 12 meses de trabalho dão 30 dias de férias, que precisam ser gozados nos 12 meses seguintes; depois disso, a empresa paga em dobro. Clique no funcionário para ver os períodos e lançar férias (programadas, gozadas ou vendidas). Intermitentes, sócios, estagiários, PJ e diaristas não entram. Os prazos (aviso de 30 dias, pagamento, início, retorno e o limite para gozar) vão sozinhos para a Agenda do RH.</div>
+        <div class="kpis" id="fe-kpis"></div>
+        <div class="filtros">
+          <input type="search" id="fe-busca" placeholder="Buscar funcionário" oninput="renderRHFerias()">
+          <select id="fe-filtro" onchange="renderRHFerias()"><option value="todos">Todos</option><option value="saldo">Com saldo de períodos vencidos</option><option value="prazo">Prazo para gozar em até 90 dias</option><option value="vencidas">Férias vencidas (em dobro)</option><option value="programadas">Programadas ou em férias</option></select>
+        </div>
+        <div class="tabela-wrap"><table class="tabela" id="fe-tabela"></table></div>
+      </div>
       <div class="painel-rh" id="rh-p-assinaturas">
         <div class="barra-acoes" style="margin-bottom:10px"><span></span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sec" id="as-btn-assrep" onclick="$('as-assrep-arq').click()" title="Imagem da assinatura do representante da empresa (André). Ela sai automaticamente nos termos de adesão e nas declarações de premiação">Assinatura do representante</button><input type="file" id="as-assrep-arq" accept="image/png,image/jpeg" style="display:none" onchange="enviarAssinaturaRep(this.files[0]);this.value=''"><button class="btn-sec" id="as-btn-termos" onclick="gerarTermosAdesao()" title="Preenche o termo de adesão com os dados da empresa e de cada funcionário que usa o ponto eletrônico e guarda em Documentos">Gerar termos de adesão preenchidos</button></div></div>
         <div class="info-box" id="as-info" style="display:block;line-height:1.5"></div>
@@ -1797,7 +1899,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
         <div><strong>Estagiário</strong>Painel próprio (tarefas atrasadas e pendentes, agenda, inventário e fornecedores; ela arruma as caixas), tarefas da equipe, cronograma e agenda do escritório (cria e altera, não apaga), inventário e fornecedores. Não vê o painel completo, funil, valores, clientes, contratos, financeiro, RH nem documentos.</div>
         <div><strong>Consultoria ISO</strong>Só a aba Gestão → Normas ISO 9001 / 14001: cadastra e altera requisitos e avalia as leis novas (não apaga, não muda as palavras da busca). Não vê Contas e acessos nem nada do resto do CRM.</div>
         <div><strong>Cliente (portal)</strong>Login de um contato do cliente, criado em Clientes → abrir o cliente → Portal do cliente. Vê os dados do próprio cadastro e só os contratos liberados, com o que foi marcado em cada um (Contratos → abrir o contrato → Portal do cliente). Não vê nada mais do CRM.</div>
-        <div><strong>Funcionário (contracheque e ponto)</strong>Entra com CPF e senha e vê somente os próprios contracheques (todos os meses guardados para o CPF) as próprias marcações do ponto (Secullum), avisos, premiações, políticas e as <strong>Ordens de Serviço</strong> em que está escalado no Cronograma (sem valores). Não vê o diário de obra nem nada mais do CRM.</div>
+        <div><strong>Funcionário (contracheque e ponto)</strong>Entra com CPF e senha e vê somente os próprios contracheques (todos os meses guardados para o CPF) as próprias marcações do ponto (Secullum), avisos, premiações, políticas e as <strong>Ordens de Serviço</strong> em que está escalado na Agenda (sem valores). Não vê o diário de obra nem nada mais do CRM.</div>
       </div>
       <div class="barra-acoes" style="margin-top:18px"><h2>Acesso dos intermitentes ao contracheque</h2>
         <label class="dica" style="display:flex;gap:6px;align-items:center;font-size:12px"><input type="checkbox" id="u-todos-func" onchange="renderAcessosFunc()"> mostrar todos os funcionários ativos</label></div>
@@ -2294,6 +2396,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     <div id="mpj-sp"></div>
     <div class="modal-btns">
       <button class="btn-sec" id="mpj-resultado" style="display:none" onclick="fecharModal('modal-projeto');abrirResultadoContrato(projetoEditandoId)">Custos × recebido</button>
+      <button class="btn-sec" id="mpj-fisfin" style="display:none" onclick="fecharModal('modal-projeto');abrirFisFin(projetoEditandoId)">Cronograma físico-financeiro</button>
       <button class="btn-sec" id="mpj-med" style="display:none" onclick="fecharModal('modal-projeto');abrirMedicoes(projetoEditandoId)">Medições</button>
       <button class="btn-sec" id="mpj-nfp" style="display:none" onclick="fecharModal('modal-projeto');abrirNFP(null,projetoEditandoId)">Notas e pedidos</button>
       <button class="btn-sec" id="mpj-portal" style="display:none" onclick="abrirPortalContrato(projetoEditandoId)">Portal do cliente</button>
@@ -2735,7 +2838,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
         <div class="campo"><label>PIS</label><input type="text" id="fi-pis" inputmode="numeric" maxlength="14" placeholder="000.00000.00-0" oninput="this.value=fmtPIS(this.value)"></div>
         <div class="campo"><label>Data de admissão</label><input type="date" id="fi-admissao"></div>
         <div class="campo"><label>E-mail (comunicados)</label><input type="email" id="fi-email" placeholder="nome@exemplo.com"></div>
-        <div class="campo"><label>Celular (WhatsApp)</label><input type="tel" id="fi-celular" placeholder="(21) 99999-9999" oninput="mascaraTel(this)"><div class="dica">Recebe a convocação do Cronograma pelo WhatsApp.</div></div>
+        <div class="campo"><label>Celular (WhatsApp)</label><input type="tel" id="fi-celular" placeholder="(21) 99999-9999" oninput="mascaraTel(this)"><div class="dica">Recebe a convocação da Agenda pelo WhatsApp.</div></div>
         <div class="campo"><label>Tipo de contrato</label><select id="fi-contrato"></select></div>
         <div class="campo"><label>Salário (R$)</label><input type="text" inputmode="numeric" id="fi-salario" placeholder="0,00" oninput="mascaraMoeda(this)"></div>
         <div class="campo" style="display:flex;align-items:flex-end"><div class="campo-check"><input type="checkbox" id="fi-adianta"><label for="fi-adianta" id="fi-adianta-rot">Recebe adiantamento todo mês</label></div></div>
@@ -3548,6 +3651,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <button class="btn-excluir" id="dio-m-excluir" style="display:none" onclick="excluirDiario()" title="Só o administrador">Excluir diário</button>
       <button class="btn-excluir" id="dio-m-reabrir" style="display:none" onclick="fecharDiario(false)">Reabrir</button>
       <button class="btn-sec" id="dio-m-pdf" onclick="pdfDiarioDia()">PDF do dia</button>
+      <button class="btn-sec" id="dio-m-whats" onclick="enviarDiarioWhats()" title="Abre o WhatsApp com a mensagem e o link do PDF do diário (só diário fechado)">Enviar ao cliente (WhatsApp)</button>
       <button class="btn-cancelar" onclick="fecharModal('modal-diario')">Fechar</button>
       <button class="btn-sec" id="dio-m-fechar" style="display:none" onclick="fecharDiario(true)" title="Conferido pelo escritório: o diário fica travado">Conferir e fechar o dia</button>
       <button class="btn-salvar" id="dio-m-salvar" onclick="salvarDiario()">Salvar</button>
@@ -3574,7 +3678,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 <div class="modal-overlay" id="modal-resultado">
   <div class="modal modal-lg">
     <h2>Custos × recebido dos contratos</h2>
-    <p class="modal-sub">Quanto cada contrato custou e quanto o cliente pagou. Custos = compras dos cartões e pagamentos autorizados ligados ao contrato (Financeiro → Saídas) + mão de obra do Cronograma + outros custos lançados aqui. Recebido = notas fiscais marcadas como recebidas (e recebimentos sem nota lançados aqui). Só o administrador vê.</p>
+    <p class="modal-sub">Quanto cada contrato custou e quanto o cliente pagou. Custos = compras dos cartões e pagamentos autorizados ligados ao contrato (Financeiro → Saídas) + mão de obra da Agenda + outros custos lançados aqui. Recebido = notas fiscais marcadas como recebidas (e recebimentos sem nota lançados aqui). Só o administrador vê.</p>
     <div class="form-grid">
       <div class="campo full"><label>Contrato</label><select id="rc-proj" onchange="renderResultado()"></select></div>
       <div class="campo"><label>De</label><input type="date" id="rc-ini" onchange="renderResultado()"></div>
@@ -3751,11 +3855,119 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     </div>
   </div>
 </div>
-<!-- v48: WHATSAPP DA CONVOCAÇÃO (Cronograma, só administrador) — separado do lembrete de pagamentos do Financeiro -->
+<!-- ===== v121: PARABÉNS (pop-up para o próprio funcionário no dia do aniversário) ===== -->
+<div class="modal-overlay" id="modal-parabens" style="z-index:3000">
+  <div class="modal">
+    <div class="parabens-confete" id="parabens-confete"></div>
+    <div class="parabens-titulo">Feliz aniversário!</div>
+    <div class="parabens-texto" id="parabens-texto"></div>
+    <div class="modal-btns" style="justify-content:center"><button class="btn-salvar" id="parabens-ok">Obrigado(a)!</button></div>
+  </div>
+</div>
+<!-- ===== v121: COMPROMISSO DA AGENDA DO RH ===== -->
+<div class="modal-overlay" id="modal-rh-evento">
+  <div class="modal">
+    <h2 id="rhe-titulo-modal">Compromisso do RH</h2>
+    <p class="modal-sub">Vai para a agenda do RH no CRM e para o Outlook da caixa do RH (<span id="rhe-caixa"></span>), com lembrete.</p>
+    <div class="info-box" id="rhe-auto" style="display:none;line-height:1.5"></div>
+    <div class="form-grid">
+      <div class="campo full"><label>Assunto *</label><input type="text" id="rhe-titulo"></div>
+      <div class="campo"><label>Data *</label><input type="date" id="rhe-data"></div>
+      <div class="campo"><label>Início <span class="dica" style="display:inline;margin:0">(vazio = dia inteiro)</span></label><input type="time" id="rhe-hi"></div>
+      <div class="campo"><label>Fim</label><input type="time" id="rhe-hf"></div>
+      <div class="campo"><label>Funcionário</label><select id="rhe-func"></select></div>
+      <div class="campo full"><label>Descrição</label><textarea id="rhe-desc" rows="3"></textarea></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-excluir" id="rhe-cancelar-ev" style="display:none" onclick="cancelarEventoRH()">Cancelar compromisso</button>
+      <button class="btn-cancelar" onclick="fecharModal('modal-rh-evento')">Fechar</button>
+      <button class="btn-salvar" id="rhe-salvar" onclick="salvarEventoRH()">Salvar</button>
+    </div>
+  </div>
+</div>
+<!-- ===== v121: FÉRIAS ===== -->
+<div class="modal-overlay" id="modal-ferias">
+  <div class="modal" style="max-width:760px">
+    <h2 id="fe-m-titulo">Férias</h2>
+    <p class="modal-sub" id="fe-m-sub"></p>
+    <div id="fe-m-periodos"></div>
+    <h3 style="margin:16px 0 6px" id="fe-m-form-tit">Lançar férias</h3>
+    <div class="form-grid">
+      <div class="campo full"><label>Período aquisitivo *</label><select id="fe-per"></select></div>
+      <div class="campo"><label>Primeiro dia de férias *</label><input type="date" id="fe-ini" oninput="previaFerias()"></div>
+      <div class="campo"><label>Dias de férias *</label><input type="number" id="fe-dias" min="5" max="30" step="1" oninput="previaFerias()"></div>
+      <div class="campo"><label>Dias vendidos (abono)</label><input type="number" id="fe-abono" min="0" max="10" step="1" value="0" oninput="previaFerias()"><div class="dica">Até 1/3 dos dias de direito (art. 143 da CLT).</div></div>
+      <div class="campo"><label>Situação</label><select id="fe-sit"><option value="programada">Programada</option><option value="gozada">Gozada</option><option value="cancelada">Cancelada</option></select></div>
+      <div class="campo full"><label>Observações</label><input type="text" id="fe-obs"></div>
+      <div class="campo full" id="fe-previa"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-excluir" id="fe-excluir" style="display:none" onclick="excluirFerias()">Excluir</button>
+      <button class="btn-cancelar" onclick="fecharModal('modal-ferias')">Fechar</button>
+      <button class="btn-sec" id="fe-novo" style="display:none" onclick="novoLancFerias()">Lançar outras férias</button>
+      <button class="btn-salvar" id="fe-salvar" onclick="salvarFerias()">Salvar férias</button>
+    </div>
+  </div>
+</div>
+<!-- ===== v121: CRONOGRAMA FÍSICO-FINANCEIRO (Gantt) DE UM CONTRATO — só administrador ===== -->
+<div class="modal-overlay tela-cheia" id="modal-fisfin">
+  <div class="modal">
+    <h2>Cronograma físico-financeiro</h2>
+    <p class="modal-sub" id="ff-sub"></p>
+    <div class="filtros" style="align-items:flex-end;flex-wrap:wrap;gap:10px">
+      <div><label class="rot-filtro">Início da obra</label><br><input type="date" id="ff-inicio" onchange="ffMudouInicio()"></div>
+      <label class="rot-filtro" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ff-sabado" onchange="ffMudouSabado()"> sábado é dia de trabalho</label>
+      <select id="ff-escala" onchange="renderFisFin()" title="Escala do gráfico"><option value="dia">por dia</option><option value="semana" selected>por semana</option><option value="mes">por mês</option></select>
+      <button class="btn-sec" onclick="sugerirFisFin()" title="Monta as etapas e os serviços a partir da proposta fechada do contrato">Sugerir pela proposta</button>
+      <button class="btn-sec" onclick="ffNovaLinha(1)">+ Etapa</button>
+      <button class="btn-sec" onclick="ffNovaLinha(2)">+ Serviço</button>
+      <button class="btn-sec" onclick="exportarMSProject()" title="Arquivo .xml que o Microsoft Project abre (Arquivo → Abrir → tipo XML)">Exportar para o MS Project</button>
+      <button class="btn-sec" onclick="$('ff-arq-msp').click()" title="Arquivo .xml salvo no Microsoft Project (Salvar como → XML)">Importar do MS Project</button>
+      <input type="file" id="ff-arq-msp" accept=".xml,text/xml" style="display:none" onchange="importarMSProject(this.files[0]);this.value=''">
+      <button class="btn-sec" onclick="imprimirFisFin()">Imprimir / PDF</button>
+    </div>
+    <div class="info-box" id="ff-aviso" style="display:none;line-height:1.5"></div>
+    <div class="ff-wrap" id="ff-gantt"></div>
+    <div class="ff-fin" id="ff-fin"></div>
+    <div class="modal-btns">
+      <button class="btn-excluir" id="ff-excluir" style="display:none" onclick="excluirFisFin()">Excluir cronograma</button>
+      <button class="btn-cancelar" onclick="fecharFisFin()">Fechar</button>
+      <button class="btn-salvar" onclick="salvarFisFin()">Salvar</button>
+    </div>
+  </div>
+</div>
+<!-- ===== v121: VISÃO GERAL DOS CRONOGRAMAS DE TODOS OS CONTRATOS ===== -->
+<div class="modal-overlay tela-cheia" id="modal-fisfin-geral">
+  <div class="modal">
+    <h2>Cronogramas físico-financeiros dos contratos</h2>
+    <p class="modal-sub">Todos os contratos em andamento. A barra azul é o prazo previsto; a verde, o quanto já foi feito; a linha vermelha é hoje. Clique no contrato para abrir o cronograma dele (ou criar a sugestão pela proposta).</p>
+    <div class="filtros"><select id="ffg-status" onchange="renderFisFinGeral()"><option value="andamento">Em andamento</option><option value="todos">Todos os contratos</option><option value="com">Só os que têm cronograma</option></select><input type="search" id="ffg-busca" placeholder="Buscar contrato ou cliente" oninput="renderFisFinGeral()"></div>
+    <div id="ffg-corpo"></div>
+    <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-fisfin-geral')">Fechar</button></div>
+  </div>
+</div>
+<!-- ===== v121: DIÁRIO DE OBRA → CLIENTE PELO WHATSAPP ===== -->
+<div class="modal-overlay" id="modal-dio-whats">
+  <div class="modal" style="max-width:640px">
+    <h2>Enviar o diário ao cliente pelo WhatsApp</h2>
+    <p class="modal-sub">Abre o WhatsApp com a mensagem pronta e o link do PDF do diário (o link vale 30 dias). Confira e toque em enviar.</p>
+    <div class="form-grid">
+      <div class="campo full"><label>Para quem *</label><select id="dw-contato" onchange="dwMudouContato()"></select></div>
+      <div class="campo full" id="dw-outro-box" style="display:none"><label>Celular (com DDD) *</label><input type="tel" id="dw-fone" placeholder="(21) 99999-9999" oninput="mascaraTel(this)"></div>
+      <div class="campo full"><label>Mensagem</label><textarea id="dw-texto" rows="7"></textarea></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancelar" onclick="fecharModal('modal-dio-whats')">Fechar</button>
+      <button class="btn-sec" onclick="copiarDiarioWhats()">Copiar mensagem</button>
+      <button class="btn-salvar" onclick="abrirDiarioWhats()">Abrir no WhatsApp</button>
+    </div>
+  </div>
+</div>
+<!-- v48: WHATSAPP DA CONVOCAÇÃO (Agenda, só administrador) — separado do lembrete de pagamentos do Financeiro -->
 <div class="modal-overlay" id="modal-wa-conv">
   <div class="modal">
     <h2>WhatsApp da convocação</h2>
-    <p class="modal-sub">Quando uma alocação é salva, cada funcionário da equipe recebe a convocação no celular cadastrado na ficha (RH → ficha → Dados), pela <strong>API oficial do WhatsApp (Meta)</strong>, e também por e-mail. Os eventos do escritório () usam este mesmo número para avisar os convidados que marcarem a opção do WhatsApp. Esta configuração é só do Cronograma: o lembrete de pagamentos continua em Financeiro → WhatsApp. Os dados ficam guardados só no banco (só o Administrador vê).</p>
+    <p class="modal-sub">Quando uma alocação é salva, cada funcionário da equipe recebe a convocação no celular cadastrado na ficha (RH → ficha → Dados), pela <strong>API oficial do WhatsApp (Meta)</strong>, e também por e-mail. Os eventos do escritório () usam este mesmo número para avisar os convidados que marcarem a opção do WhatsApp. Esta configuração é só da Agenda: o lembrete de pagamentos continua em Financeiro → WhatsApp. Os dados ficam guardados só no banco (só o Administrador vê).</p>
     <div class="form-grid">
       <div class="campo full campo-check"><input type="checkbox" id="wc-ativo"><label for="wc-ativo">Mandar a convocação e os eventos do escritório pelo WhatsApp (desligado = só por e-mail / Outlook)</label></div>
       <div class="campo"><label>Token de acesso *</label><input type="password" id="wc-token" autocomplete="off"></div>
@@ -3764,6 +3976,8 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <div class="campo"><label>Idioma do modelo</label><input type="text" id="wc-idioma" placeholder="pt_BR"></div>
       <div class="campo full"><label>Modelo com o PDF da convocação (intermitentes) <span class="dica" style="display:inline;margin:0">— opcional; modelo aprovado com cabeçalho <strong>Documento</strong> e as mesmas 7 variáveis. Sem ele, o link do PDF vai na variável {{7}}</span></label><input type="text" id="wc-modelo-doc" placeholder="ex.: convocacao_com_pdf"></div>
       <div class="campo full"><label>ID da conta do WhatsApp (WABA) <span class="dica" style="display:inline;margin:0">— opcional; ajuda o Diagnóstico a conferir o modelo (Gerenciador do WhatsApp → Configurações da conta → ID da conta)</span></label><input type="text" id="wc-waba" inputmode="numeric"></div>
+      <div class="campo full"><label>Modelo de parabéns (aniversário) <span class="dica" style="display:inline;margin:0">— modelo aprovado na Meta com 1 variável: {{1}} = primeiro nome. Ex.: "Olá, {{1}}! A equipe do Grupo BVEK deseja um feliz aniversário, com muita saúde e alegria."</span></label><input type="text" id="wc-modelo-aniv" placeholder="ex.: parabens_aniversario"></div>
+      <div class="campo full campo-check"><input type="checkbox" id="wc-aniv-ativo"><label for="wc-aniv-ativo">Mandar os parabéns pelo WhatsApp no dia do aniversário (às 8h, para o celular da ficha)</label></div>
       <div class="campo full"><div class="info-box" style="display:block;line-height:1.55;border-left:4px solid var(--vermelho)"><strong>Erro 138000 ("Calling not enabled")</strong>: o modelo tem botão de <strong>ligação pelo WhatsApp</strong> (chamada de voz) e as chamadas não estão ligadas no número. A Meta recusa a mensagem inteira. Crie na Meta um modelo novo <strong>sem esse botão</strong> (o botão "Ligar" comum, de telefone, pode ficar), espere a aprovação e troque o nome do modelo acima.</div></div>
       <div class="campo full"><div class="info-box" style="display:block;line-height:1.6">Crie na Meta um modelo da categoria <strong>Utilidade</strong> com 7 variáveis, por exemplo:<br>
         <code>Grupo BVEK — {{1}}<br>Olá, {{2}}!<br>Data: {{3}}<br>Horário: {{4}}<br>Local: {{5}}<br>Serviço: {{6}}<br>Observações: {{7}}<br>Em caso de dúvida, fale com o escritório.</code><br>
@@ -3829,7 +4043,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 <div class="modal-overlay" id="modal-escritorio">
   <div class="modal">
     <h2 id="esc-titulo-modal">Novo evento do escritório</h2>
-    <p class="modal-sub">Vai para a agenda do escritório (agenda@bvek.com.br) e os convidados recebem o convite no Outlook. Aparece para todos no Cronograma e no Painel. <strong>Não entra na folha.</strong></p>
+    <p class="modal-sub">Vai para a agenda do escritório (agenda@bvek.com.br) e os convidados recebem o convite no Outlook. Aparece para todos na Agenda e no Painel. <strong>Não entra na folha.</strong></p>
     <div class="info-box" id="esc-status" style="display:none;line-height:1.5"></div>
     <div class="form-grid">
       <div class="campo full"><label>Assunto *</label><input type="text" id="esc-titulo" placeholder="Ex.: Reunião interna — obra da Fazendinha"></div>
@@ -4258,7 +4472,7 @@ const ABAS_ESTAGIARIO=['inicio','atividades','cronograma','fornecedores','invent
 /* v102: listas de pessoas (responsável, quem comprou, autorizado por, entrevistadores, dono do cartão…) mostram só o
    pessoal do escritório — o mesmo grupo das Tarefas (v62.4): administrador, comercial, administrativo, estagiário e
    funcionário do escritório. Cliente (portal), consultoria ISO, contabilidade, funcionário só de contracheque e
-   aguardando liberação ficam de fora. O Cronograma continua com a equipe de campo (funcionários). */
+   aguardando liberação ficam de fora. A Agenda continua com a equipe de campo (funcionários). */
 const PERFIS_ESCRITORIO=['administrador','comercial','administrativo','estagiario'];
 function ehDoEscritorio(p){return!!p&&p.ativo!==false&&(PERFIS_ESCRITORIO.includes(p.perfil)||(p.perfil==='funcionario'&&p.ve_tarefas===true));}
 function nomesEscritorio(){const v={};return todosPerfis.filter(ehDoEscritorio).map(p=>nomePessoa(p.nome||String(p.email||'').split('@')[0])).filter(r=>{const k=norm(r);if(!k||v[k])return false;v[k]=1;return true;}).sort((a,b)=>a.localeCompare(b,'pt-BR'));}
@@ -4270,7 +4484,7 @@ function emailsEscritorio(){return new Set(todosPerfis.filter(ehDoEscritorio).ma
 function calcularPermissoes(p){
   const adm=p==='administrador',com=p==='comercial',admv=p==='administrativo',cont=p==='contabilidade',est=p==='estagiario',iso=p==='consultoria_iso';
   // v57: consultoria ISO = só Gestão → Normas ISO 9001 / 14001 (cadastra e altera requisitos, avalia leis novas; não apaga)
-  // v55: estagiário = só Tarefas, Cronograma, Inventário e Fornecedores (cadastra e altera, não apaga) — sem Painel desde a v56.2
+  // v55: estagiário = só Tarefas, Agenda, Inventário e Fornecedores (cadastra e altera, não apaga) — sem Painel desde a v56.2
   // comercialVer: vê funil, clientes, projetos, atividades e empresas (a contabilidade não vê)
   // rh: vê benefícios e ponto (v28: o comercial não acessa o RH) · rhEditar: altera benefícios
   // v42: o Comercial não vê mais o funil de propostas (nem os valores do painel); só o administrador altera o funil
@@ -4441,7 +4655,7 @@ async function iniciarApp(){
     $('login-erro').textContent=meuPerfil&&meuPerfil.ativo===false?'Este login foi desativado. Fale com o administrador.':'Seu acesso ainda não foi liberado. Peça ao administrador para definir o seu perfil no CRM.';
     return;
   }
-  if(meuPerfil.perfil==='funcionario'){iniciarContracheques();return;}
+  if(meuPerfil.perfil==='funcionario'){iniciarContracheques();setTimeout(()=>verificarMeuAniversario(),1500);return;} // v121: parabéns
   if(meuPerfil.perfil==='cliente'){iniciarPortal();return;}
   PERM=calcularPermissoes(meuPerfil.perfil);
   $('tela-login').style.display='none';$('app').style.display='block';
@@ -4469,7 +4683,9 @@ async function iniciarApp(){
   if(/^#(financeiro|pagamentos)/.test(location.hash)&&PERM.financeiro)abrirTab('financeiro');
   await carregarTudo();
   // v32: primeiro as tarefas (com som); ao fechar, os avisos do dia
-  mostrarNotificacao(mostrarAvisosDoDia);
+  verificarMeuAniversario(()=>mostrarNotificacao(mostrarAvisosDoDia)); // v121: parabéns antes dos avisos
+  if(tabAtual==='painel')renderPainel();else if(tabAtual==='inicio')renderInicioEst();
+  dispararParabensWhats();
   ligarAtualizacaoPainel();ligarAtualizacaoInicioEst();
   // enquanto o CRM fica aberto, lembra de novo a cada hora
   setInterval(async()=>{if($('modal-notif').classList.contains('aberto'))return;await Promise.all([carregarAtividades(),carregarFinanceiro()]);mostrarNotificacao();},60*60*1000);
@@ -4714,7 +4930,7 @@ function ccAba(a){
   $('cc-politicas').style.display=a==='politicas'?'':'none';$('cc-denuncia').style.display=a==='denuncia'?'':'none';
   if(a==='premios')carregarMinhasPremiacoes();
   if(a==='politicas')carregarMinhasPoliticas();
-  $('cc-dica').innerHTML=a==='tarefas'?'As <strong>tarefas</strong> da equipe do escritório. Em <strong>Minhas</strong> ficam as que estão no seu nome; mude a situação quando começar e quando terminar.':a==='os'?'As <strong>Ordens de Serviço</strong> dos serviços em que você está escalado no Cronograma. Leia antes de começar: o que fazer, o que <strong>não</strong> está incluído, como deve ficar e quando parar e consultar o responsável.':a==='politicas'?'As políticas e regras da empresa. Toque no título para ler.':a==='denuncia'?'Canal anônimo: o que você escrever aqui vai direto para o RH, sem o seu nome.':a==='premios'?'Premiações e valores extras que você recebeu. Confira e <strong>assine a declaração</strong> de recebimento.':a==='ponto'?'Suas marcações de entrada e saída, como estão no ponto (Secullum). O mês vai do dia 26 do mês anterior ao dia 25. Confira e <strong>assine</strong> no fim da página. Se algo estiver errado, marque “não concordo” e explique.'
+  $('cc-dica').innerHTML=a==='tarefas'?'As <strong>tarefas</strong> da equipe do escritório. Em <strong>Minhas</strong> ficam as que estão no seu nome; mude a situação quando começar e quando terminar.':a==='os'?'As <strong>Ordens de Serviço</strong> dos serviços em que você está escalado na Agenda. Leia antes de começar: o que fazer, o que <strong>não</strong> está incluído, como deve ficar e quando parar e consultar o responsável.':a==='politicas'?'As políticas e regras da empresa. Toque no título para ler.':a==='denuncia'?'Canal anônimo: o que você escrever aqui vai direto para o RH, sem o seu nome.':a==='premios'?'Premiações e valores extras que você recebeu. Confira e <strong>assine a declaração</strong> de recebimento.':a==='ponto'?'Suas marcações de entrada e saída, como estão no ponto (Secullum). O mês vai do dia 26 do mês anterior ao dia 25. Confira e <strong>assine</strong> no fim da página. Se algo estiver errado, marque “não concordo” e explique.'
     :a==='avisos'?'Comunicados do RH para a equipe.'
     :'Toque em <strong>Abrir</strong> para ver o contracheque do mês ou em <strong>Baixar</strong> para salvar o PDF.';
   if(a==='ponto'&&!$('cc-ponto-mes').options.length){
@@ -4892,6 +5108,7 @@ function aplicarPermissoes(){
   mostra('btn-novo-cliente',PERM.clientes);
   mostra('btn-novo-projeto',PERM.projetos);
   mostra('btn-resultado-contratos',PERM.verLucro);
+  mostra('btn-fisfin-contratos',PERM.verLucro); // v121
   mostra('btn-nfp-contratos',PERM.verLucro);
   mostra('btn-nova-ativ',PERM.ativ);
   mostra('btn-nova-empresa',PERM.admin);
@@ -4937,6 +5154,7 @@ async function trocarSenha(){
 /* ================= CARGA DE DADOS ================= */
 async function carregarTudo(){
   await carregarEmpresas();
+  await carregarAniversarios(); // v121
   await Promise.all([carregarClientes(),carregarCards(),carregarAtividades(),carregarProjetos(),carregarPerfis(),carregarDocsTudo(),carregarBeneficiosTudo(),carregarRH(),carregarCurriculos(),carregarFinanceiro(),carregarSaidas(),carregarContratosFixos(),carregarPremiacoes(),carregarFornecedores(),carregarPrecoCfg(),carregarComunicados(),carregarInventario(),carregarPoliticasDenuncias(),carregarAgendaPainel(),carregarMensalidades(),carregarGestao(),carregarNFP()]);
   atualizarBadgeRH();atualizarBadgeFin();
   await carregarDocsSP();carregarDiariosBadge();
@@ -4957,7 +5175,7 @@ async function carregarPerfis(){
   todosPerfis=error?[]:(data||[]);
 }
 // v46: o cadastro completo (CPF, PIS, e-mail…) só para Administrador, Administrativo e Contabilidade;
-// os outros perfis recebem só nome, cargo e empresa (para o Cronograma)
+// os outros perfis recebem só nome, cargo e empresa (para o Agenda)
 async function lerFuncionarios(){
   if(PERM.rhPessoal||PERM.docs)return await sb.from('funcionarios').select('*').order('nome');
   const r=await sb.rpc('bvek_funcionarios_basico');
@@ -5198,6 +5416,7 @@ function renderPainel(){
   animarNumeros($('kpis'));
   renderTarefasPainel(tfPend);
   renderAgendaPainel();renderCampoPainel();
+  renderBoasVindas('pd-boasvindas');renderAniversariosPainel(); // v121
 
   // funil
   const porEtapa=ABERTAS.map(id=>{const l=abertos.filter(c=>c.etapa===id);return{n:ETAPA_LABEL[id],q:l.length,v:soma(l)};});
@@ -5498,7 +5717,7 @@ function ligarAtualizacaoPainel(){
   painelTimer=setInterval(()=>{if(tabAtual==='painel'&&!pdEditando&&!document.hidden&&!document.querySelector('.modal-overlay.aberto'))atualizarPainel(true);},5*60*1000);
 }
 /* ================= v62: PAINEL DO ESTAGIÁRIO ================= */
-// Só com o que o estagiário acessa: Tarefas, Cronograma (agenda do escritório e quem está onde), Inventário e Fornecedores.
+// Só com o que o estagiário acessa: Tarefas, Agenda (agenda do escritório e quem está onde), Inventário e Fornecedores.
 // Cada caixa pode mudar de ordem, largura (1 a 4 colunas) e altura, ou ser escondida. O arranjo fica salvo no login
 // (dados do usuário no Supabase Auth — sem migração) e, de reserva, no navegador.
 const IE_CAIXAS=[
@@ -5631,7 +5850,7 @@ function ieConteudo(id,ctx){
     if(!v45Ok)return{html:'<p class="vazio">A agenda do escritório ainda não está ligada.</p>'};
     const hj=hojeISO(),l=(agendaProx||[]).filter(e=>e.situacao==='ativo'&&diaBR(e.fim)>=hj).sort((a,b)=>String(a.inicio).localeCompare(String(b.inicio)));
     return{cont:l.length?`${l.length} em 7 dias`:'',html:(l.length?l.slice(0,15).map(e=>itemEscMini(e,true)).join(''):'<p class="vazio">Nenhum evento do escritório nos próximos 7 dias.</p>')+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn-sec" onclick="abrirEventoEscritorio()">+ Evento do escritório</button><button class="btn-link" onclick="abrirTab(\'cronograma\')">ver no Cronograma →</button></div>',lista:true};
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn-sec" onclick="abrirEventoEscritorio()">+ Evento do escritório</button><button class="btn-link" onclick="abrirTab(\'cronograma\')">ver na Agenda →</button></div>',lista:true};
   }
   if(id==='campo'){
     const{ls,pessoas}=pessoasEmCampoHoje(),porK=new Map();
@@ -5656,7 +5875,7 @@ function ieConteudo(id,ctx){
       `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${PERM.fornEditar?'<button class="btn-sec" onclick="abrirFornecedor(null)">+ Novo fornecedor</button>':''}<button class="btn-link" onclick="abrirTab('fornecedores')">ver fornecedores e preços →</button></div>`};
   }
   if(id==='atalhos'){
-    const A=[[PERM.ativ,'Nova tarefa',"abrirTarefa(null)"],[true,'Quadro de tarefas',"abrirTab('atividades')"],[PERM.cronograma,'Cronograma',"abrirTab('cronograma')"],[PERM.cronograma,'Evento do escritório',"abrirEventoEscritorio()"],
+    const A=[[PERM.ativ,'Nova tarefa',"abrirTarefa(null)"],[true,'Quadro de tarefas',"abrirTab('atividades')"],[PERM.cronograma,'Agenda',"abrirTab('cronograma')"],[PERM.cronograma,'Evento do escritório',"abrirEventoEscritorio()"],
       [PERM.invEditar,'Novo item no inventário',"abrirItemInventario(null)"],[true,'Inventário',"abrirTab('inventario')"],[PERM.fornEditar,'Novo fornecedor',"abrirFornecedor(null)"],[true,'Fornecedores',"abrirTab('fornecedores')"]];
     return{html:`<div class="ie-atalhos">${A.filter(a=>a[0]).map(a=>`<button onclick="${a[2]}">${esc(a[1])}</button>`).join('')}</div>`};
   }
@@ -5669,6 +5888,7 @@ function renderInicioEst(){
   $('ie-saudacao').textContent=`${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}${pn?', '+pn:''} · ${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}`;
   $('ie-atualizado').textContent='atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   $('tab-inicio').classList.toggle('ie-editando',ieEditando);
+  renderBoasVindas('ie-boasvindas'); // v121
   const ctx={tf:ieTarefas(),eu:norm(meuPerfil&&meuPerfil.nome)};
   const vis=ieLayout.filter(x=>!x.oculta&&ieCaixaDef(x.id)),ocultas=ieLayout.filter(x=>x.oculta&&ieCaixaDef(x.id));
   $('ie-escondidas').innerHTML=`<span><strong>Caixas escondidas:</strong></span>${ocultas.length?ocultas.map(x=>`<button data-ie-mostrar="${esc(x.id)}" title="Mostrar de novo">+ ${esc(ieCaixaDef(x.id).titulo)}</button>`).join(''):'<span class="dica" style="margin:0">nenhuma</span>'}<span style="flex:1"></span><button onclick="ieRestaurar()">Restaurar arrumação original</button>`;
@@ -5731,6 +5951,7 @@ const PD_CAIXAS=[
   {id:'tarefas',el:'pa-tarefas',titulo:'Tarefas ativas pendentes',tam:4,alt:'livre'},
   {id:'agenda',el:'pa-agenda',titulo:'Agenda do escritório',tam:2,alt:'livre',perm:()=>PERM.cronograma},
   {id:'campo',el:'pa-campo',titulo:'Quem está onde hoje',tam:2,alt:'livre',perm:()=>PERM.cronograma},
+  {id:'aniv',el:'pa-aniv',titulo:'Aniversários',tam:2,alt:'livre'},  // v121
   {id:'docs',el:'pa-docs',titulo:'Documentos e certidões',tam:2,alt:'livre'},
   {id:'cobr',el:'pa-cobr',titulo:'Cobrar retorno de propostas',tam:2,alt:'livre',perm:()=>PERM.funil},
   {id:'funil',el:'pa-f-funil',titulo:'Funil por etapa',tam:2,alt:'livre',perm:()=>PERM.funilVer&&PERM.painelCompleto},
@@ -6673,6 +6894,7 @@ function abrirModalProjeto(id=null,cardId=null,clienteId=null){
   modoLeitura('modal-projeto',!PERM.projetos);
   $('mpj-portal').style.display=id&&PERM.admin?'':'none';
   $('mpj-resultado').style.display=id&&PERM.verLucro?'':'none';
+  if($('mpj-fisfin'))$('mpj-fisfin').style.display=id&&PERM.verLucro?'':'none'; // v121
   if($('mpj-med'))$('mpj-med').style.display=id&&PERM.verLucro?'':'none';
   $('mpj-nfp').style.display=id&&PERM.verLucro?'':'none';
   abrirModal('modal-projeto');
@@ -8626,7 +8848,7 @@ function secoesOSDetalhe(det,itens,br){
 
 /* ================= v51: DIÁRIO DE OBRA ================= */
 // Um diário por projeto e dia. O CRM cria sozinho o diário de cada dia em que há equipe alocada no
-// Cronograma num projeto (bvek_diarios_gerar). O encarregado preenche pelo celular (login CPF) e o
+// Agenda num projeto (bvek_diarios_gerar). O encarregado preenche pelo celular (login CPF) e o
 // escritório confere e fecha. O relatório junta os diários do período para o cliente (sem valores).
 const DIO_SIT={pendente:['Pendente','badge-atraso'],preenchido:['Preenchido — conferir','badge-hoje'],fechado:['Fechado','badge-ok'],cancelado:['Cancelado','badge-cinza']};
 const DIO_CLIMA=[['','—'],['bom','Bom'],['nublado','Nublado'],['chuva','Chuva'],['chuva_forte','Chuva forte']];
@@ -8670,7 +8892,7 @@ function renderDiarios(){
   const vivos=todosDiarios.filter(d=>d.situacao!=='cancelado');
   const pend=vivos.filter(d=>d.situacao==='pendente'&&d.data<hoje).length,conf=vivos.filter(d=>d.situacao==='preenchido').length,div=vivos.filter(d=>d.divergencias).length;
   const semSP=PERM.diarioFechar?vivos.filter(d=>d.situacao==='fechado'&&('sp_pdf' in d)&&!(d.sp_pdf&&d.sp_pdf.url)).length:0;
-  $('dio-info').innerHTML=`Todo dia com equipe alocada num <strong>contrato</strong> no Cronograma ganha um diário sozinho. Quem preenche é o escritório (o login por CPF dos funcionários não tem mais o diário — desde a v57 ele mostra só as <strong>Ordens de Serviço</strong> em que a pessoa está escalada); Administrador e Administrativo conferem e fecham. O <strong>Relatório para o cliente</strong> junta os dias num PDF sem valores.
+  $('dio-info').innerHTML=`Todo dia com equipe alocada num <strong>contrato</strong> na Agenda ganha um diário sozinho. Quem preenche é o escritório (o login por CPF dos funcionários não tem mais o diário — desde a v57 ele mostra só as <strong>Ordens de Serviço</strong> em que a pessoa está escalada); Administrador e Administrativo conferem e fecham. O <strong>Relatório para o cliente</strong> junta os dias num PDF sem valores.
     ${pend?`<br><span class="badge badge-atraso">${pend} dia(s) já passados sem diário</span>`:''}${conf?` <span class="badge badge-hoje">${conf} para conferir e fechar</span>`:''}${div?` <span class="badge badge-atraso">${div} com divergência da OS</span>`:''}
     <br>Ao <strong>conferir e fechar</strong>, o diário do dia é salvo sozinho em PDF na pasta do contrato no SharePoint (DIARIO DE OBRA › DIARIOS › mês).${semSP?` <button type="button" class="btn-link" id="dio-sp-lote" onclick="salvarFechadosSharePoint()">Salvar no SharePoint os ${semSP} fechado(s) deste período que ainda não estão lá</button>`:''}`;
   $('dio-cont').textContent=`${l.length} diário(s)`;
@@ -8681,7 +8903,7 @@ function renderDiarios(){
       <td><span class="badge ${s[1]}">${esc(s[0])}</span>${d.preenchido_por?`<div class="dica" style="margin:0">por ${esc(d.preenchido_por)}</div>`:''}</td>
       <td style="font-size:12px">${esc(String(d.atividades||'').slice(0,110))}${String(d.atividades||'').length>110?'…':''}${resumoRegistros(d)?`<div class="dica" style="margin:0">${esc(resumoRegistros(d))}${!d.atividades?' — falta o resumo escrito':''}</div>`:''}</td>
       <td style="white-space:nowrap">${docsAtivos(d).some(x=>x.tipo!=='outro')?'<span title="OS preenchida anexada" class="badge badge-ok">OS</span> ':''}${d.divergencias?'<span title="Divergência da OS registrada" class="badge badge-hoje">divergência</span>':''}${d.sp_pdf&&d.sp_pdf.url?' <span title="PDF do dia salvo na pasta do contrato no SharePoint" class="badge badge-ok">SharePoint</span>':''}${(d.fotos||[]).length?` ${d.fotos.length}`:''}</td></tr>`;}).join(''):
-      `<tr><td colspan="6" class="vazio">Nenhum diário neste período. Os diários aparecem sozinhos nos dias em que há equipe alocada num contrato no Cronograma (ou use “+ Diário avulso”).</td></tr>`)+'</tbody>';
+      `<tr><td colspan="6" class="vazio">Nenhum diário neste período. Os diários aparecem sozinhos nos dias em que há equipe alocada num contrato na Agenda (ou use “+ Diário avulso”).</td></tr>`)+'</tbody>';
   $('tabela-diarios').querySelectorAll('[data-dio]').forEach(tr=>tr.onclick=()=>abrirDiario(tr.dataset.dio));
 }
 // formulário do dia (usado no CRM e no celular do funcionário)
@@ -8821,21 +9043,21 @@ async function fecharDiario(fechar){
   const{error}=await sb.from('diarios_obra').update({situacao:'preenchido',fechado_por:null,fechado_em:null}).eq('id',dioAtual.d.id);
   if(erroSB(error))return;fecharModal('modal-diario');toast('Diário reaberto');abrirDiarios();
 }
-// v88: excluir o diário (só administrador). O Cronograma não recria aquele dia; uma cópia fica guardada no banco.
+// v88: excluir o diário (só administrador). A Agenda não recria aquele dia; uma cópia fica guardada no banco.
 async function excluirDiario(){
   if(!dioAtual||!PERM.admin)return;const d=dioAtual.d,p=todosProjetos.find(x=>x.id===d.projeto_id);
   const temConteudo=d.atividades||(d.registros||[]).length||(d.fotos||[]).length;
-  if(!confirm(`Excluir o diário de ${fmtData(d.data)} — ${projetoRotulo(p)}?${temConteudo?'\n\nEste diário tem relatos/fotos registrados.':''}\n\nEle sai da lista e o Cronograma não cria este dia de novo (se precisar, use "+ Diário avulso").`))return;
+  if(!confirm(`Excluir o diário de ${fmtData(d.data)} — ${projetoRotulo(p)}?${temConteudo?'\n\nEste diário tem relatos/fotos registrados.':''}\n\nEle sai da lista e o Agenda não cria este dia de novo (se precisar, use "+ Diário avulso").`))return;
   const{data,error}=await sb.rpc('bvek_diario_excluir',{p_id:d.id});
   if(error){if(naoTemFuncao(error))alert('Falta atualizar o banco: rode a migração v88 no Supabase.');else erroSB(error,'Não foi possível excluir o diário');return;}
   if(data===false)toast('Este diário já tinha sido excluído');else toast('Diário excluído');
   fecharModal('modal-diario');dioAtual=null;await abrirDiarios();
 }
-// diário avulso (dia sem alocação no Cronograma, ou projeto antigo)
+// diário avulso (dia sem alocação na Agenda, ou projeto antigo)
 function novoDiarioAvulso(){
   if(!v51DiarioOk){alert(MSG_V51);return;}
   dioAtual=null;
-  $('dio-m-titulo').textContent='Novo diário avulso';$('dio-m-sub').textContent='Para um dia sem equipe alocada no Cronograma. Escolha o contrato, o dia e quem pode preencher pelo celular.';
+  $('dio-m-titulo').textContent='Novo diário avulso';$('dio-m-sub').textContent='Para um dia sem equipe alocada na Agenda. Escolha o contrato, o dia e quem pode preencher pelo celular.';
   $('dio-m-status').style.display='none';
   const ativos=todosFuncionarios.filter(f=>f.ativo!==false).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   $('dio-m-corpo').innerHTML=`<div class="form-grid"><div class="campo full"><label>Contrato *</label><select id="dio-a-proj"><option value="">Selecione</option>${todosProjetos.slice().sort((a,b)=>String(b.codigo).localeCompare(String(a.codigo))).map(p=>`<option value="${esc(p.id)}">${esc(projetoRotulo(p))}</option>`).join('')}</select><div class="dica">O contrato não está na lista? Cadastre em Contratos primeiro.</div></div>
@@ -9177,7 +9399,7 @@ async function montarRelatorioDiario(win,pid,dias,o){
 }
 
 /* ---- v78: custos × recebido por contrato (só administrador) ---- */
-// Custos: Saídas ligadas ao contrato + mão de obra do Cronograma (salário da ficha ÷ 22 por dia alocado; dia dividido
+// Custos: Saídas ligadas ao contrato + mão de obra da Agenda (salário da ficha ÷ 22 por dia alocado; dia dividido
 // entre os contratos em que a pessoa estava alocada) + outros custos lançados à mão. Recebido: lançamentos "recebimento".
 // Previsto: contratos recorrentes ligados à proposta do contrato (valor mensal × meses) ou o valor das propostas fechadas.
 const RC_DIAS_MES=22;
@@ -9287,7 +9509,7 @@ function renderResultado(){
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Data</th><th>Descrição</th><th>Nota</th><th class="num">Valor</th></tr></thead><tbody>${lista(r.rec,'Nenhum recebimento no período.',x=>`<tr class="clicavel" ${x.nf?`data-rcnf="${esc(x.id)}"`:`data-rcl="${esc(x.id)}"`}><td>${esc(fmtData(x.data))}</td><td>${esc(x.descricao||'')}${x.nf?' <span class="badge badge-cinza">nota fiscal</span>':''}</td><td>${esc(x.documento||'')}</td><td class="num">${R(x.valor)}</td></tr>`)}</tbody></table></div>
     <h3 style="margin:16px 0 6px">Compras e pagamentos ligados ao contrato <span class="dica" style="display:inline">(Financeiro → Saídas: cartões e pagamentos autorizados)</span></h3>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Data</th><th>Para que foi</th><th>Fornecedor</th><th class="num">Valor</th></tr></thead><tbody>${lista(r.sai,'Nenhuma compra ligada a este contrato no período. Em Financeiro → Saídas (ou no Pagamento a autorizar), escolha o contrato.',x=>`<tr><td>${esc(fmtData(x.data))}</td><td>${esc(x.descricao||x.descricao_extrato||'')}${x.origem==='pagamento'?' <span class="badge badge-cinza">pagamento</span>':x.cartao_id?' <span class="badge badge-cinza">cartão</span>':''}${x.categoria?`<div class="dica" style="margin:0">${esc(x.categoria)}</div>`:''}</td><td>${esc(x.fornecedor||'')}</td><td class="num">${R(x.valor)}</td></tr>`)}</tbody></table></div>
-    <h3 style="margin:16px 0 6px">Mão de obra <span class="dica" style="display:inline">(Cronograma · salário da ficha ÷ ${RC_DIAS_MES} por dia alocado)</span></h3>
+    <h3 style="margin:16px 0 6px">Mão de obra <span class="dica" style="display:inline">(Agenda · salário da ficha ÷ ${RC_DIAS_MES} por dia alocado)</span></h3>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Funcionário</th><th class="num">Dias</th><th class="num">Custo do dia</th><th class="num">Total</th></tr></thead><tbody>${lista(Object.entries(r.mo.pessoas).sort((a,b)=>b[1].valor-a[1].valor),'Ninguém alocado neste contrato no período.',([f,x])=>`<tr><td>${esc((funcPorId(f)||{}).nome||'(funcionário)')}${x.semSalario?' <span class="badge badge-atraso">sem salário na ficha</span>':''}</td><td class="num">${esc(String(Math.round(x.dias*10)/10).replace('.',','))}</td><td class="num">${x.dias?R(x.valor/x.dias):'—'}</td><td class="num">${R(x.valor)}</td></tr>`)}</tbody></table></div>
     ${semSal.length?`<p class="dica" style="color:var(--vermelho)">Sem salário cadastrado no RH (não entra na conta): ${esc(semSal.join(', '))}.</p>`:''}
     <div class="barra-acoes" style="margin-top:16px"><h3 style="margin:0">Outros custos</h3><button class="btn-novo" onclick="abrirLancContrato(null,'custo')">+ Custo</button></div>
@@ -9444,7 +9666,7 @@ async function notaDaMedicao(){
 
 /* ---- v112: orçado × realizado por grupo (no Custos × recebido do contrato) ---- */
 // Previsto = composição de preço da proposta fechada (mão de obra, materiais, equipamentos, terceiros, logística/outros).
-// Realizado desde o início = mão de obra do Cronograma + Saídas ligadas ao contrato (pela categoria) + outros custos lançados.
+// Realizado desde o início = mão de obra da Agenda + Saídas ligadas ao contrato (pela categoria) + outros custos lançados.
 // Com medição: custo previsto até aqui = custo previsto × % executado (medido ÷ contratado) → estouro ou economia.
 const OR_GRUPOS=[['mo','Mão de obra'],['mat','Materiais e insumos'],['eq','Equipamentos'],['ter','Terceiros'],['out','Logística e outros']];
 function grupoOrcDaCategoria(cat){
@@ -9475,7 +9697,7 @@ function blocoOrcadoRealizado(pid){
     ${exec==null?'<p class="dica">Lance as medições do contrato para ver se o custo está dentro do previsto para o que já foi executado.</p>':''}`;
 }
 
-/* ---- v112: apontamento de mão de obra em Excel (Cronograma → Quem trabalhou onde) ---- */
+/* ---- v112: apontamento de mão de obra em Excel (Agenda → Quem trabalhou onde) ---- */
 let crgOndeUltimo={linhas:[],ini:'',fim:''};
 async function excelOndeCrono(){
   const{linhas,ini,fim}=crgOndeUltimo;if(!linhas.length){alert('Ninguém alocado neste mês com estes filtros.');return;}
@@ -9898,7 +10120,7 @@ async function excluirPedido(){
 }
 
 /* ---- v57: ordens de serviço no login CPF (o diário de obra saiu do login do funcionário) ---- */
-// Uma OS por contrato em que o funcionário está escalado no Cronograma (últimos 30 dias, hoje e futuras). Sem valores.
+// Uma OS por contrato em que o funcionário está escalado na Agenda (últimos 30 dias, hoje e futuras). Sem valores.
 let minhasOS=[];
 async function carregarMinhasOS(){
   const{data,error}=await sb.rpc('bvek_minhas_os');
@@ -9909,7 +10131,7 @@ async function carregarMinhasOS(){
 const periodoTxt=(i,f)=>fmtData(i)+(f&&f!==i?' a '+fmtData(f):'');
 function renderMinhasOS(){
   const box=$('cc-os'),hoje=hojeISO();
-  if(!minhasOS.length){box.innerHTML='<div class="cc-vazio">Você não está escalado em nenhum serviço agora. Quando o escritório te escalar no Cronograma, a Ordem de Serviço aparece aqui.</div>';return;}
+  if(!minhasOS.length){box.innerHTML='<div class="cc-vazio">Você não está escalado em nenhum serviço agora. Quando o escritório te escalar na Agenda, a Ordem de Serviço aparece aqui.</div>';return;}
   box.innerHTML='<div class="cc-lista">'+minhasOS.map((x,i)=>{
     const os=x.os||{},agora=x.inicio<=hoje&&x.fim>=hoje,passou=x.fim<hoje;
     return`<div class="cc-item"><div><strong>${esc(os.numero_os||x.projeto_codigo||'')}</strong> ${agora?'<span class="badge badge-hoje">em andamento</span>':passou?'<span class="badge badge-cinza">encerrado</span>':'<span class="badge badge-ok">próximo</span>'}
@@ -10504,7 +10726,7 @@ async function carregarMeusDiarios(mostrarAba){
 function renderMeusDiarios(){
   if(grav)pararGravacao();dioAtual=null;
   const box=$('cc-diario'),hoje=hojeISO();
-  if(!meusDiarios.length){box.innerHTML='<div class="cc-vazio">Nenhum diário para preencher. Ele aparece aqui nos dias em que você está alocado num serviço no Cronograma.</div>';return;}
+  if(!meusDiarios.length){box.innerHTML='<div class="cc-vazio">Nenhum diário para preencher. Ele aparece aqui nos dias em que você está alocado num serviço na Agenda.</div>';return;}
   box.innerHTML='<div class="cc-lista">'+meusDiarios.map((d,i)=>{const s=DIO_SIT[d.situacao]||[d.situacao,''];
     return`<div class="cc-item"><div><strong>${esc(fmtData(d.data))} (${diaSemana(d.data)})${d.data===hoje?' · hoje':''}</strong><div class="cc-sub">${esc(d.projeto_codigo||'')} — ${esc(d.projeto_nome||'')}${d.cliente_nome?' · '+esc(d.cliente_nome):''}</div><span class="badge ${s[1]}">${esc(s[0])}</span>${resumoRegistros(d)?` <span class="cc-sub">${esc(resumoRegistros(d))}</span>`:''}</div>
     <div class="cc-btns"><button class="cc-prim" onclick="abrirMeuDiario(${i})">${d.situacao==='fechado'?'Ver':'Abrir'}</button></div></div>`;}).join('')+'</div>';
@@ -10956,9 +11178,9 @@ function renderRH(){
   if(['comunicacao','politicas','denuncias'].includes(rhSub)&&!PERM.rhEditar)rhSub='funcionarios';
   ['rh-sub-comunicacao','rh-sub-politicas','rh-sub-denuncias'].forEach(id=>$(id).style.display=PERM.rhEditar?'':'none');
   document.querySelectorAll('#rh-subabas .subaba').forEach(s=>s.classList.toggle('ativo',s.dataset.rh===rhSub));
-  ['funcionarios','vales','contracheques','envio','comunicacao','assinaturas','equipamentos','politicas','denuncias'].forEach(p=>$('rh-p-'+p).classList.toggle('ativo',p===rhSub));
+  ['funcionarios','agenda','ferias','vales','contracheques','envio','comunicacao','assinaturas','equipamentos','politicas','denuncias'].forEach(p=>$('rh-p-'+p).classList.toggle('ativo',p===rhSub));
   renderAvisosRH();
-  ({funcionarios:renderRHFuncionarios,vales:renderRHVales,contracheques:renderRHContracheques,envio:renderRHEnvio,comunicacao:renderComunicados,assinaturas:renderAssinaturasPonto,equipamentos:renderRHEquip,politicas:renderPoliticasRH,denuncias:renderDenunciasRH}[rhSub]||(()=>{}))();
+  ({funcionarios:renderRHFuncionarios,agenda:()=>abrirAgendaRH(false),ferias:renderRHFerias,vales:renderRHVales,contracheques:renderRHContracheques,envio:renderRHEnvio,comunicacao:renderComunicados,assinaturas:renderAssinaturasPonto,equipamentos:renderRHEquip,politicas:renderPoliticasRH,denuncias:renderDenunciasRH}[rhSub]||(()=>{}))();
 }
 function tagEmpresa(f){const e=empresaPorId(f.empresa_id);return e?` <span class="card-empresa-tag tag-${esc(e.sigla)}">${esc(e.sigla)}</span>`:'';}
 function renderRHFuncionarios(){
@@ -11051,7 +11273,7 @@ async function salvarFichaDados(){
   if(email&&!/^[^\s@;,<>]+@[^\s@;,<>]+\.[^\s@;,<>]+$/.test(email)){alert('E-mail inválido.');return;}
   if(todosFuncionarios.length?('email' in todosFuncionarios[0]):v30Ok)dados.email=email||null;
   else if(email){alert('Para guardar o e-mail, rode antes a migração v30 no Supabase.');}
-  // v47: celular (WhatsApp) para a convocação do Cronograma — guardado só com números (DDD + número)
+  // v47: celular (WhatsApp) para a convocação da Agenda — guardado só com números (DDD + número)
   const cel=$('fi-celular').value.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
   if(cel&&!(cel.length===10||cel.length===11)){alert('Celular inválido: informe com DDD, ex.: (21) 99999-9999.');return;}
   if(todosFuncionarios.length&&('celular' in todosFuncionarios[0]))dados.celular=cel||null;
@@ -12881,7 +13103,7 @@ async function salvarResultadoTriagem(){
   if(erroSB(error))return;
   todasTriagens=todasTriagens.map(x=>x.id===t.id?data:x);renderTriagemCV();renderEntrevistaCV();renderCurriculos();toast(data.resultado==='entrevistar'?'Decisão salva — agende a entrevista logo abaixo':'Decisão da triagem salva');
 }
-/* ===== v82: ENTREVISTA (3º passo do candidato) — vira evento da agenda do escritório (Cronograma + convite no Outlook
+/* ===== v82: ENTREVISTA (3º passo do candidato) — vira evento da agenda do escritório (Agenda + convite no Outlook
    para os entrevistadores) e abre o WhatsApp do candidato com a mensagem pronta. Tabela entrevistas. ===== */
 let todasEntrevistas=[],entOk=true,entForm=null,entSel=new Set();const entAgenda={};
 const ENT_SIT={agendada:'Agendada',realizada:'Compareceu',faltou:'Faltou',cancelada:'Cancelada'};
@@ -12933,7 +13155,7 @@ function renderEntrevistaCV(){
   if(entForm){box.innerHTML=formEntrevista(c);renderEntrevistadores();return;}
   const t=triagemAtual(cvEditandoId),e=entrevistaAtual(cvEditandoId),ant=entrevistasDo(cvEditandoId).slice(1);
   const hist=ant.length?`<div class="dica" style="margin-top:10px"><strong>Entrevistas anteriores:</strong> ${ant.map(x=>`${esc(curtoEnt(x.inicio))} (${esc(ENT_SIT[x.situacao].toLowerCase())})`).join(' · ')}</div>`:'';
-  const dica='<p class="dica" style="margin-top:8px">A entrevista entra na agenda do escritório (Cronograma e Painel) e os entrevistadores recebem o convite no Outlook. O WhatsApp abre com a mensagem pronta para o candidato: é só conferir e enviar.</p>';
+  const dica='<p class="dica" style="margin-top:8px">A entrevista entra na agenda do escritório (Agenda e Painel) e os entrevistadores recebem o convite no Outlook. O WhatsApp abre com a mensagem pronta para o candidato: é só conferir e enviar.</p>';
   if(e&&e.situacao!=='cancelada'){
     const passou=new Date(e.fim).getTime()<Date.now(),ag=entAgenda[e.agenda_id];
     box.innerHTML=`<div class="link-perfil" style="display:block">
@@ -13037,7 +13259,7 @@ async function salvarEntrevista(){
     delete entAgenda[agendaId];await recarregarAgendas();renderEntrevistaCV();
   }finally{if($('ent-btn'))$('ent-btn').disabled=false;}
 }
-// confere o evento na agenda (pode ter sido mudado no Cronograma ou no Outlook)
+// confere o evento na agenda (pode ter sido mudado na Agenda ou no Outlook)
 async function conferirAgendaEnt(e){
   if(!e.agenda_id||e.situacao!=='agendada')return;
   let ag=entAgenda[e.agenda_id];
@@ -13421,13 +13643,13 @@ function renderFolha(){
   const l=F.linhas.filter(x=>!busca||norm(x.f.nome).includes(busca));
   const dentro=F.linhas.filter(x=>x.na).length,inter=F.linhas.filter(x=>x.inter);
   $('mfo-sub').innerHTML=F.fechada?`${esc(nomeMes(F.iso))} está fechada: a folha só pode ser consultada (reabra em Benefícios para mudar).`
-    :`<strong>${dentro}</strong> de ${F.linhas.length} funcionários ativos na folha · ${inter.filter(x=>x.na).length} de ${inter.length} intermitente(s) incluído(s). CLT e sócios entram sozinhos todo mês; <strong>intermitentes</strong> só quando você marcar aqui, informando os dias convocados (é sobre eles que VR/VA e VT são calculados). Quem foi alocado na aba <strong>Cronograma</strong> entra sozinho, com os dias do mês ().`;
+    :`<strong>${dentro}</strong> de ${F.linhas.length} funcionários ativos na folha · ${inter.filter(x=>x.na).length} de ${inter.length} intermitente(s) incluído(s). CLT e sócios entram sozinhos todo mês; <strong>intermitentes</strong> só quando você marcar aqui, informando os dias convocados (é sobre eles que VR/VA e VT são calculados). Quem foi alocado na aba <strong>Agenda</strong> entra sozinho, com os dias do mês ().`;
   const d=edita?'':'disabled';
   $('mfo-tabela').innerHTML='<thead><tr><th>Funcionário</th><th>Intermitente?</th><th>Na folha deste mês</th><th class="num">Dias convocados</th></tr></thead><tbody>'+
     (l.length?l.map(x=>{const i=F.linhas.indexOf(x);return`<tr ${x.na?'':'class="inativo"'}><td><strong>${esc(x.f.nome)}</strong>${tagEmpresa(x.f)}${x.f.cargo?`<div style="font-size:12px;color:var(--texto2)">${esc(x.f.cargo)}</div>`:''}</td>
       <td><input type="checkbox" data-fo-inter="${i}" ${x.inter?'checked':''} ${d} style="width:17px;height:17px;accent-color:var(--verde)"></td>
       <td><input type="checkbox" data-fo-na="${i}" ${x.na?'checked':''} ${d} style="width:17px;height:17px;accent-color:var(--verde)"></td>
-      <td class="num">${x.inter&&x.na?`<input type="number" min="0" max="31" value="${esc(x.dias)}" placeholder="dias" data-fo-dias="${i}" ${d} style="width:70px">${x.dias===''?' <span class="badge badge-hoje">informe</span>':''}${x.crono!=null?` <span class="badge badge-ok" title="Dias vindos do Cronograma (atualiza sozinho quando o cronograma muda)">cronograma${String(x.dias)!==String(x.crono)?' ('+x.crono+')':''}</span>`:''}`:'<span class="dica">—</span>'}</td></tr>`;}).join('')
+      <td class="num">${x.inter&&x.na?`<input type="number" min="0" max="31" value="${esc(x.dias)}" placeholder="dias" data-fo-dias="${i}" ${d} style="width:70px">${x.dias===''?' <span class="badge badge-hoje">informe</span>':''}${x.crono!=null?` <span class="badge badge-ok" title="Dias vindos da Agenda (atualiza sozinho quando o cronograma muda)">cronograma${String(x.dias)!==String(x.crono)?' ('+x.crono+')':''}</span>`:''}`:'<span class="dica">—</span>'}</td></tr>`;}).join('')
     :'<tr><td colspan="4" class="vazio">Nenhum funcionário encontrado.</td></tr>')+'</tbody>';
   const t=$('mfo-tabela');
   t.querySelectorAll('[data-fo-inter]').forEach(c=>c.onchange=()=>{const x=F.linhas[+c.dataset.foInter];x.inter=c.checked;
@@ -13498,7 +13720,7 @@ function mesCrono(){return($('crg-mes').value||hojeISO().slice(0,7))+'-01';}
 function mudarMesCrono(n){const d=new Date(mesCrono()+'T00:00:00');d.setMonth(d.getMonth()+n);$('crg-mes').value=isoLocal(d).slice(0,7);abrirCronograma();}
 // mensagem de erro de uma função do Supabase (o corpo da resposta traz { erro })
 async function erroDaFuncao(error,data){let m=(data&&data.erro)||'',st=0,cod='';if(!m&&error){try{st=error.context&&error.context.status||0;const j=await error.context.json();m=j.erro||'';cod=j.code||j.message||'';}catch(e){}m=m||error.message||'erro';}
-  // v43.1: traduz os erros "técnicos" do Supabase (para o motivo aparecer claro no Cronograma)
+  // v43.1: traduz os erros "técnicos" do Supabase (para o motivo aparecer claro na Agenda)
   if(st===404||/NOT_FOUND|not found/i.test(cod))return'A função "outlook-agenda" não está publicada no Supabase (Edge Functions → Deploy new function, com o conteúdo de supabase/functions/outlook-agenda/index.ts).';
   if(/Failed to send|FunctionsFetchError|FunctionsRelayError/i.test(m))return'O CRM não conseguiu falar com a função "outlook-agenda" no Supabase (não publicada ou fora do ar).';
   if(st===401&&!/Sess/i.test(m))return'Sessão expirada. Saia e entre de novo no CRM.';
@@ -13828,7 +14050,7 @@ async function avisarConvocacao(id,reenviar=false){
     const TIPO={convocacao:'convocação',alteracao:'alteração',cancelamento:'cancelamento'};
     if(!falhas.length&&!r.some(x=>/^erro/.test(x.whatsapp+'')||/^erro/.test(x.email+'')||/^erro/.test(x.pdf+'')))toast(`Equipe avisada: ${r.map(x=>`${nomeCurtoTxt(x.nome)} (${TIPO[x.tipo]||x.tipo}${x.pdf==='ok'?', com PDF':''})`).join(', ')}`);
     else alert(`Avisos da convocação — ${data.enviados} de ${data.total} pessoa(s) receberam:\n\n`+r.map(x=>`• ${x.nome} (${TIPO[x.tipo]||x.tipo})\n   WhatsApp: ${x.whatsapp}\n   E-mail: ${x.email}${x.pdf?`\n   Convocação em PDF: ${x.pdf}`:''}`).join('\n')+(falhas.length?'\n\nQuem ficou sem aviso: cadastre o celular/e-mail em RH → ficha → Dados e use “Reenviar aviso” na alocação.':''));
-    if(data.sem_modelo)console.warn('Convocação: sem modelo aprovado na Meta, a mensagem só chega para quem falou com o número da empresa nas últimas 24h (Cronograma → WhatsApp).');
+    if(data.sem_modelo)console.warn('Convocação: sem modelo aprovado na Meta, a mensagem só chega para quem falou com o número da empresa nas últimas 24h (Agenda → WhatsApp).');
   }catch(e){console.warn(e);alert('A alocação foi salva, mas não foi possível avisar a equipe.');}
 }
 function nomeCurtoTxt(n){const p=String(n||'').trim().split(/\s+/);return p.length>1?p[0]+' '+p[p.length-1]:p[0];}
@@ -13866,6 +14088,8 @@ async function abrirConfigConvocacao(){
   $('wc-modelo').value=c.meta_modelo||'';$('wc-idioma').value=c.meta_idioma||'pt_BR';$('wc-teste').value='';$('wc-diag').style.display='none';
   $('wc-waba').value=c.meta_waba_id||'';$('wc-waba').disabled=!('meta_waba_id' in c);$('wc-waba').title='meta_waba_id' in c?'':'Rode a migração v72 para usar este campo';
   $('wc-modelo-doc').value=c.meta_modelo_doc||'';$('wc-modelo-doc').disabled=!('meta_modelo_doc' in c);$('wc-modelo-doc').title='meta_modelo_doc' in c?'':'Rode a migração v85 para usar este campo';  // v85
+  $('wc-modelo-aniv').value=c.meta_modelo_aniversario||'';$('wc-aniv-ativo').checked=c.aniversario_ativo!==false;  // v121
+  ['wc-modelo-aniv','wc-aniv-ativo'].forEach(id=>{$(id).disabled=!('meta_modelo_aniversario' in c);$(id).title='meta_modelo_aniversario' in c?'':'Rode a migração v121 para usar este campo';});
   abrirModal('modal-wa-conv');
 }
 async function salvarConfigConvocacao(silencioso){
@@ -13874,6 +14098,7 @@ async function salvarConfigConvocacao(silencioso){
     meta_modelo:$('wc-modelo').value.trim()||null,meta_idioma:$('wc-idioma').value.trim()||'pt_BR',atualizado_em:new Date().toISOString()};
   if(waConvConfig&&'meta_waba_id' in waConvConfig)dados.meta_waba_id=$('wc-waba').value.replace(/\D/g,'')||null;  // v72
   if(waConvConfig&&'meta_modelo_doc' in waConvConfig)dados.meta_modelo_doc=$('wc-modelo-doc').value.trim()||null;  // v85
+  if(waConvConfig&&'meta_modelo_aniversario' in waConvConfig){dados.meta_modelo_aniversario=$('wc-modelo-aniv').value.trim()||null;dados.aniversario_ativo=$('wc-aniv-ativo').checked;}  // v121
   if(dados.ativo&&(!dados.meta_token||!dados.meta_phone_id)){alert('Para mandar pelo WhatsApp, preencha o token e o ID do número da Meta.');return false;}
   const{error}=await sb.from('whatsapp_convocacao_config').update(dados).eq('id',1);
   if(erroSB(error))return false;
@@ -13916,7 +14141,7 @@ async function verificarMensagensWhats(aoAbrir){
   const{count,error}=await sb.from('whatsapp_mensagens').select('id',{count:'exact',head:true}).eq('direcao','recebida').is('lida_em',null);
   if(error){if(/whatsapp_mensagens|schema cache|does not exist/i.test(error.message||''))waMsgOk=false;return;}
   const b=$('wamsg-badge');if(b){b.textContent=count||'';b.style.display=count?'':'none';}
-  if(count&&(aoAbrir||count>waMsgNaoLidas))toast(`${count} mensagem(ns) nova(s) no WhatsApp da empresa — Cronograma → Mensagens recebidas`);
+  if(count&&(aoAbrir||count>waMsgNaoLidas))toast(`${count} mensagem(ns) nova(s) no WhatsApp da empresa — Agenda → Mensagens recebidas`);
   if(count>waMsgNaoLidas&&$('modal-wa-msg').classList.contains('aberto'))carregarMensagensWhats(false);
   waMsgNaoLidas=count||0;
 }
@@ -14056,7 +14281,7 @@ async function lerAgendaEscritorio(ini,fim){
   if(!PERM.cronograma)return[];
   const{data,error}=await sb.from('agenda_escritorio').select('*').lte('inicio',somarDias(fim,1)+'T03:00:00Z').gte('fim',ini+'T03:00:00Z').order('inicio');
   if(error){if(/agenda_escritorio|schema cache|does not exist/i.test(error.message||''))v45Ok=false;else console.warn(error);return[];}
-  v45Ok=true;return data||[];
+  v45Ok=true;return(data||[]).concat(eventosAniversario(ini,fim)); // v121: aniversários (só na tela)
 }
 async function carregarAgendaPainel(){
   if(!PERM.cronograma)return;
@@ -14167,6 +14392,7 @@ async function carregarPessoasAgenda(){
   return pessoasAgenda;
 }
 async function abrirEventoEscritorio(id=null,dia=null){
+  if(String(id||'').startsWith('aniv:')){abrirAniversarioVirtual(id);return;} // v121
   if(!PERM.cronograma)return;
   if(!v45Ok){alert('Rode antes a migração v45 no Supabase (supabase/migracao_crm_v45_cronograma_todos_agenda_escritorio.sql).');return;}
   const e=id?[...agendaMes,...agendaProx].find(x=>x.id===id):null;
@@ -19035,6 +19261,791 @@ async function salvarCertidoesCV(id){
   const{data,error}=await sb.from('curriculos').update(dados).eq('id',id).select().single();
   if(erroSB(error,'Certidões não salvas'))return false;
   todosCurriculos=todosCurriculos.map(x=>x.id===id?data:x);return true;
+}
+
+/* =====================================================================
+   v121 (pedido do André, 09/dez/2026; migração migracao_crm_v121_agenda_aniversarios_ferias_cronograma_fisfin.sql)
+   1. Aba "Cronograma" passou a se chamar "Agenda" na tela (o código e o banco continuam "cronograma").
+   2. Painel com boas-vindas (saudação, resumo do dia, aniversários).
+   3. Aniversários: data de nascimento da ficha (RH → Registro) → caixa no Painel, eventos "Aniversário de Fulano"
+      na agenda do escritório (só na tela, não vão para o Outlook), pop-up de parabéns para a própria pessoa e
+      WhatsApp de parabéns automático (função "convocacao", ação "aniversarios", às 8h05 + ao abrir o CRM).
+   4. RH → Agenda do RH (tabela rh_agenda; Outlook da caixa do RH pela função "outlook-agenda", ações rh_*).
+   5. RH → Férias (tabelas ferias e ferias_direito): períodos aquisitivos, saldo, prazo para gozar.
+   6. Contratos → Cronograma físico-financeiro (Gantt, tabela cronogramas_fisfin, só administrador), sugestão
+      pela proposta e ida e volta com o MS Project (arquivo .xml do Project).
+   7. Diário de obra → "Enviar ao cliente (WhatsApp)" (link wa.me com o PDF do diário fechado, 30 dias).
+   ===================================================================== */
+const MSG_V121='Falta atualizar o banco de dados: no Supabase, abra SQL Editor → New query, cole o arquivo supabase/migracao_crm_v121_agenda_aniversarios_ferias_cronograma_fisfin.sql e clique em Run.';
+const ehFaltaV121=e=>!!e&&/rh_agenda|ferias|cronogramas_fisfin|aniversari|schema cache|does not exist|Could not find the function/i.test(e.message||'');
+const MESES_PT=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const primeiroNomeTxt=n=>{const p=String(n||'').trim().split(/\s+/)[0]||'';return p?p.charAt(0).toUpperCase()+p.slice(1).toLowerCase():'';};
+const nomeBonito=n=>String(n||'').trim().toLowerCase().split(/\s+/).map(p=>/^(da|de|do|das|dos|e)$/.test(p)?p:p.charAt(0).toUpperCase()+p.slice(1)).join(' ');
+
+/* ---------------- ANIVERSÁRIOS ---------------- */
+let aniversariantes=[],v121AnivOk=true,meuAniv=null;
+async function carregarAniversarios(){
+  if(!PERM||PERM.isoConsultor)return;
+  const r=await sb.rpc('bvek_aniversariantes');
+  if(r.error){v121AnivOk=!ehFaltaV121(r.error);if(v121AnivOk)console.warn(r.error);aniversariantes=[];return;}
+  v121AnivOk=true;aniversariantes=r.data||[];
+}
+// data do aniversário num ano (29/02 → 28/02 nos anos não bissextos)
+function dataAniv(a,ano){let d=a.dia;if(a.mes===2&&d===29&&!(ano%4===0&&(ano%100!==0||ano%400===0)))d=28;return`${ano}-${pad2(a.mes)}-${pad2(d)}`;}
+// aniversários entre duas datas (inclusive) → [{a, data}]
+function anivNoPeriodo(ini,fim){
+  const r=[],y1=+ini.slice(0,4),y2=+fim.slice(0,4);
+  for(let y=y1;y<=y2;y++)aniversariantes.forEach(a=>{const d=dataAniv(a,y);if(d>=ini&&d<=fim)r.push({a,data:d});});
+  return r.sort((x,y)=>x.data.localeCompare(y.data)||String(x.a.nome).localeCompare(String(y.a.nome)));
+}
+// eventos "Aniversário de Fulano" na agenda do escritório (só na tela; não vão para o Outlook)
+function eventosAniversario(ini,fim){
+  if(!aniversariantes.length)return[];
+  return anivNoPeriodo(ini,fim).map(({a,data})=>({id:'aniv:'+a.funcionario_id+':'+data,titulo:'Aniversário de '+nomeBonito(a.nome),
+    inicio:data+'T03:00:00Z',fim:data+'T23:00:00-03:00',dia_inteiro:true,situacao:'ativo',origem:'aniversario',virtual:true,participantes:[],funcionarios:[]}));
+}
+function abrirAniversarioVirtual(id){
+  const[,fid,data]=String(id).split(':');const a=aniversariantes.find(x=>x.funcionario_id===fid);if(!a)return;
+  const hj=hojeISO(),n=diasAte(data);
+  alert(`Aniversário de ${nomeBonito(a.nome)} — ${fmtData(data)}${data===hj?' (hoje!)':n===1?' (amanhã)':n>1?` (em ${n} dias)`:''}.\n\nA data vem da ficha do funcionário (RH → ficha → Registro → Data de nascimento).`);
+}
+function renderAniversariosPainel(){
+  const box=$('p-aniv');if(!box)return;
+  if(!v121AnivOk){box.innerHTML='<p class="vazio">Rode a migração <strong>v121</strong> no Supabase para ver os aniversários.</p>';$('pa-aniv-cont').textContent='';return;}
+  const hj=hojeISO(),l=anivNoPeriodo(hj,somarDias(hj,30));
+  $('pa-aniv-cont').textContent=l.length?`${l.length} nos próximos 30 dias`:'';
+  if(!aniversariantes.length){box.innerHTML=`<p class="vazio">Nenhuma data de nascimento cadastrada ainda.${PERM.rhEditar?' Preencha em RH → ficha → Registro → Data de nascimento.':''}</p>`;return;}
+  if(!l.length){const prox=anivNoPeriodo(hj,somarDias(hj,366))[0];box.innerHTML=`<p class="vazio">Nenhum aniversário nos próximos 30 dias.${prox?` O próximo é de <strong>${esc(nomeBonito(prox.a.nome))}</strong>, em ${esc(fmtData(prox.data).slice(0,5))}.`:''}</p>`;return;}
+  box.innerHTML=l.map(({a,data})=>{const n=diasAte(data),quando=data===hj?'<span class="badge badge-hoje">hoje</span>':n===1?'<span class="badge badge-ok">amanhã</span>':`<span class="badge badge-cinza">em ${n} dias</span>`;
+    return`<div class="item aniv-item${data===hj?' aniv-hoje':''}"><div><span class="dia">${esc(fmtData(data).slice(0,5))}</span><strong>${esc(nomeBonito(a.nome))}</strong>${data===hj?' — dê os parabéns!':''}</div>${quando}</div>`;}).join('');
+}
+// pop-up de parabéns para a própria pessoa (uma vez por dia em cada navegador)
+async function verificarMeuAniversario(depois){
+  try{
+    const r=await sb.rpc('bvek_meu_aniversario');
+    const x=!r.error&&r.data&&r.data[0];meuAniv=x||null;
+    if(x&&x.hoje){try{renderBoasVindas('pd-boasvindas');renderBoasVindas('ie-boasvindas');}catch(e){}}
+    const chave='bvek_parabens_'+hojeISO()+'_'+((usuario&&usuario.id)||'');
+    let visto=false;try{visto=localStorage.getItem(chave)==='1';}catch(e){}
+    if(!x||!x.hoje||visto){if(depois)depois();return;}
+    $('parabens-texto').innerHTML=`Parabéns, <strong>${esc(primeiroNomeTxt(x.nome))}</strong>!<br>Toda a equipe do Grupo BVEK deseja a você um dia muito especial, com saúde, alegria e muitas conquistas. Obrigado por fazer parte do nosso time!`;
+    const cores=['#0C4982','#329948','#f39c12','#e74c3c','#2E6DB4','#8bc34a'];
+    $('parabens-confete').innerHTML=Array.from({length:36},(_,i)=>`<i style="left:${(i*2.8)%100}%;background:${cores[i%cores.length]};animation-delay:${(i%9)*0.25}s"></i>`).join('');
+    $('parabens-ok').onclick=()=>{try{localStorage.setItem(chave,'1');}catch(e){}fecharModal('modal-parabens');if(depois)depois();};
+    abrirModal('modal-parabens');
+  }catch(e){console.warn(e);if(depois)depois();}
+}
+// WhatsApp de parabéns: o agendamento das 8h05 já manda; ao abrir o CRM confere de novo (não repete quem já recebeu)
+function dispararParabensWhats(){
+  if(!PERM.cronograma||PERM.estagiario)return;
+  const hj=hojeISO();if(!anivNoPeriodo(hj,hj).length)return;
+  const ch='bvek_parabens_whats_'+hj;try{if(localStorage.getItem(ch))return;localStorage.setItem(ch,'1');}catch(e){}
+  if(new Date().getHours()<8)return;
+  sb.functions.invoke('convocacao',{body:{acao:'aniversarios'}}).then(({data,error})=>{if(error)console.warn('parabéns pelo WhatsApp',error);else if(data&&data.aviso&&PERM.admin)console.info('Parabéns pelo WhatsApp:',data.aviso);}).catch(e=>console.warn(e));
+}
+
+/* ---------------- BOAS-VINDAS DO PAINEL ---------------- */
+const FRASES_DIA=['Bom domingo! Se estiver por aqui, obrigado pela dedicação.','Boa semana! Comece pelas tarefas de hoje e pela agenda do escritório.','Ótima terça! Confira o que está programado para a equipe em campo.','Boa quarta! Metade da semana — vale olhar o que está atrasado.','Boa quinta! Que tal adiantar o que vence amanhã?','Boa sexta! Feche a semana conferindo as pendências.','Bom sábado! Obrigado pela dedicação.'];
+function renderBoasVindas(elId){
+  const box=$(elId);if(!box)return;
+  const h=new Date().getHours(),pn=primeiroNomeTxt(meuPerfil&&meuPerfil.nome),hj=hojeISO();
+  const oi=`${h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}${pn?', '+pn:''}!`;
+  const data=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  const chips=[];
+  try{const tf=typeof minhasTarefasPendentes==='function'?minhasTarefasPendentes():[];
+    chips.push([String(tf.length),tf.length===1?'tarefa sua':'tarefas suas',"abrirTab('atividades')"]);}catch(e){}
+  if(PERM.cronograma&&typeof agendaProx!=='undefined'){
+    const ev=eventosEscDoDia(agendaProx,hj).filter(e=>!e.virtual);chips.push([String(ev.length),ev.length===1?'evento hoje':'eventos hoje',"document.getElementById('pa-agenda')&&document.getElementById('pa-agenda').scrollIntoView({behavior:'smooth'})"]);
+    try{const c=pessoasEmCampoHoje();chips.push([String(c.pessoas),c.pessoas===1?'pessoa em campo':'pessoas em campo',"abrirTab('cronograma')"]);}catch(e){}
+  }
+  try{const d=docsAtencao();if(d.length)chips.push([String(d.length),'documento(s) vencendo',"abrirTab('documentos')"]);}catch(e){}
+  const hoje=anivNoPeriodo(hj,hj),semana=anivNoPeriodo(somarDias(hj,1),somarDias(hj,7));
+  let aniv='';
+  if(meuAniv&&meuAniv.hoje)aniv+=`<div class="bv-aniv eu">Feliz aniversário, <strong>${esc(pn||primeiroNomeTxt(meuAniv.nome))}</strong>! A equipe toda deseja um ótimo dia para você.</div>`;
+  const outros=hoje.filter(x=>!(meuAniv&&meuAniv.hoje&&norm(x.a.nome)===norm(meuAniv.nome)));
+  if(outros.length)aniv+=`<div class="bv-aniv">Hoje é aniversário de <strong>${esc(outros.map(x=>nomeBonito(x.a.nome)).join(', ').replace(/, ([^,]*)$/,' e $1'))}</strong>. Não esqueça de dar os parabéns!</div>`;
+  else if(semana.length)aniv+=`<div class="bv-aniv" style="background:rgba(12,73,130,.06);border-color:rgba(12,73,130,.18)">Próximos aniversários: ${semana.slice(0,4).map(x=>`<strong>${esc(nomeBonito(x.a.nome))}</strong> (${esc(fmtData(x.data).slice(0,5))})`).join(', ')}</div>`;
+  box.innerHTML=`<div style="flex:1;min-width:260px"><div class="bv-oi">${esc(oi)} Seja bem-vindo(a) ao CRM do Grupo BVEK.</div><div class="bv-data">${esc(data)}</div><div class="bv-frase">${esc(FRASES_DIA[new Date().getDay()])}</div>${aniv}</div>
+    <div class="bv-resumo">${chips.map(([n,t,cl])=>`<button type="button" class="bv-chip" onclick="${cl}"><b>${esc(n)}</b><span>${esc(t)}</span></button>`).join('')}</div>`;
+}
+
+/* ---------------- RH → AGENDA DO RH ---------------- */
+let rhAgenda=[],rhAgV121=true,rhAgCaixa='',rhAgEditId=null,rhAgSincronizando=false,rhAgFiltro='todos',rhAgDias=60,rhAgAutoFeito=false;
+const RHA_TIPOS={manual:'Compromisso',documento:'Documento',ferias:'Férias',folha:'Folha',envio:'Contabilidade',adiantamento:'Adiantamento',experiencia:'Experiência',aniversario:'Aniversário',outlook:'Outlook'};
+// tipos que ficam "atrasados" se passarem do dia sem ser marcados como feitos
+const RHA_COBRA=['manual','outlook','documento','ferias','experiencia']; // folha, envio e adiantamento já têm controle próprio nas telas do RH
+function rhAgPeriodo(){const hj=hojeISO();return{ini:somarDias(hj,-30),fim:somarDias(hj,120)};}
+// avisos automáticos que o RH deve acompanhar (chave única → não duplica)
+function itensAutoRH(ini,fim){
+  const l=[],dentro=d=>d&&d>=ini&&d<=fim,add=(chave,tipo,data,titulo,descricao,fid)=>{if(dentro(data))l.push({chave,tipo,data,titulo,descricao:descricao||null,funcionario_id:fid||null});};
+  // documentos a renovar (dias de aviso do próprio documento)
+  (todosDocumentos||[]).filter(d=>(d.situacao||'vigente')==='vigente'&&d.data_validade).forEach(d=>{
+    const av=d.dias_aviso??30,dt=somarDias(d.data_validade,-av);
+    add(`doc:${d.id}:${d.data_validade}`,'documento',dt<ini&&d.data_validade>=ini?ini:dt,`Renovar: ${nomeDoc(d)} — ${titularDoc(d)}`,`Vence em ${fmtData(d.data_validade)}. Providencie a renovação e cadastre o documento novo no CRM (Documentos → Renovar).`,d.funcionario_id);});
+  // folha, envio à contabilidade e adiantamento de cada mês
+  let m=ini.slice(0,7)+'-01';
+  while(m<=fim){
+    const mes=MESES_PT[+m.slice(5,7)-1],ant=somarDias(m,-1);
+    add(`folha:${m.slice(0,7)}`,'folha',m.slice(0,8)+'25',`Fechamento da folha de ${mes}`,`Apuração de 26/${ant.slice(5,7)} a 25/${m.slice(5,7)}: conferir faltas (Secullum), benefícios, vales e premiações.`);
+    try{add(`envio:${m.slice(0,7)}`,'envio',dataEnvioMes(m),`Enviar a folha de ${mes} à contabilidade (Innove)`,'RH → Envio à contabilidade: conferir e clicar em Enviar.');}catch(e){}
+    try{add(`adiant:${m.slice(0,7)}`,'adiantamento',dataAdiantMes(m),`Pagar o adiantamento de ${mes} (quem solicitou)`,'RH → Vales e adiantamentos.');}catch(e){}
+    const d=new Date(m+'T00:00:00');d.setMonth(d.getMonth()+1);m=isoLocal(d);
+  }
+  // férias: prazo para gozar, aviso de 30 dias, pagamento, início e retorno
+  const avisoFer=Number(rhConfigValor('agenda_rh_aviso_ferias_dias'))||60;
+  funcsComFerias().forEach(f=>{
+    const res=resumoFerias(f);
+    res.periodos.filter(p=>p.completo&&p.saldo>0).forEach(p=>add(`ferlim:${f.id}:${p.ini}`,'ferias',somarDias(p.limite,-avisoFer)<ini?ini:somarDias(p.limite,-avisoFer),
+      p.limite<hojeISO()?`Férias VENCIDAS de ${nomeBonito(f.nome)} (${p.saldo} dia(s)) — conceder já, em dobro`:`Programar as férias de ${nomeBonito(f.nome)} (${p.saldo} dia(s))`,`Período aquisitivo ${fmtData(p.ini)} a ${fmtData(p.fim)}. Prazo para gozar: até ${fmtData(p.limite)} (depois disso, férias em dobro — art. 137 da CLT). Comunicar com 30 dias de antecedência.`,f.id));
+  });
+  (rhFerias||[]).filter(x=>x.situacao==='programada').forEach(x=>{
+    const f=funcPorId(x.funcionario_id);if(!f)return;const nm=nomeBonito(f.nome),ret=diaRetornoFerias(x);
+    add(`feraviso:${x.id}`,'ferias',somarDias(x.inicio,-30),`Comunicar por escrito as férias de ${nm}`,`Férias de ${fmtData(x.inicio)} a ${fmtData(somarDias(x.inicio,x.dias-1))} (${x.dias} dias). O aviso precisa ser dado com 30 dias de antecedência (art. 135 da CLT).`,f.id);
+    add(`ferpag:${x.id}`,'ferias',somarDias(x.inicio,-2),`Pagar as férias de ${nm}`,'O pagamento (com 1/3) deve ser feito até 2 dias antes do início (art. 145 da CLT).',f.id);
+    add(`ferini:${x.id}`,'ferias',x.inicio,`Início das férias de ${nm}`,`${x.dias} dias${x.abono_dias?` + ${x.abono_dias} vendidos`:''}. Retorno em ${fmtData(ret)}.`,f.id);
+    add(`ferret:${x.id}`,'ferias',ret,`Retorno de ${nm} das férias`,null,f.id);
+  });
+  // contrato de experiência: 45 e 90 dias
+  (todosFuncionarios||[]).filter(f=>f.ativo!==false&&f.data_admissao&&((rhPorFunc(f.id)||{}).tipo_contrato)==='experiencia').forEach(f=>{
+    add(`exp45:${f.id}`,'experiencia',somarDias(f.data_admissao,44),`Fim do 1º período de experiência de ${nomeBonito(f.nome)}`,'Decidir: prorrogar a experiência (até 90 dias no total) ou efetivar / desligar.',f.id);
+    add(`exp90:${f.id}`,'experiencia',somarDias(f.data_admissao,89),`Fim do contrato de experiência de ${nomeBonito(f.nome)}`,'Decidir: efetivar (mudar o tipo de contrato na ficha para CLT) ou desligar.',f.id);
+  });
+  // aniversários
+  anivNoPeriodo(ini,fim).forEach(({a,data})=>add(`aniv:${a.funcionario_id}:${data.slice(0,4)}`,'aniversario',data,`Aniversário de ${nomeBonito(a.nome)}`,null,a.funcionario_id));
+  return l;
+}
+function rhConfigValor(ch){try{return(typeof rhConfig!=='undefined'&&rhConfig&&rhConfig[ch])||'';}catch(e){return'';}}
+async function carregarAgendaRH(){
+  const{ini,fim}=rhAgPeriodo();
+  const r=await sb.from('rh_agenda').select('*').gte('data',somarDias(ini,-365)).lte('data',fim).order('data').limit(3000);
+  if(r.error){rhAgV121=!ehFaltaV121(r.error);if(rhAgV121)console.warn(r.error);rhAgenda=[];return;}
+  rhAgV121=true;rhAgenda=r.data||[];
+  const c=await sb.from('rh_config').select('valor').eq('chave','agenda_rh_caixa').maybeSingle();rhAgCaixa=(c.data&&c.data.valor)||'';
+}
+// grava os avisos automáticos (novos, mudados e os que deixaram de valer)
+async function gravarAutoRH(){
+  if(!PERM.rhEditar||!rhAgV121)return 0;
+  const{ini,fim}=rhAgPeriodo(),itens=itensAutoRH(ini,fim),porChave=new Map(rhAgenda.filter(x=>x.chave).map(x=>[x.chave,x])),chaves=new Set(itens.map(i=>i.chave));
+  const novos=[],muda=[],agora=new Date().toISOString(),quem=(meuPerfil&&meuPerfil.nome)||'CRM';
+  itens.forEach(i=>{const x=porChave.get(i.chave);
+    if(!x)novos.push({...i,situacao:'ativo',origem:'crm',criado_por:quem});
+    else if(x.situacao==='ativo'&&(x.titulo!==i.titulo||(x.descricao||null)!==i.descricao||(x.tipo==='documento'||x.tipo==='folha')&&x.data!==i.data))muda.push({id:x.id,titulo:i.titulo,descricao:i.descricao,data:x.tipo==='manual'?x.data:i.data,atualizado_em:agora});});
+  const sairam=rhAgenda.filter(x=>x.chave&&!['manual','outlook'].includes(x.tipo)&&x.situacao==='ativo'&&!chaves.has(x.chave)&&x.data>=ini&&x.data<=fim);
+  for(let i=0;i<novos.length;i+=200){const r=await sb.from('rh_agenda').upsert(novos.slice(i,i+200),{onConflict:'chave',ignoreDuplicates:true});if(r.error){console.warn(r.error);break;}}
+  for(const u of muda){const{id,...d}=u;await sb.from('rh_agenda').update(d).eq('id',id);}
+  if(sairam.length)await sb.from('rh_agenda').update({situacao:'cancelado',atualizado_em:agora}).in('id',sairam.map(x=>x.id));
+  return novos.length+muda.length+sairam.length;
+}
+async function abrirAgendaRH(sincronizar){
+  const box=$('rha-lista');if(box)box.innerHTML='<p class="vazio">Carregando a agenda do RH…</p>';
+  if(!rhFeriasCarregado)await carregarFerias();
+  await carregarAgendaRH();
+  if(rhAgV121&&!rhAgAutoFeito&&PERM.rhEditar){rhAgAutoFeito=true;const n=await gravarAutoRH();if(n)await carregarAgendaRH();sincronizar=true;}
+  renderAgendaRH();
+  if(sincronizar&&rhAgV121&&PERM.rhEditar)sincronizarAgendaRH(true);
+}
+async function sincronizarAgendaRH(silencioso){
+  if(rhAgSincronizando||!PERM.rhEditar)return;rhAgSincronizando=true;
+  const st=$('rha-sync');if(st)st.textContent='Sincronizando com o Outlook…';
+  const{ini,fim}=rhAgPeriodo();
+  try{
+    let ok=0,erros=[];
+    for(const[a,b]of[[ini,somarDias(ini,89)],[somarDias(ini,90),fim]]){
+      const{data,error}=await sb.functions.invoke('outlook-agenda',{body:{acao:'rh_sincronizar',inicio:a,fim:b}});
+      if(error||!data||data.ok===false){erros.push(await spErro(error,data));break;}
+      ok+=Number(data.enviados||0)+Number(data.importados||0)+Number(data.atualizados_no_crm||0)+Number(data.cancelados_no_crm||0);(data.erros||[]).forEach(e=>erros.push(e));
+    }
+    if(st)st.textContent=erros.length?'Outlook: '+erros[0]:`Sincronizado com o Outlook às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;
+    if(erros.length&&!silencioso)alert('A sincronização com o Outlook da caixa do RH deu erro:\n'+erros.slice(0,4).join('\n'));
+    if(ok){await carregarAgendaRH();renderAgendaRH();}
+  }catch(e){if(st)st.textContent='Outlook: '+(e.message||e);}
+  finally{rhAgSincronizando=false;}
+}
+function renderAgendaRH(){
+  const box=$('rha-lista');if(!box)return;
+  if(!rhAgV121){box.innerHTML=`<div class="info-box" style="display:block">${esc(MSG_V121)}</div>`;return;}
+  $('rha-caixa').textContent=rhAgCaixa||'(sem caixa)';
+  ['rha-novo','rha-btn-sync','rha-btn-caixa'].forEach(id=>$(id).style.display=PERM.rhEditar?'':'none');
+  const hj=hojeISO(),fimV=somarDias(hj,rhAgDias),filtro=rhAgFiltro,busca=norm($('rha-busca').value);
+  let l=rhAgenda.filter(x=>x.situacao!=='cancelado'&&(filtro==='todos'||x.tipo===filtro||(filtro==='manual'&&x.tipo==='outlook'))&&(!busca||norm(x.titulo+' '+(x.descricao||'')).includes(busca)));
+  const atrasados=l.filter(x=>x.data<hj&&x.situacao==='ativo'&&RHA_COBRA.includes(x.tipo)&&!(x.tipo==='folha'&&diasAte(x.data)<-5));
+  const prox=l.filter(x=>x.data>=hj&&x.data<=fimV);
+  const nHoje=prox.filter(x=>x.data===hj&&x.situacao==='ativo').length,n7=prox.filter(x=>x.data<=somarDias(hj,7)&&x.situacao==='ativo').length;
+  $('rha-kpis').innerHTML=[['Atrasados',atrasados.length,atrasados.length?'#c0392b':'#2e7d32'],['Hoje',nHoje,'#0C4982'],['Próximos 7 dias',n7,'#1565c0'],[`Próximos ${rhAgDias} dias`,prox.filter(x=>x.situacao==='ativo').length,'#5D6D7E']]
+    .map(([r,v,c])=>`<div class="kpi" style="--kpi-cor:${c}"><div class="rot">${esc(r)}</div><div class="val">${v}</div></div>`).join('');
+  $('rh-ag-badge').innerHTML=atrasados.length||nHoje?`<span class="badge ${atrasados.length?'badge-atraso':'badge-hoje'}">${atrasados.length+nHoje}</span>`:'';
+  const item=x=>{const atr=x.data<hj&&x.situacao==='ativo';
+    const hora=x.hora_inicio?String(x.hora_inicio).slice(0,5)+(x.hora_fim?'–'+String(x.hora_fim).slice(0,5):'')+' · ':'';
+    return`<div class="rha-item${atr?' atrasado':''}${x.situacao==='feito'?' feito':''}"><div style="min-width:0"><span class="rha-tipo ${esc(x.tipo)}">${esc(RHA_TIPOS[x.tipo]||x.tipo)}</span>${atr?`<span class="badge badge-atraso">${esc(fmtData(x.data))}</span> `:''}<strong>${esc(hora+x.titulo)}</strong>${x.descricao?`<div class="dica" style="margin:3px 0 0">${esc(x.descricao)}</div>`:''}${x.outlook_erro?`<div class="dica" style="color:var(--vermelho);margin:2px 0 0">Outlook: ${esc(x.outlook_erro)}</div>`:''}</div>
+      <div class="rha-acoes">${x.outlook_id?'<span class="dica" style="margin:0" title="Está no Outlook da caixa do RH">Outlook</span>':''}${acaoItemRH(x)}${PERM.rhEditar?`<button class="btn-link" data-rha-feito="${esc(x.id)}">${x.situacao==='feito'?'desfazer':'feito'}</button>`:''}${PERM.rhEditar&&['manual','outlook'].includes(x.tipo)?`<button class="btn-link" data-rha-ed="${esc(x.id)}">editar</button>`:''}</div></div>`;};
+  let h='';
+  if(atrasados.length)h+=`<div class="rha-dia" style="color:var(--vermelho)">Atrasados (passaram do dia sem ser marcados como feitos)</div>`+atrasados.map(item).join('');
+  const porDia={};prox.forEach(x=>(porDia[x.data]=porDia[x.data]||[]).push(x));
+  Object.keys(porDia).sort().forEach(d=>{const dt=new Date(d+'T12:00:00');
+    h+=`<div class="rha-dia${d===hj?' hoje':''}">${d===hj?'Hoje — ':d===somarDias(hj,1)?'Amanhã — ':''}${esc(dt.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'}))}${feriado(d)?' · feriado: '+esc(feriado(d)):''}</div>`+porDia[d].sort((a,b)=>String(a.hora_inicio||'').localeCompare(String(b.hora_inicio||''))).map(item).join('');});
+  box.innerHTML=h||`<p class="vazio">Nada na agenda do RH nos próximos ${rhAgDias} dias.</p>`;
+  box.querySelectorAll('[data-rha-feito]').forEach(b=>b.onclick=()=>marcarFeitoRH(b.dataset.rhaFeito));
+  box.querySelectorAll('[data-rha-ed]').forEach(b=>b.onclick=()=>abrirEventoRH(b.dataset.rhaEd));
+  box.querySelectorAll('[data-rha-ir]').forEach(b=>b.onclick=()=>irItemRH(b.dataset.rhaIr));
+}
+function acaoItemRH(x){
+  if(x.tipo==='documento'||x.tipo==='ferias'||x.tipo==='envio'||x.tipo==='adiantamento'||x.tipo==='folha'||(x.tipo==='experiencia'&&x.funcionario_id))return`<button class="btn-link" data-rha-ir="${esc(x.id)}">abrir</button>`;
+  return'';
+}
+function irItemRH(id){
+  const x=rhAgenda.find(y=>y.id===id);if(!x)return;
+  if(x.tipo==='documento'){const p=String(x.chave||'').split(':');if(p[1]&&todosDocumentos.some(d=>d.id===p[1])){abrirTab('documentos');setTimeout(()=>abrirModalDocumento(p[1]),200);}else abrirTab('documentos');return;}
+  if(x.tipo==='ferias'){rhSub='ferias';renderRH();return;}
+  if(x.tipo==='envio'||x.tipo==='folha'){rhSub='envio';renderRH();return;}
+  if(x.tipo==='adiantamento'){rhSub='vales';renderRH();return;}
+  if(x.tipo==='experiencia'&&x.funcionario_id)abrirFicha(x.funcionario_id);
+}
+async function marcarFeitoRH(id){
+  const x=rhAgenda.find(y=>y.id===id);if(!x)return;
+  const sit=x.situacao==='feito'?'ativo':'feito';
+  const{error}=await sb.from('rh_agenda').update({situacao:sit,atualizado_em:new Date().toISOString()}).eq('id',id);if(erroSB(error))return;
+  x.situacao=sit;x.atualizado_em=new Date().toISOString();renderAgendaRH();enviarEventoRH(id);
+}
+function enviarEventoRH(id){
+  sb.functions.invoke('outlook-agenda',{body:{acao:'rh_enviar',id}}).then(async({data,error})=>{
+    if(error||!data||data.ok===false){const m=await spErro(error,data);const st=$('rha-sync');if(st)st.textContent='Outlook: '+m;return;}
+    const r=await sb.from('rh_agenda').select('*').eq('id',id).maybeSingle();if(r.data){const i=rhAgenda.findIndex(y=>y.id===id);if(i>=0)rhAgenda[i]=r.data;if(rhSub==='agenda')renderAgendaRH();}
+  }).catch(e=>console.warn(e));
+}
+function abrirEventoRH(id){
+  if(!PERM.rhEditar)return;
+  const x=id?rhAgenda.find(y=>y.id===id):null;rhAgEditId=x?x.id:null;
+  $('rhe-titulo-modal').textContent=x?'Compromisso do RH':'Novo compromisso do RH';$('rhe-caixa').textContent=rhAgCaixa||'caixa do RH';
+  $('rhe-titulo').value=x?x.titulo:'';$('rhe-data').value=x?x.data:hojeISO();$('rhe-hi').value=x&&x.hora_inicio?String(x.hora_inicio).slice(0,5):'';$('rhe-hf').value=x&&x.hora_fim?String(x.hora_fim).slice(0,5):'';
+  $('rhe-desc').value=x?(x.descricao||''):'';
+  preencherSelect($('rhe-func'),(todosFuncionarios||[]).filter(f=>f.ativo!==false).map(f=>[f.id,f.nome]),'—');$('rhe-func').value=x&&x.funcionario_id||'';
+  $('rhe-auto').style.display=x&&x.origem==='outlook'?'block':'none';$('rhe-auto').textContent='Este compromisso veio do Outlook (assunto com [RH] ou categoria RH). O que mudar aqui volta para o Outlook.';
+  $('rhe-cancelar-ev').style.display=x?'':'none';
+  abrirModal('modal-rh-evento');setTimeout(()=>$('rhe-titulo').focus(),50);
+}
+async function salvarEventoRH(){
+  const titulo=$('rhe-titulo').value.trim(),data=$('rhe-data').value;
+  if(!titulo||!data){alert('Preencha o assunto e a data.');return;}
+  const hi=$('rhe-hi').value||null,hf=$('rhe-hf').value||null;
+  if(hi&&hf&&hf<hi){alert('O fim está antes do início.');return;}
+  const d={titulo,data,hora_inicio:hi,hora_fim:hi?hf:null,descricao:$('rhe-desc').value.trim()||null,funcionario_id:$('rhe-func').value||null,atualizado_em:new Date().toISOString()};
+  const x=rhAgEditId?rhAgenda.find(y=>y.id===rhAgEditId):null;
+  const r=x?await sb.from('rh_agenda').update(Object.assign(d,x.origem==='outlook'?{origem:'crm'}:{})).eq('id',x.id).select().single()
+    :await sb.from('rh_agenda').insert(Object.assign(d,{tipo:'manual',origem:'crm',situacao:'ativo',criado_por:(meuPerfil&&meuPerfil.nome)||null})).select().single();
+  if(r.error){if(ehFaltaV121(r.error)){alert(MSG_V121);return;}erroSB(r.error);return;}
+  const i=rhAgenda.findIndex(y=>y.id===r.data.id);if(i>=0)rhAgenda[i]=r.data;else rhAgenda.push(r.data);
+  fecharModal('modal-rh-evento');renderAgendaRH();toast('Compromisso salvo — indo para o Outlook');enviarEventoRH(r.data.id);
+}
+async function cancelarEventoRH(){
+  const x=rhAgenda.find(y=>y.id===rhAgEditId);if(!x)return;
+  if(!confirm('Cancelar este compromisso? Ele sai da agenda do RH e do Outlook.'))return;
+  const{error}=await sb.from('rh_agenda').update({situacao:'cancelado',atualizado_em:new Date().toISOString(),origem:'crm'}).eq('id',x.id);if(erroSB(error))return;
+  x.situacao='cancelado';fecharModal('modal-rh-evento');renderAgendaRH();enviarEventoRH(x.id);
+}
+async function mudarCaixaRH(){
+  const v=prompt('E-mail da caixa do Outlook da agenda do RH (o calendário dessa caixa recebe os compromissos e os avisos do RH):',rhAgCaixa||'sulamita@bvek.com.br');
+  if(v==null)return;const e=v.trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){alert('E-mail inválido.');return;}
+  const{error}=await sb.from('rh_config').upsert({chave:'agenda_rh_caixa',valor:e,atualizado_em:new Date().toISOString()},{onConflict:'chave'});if(erroSB(error))return;
+  rhAgCaixa=e;renderAgendaRH();
+  const{data,error:e2}=await sb.functions.invoke('outlook-agenda',{body:{acao:'rh_status'}});
+  if(e2||!data||!data.ok)alert('Caixa salva, mas o Outlook não respondeu: '+await spErro(e2,data)+'\n\nConfira se a caixa existe no Microsoft 365 e se o aplicativo do CRM tem acesso a ela (Calendars.ReadWrite).');
+  else{toast(`Ligado ao calendário "${data.calendario}" de ${data.caixa}`);
+    // os eventos já enviados para a caixa antiga são reenviados para a nova
+    await sb.from('rh_agenda').update({outlook_id:null,outlook_sync_em:null}).eq('origem','crm').not('outlook_id','is',null);
+    await carregarAgendaRH();sincronizarAgendaRH(false);}
+}
+
+/* ---------------- RH → FÉRIAS ---------------- */
+let rhFerias=[],rhFeriasDireito=[],rhFeriasCarregado=false,feV121=true,feFid=null,feEditId=null;
+const SEM_FERIAS=['intermitente','socio','estagio','pj','freela'];
+function funcsComFerias(){return(todosFuncionarios||[]).filter(f=>f.ativo!==false&&f.data_admissao&&!SEM_FERIAS.includes((rhPorFunc(f.id)||{}).tipo_contrato||'clt'));}
+async function carregarFerias(){
+  const[a,b]=await Promise.all([sb.from('ferias').select('*').order('inicio'),sb.from('ferias_direito').select('*')]);
+  if(a.error){feV121=!ehFaltaV121(a.error);if(feV121)console.warn(a.error);rhFerias=[];rhFeriasDireito=[];rhFeriasCarregado=true;return;}
+  feV121=true;rhFerias=a.data||[];rhFeriasDireito=b.error?[]:(b.data||[]);rhFeriasCarregado=true;
+}
+function maisAnos(iso,n){const d=new Date(iso+'T00:00:00');d.setFullYear(d.getFullYear()+n);return isoLocal(d);}
+function diaRetornoFerias(x){return somarDias(x.inicio,Number(x.dias||0));}
+// períodos aquisitivos desde a admissão: 30 dias por 12 meses (ajustável por período — faltas, art. 130)
+function resumoFerias(f){
+  const hj=hojeISO(),per=[];let ini=f.data_admissao;
+  const lanc=rhFerias.filter(x=>x.funcionario_id===f.id&&x.situacao!=='cancelada');
+  while(ini&&ini<=hj&&per.length<60){
+    const fim=somarDias(maisAnos(ini,1),-1),completo=fim<hj,limite=maisAnos(fim,1);
+    const aj=rhFeriasDireito.find(x=>x.funcionario_id===f.id&&x.aquisitivo_ini===ini);
+    let direito=aj?Number(aj.dias_direito):30;
+    if(!completo){// proporcional: 1/12 por mês (fração de 15 dias ou mais conta como mês)
+      let meses=0,m=ini;
+      while(meses<12){const d=new Date(m+'T00:00:00');d.setMonth(d.getMonth()+1);const prox=isoLocal(d);
+        if(somarDias(prox,-1)<=hj){meses++;m=prox;}else{if(diasAte(m)<=-14)meses++;break;}}
+      direito=Math.floor((aj?Number(aj.dias_direito):30)*meses/12);}
+    const usados=lanc.filter(x=>x.aquisitivo_ini===ini).reduce((t,x)=>t+Number(x.dias||0)+Number(x.abono_dias||0),0);
+    const prog=lanc.filter(x=>x.aquisitivo_ini===ini&&x.situacao==='programada');
+    per.push({ini,fim,limite,completo,direito,usados,saldo:Math.max(0,direito-usados),ajuste:aj||null,prog,vencido:completo&&limite<hj&&direito-usados>0});
+    ini=maisAnos(ini,1);
+  }
+  const vencidos=per.filter(p=>p.completo&&p.saldo>0);
+  return{periodos:per,saldoVencido:vencidos.reduce((t,p)=>t+p.saldo,0),proxLimite:vencidos.length?vencidos[0].limite:null,atual:per.find(p=>!p.completo)||null,
+    emFerias:lanc.find(x=>x.inicio<=hj&&diaRetornoFerias(x)>hj)||null,proximas:lanc.filter(x=>x.inicio>hj&&x.situacao==='programada').sort((a,b)=>a.inicio.localeCompare(b.inicio))[0]||null};
+}
+async function renderRHFerias(){
+  const box=$('fe-tabela');if(!box)return;
+  if(!rhFeriasCarregado)await carregarFerias();
+  if(!feV121){box.innerHTML=`<tbody><tr><td class="vazio">${esc(MSG_V121)}</td></tr></tbody>`;return;}
+  const busca=norm($('fe-busca').value),filtro=$('fe-filtro').value,hj=hojeISO();
+  const linhas=filtraEmpresa(funcsComFerias()).filter(f=>!busca||norm(f.nome).includes(busca)).map(f=>({f,r:resumoFerias(f)}))
+    .filter(({r})=>filtro==='todos'||(filtro==='vencidas'&&r.periodos.some(p=>p.vencido))||(filtro==='saldo'&&r.saldoVencido>0)||(filtro==='prazo'&&r.proxLimite&&diasAte(r.proxLimite)<=90)||(filtro==='programadas'&&(r.proximas||r.emFerias)))
+    .sort((a,b)=>String(a.r.proxLimite||'9999').localeCompare(String(b.r.proxLimite||'9999'))||a.f.nome.localeCompare(b.f.nome,'pt-BR'));
+  const todos=funcsComFerias().map(f=>resumoFerias(f));
+  $('fe-kpis').innerHTML=[['Em férias hoje',todos.filter(r=>r.emFerias).length,'#2e7d32'],['Com férias vencidas (em dobro)',todos.filter(r=>r.periodos.some(p=>p.vencido)).length,'#c0392b'],['Prazo para gozar em até 90 dias',todos.filter(r=>r.proxLimite&&diasAte(r.proxLimite)>=0&&diasAte(r.proxLimite)<=90).length,'#e67e22'],['Férias programadas',rhFerias.filter(x=>x.situacao==='programada'&&x.inicio>=hj).length,'#1565c0']]
+    .map(([r,v,c])=>`<div class="kpi" style="--kpi-cor:${c}"><div class="rot">${esc(r)}</div><div class="val">${v}</div></div>`).join('');
+  box.innerHTML=`<thead><tr><th>Funcionário</th><th>Admissão</th><th class="num">Saldo de períodos vencidos</th><th>Prazo para gozar</th><th>Período atual (proporcional)</th><th>Próximas / em férias</th><th></th></tr></thead><tbody>${
+    linhas.length?linhas.map(({f,r})=>{const lim=r.proxLimite,n=lim?diasAte(lim):null,at=r.atual;
+      return`<tr class="clicavel" data-fe="${esc(f.id)}"><td><strong>${esc(f.nome)}</strong>${tagEmpresa(f)}<div class="fe-per">${esc(f.cargo||'')}</div></td><td>${esc(fmtData(f.data_admissao))}</td>
+        <td class="num"><span class="fe-saldo${r.periodos.some(p=>p.vencido)?' fe-vencido':''}">${r.saldoVencido} dia(s)</span></td>
+        <td>${lim?`<span class="${n<0?'fe-vencido':''}">${esc(fmtData(lim))}</span><div class="fe-per">${n<0?'vencido — pagar em dobro':n<=90?`faltam ${n} dias`:`em ${n} dias`}</div>`:'—'}</td>
+        <td>${at?`${at.direito} dia(s) até hoje<div class="fe-per">${esc(fmtData(at.ini))} a ${esc(fmtData(at.fim))}</div>`:'—'}</td>
+        <td>${r.emFerias?`<span class="badge badge-ok">em férias até ${esc(fmtData(somarDias(diaRetornoFerias(r.emFerias),-1)))}</span>`:r.proximas?`${esc(fmtData(r.proximas.inicio))} · ${r.proximas.dias} dias`:'—'}</td>
+        <td>${PERM.rhEditar?`<button class="btn-link" data-fe-lanc="${esc(f.id)}">lançar férias</button>`:''}</td></tr>`;}).join('')
+    :'<tr><td colspan="7" class="vazio">Ninguém neste filtro.</td></tr>'}</tbody>`;
+  box.querySelectorAll('[data-fe]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('[data-fe-lanc]'))return;abrirFerias(tr.dataset.fe);});
+  box.querySelectorAll('[data-fe-lanc]').forEach(b=>b.onclick=()=>abrirFerias(b.dataset.feLanc,true));
+}
+function abrirFerias(fid,lancar){
+  const f=funcPorId(fid);if(!f)return;feFid=fid;feEditId=null;
+  const r=resumoFerias(f);
+  $('fe-m-titulo').textContent='Férias — '+nomeBonito(f.nome);
+  $('fe-m-sub').textContent=`Admissão em ${fmtData(f.data_admissao)}. A cada 12 meses de trabalho (período aquisitivo) a pessoa ganha 30 dias, que precisam ser gozados nos 12 meses seguintes (período concessivo). Faltas injustificadas no período reduzem os dias (art. 130 da CLT): ajuste em "dias de direito".`;
+  $('fe-m-periodos').innerHTML=`<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Período aquisitivo</th><th class="num">Direito</th><th class="num">Tirados / programados</th><th class="num">Saldo</th><th>Gozar até</th><th>Férias lançadas</th></tr></thead><tbody>${
+    r.periodos.slice().reverse().map(p=>{const ls=rhFerias.filter(x=>x.funcionario_id===fid&&x.aquisitivo_ini===p.ini);
+      return`<tr><td>${esc(fmtData(p.ini))} a ${esc(fmtData(p.fim))}${p.completo?'':' <span class="badge badge-cinza">em curso</span>'}</td>
+      <td class="num">${p.direito}${PERM.rhEditar&&p.completo?` <button class="btn-link" data-fe-dir="${esc(p.ini)}" title="Ajustar por faltas injustificadas (art. 130)">ajustar</button>`:''}${p.ajuste?`<div class="fe-per">${esc(p.ajuste.motivo||'ajustado')}</div>`:''}</td>
+      <td class="num">${p.usados}</td><td class="num"><span class="${p.vencido?'fe-vencido':'fe-saldo'}">${p.saldo}</span></td>
+      <td>${p.completo?`<span class="${p.vencido?'fe-vencido':''}">${esc(fmtData(p.limite))}</span>`:'—'}</td>
+      <td>${ls.length?ls.map(x=>`<div><button class="btn-link" data-fe-ed="${esc(x.id)}">${esc(fmtData(x.inicio))} · ${x.dias}d${x.abono_dias?` + ${x.abono_dias} vend.`:''}</button> <span class="badge ${x.situacao==='cancelada'?'badge-cinza':x.situacao==='gozada'?'badge-ok':'badge-hoje'}">${esc(x.situacao)}</span></div>`).join(''):'—'}</td></tr>`;}).join('')
+  }</tbody></table></div>`;
+  $('fe-m-periodos').querySelectorAll('[data-fe-ed]').forEach(b=>b.onclick=()=>editarLancFerias(b.dataset.feEd));
+  $('fe-m-periodos').querySelectorAll('[data-fe-dir]').forEach(b=>b.onclick=()=>ajustarDireitoFerias(b.dataset.feDir));
+  preencherSelect($('fe-per'),r.periodos.slice().reverse().map(p=>[p.ini,`${fmtData(p.ini)} a ${fmtData(p.fim)} — saldo ${p.saldo} dia(s)${p.completo?'':' (em curso: férias antecipadas)'}`]));
+  const alvo=r.periodos.find(p=>p.completo&&p.saldo>0)||r.atual||r.periodos[r.periodos.length-1];if(alvo)$('fe-per').value=alvo.ini;
+  limparFormFerias(alvo);
+  ['fe-salvar','fe-per','fe-ini','fe-dias','fe-abono','fe-sit','fe-obs'].forEach(id=>$(id).disabled=!PERM.rhEditar);
+  abrirModal('modal-ferias');if(lancar)setTimeout(()=>$('fe-ini').focus(),80);
+}
+function limparFormFerias(p){
+  feEditId=null;$('fe-m-form-tit').textContent='Lançar férias';$('fe-ini').value='';$('fe-dias').value=p&&p.saldo?Math.min(30,p.saldo):30;$('fe-abono').value=0;$('fe-sit').value='programada';$('fe-obs').value='';
+  $('fe-excluir').style.display='none';$('fe-novo').style.display='none';previaFerias();
+}
+function novoLancFerias(){const f=funcPorId(feFid);const r=resumoFerias(f);limparFormFerias(r.periodos.find(p=>p.ini===$('fe-per').value));}
+function editarLancFerias(id){
+  const x=rhFerias.find(y=>y.id===id);if(!x)return;feEditId=id;
+  $('fe-m-form-tit').textContent='Alterar férias lançadas';$('fe-per').value=x.aquisitivo_ini;$('fe-ini').value=x.inicio;$('fe-dias').value=x.dias;$('fe-abono').value=x.abono_dias||0;$('fe-sit').value=x.situacao;$('fe-obs').value=x.observacoes||'';
+  $('fe-excluir').style.display=PERM.rhEditar?'':'none';$('fe-novo').style.display=PERM.rhEditar?'':'none';previaFerias();
+}
+function previaFerias(){
+  const ini=$('fe-ini').value,dias=+$('fe-dias').value||0,ab=+$('fe-abono').value||0,box=$('fe-previa');if(!box)return;
+  if(!ini||!dias){box.innerHTML='';return;}
+  const fim=somarDias(ini,dias-1),ret=somarDias(ini,dias),av=[];
+  const w=new Date(ini+'T00:00:00').getDay();
+  if(diasAte(ini)<30&&$('fe-sit').value==='programada')av.push('Começa em menos de 30 dias: o aviso de férias precisa ser dado com 30 dias de antecedência (art. 135).');
+  if(w===5||w===6||(w===4&&feriado(somarDias(ini,1)))||feriado(ini)||feriado(somarDias(ini,1))||feriado(somarDias(ini,2)))av.push('As férias não podem começar nos 2 dias antes de feriado ou do descanso semanal (art. 134, § 3º).');
+  if(dias<5)av.push('Nenhum período pode ter menos de 5 dias (art. 134, § 1º).');
+  if(ab>10)av.push('O abono (venda) é de no máximo 1/3 das férias: 10 dias.');
+  const f=funcPorId(feFid),r=f?resumoFerias(f):null,p=r&&r.periodos.find(x=>x.ini===$('fe-per').value);
+  if(p){const usadoOutros=rhFerias.filter(x=>x.funcionario_id===feFid&&x.aquisitivo_ini===p.ini&&x.situacao!=='cancelada'&&x.id!==feEditId).reduce((t,x)=>t+x.dias+(x.abono_dias||0),0);
+    if(usadoOutros+dias+ab>p.direito)av.push(`Passa do direito do período: ${p.direito} dia(s), já lançados ${usadoOutros}.`);
+    const partes=rhFerias.filter(x=>x.funcionario_id===feFid&&x.aquisitivo_ini===p.ini&&x.situacao!=='cancelada'&&x.id!==feEditId);
+    if(partes.length>=3)av.push('As férias podem ser divididas em no máximo 3 períodos (art. 134, § 1º).');
+    if(partes.length&&!partes.some(x=>x.dias>=14)&&dias<14)av.push('Um dos períodos precisa ter pelo menos 14 dias (art. 134, § 1º).');}
+  box.innerHTML=`<div class="info-box" style="display:block;line-height:1.5">De <strong>${esc(fmtData(ini))}</strong> a <strong>${esc(fmtData(fim))}</strong> · retorno em <strong>${esc(fmtData(ret))}</strong>. Pagar (com 1/3) até <strong>${esc(fmtData(somarDias(ini,-2)))}</strong> · avisar por escrito até <strong>${esc(fmtData(somarDias(ini,-30)))}</strong>.${av.length?`<div style="color:var(--vermelho);margin-top:6px">${av.map(esc).join('<br>')}</div>`:''}</div>`;
+}
+async function salvarFerias(){
+  if(!PERM.rhEditar)return;
+  const ini=$('fe-ini').value,dias=Math.round(+$('fe-dias').value||0),ab=Math.round(+$('fe-abono').value||0),per=$('fe-per').value;
+  if(!per||!ini||!dias){alert('Preencha o período aquisitivo, o primeiro dia e os dias de férias.');return;}
+  if(dias<1||dias>30||ab<0||ab>10){alert('Dias de férias: 1 a 30; dias vendidos: 0 a 10.');return;}
+  const d={funcionario_id:feFid,aquisitivo_ini:per,inicio:ini,dias,abono_dias:ab,situacao:$('fe-sit').value,observacoes:$('fe-obs').value.trim()||null,atualizado_em:new Date().toISOString()};
+  const r=feEditId?await sb.from('ferias').update(d).eq('id',feEditId):await sb.from('ferias').insert(Object.assign(d,{criado_por:(meuPerfil&&meuPerfil.nome)||null}));
+  if(r.error){if(ehFaltaV121(r.error)){alert(MSG_V121);return;}erroSB(r.error);return;}
+  await carregarFerias();toast('Férias salvas — os avisos entram na agenda do RH');rhAgAutoFeito=false;
+  abrirFerias(feFid);renderRHFerias();
+}
+async function excluirFerias(){
+  if(!feEditId||!confirm('Excluir este lançamento de férias? (Para registrar que não vão mais acontecer, prefira a situação "Cancelada".)'))return;
+  const{error}=await sb.from('ferias').delete().eq('id',feEditId);if(erroSB(error))return;
+  await carregarFerias();rhAgAutoFeito=false;abrirFerias(feFid);renderRHFerias();
+}
+async function ajustarDireitoFerias(ini){
+  const f=funcPorId(feFid),p=resumoFerias(f).periodos.find(x=>x.ini===ini);if(!p)return;
+  const v=prompt(`Dias de direito no período ${fmtData(p.ini)} a ${fmtData(p.fim)}.\n\nArt. 130 da CLT (faltas injustificadas no período): até 5 faltas = 30 dias; 6 a 14 = 24; 15 a 23 = 18; 24 a 32 = 12; mais de 32 = perde as férias (0).`,String(p.direito));
+  if(v==null)return;const n=Math.round(+v);if(!(n>=0&&n<=30)){alert('Informe de 0 a 30.');return;}
+  const motivo=n===30?null:prompt('Motivo (ex.: 8 faltas injustificadas):','')||'faltas injustificadas';
+  const r=n===30?await sb.from('ferias_direito').delete().eq('funcionario_id',feFid).eq('aquisitivo_ini',ini)
+    :await sb.from('ferias_direito').upsert({funcionario_id:feFid,aquisitivo_ini:ini,dias_direito:n,motivo,atualizado_em:new Date().toISOString()},{onConflict:'funcionario_id,aquisitivo_ini'});
+  if(erroSB(r.error))return;await carregarFerias();abrirFerias(feFid);renderRHFerias();
+}
+
+/* ---------------- CRONOGRAMA FÍSICO-FINANCEIRO (Gantt) ---------------- */
+let ffPid=null,ffReg=null,ffT=[],ffMudou=false,ffV121=true,ffTodos=null;
+const ffUid=()=>'t'+Math.random().toString(36).slice(2,9);
+function ffUtil(iso,sab){const w=new Date(iso+'T00:00:00').getDay();return w!==0&&(w!==6||sab)&&!feriado(iso);}
+function ffProxUtil(iso,sab){let d=iso;for(let i=0;i<400&&!ffUtil(d,sab);i++)d=somarDias(d,1);return d;}
+function ffSomaUteis(iso,n,sab){let d=ffProxUtil(iso,sab),k=1;while(k<n){d=somarDias(d,1);if(ffUtil(d,sab))k++;}return d;} // n-ésimo dia útil a partir de iso (1 = o próprio)
+function ffUteisEntre(a,b,sab){let n=0,d=a;while(d<=b&&n<5000){if(ffUtil(d,sab))n++;d=somarDias(d,1);}return Math.max(1,n);}
+// recalcula datas (predecessoras: término → início) e as etapas pelos serviços
+function ffRecalc(){
+  const sab=!!ffReg.sabado,porId=new Map(ffT.map(t=>[t.id,t]));
+  for(let volta=0;volta<ffT.length+2;volta++){let mudou=false;
+    ffT.forEach(t=>{if(t.nivel===1&&ffFilhos(t).length)return;
+      let ini=t.inicio||ffReg.inicio;
+      (t.pred||[]).forEach(pid=>{const p=porId.get(pid);if(p&&p.fim){const dep=ffProxUtil(somarDias(p.fim,1),sab);if(dep>ini)ini=dep;}});
+      ini=ffProxUtil(ini,sab);const fim=ffSomaUteis(ini,Math.max(1,Math.round(t.dur||1)),sab);
+      if(t.inicio!==ini||t.fim!==fim){t.inicio=ini;t.fim=fim;mudou=true;}});
+    ffT.filter(t=>t.nivel===1).forEach(e=>{const fs=ffFilhos(e);if(!fs.length)return;
+      const ini=fs.map(x=>x.inicio).sort()[0],fim=fs.map(x=>x.fim).sort().pop(),val=fs.reduce((s,x)=>s+Number(x.valor||0),0);
+      const pct=val?fs.reduce((s,x)=>s+Number(x.valor||0)*Number(x.pct||0),0)/val:fs.reduce((s,x)=>s+Number(x.pct||0),0)/fs.length;
+      if(e.inicio!==ini||e.fim!==fim){e.inicio=ini;e.fim=fim;mudou=true;}e.valor=Math.round(val*100)/100;e.pct=Math.round(pct);e.dur=ffUteisEntre(ini,fim,sab);});
+    if(!mudou)break;}
+}
+// serviços de uma etapa = linhas de nível 2 logo abaixo dela
+function ffFilhos(e){const i=ffT.indexOf(e),r=[];for(let j=i+1;j<ffT.length&&ffT[j].nivel===2;j++)r.push(ffT[j]);return r;}
+const ffFolhas=()=>ffT.filter(t=>t.nivel===2||!ffFilhos(t).length);
+async function carregarFisFinTodos(){
+  const r=await sb.from('cronogramas_fisfin').select('*');
+  if(r.error){ffV121=!ehFaltaV121(r.error);if(ffV121)console.warn(r.error);ffTodos=[];return;}
+  ffV121=true;ffTodos=r.data||[];
+}
+async function abrirFisFin(pid){
+  if(!PERM.verLucro||!pid)return;
+  await carregarFisFinTodos();
+  if(!ffV121){alert(MSG_V121);return;}
+  ffPid=pid;const p=todosProjetos.find(x=>x.id===pid)||{};
+  $('ff-sub').textContent=projetoRotulo(p)+' — prazos em dias úteis (segunda a sexta, sem feriados). Mude datas, durações, ligações entre serviços e o andamento; o gráfico e o desembolso mensal acompanham.';
+  const reg=ffTodos.find(x=>x.projeto_id===pid);
+  ffReg=reg?JSON.parse(JSON.stringify(reg)):{id:null,projeto_id:pid,card_id:null,inicio:ffProxUtil(hojeISO(),false),sabado:false,tarefas:[],origem:'manual'};
+  ffT=(ffReg.tarefas||[]).map(t=>Object.assign({pred:[],pct:0,valor:0},t));ffMudou=false;
+  $('ff-inicio').value=ffReg.inicio;$('ff-sabado').checked=!!ffReg.sabado;$('ff-excluir').style.display=reg?'':'none';
+  abrirModal('modal-fisfin');
+  if(!ffT.length){await sugerirFisFin(true);}else{ffRecalc();renderFisFin();}
+}
+function ffAviso(html){const b=$('ff-aviso');b.style.display=html?'block':'none';b.innerHTML=html||'';}
+// prazo da proposta em dias úteis
+function ffPrazoUteis(card){
+  const q=Number(card&&card.prazo_execucao_meses||0),u=card&&card.prazo_execucao_unidade||'meses';
+  if(q)return u==='dias'?Math.max(1,Math.round(q*5/7)):u==='semanas'?q*5:q*22;
+  const o=card&&card.orcamento,c=o&&(o.cab||o.cabecalho||o);const du=c&&Number(c.du||c.dias_uteis||0);
+  return du>0?du:22;
+}
+async function sugerirFisFin(automatico){
+  if(!automatico&&ffT.length&&!confirm('Montar de novo a sugestão pela proposta? O cronograma atual (datas, ligações e andamento) será substituído.'))return;
+  const pid=ffPid,cards=cardsBaseContrato(pid),card=cards[0]||todosCards.filter(c=>c.projeto_id===pid).sort((a,b)=>String(b.criado_em||'').localeCompare(String(a.criado_em||'')))[0]||null;
+  let its=[];
+  if(card){const r=await lerItens(card.id);its=(r.data||[]).map(x=>typeof x==='string'?JSON.parse(x):x).sort((a,b)=>String(a.item||'').localeCompare(String(b.item||''),'pt-BR',{numeric:true}));}
+  const sab=!!ffReg.sabado,total=ffPrazoUteis(card);
+  if(card&&card.aceite_em&&!ffT.length)ffReg.inicio=ffProxUtil(String(card.aceite_em).slice(0,10)>hojeISO()?String(card.aceite_em).slice(0,10):hojeISO(),sab);
+  // etapas e serviços da planilha da proposta
+  const etapas=[];let atual=null;
+  its.forEach(i=>{const it=String(i.item||'').trim(),vt=Number(i.valor_total||0);
+    if(it&&!it.includes('.')){atual={nome:String(i.descricao||'Etapa '+it).trim(),servicos:[],valor:vt};etapas.push(atual);}
+    else if(vt>0||String(i.descricao||'').trim()){if(!atual){atual={nome:'SERVIÇOS',servicos:[],valor:0};etapas.push(atual);}atual.servicos.push({nome:String(i.descricao||'Serviço').trim().split('\n')[0].slice(0,140),valor:vt});}});
+  etapas.forEach(e=>{if(e.servicos.length)e.valor=e.servicos.reduce((s,x)=>s+x.valor,0);else if(e.valor)e.servicos=[];});
+  ffT=[];
+  if(!etapas.length){
+    ffT.push({id:ffUid(),nivel:1,nome:'MOBILIZAÇÃO',dur:2,pred:[],pct:0,valor:0},{id:ffUid(),nivel:1,nome:'EXECUÇÃO DOS SERVIÇOS',dur:Math.max(1,total-3),pred:[],pct:0,valor:0},{id:ffUid(),nivel:1,nome:'DESMOBILIZAÇÃO E ENTREGA',dur:1,pred:[],pct:0,valor:0});
+    ffT[1].pred=[ffT[0].id];ffT[2].pred=[ffT[1].id];
+    ffAviso(card?'A proposta deste contrato não tem planilha de itens: montei uma sugestão simples. Ajuste as etapas e os valores.':'Este contrato não tem proposta fechada ligada: montei uma sugestão simples. Ajuste as etapas, as durações e os valores (ou importe do MS Project).');
+  }else{
+    // etapas de apoio (mobilização, documentação, seguros) no começo; mão de obra e materiais acompanham a obra toda; o resto em sequência
+    const tipo=n=>/MOBILIZ|TRANSPORTE|DOCUMENT|SEGURO|LICEN|ART\b|CANTEIRO|PRELIMIN/i.test(n)?'inicio':/EQUIPE|M[ÃA]O DE OBRA|MATERIA|EQUIPAMENTO|ADMINISTRA/i.test(n)?'toda':/DESMOBILIZ|LIMPEZA FINAL|ENTREGA/i.test(n)?'fim':'seq';
+    const seq=etapas.filter(e=>tipo(e.nome)==='seq'),totSeq=seq.reduce((s,e)=>s+(e.valor||0),0)||seq.length||1;
+    const durIni=Math.max(1,Math.min(5,Math.round(total*0.08))),durFim=Math.max(1,Math.min(3,Math.round(total*0.05)));
+    const durSeqTot=Math.max(seq.length,total-(etapas.some(e=>tipo(e.nome)==='inicio')?durIni:0)-(etapas.some(e=>tipo(e.nome)==='fim')?durFim:0));
+    let ultimo=null;const ids={};
+    const ordem=[...etapas.filter(e=>tipo(e.nome)==='inicio'),...etapas.filter(e=>tipo(e.nome)==='toda'),...seq,...etapas.filter(e=>tipo(e.nome)==='fim')];
+    let primeiroSeq=null;
+    ordem.forEach(e=>{const tp=tipo(e.nome),eid=ffUid();ids[e.nome]=eid;
+      let durE=tp==='inicio'?durIni:tp==='fim'?durFim:tp==='toda'?total:Math.max(1,Math.round(durSeqTot*((e.valor||1)/totSeq)));
+      const predE=tp==='seq'?(ultimo?[ultimo]:[]):tp==='fim'?(ultimo?[ultimo]:[]):[];
+      ffT.push({id:eid,nivel:1,nome:e.nome.toUpperCase(),dur:durE,pred:e.servicos.length?[]:predE,pct:0,valor:e.servicos.length?0:Math.round((e.valor||0)*100)/100});
+      if(e.servicos.length){
+        const totS=e.servicos.reduce((s,x)=>s+(x.valor||0),0)||e.servicos.length;let antS=null;
+        e.servicos.forEach((s,k)=>{const sid=ffUid();
+          const paralelo=tp==='toda'||tp==='inicio';
+          const d=paralelo?durE:Math.max(1,Math.round(durE*((s.valor||1)/totS)));
+          const pred=paralelo?(tp==='toda'&&primeiroSeq===null&&ultimo&&k===0?[]:[]):(antS?[antS]:(predE));
+          ffT.push({id:sid,nivel:2,nome:s.nome,dur:d,pred,pct:0,valor:Math.round((s.valor||0)*100)/100});
+          if(!paralelo)antS=sid;});
+        if(tp==='seq'||tp==='fim')ultimo=antS||ultimo;
+        if(tp==='inicio'&&!ultimo)ultimo=ffT.filter(x=>x.nivel===2).slice(-1)[0].id;
+      }else if(tp==='seq'||tp==='fim'||(tp==='inicio'&&!ultimo))ultimo=eid;
+      if(tp==='seq'&&!primeiroSeq)primeiroSeq=eid;
+    });
+    const tot=etapas.reduce((s,e)=>s+(e.valor||0),0);
+    ffAviso(`Sugestão montada pela proposta <strong>${esc(card.numero||card.titulo||'')}</strong>: ${etapas.length} etapa(s), prazo de ${total} dias úteis${card.prazo_execucao_meses?' (prazo de execução da proposta)':''}, R$ ${esc(fmtMoeda(tot))}. A duração de cada etapa é proporcional ao valor dela; mobilização, documentação e seguros ficam no começo e a mão de obra e os materiais acompanham a obra toda. <strong>Confira e ajuste</strong> antes de salvar.`);
+  }
+  ffReg.card_id=card?card.id:null;ffReg.origem='sugestao';ffMudou=true;
+  ffRecalc();renderFisFin();
+}
+function ffMudouInicio(){const v=$('ff-inicio').value;if(!v)return;const ant=ffReg.inicio;ffReg.inicio=v;
+  // tarefas sem ligação que começavam no início antigo andam junto
+  const desl=ffUteisEntre(ant<v?ant:v,ant<v?v:ant,!!ffReg.sabado)-1;ffT.forEach(t=>{if(!(t.pred||[]).length&&t.inicio){t.inicio=ant<v?ffSomaUteis(t.inicio,desl+1,!!ffReg.sabado):t.inicio<=v?v:t.inicio;}});
+  ffMudou=true;ffRecalc();renderFisFin();}
+function ffMudouSabado(){ffReg.sabado=$('ff-sabado').checked;ffMudou=true;ffRecalc();renderFisFin();}
+function ffNovaLinha(nivel){
+  const t={id:ffUid(),nivel,nome:nivel===1?'NOVA ETAPA':'Novo serviço',dur:5,pred:[],pct:0,valor:0,inicio:ffReg.inicio};
+  if(nivel===2&&!ffT.some(x=>x.nivel===1))ffT.push({id:ffUid(),nivel:1,nome:'SERVIÇOS',dur:5,pred:[],pct:0,valor:0,inicio:ffReg.inicio});
+  ffT.push(t);ffMudou=true;ffRecalc();renderFisFin();
+  setTimeout(()=>{const i=document.querySelector(`[data-ff-nome="${t.id}"]`);if(i){i.focus();i.select();}},50);
+}
+function ffEscalaDias(){
+  const datas=ffT.filter(t=>t.inicio&&t.fim);if(!datas.length)return[];
+  let a=datas.map(t=>t.inicio).sort()[0],b=datas.map(t=>t.fim).sort().pop();
+  const esc_=$('ff-escala').value;
+  if(esc_==='semana'){const w=new Date(a+'T00:00:00').getDay();a=somarDias(a,-((w+6)%7));}
+  if(esc_==='mes')a=a.slice(0,8)+'01';
+  const l=[];let d=a;
+  while(d<=b&&l.length<800){const prox=esc_==='dia'?somarDias(d,1):esc_==='semana'?somarDias(d,7):(()=>{const x=new Date(d+'T00:00:00');x.setMonth(x.getMonth()+1);return isoLocal(x);})();l.push([d,somarDias(prox,-1)]);d=prox;}
+  return l;
+}
+function renderFisFin(){
+  const box=$('ff-gantt'),cols=ffEscalaDias(),hj=hojeISO(),escala=$('ff-escala').value;
+  const nomes=new Map(ffT.map((t,i)=>[t.id,i+1]));
+  const cab=cols.map(([a])=>{const d=new Date(a+'T00:00:00');return`<th class="ff-mes" title="${esc(fmtData(a))}">${escala==='dia'?d.getDate():escala==='semana'?esc(fmtData(a).slice(0,5)):esc(MESES_PT[d.getMonth()].slice(0,3)+'/'+String(d.getFullYear()).slice(2))}</th>`;}).join('');
+  const linha=(t,i)=>{const et=t.nivel===1,temF=et&&ffFilhos(t).length;
+    const barras=cols.map(([a,b])=>{const fds=escala==='dia'&&!ffUtil(a,!!ffReg.sabado),cobre=t.inicio&&t.fim&&t.inicio<=b&&t.fim>=a;
+      const hoje=hj>=a&&hj<=b?' hoje':'';
+      if(!cobre)return`<td class="ff-g${fds?' fds':''}${hoje}"></td>`;
+      const durTot=ffUteisEntre(t.inicio,t.fim,!!ffReg.sabado),feito=t.inicio<=b&&ffUteisEntre(t.inicio,b<t.fim?b:t.fim,!!ffReg.sabado)<=durTot*(Number(t.pct||0)/100)+0.01;
+      return`<td class="ff-g${fds?' fds':''}${hoje}" title="${esc(t.nome)}: ${esc(fmtData(t.inicio))} a ${esc(fmtData(t.fim))} · ${t.pct||0}% feito"><div class="ff-bar${et?' etapa':''}${feito&&!et?' feito':''}${t.inicio>=a?' ini':''}${t.fim<=b?' fim':''}"></div></td>`;}).join('');
+    const predTxt=(t.pred||[]).map(p=>nomes.get(p)).filter(Boolean).join(';');
+    return`<tr class="${et?'ff-etapa':''}" data-ff-linha="${esc(t.id)}">
+      <td class="ff-fixa" style="width:34px;text-align:right">${i+1}</td>
+      <td class="ff-fixa ff-nome" style="left:34px;padding-left:${et?4:20}px"><input data-ff-nome="${esc(t.id)}" value="${esc(t.nome)}"></td>
+      <td><input type="date" data-ff-ini="${esc(t.id)}" value="${esc(t.inicio||'')}" ${temF?'disabled':''} style="width:118px"></td>
+      <td><input type="number" min="1" data-ff-dur="${esc(t.id)}" value="${esc(t.dur||1)}" ${temF?'disabled':''} style="width:56px" title="dias úteis"></td>
+      <td>${esc(fmtData(t.fim||''))}</td>
+      <td><input data-ff-pred="${esc(t.id)}" value="${esc(predTxt)}" ${temF?'disabled':''} style="width:60px" placeholder="nº" title="Número(s) da(s) linha(s) que precisam terminar antes (separe com ;)"></td>
+      <td><input type="number" min="0" max="100" data-ff-pct="${esc(t.id)}" value="${esc(t.pct||0)}" ${temF?'disabled':''} style="width:52px"></td>
+      <td><input data-ff-val="${esc(t.id)}" value="${esc(fmtMoeda(t.valor||0))}" ${temF?'disabled':''} style="width:100px;text-align:right"></td>
+      <td style="white-space:nowrap"><button class="btn-link" data-ff-sobe="${esc(t.id)}" title="Subir">↑</button><button class="btn-link" data-ff-desce="${esc(t.id)}" title="Descer">↓</button><button class="btn-link" data-ff-nivel="${esc(t.id)}" title="${et?'Virar serviço':'Virar etapa'}">${et?'→':'←'}</button><button class="btn-link" style="color:var(--vermelho)" data-ff-tira="${esc(t.id)}" title="Tirar">×</button></td>
+      ${barras}</tr>`;};
+  box.innerHTML=ffT.length?`<table class="ff-tab"><thead><tr><th class="ff-fixa">#</th><th class="ff-fixa ff-nome" style="left:34px">Etapa / serviço</th><th>Início</th><th>Dias úteis</th><th>Término</th><th>Depende de</th><th>% feito</th><th>Valor (R$)</th><th></th>${cab}</tr></thead><tbody>${ffT.map(linha).join('')}</tbody></table>`
+    :'<p class="vazio" style="padding:16px">Sem etapas. Use "Sugerir pela proposta", "+ Etapa" ou importe do MS Project.</p>';
+  const num=s=>Number(String(s).replace(/\./g,'').replace(',','.'))||0;
+  const ach=id=>ffT.find(x=>x.id===id);
+  const mexe=(fn)=>{ffMudou=true;fn();ffRecalc();renderFisFin();};
+  box.querySelectorAll('[data-ff-nome]').forEach(i=>i.onchange=()=>{const t=ach(i.dataset.ffNome);t.nome=i.value.trim()||t.nome;ffMudou=true;});
+  box.querySelectorAll('[data-ff-ini]').forEach(i=>i.onchange=()=>mexe(()=>{const t=ach(i.dataset.ffIni);t.inicio=i.value||t.inicio;if((t.pred||[]).length&&confirm('Este serviço depende de outro. Tirar a ligação para valer a data digitada?'))t.pred=[];}));
+  box.querySelectorAll('[data-ff-dur]').forEach(i=>i.onchange=()=>mexe(()=>{ach(i.dataset.ffDur).dur=Math.max(1,Math.round(+i.value||1));}));
+  box.querySelectorAll('[data-ff-pct]').forEach(i=>i.onchange=()=>mexe(()=>{ach(i.dataset.ffPct).pct=Math.min(100,Math.max(0,Math.round(+i.value||0)));}));
+  box.querySelectorAll('[data-ff-val]').forEach(i=>i.onchange=()=>mexe(()=>{ach(i.dataset.ffVal).valor=Math.round(num(i.value)*100)/100;}));
+  box.querySelectorAll('[data-ff-pred]').forEach(i=>i.onchange=()=>mexe(()=>{const t=ach(i.dataset.ffPred),me=ffT.indexOf(t)+1;
+    t.pred=i.value.split(/[;,\s]+/).map(Number).filter(n=>n>0&&n<=ffT.length&&n!==me).map(n=>ffT[n-1]).filter(p=>!(p.nivel===1&&ffFilhos(p).includes(t))).map(p=>p.id);}));
+  box.querySelectorAll('[data-ff-sobe]').forEach(b=>b.onclick=()=>mexe(()=>{const i=ffT.findIndex(x=>x.id===b.dataset.ffSobe);if(i>0)[ffT[i-1],ffT[i]]=[ffT[i],ffT[i-1]];}));
+  box.querySelectorAll('[data-ff-desce]').forEach(b=>b.onclick=()=>mexe(()=>{const i=ffT.findIndex(x=>x.id===b.dataset.ffDesce);if(i<ffT.length-1)[ffT[i+1],ffT[i]]=[ffT[i],ffT[i+1]];}));
+  box.querySelectorAll('[data-ff-nivel]').forEach(b=>b.onclick=()=>mexe(()=>{const t=ach(b.dataset.ffNivel);t.nivel=t.nivel===1?2:1;}));
+  box.querySelectorAll('[data-ff-tira]').forEach(b=>b.onclick=()=>{const t=ach(b.dataset.ffTira);const fs=t.nivel===1?ffFilhos(t):[];
+    if(!confirm(fs.length?`Tirar a etapa "${t.nome}" e os ${fs.length} serviço(s) dela?`:`Tirar "${t.nome}"?`))return;
+    const fora=new Set([t.id,...fs.map(x=>x.id)]);mexe(()=>{ffT=ffT.filter(x=>!fora.has(x.id));ffT.forEach(x=>x.pred=(x.pred||[]).filter(p=>!fora.has(p)));});});
+  renderFisFinFinanceiro();
+}
+// desembolso previsto por mês (valor de cada serviço espalhado pelos dias úteis dele) × medições do contrato
+function ffMensal(tarefas,sab){
+  const m={};
+  tarefas.forEach(t=>{const v=Number(t.valor||0);if(!v||!t.inicio||!t.fim)return;const n=ffUteisEntre(t.inicio,t.fim,sab);
+    let d=t.inicio;while(d<=t.fim){if(ffUtil(d,sab)){const k=d.slice(0,7);m[k]=(m[k]||0)+v/n;}d=somarDias(d,1);}});
+  return m;
+}
+async function renderFisFinFinanceiro(){
+  const box=$('ff-fin');if(!box)return;
+  const folhas=ffFolhas(),total=folhas.reduce((s,t)=>s+Number(t.valor||0),0),sab=!!ffReg.sabado;
+  const prev=ffMensal(folhas,sab);
+  const fis=total?folhas.reduce((s,t)=>s+Number(t.valor||0)*Number(t.pct||0)/100,0):0;
+  let med={};try{const r=await sb.from('medicoes').select('periodo_fim,valor').eq('projeto_id',ffPid);(r.data||[]).forEach(x=>{const k=String(x.periodo_fim||'').slice(0,7);if(k)med[k]=(med[k]||0)+Number(x.valor||0);});}catch(e){}
+  const meses=[...new Set([...Object.keys(prev),...Object.keys(med)])].sort();
+  const hjM=hojeISO().slice(0,7);let ac=0,acM=0;
+  const linhas=meses.map(k=>{ac+=prev[k]||0;acM+=med[k]||0;return{k,p:prev[k]||0,pa:ac,m:med[k]||0,ma:acM};});
+  const prevAteHoje=linhas.filter(l=>l.k<=hjM).reduce((s,l)=>s+l.p,0);
+  const R=v=>'R$ '+fmtMoeda(v),P=v=>total?String(Math.round(v/total*1000)/10).replace('.',',')+'%':'—';
+  // curva S (previsto × medido acumulado)
+  const W=760,H=180,n=Math.max(1,linhas.length),x=i=>30+i*(W-50)/Math.max(1,n-1),y=v=>H-24-(total?v/total:0)*(H-40);
+  const curva=(c,f)=>linhas.map((l,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(f(l)).toFixed(1)}`).join('');
+  const svg=linhas.length?`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;background:#fff;border:1px solid var(--borda);border-radius:10px">
+    ${[0,25,50,75,100].map(p=>`<line x1="30" x2="${W-20}" y1="${y(total*p/100)}" y2="${y(total*p/100)}" stroke="#eef0f3"/><text x="2" y="${y(total*p/100)+4}" font-size="10" fill="#888">${p}%</text>`).join('')}
+    <path d="${curva('#4f86c6',l=>l.pa)}" fill="none" stroke="#4f86c6" stroke-width="2.5"/>
+    ${Object.keys(med).length?`<path d="${curva('#2e7d32',l=>l.ma)}" fill="none" stroke="#2e7d32" stroke-width="2.5" stroke-dasharray="5 3"/>`:''}
+    ${linhas.map((l,i)=>`<text x="${x(i)}" y="${H-6}" font-size="10" fill="#666" text-anchor="middle">${esc(MESES_PT[+l.k.slice(5)-1].slice(0,3))}/${l.k.slice(2,4)}</text>`).join('')}
+  </svg><div class="gc-leg"><span><i style="background:#4f86c6"></i>Previsto acumulado (curva S)</span>${Object.keys(med).length?'<span><i style="background:#2e7d32"></i>Medido acumulado (Medições do contrato)</span>':''}</div>`:'';
+  box.innerHTML=`<h3 style="margin:6px 0 8px">Físico-financeiro</h3>
+    <div class="kpis"><div class="kpi"><div class="rot">Valor total</div><div class="val">${R(total)}</div></div>
+    <div class="kpi"><div class="rot">Previsto até este mês</div><div class="val">${R(prevAteHoje)}</div><div class="sub">${P(prevAteHoje)} da obra</div></div>
+    <div class="kpi"><div class="rot">Físico realizado (% feito)</div><div class="val">${P(fis)}</div><div class="sub">${R(fis)}</div></div>
+    ${Object.keys(med).length?`<div class="kpi"><div class="rot">Medido até agora</div><div class="val">${R(acM)}</div><div class="sub">${P(acM)}</div></div>`:''}</div>
+    ${svg}
+    <div class="tabela-wrap" style="margin-top:10px"><table class="tabela"><thead><tr><th>Mês</th><th class="num">Previsto no mês</th><th class="num">%</th><th class="num">Previsto acumulado</th><th class="num">% acumulado</th>${Object.keys(med).length?'<th class="num">Medido no mês</th><th class="num">Medido acumulado</th>':''}</tr></thead><tbody>${
+      linhas.map(l=>`<tr${l.k===hjM?' style="font-weight:700"':''}><td>${esc(MESES_PT[+l.k.slice(5)-1])}/${l.k.slice(0,4)}</td><td class="num">${R(l.p)}</td><td class="num">${P(l.p)}</td><td class="num">${R(l.pa)}</td><td class="num">${P(l.pa)}</td>${Object.keys(med).length?`<td class="num">${l.m?R(l.m):'—'}</td><td class="num">${R(l.ma)}</td>`:''}</tr>`).join('')||'<tr><td colspan="7" class="vazio">Informe os valores das etapas/serviços.</td></tr>'}</tbody></table></div>`;
+}
+async function salvarFisFin(fechar){
+  ffRecalc();
+  const d={projeto_id:ffPid,card_id:ffReg.card_id||null,inicio:ffReg.inicio,sabado:!!ffReg.sabado,tarefas:ffT,origem:ffReg.origem||'manual',
+    msp_importado_em:ffReg.msp_importado_em||null,atualizado_por:(meuPerfil&&meuPerfil.nome)||null,atualizado_em:new Date().toISOString()};
+  const r=await sb.from('cronogramas_fisfin').upsert(d,{onConflict:'projeto_id'}).select().single();
+  if(r.error){if(ehFaltaV121(r.error)){alert(MSG_V121);return false;}erroSB(r.error);return false;}
+  ffReg=JSON.parse(JSON.stringify(r.data));ffMudou=false;$('ff-excluir').style.display='';
+  const i=(ffTodos||[]).findIndex(x=>x.projeto_id===ffPid);if(i>=0)ffTodos[i]=r.data;else(ffTodos=ffTodos||[]).push(r.data);
+  toast('Cronograma físico-financeiro salvo');if(fechar)fecharModal('modal-fisfin');
+  if($('modal-fisfin-geral').classList.contains('aberto'))renderFisFinGeral();
+  return true;
+}
+function fecharFisFin(){if(ffMudou&&!confirm('Fechar sem salvar as mudanças do cronograma?'))return;ffMudou=false;fecharModal('modal-fisfin');}
+async function excluirFisFin(){
+  if(!ffReg||!ffReg.id||!confirm('Excluir o cronograma físico-financeiro deste contrato?'))return;
+  const{error}=await sb.from('cronogramas_fisfin').delete().eq('id',ffReg.id);if(erroSB(error))return;
+  ffTodos=(ffTodos||[]).filter(x=>x.id!==ffReg.id);ffMudou=false;fecharModal('modal-fisfin');toast('Cronograma excluído');
+  if($('modal-fisfin-geral').classList.contains('aberto'))renderFisFinGeral();
+}
+function imprimirFisFin(){
+  const p=todosProjetos.find(x=>x.id===ffPid)||{},emp=empresaPorId(p.empresa_id);
+  const w=window.open('','_blank');if(!w){alert('Libere as janelas do navegador para imprimir.');return;}
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.codigo||'')}-CRONOGRAMA FISICO-FINANCEIRO</title><style>body{font-family:Calibri,Arial,sans-serif;color:#222;margin:18px}h1{font-size:18px;margin:0}p{margin:2px 0 10px;color:#555;font-size:12px}
+    .ff-tab{border-collapse:collapse;font-size:10px;width:100%}.ff-tab th,.ff-tab td{border:1px solid #e3e6ea;padding:2px 4px;white-space:nowrap}.ff-tab input{border:0;font:inherit;background:transparent;width:100%}.ff-tab button{display:none}
+    .ff-tab tr.ff-etapa td{background:#f3f6fa;font-weight:700}.ff-g{padding:0!important;min-width:12px;position:relative}.ff-bar{position:absolute;top:3px;bottom:3px;left:0;right:0;background:#4f86c6;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ff-bar.etapa{background:#1E3A5F}.ff-bar.feito{background:#2e7d32}
+    .kpis{display:flex;gap:10px;margin:10px 0}.kpi{border:1px solid #ddd;border-radius:8px;padding:6px 10px}.kpi .rot{font-size:11px;color:#666}.kpi .val{font-weight:700}.tabela{border-collapse:collapse;font-size:11px}.tabela th,.tabela td{border:1px solid #e3e6ea;padding:3px 6px}.num{text-align:right}.gc-leg span{margin-right:12px;font-size:11px}.gc-leg i{display:inline-block;width:10px;height:10px;margin-right:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    @page{size:A4 landscape;margin:10mm}</style></head><body><h1>Cronograma físico-financeiro — ${esc(p.codigo||'')} ${esc(p.nome||'')}</h1><p>${esc(emp?emp.nome:'')} · início ${esc(fmtData(ffReg.inicio))} · emitido em ${esc(fmtData(hojeISO()))}</p>${$('ff-gantt').innerHTML}${$('ff-fin').innerHTML}</body></html>`);
+  w.document.close();
+  w.document.querySelectorAll('input').forEach((i,k)=>{const o=document.querySelectorAll('#ff-gantt input')[k];if(o)i.setAttribute('value',o.value);});
+  setTimeout(()=>w.print(),400);
+}
+/* MS Project: arquivo XML do Project (MSPDI) — o Project abre e salva nesse formato (Arquivo → Salvar como → XML) */
+function exportarMSProject(){
+  ffRecalc();if(!ffT.length){alert('O cronograma está vazio.');return;}
+  const p=todosProjetos.find(x=>x.id===ffPid)||{},sab=!!ffReg.sabado,X=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+  const uid=new Map(ffT.map((t,i)=>[t.id,i+1]));
+  const ini=ffT.map(t=>t.inicio).sort()[0],fim=ffT.map(t=>t.fim).sort().pop();
+  const fer=[];for(let y=+ini.slice(0,4);y<=+fim.slice(0,4)+1;y++)Object.keys(feriadosDoAno(y)).forEach(d=>{const w=new Date(d+'T00:00:00').getDay();if(w!==0&&(w!==6||sab))fer.push(d);});
+  const trab=`<WorkingTimes><WorkingTime><FromTime>08:00:00</FromTime><ToTime>12:00:00</ToTime></WorkingTime><WorkingTime><FromTime>13:00:00</FromTime><ToTime>17:00:00</ToTime></WorkingTime></WorkingTimes>`;
+  const dias=[1,2,3,4,5,6,7].map(dt=>{const util=dt>=2&&dt<=6||(dt===7&&sab);return`<WeekDay><DayType>${dt}</DayType><DayWorking>${util?1:0}</DayWorking>${util?trab:''}</WeekDay>`;}).join('')
+    +fer.map(d=>`<WeekDay><DayType>0</DayType><DayWorking>0</DayWorking><TimePeriod><FromDate>${d}T00:00:00</FromDate><ToDate>${d}T23:59:00</ToDate></TimePeriod></WeekDay>`).join('');
+  let n1=0,n2=0;
+  const tarefas=ffT.map((t,i)=>{const et=t.nivel===1&&ffFilhos(t).length;if(t.nivel===1){n1++;n2=0;}else n2++;
+    const on=t.nivel===1?String(n1):`${n1||1}.${n2}`,h=Math.max(1,Math.round(t.dur||1))*8;
+    const preds=(t.pred||[]).filter(pid=>uid.has(pid)).map(pid=>`<PredecessorLink><PredecessorUID>${uid.get(pid)}</PredecessorUID><Type>1</Type><CrossProject>0</CrossProject><LinkLag>0</LinkLag><LagFormat>7</LagFormat></PredecessorLink>`).join('');
+    return`<Task><UID>${i+1}</UID><ID>${i+1}</ID><Name>${X(t.nome)}</Name><Type>1</Type><IsNull>0</IsNull><OutlineNumber>${on}</OutlineNumber><OutlineLevel>${t.nivel===1?1:2}</OutlineLevel>
+<Priority>500</Priority><Start>${t.inicio}T08:00:00</Start><Finish>${t.fim}T17:00:00</Finish><Duration>PT${h}H0M0S</Duration><DurationFormat>7</DurationFormat>
+<Summary>${et?1:0}</Summary><Milestone>0</Milestone><Manual>0</Manual><Estimated>0</Estimated><PercentComplete>${Math.round(t.pct||0)}</PercentComplete>
+${et?'':`<FixedCost>${Math.round(Number(t.valor||0)*100)}</FixedCost><FixedCostAccrual>2</FixedCostAccrual>`}
+${!et&&!(t.pred||[]).length?`<ConstraintType>4</ConstraintType><ConstraintDate>${t.inicio}T08:00:00</ConstraintDate>`:'<ConstraintType>0</ConstraintType>'}<CalendarUID>-1</CalendarUID>
+<Notes>${X(`Valor previsto: R$ ${fmtMoeda(t.valor||0)} (CRM Grupo BVEK)`)}</Notes>${preds}</Task>`;}).join('\n');
+  const xml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Project xmlns="http://schemas.microsoft.com/project">
+<SaveVersion>14</SaveVersion><Name>${X(p.codigo||'')} ${X(p.nome||'')}</Name><Title>${X((p.codigo||'')+' '+(p.nome||''))}</Title><Company>${X((empresaPorId(p.empresa_id)||{}).nome||'Grupo BVEK')}</Company>
+<ScheduleFromStart>1</ScheduleFromStart><StartDate>${ini}T08:00:00</StartDate><FinishDate>${fim}T17:00:00</FinishDate>
+<FYStartDate>1</FYStartDate><CriticalSlackLimit>0</CriticalSlackLimit><CurrencyDigits>2</CurrencyDigits><CurrencySymbol>R$</CurrencySymbol><CurrencyCode>BRL</CurrencyCode><CurrencySymbolPosition>2</CurrencySymbolPosition>
+<CalendarUID>1</CalendarUID><DefaultStartTime>08:00:00</DefaultStartTime><DefaultFinishTime>17:00:00</DefaultFinishTime><MinutesPerDay>480</MinutesPerDay><MinutesPerWeek>${sab?2880:2400}</MinutesPerWeek><DaysPerMonth>${sab?24:20}</DaysPerMonth>
+<DefaultTaskType>1</DefaultTaskType><DefaultFixedCostAccrual>2</DefaultFixedCostAccrual><DurationFormat>7</DurationFormat><WorkFormat>2</WorkFormat><NewTasksEffortDriven>0</NewTasksEffortDriven>
+<Calendars><Calendar><UID>1</UID><Name>Grupo BVEK</Name><IsBaseCalendar>1</IsBaseCalendar><IsBaselineCalendar>0</IsBaselineCalendar><BaseCalendarUID>-1</BaseCalendarUID><WeekDays>${dias}</WeekDays></Calendar></Calendars>
+<Tasks>
+${tarefas}
+</Tasks>
+</Project>`;
+  baixarArquivo(`${p.codigo||'CONTRATO'}-CRONOGRAMA FISICO-FINANCEIRO.xml`,xml,'application/xml');
+  toast('Arquivo do MS Project baixado: abra no Project (Arquivo → Abrir → tipo XML)');
+}
+async function importarMSProject(arq){
+  if(!arq)return;
+  const txt=await arq.text();let doc;
+  try{doc=new DOMParser().parseFromString(txt,'application/xml');}catch(e){doc=null;}
+  if(!doc||doc.getElementsByTagName('parsererror').length||!doc.getElementsByTagName('Task').length){alert('Não consegui ler o arquivo. No MS Project use Arquivo → Salvar como → tipo "XML" (não o .mpp) e importe esse arquivo.');return;}
+  const tx=(el,tag)=>{const e=el.getElementsByTagName(tag)[0];return e?e.textContent.trim():'';};
+  const sab=!!ffReg.sabado,lista=[];
+  [...doc.getElementsByTagName('Tasks')[0].getElementsByTagName('Task')].forEach(el=>{
+    if(el.parentNode.tagName!=='Tasks')return;
+    const nivel=+tx(el,'OutlineLevel')||1,nome=tx(el,'Name');if(nivel<1||!nome||tx(el,'IsNull')==='1')return;
+    const ini=tx(el,'Start').slice(0,10),fim=tx(el,'Finish').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(ini))return;
+    const custo=(+tx(el,'FixedCost')||0)/100||((+tx(el,'Cost')||0)/100);
+    const preds=[...el.getElementsByTagName('PredecessorLink')].map(p=>tx(p,'PredecessorUID'));
+    lista.push({uid:tx(el,'UID'),nivel:nivel<=1?1:2,nome,inicio:ini,fim:fim||ini,pct:Math.round(+tx(el,'PercentComplete')||0),valor:Math.round(custo*100)/100,predUid:preds,summary:tx(el,'Summary')==='1'});
+  });
+  if(!lista.length){alert('O arquivo não tem tarefas.');return;}
+  if(ffT.length&&!confirm(`Trocar o cronograma atual pelas ${lista.length} tarefa(s) do MS Project?`))return;
+  const idPorUid=new Map(lista.map(t=>[t.uid,ffUid()]));
+  ffT=lista.map(t=>({id:idPorUid.get(t.uid),nivel:t.nivel,nome:t.nome,inicio:ffProxUtil(t.inicio,sab),dur:ffUteisEntre(t.inicio,t.fim<t.inicio?t.inicio:t.fim,sab),
+    pred:t.predUid.map(u=>idPorUid.get(u)).filter(Boolean),pct:t.pct,valor:t.summary?0:t.valor}));
+  ffReg.inicio=ffT.map(t=>t.inicio).sort()[0]||ffReg.inicio;$('ff-inicio').value=ffReg.inicio;
+  ffReg.origem='msproject';ffReg.msp_importado_em=new Date().toISOString();ffMudou=true;
+  ffRecalc();renderFisFin();
+  const semValor=!ffFolhas().some(t=>t.valor);
+  ffAviso(`Importado do MS Project: ${lista.length} tarefa(s). Tarefas abaixo do 2º nível do Project viram serviços da etapa de cima.${semValor?' <strong>O arquivo não trouxe custos</strong>: preencha os valores para ter o físico-financeiro (no Project, use o campo "Custo fixo").':''} Confira e clique em Salvar.`);
+}
+async function abrirFisFinGeral(){
+  if(!PERM.verLucro)return;
+  await carregarFisFinTodos();if(!ffV121){alert(MSG_V121);return;}
+  abrirModal('modal-fisfin-geral');renderFisFinGeral();
+}
+function renderFisFinGeral(){
+  const box=$('ffg-corpo');if(!box)return;
+  const st=$('ffg-status').value,busca=norm($('ffg-busca').value),porP=new Map((ffTodos||[]).map(x=>[x.projeto_id,x]));
+  let ps=filtraEmpresa(todosProjetos).filter(p=>(st==='todos'||(st==='andamento'&&(p.status||'Em andamento')==='Em andamento')||(st==='com'&&porP.has(p.id)))&&(!busca||norm(projetoRotulo(p)).includes(busca)));
+  const info=ps.map(p=>{const r=porP.get(p.id),t=r?(r.tarefas||[]):[];const ini=t.map(x=>x.inicio).filter(Boolean).sort()[0],fim=t.map(x=>x.fim).filter(Boolean).sort().pop();
+    const folhas=t.filter((x,i)=>x.nivel===2||!(t[i+1]&&t[i+1].nivel===2));const tot=folhas.reduce((s,x)=>s+Number(x.valor||0),0);
+    const pct=tot?folhas.reduce((s,x)=>s+Number(x.valor||0)*Number(x.pct||0),0)/tot:(folhas.length?folhas.reduce((s,x)=>s+Number(x.pct||0),0)/folhas.length:0);
+    return{p,r,ini,fim,tot,pct,mens:r?ffMensal(folhas,!!r.sabado):{}};}).sort((a,b)=>String(a.ini||'9999').localeCompare(String(b.ini||'9999')));
+  const com=info.filter(x=>x.ini);const a0=com.map(x=>x.ini).sort()[0],b0=com.map(x=>x.fim).sort().pop(),hj=hojeISO();
+  const span=a0&&b0?Math.max(1,(new Date(b0)-new Date(a0))/86400000):1,pos=d=>Math.max(0,Math.min(100,(new Date(d)-new Date(a0))/86400000/span*100));
+  const mens={};com.forEach(x=>Object.entries(x.mens).forEach(([k,v])=>mens[k]=(mens[k]||0)+v));const ks=Object.keys(mens).sort();
+  box.innerHTML=`<div class="ff-geral">${info.length?info.map(x=>`<div class="ff-linha" data-ffg="${esc(x.p.id)}"><div><strong>${esc(x.p.codigo)}</strong> ${esc(x.p.nome)}<div class="dica" style="margin:0">${x.r?`${esc(fmtData(x.ini))} a ${esc(fmtData(x.fim))} · ${Math.round(x.pct)}% feito${PERM.verLucro&&x.tot?' · R$ '+esc(fmtMoeda(x.tot)):''}`:'sem cronograma — clique para criar pela proposta'}</div></div>
+      <div class="ff-trilho">${x.ini?`<i style="left:${pos(x.ini)}%;width:${Math.max(.6,pos(x.fim)-pos(x.ini))}%"></i><b style="left:${pos(x.ini)}%;width:${Math.max(0,(pos(x.fim)-pos(x.ini))*x.pct/100)}%"></b>`:''}${a0&&hj>=a0&&hj<=b0?`<em style="left:${pos(hj)}%"></em>`:''}</div></div>`).join(''):'<p class="vazio">Nenhum contrato neste filtro.</p>'}</div>
+    ${a0?`<p class="dica">Escala de ${esc(fmtData(a0))} a ${esc(fmtData(b0))}.</p>`:''}
+    ${ks.length?`<h3 style="margin:18px 0 6px">Desembolso previsto de todos os contratos (por mês)</h3><div class="tabela-wrap"><table class="tabela"><thead><tr>${ks.map(k=>`<th class="num">${esc(MESES_PT[+k.slice(5)-1].slice(0,3))}/${k.slice(2,4)}</th>`).join('')}</tr></thead><tbody><tr>${ks.map(k=>`<td class="num">${esc(fmtMoeda(mens[k]))}</td>`).join('')}</tr></tbody></table></div>`:''}`;
+  box.querySelectorAll('[data-ffg]').forEach(el=>el.onclick=()=>abrirFisFin(el.dataset.ffg));
+}
+
+/* ---------------- DIÁRIO DE OBRA → CLIENTE PELO WHATSAPP ---------------- */
+let dwInfo=null;
+async function enviarDiarioWhats(){
+  if(!dioAtual||!dioAtual.d)return;const d=dioAtual.d;
+  if(d.situacao!=='fechado'){alert('Só vai para o cliente o diário conferido e fechado pelo escritório. Clique em "Conferir e fechar o dia" antes.');return;}
+  const p=todosProjetos.find(x=>x.id===d.projeto_id);if(!p){alert('Contrato do diário não encontrado.');return;}
+  const btn=$('dio-m-whats');if(btn){btn.disabled=true;btn.textContent='Preparando o PDF…';}
+  try{
+    let caminho=d.sp_pdf&&d.sp_pdf.caminho;
+    if(!caminho){
+      const{html,nomeArq}=await montarRelatorioDiario(null,d.projeto_id,[d],{ini:d.data,fim:d.data,fotos:6,anexo:true});
+      const f=await pdfDeHtmlDiario(html,nomeArq);caminho=`${d.id}/rdo/${Date.now()}_${nomeArq}.pdf`;
+      const up=await sb.storage.from('diarios').upload(caminho,f,{contentType:'application/pdf',upsert:false});
+      if(up.error)throw new Error('não foi possível guardar o PDF: '+(up.error.message||up.error));
+    }
+    const s=await sb.storage.from('diarios').createSignedUrl(caminho,30*86400);
+    if(s.error||!s.data)throw new Error('não foi possível gerar o link do PDF: '+((s.error&&s.error.message)||''));
+    const cs=await sb.from('contatos').select('*').eq('cliente_id',p.cliente_id).order('principal',{ascending:false});
+    const contatos=(cs.data||[]).filter(c=>String(c.telefone||'').replace(/\D/g,'').length>=10);
+    dwInfo={d,p,url:s.data.signedUrl,contatos};
+    preencherSelect($('dw-contato'),[...contatos.map(c=>[c.id,`${c.nome}${c.cargo?' ('+c.cargo+')':''} — ${c.telefone}`]),['outro','Outro número…']]);
+    if(!contatos.length)$('dw-contato').value='outro';
+    $('dw-fone').value='';dwMudouContato();abrirModal('modal-dio-whats');
+  }catch(e){console.error(e);alert('Não deu para preparar o envio: '+(e.message||e));}
+  finally{if(btn){btn.disabled=false;btn.textContent='Enviar ao cliente (WhatsApp)';}}
+}
+function dwMudouContato(){
+  if(!dwInfo)return;const v=$('dw-contato').value,c=dwInfo.contatos.find(x=>x.id===v);
+  $('dw-outro-box').style.display=v==='outro'?'':'none';
+  const emp=empresaPorId(dwInfo.p.empresa_id),quem=primeiroNomeTxt(meuPerfil&&meuPerfil.nome);
+  $('dw-texto').value=`Olá${c?', '+primeiroNomeTxt(c.nome):''}! Tudo bem?\n\nSegue o diário de obra de ${fmtData(dwInfo.d.data)} — ${dwInfo.p.codigo} ${dwInfo.p.nome}:\n${dwInfo.url}\n\nO link fica disponível por 30 dias. Qualquer dúvida, estamos à disposição.\n\n${quem?quem+' — ':''}${emp?emp.nome:'Grupo BVEK'}`;
+}
+function foneDiarioWhats(){
+  const v=$('dw-contato').value,c=dwInfo&&dwInfo.contatos.find(x=>x.id===v);
+  let n=String(c?c.telefone:$('dw-fone').value).replace(/\D/g,'');
+  if(n.length===10||n.length===11)n='55'+n;
+  return(n.length===12||n.length===13)?n:'';
+}
+function abrirDiarioWhats(){
+  const n=foneDiarioWhats();if(!n){alert('Informe um celular com DDD.');return;}
+  window.open(`https://wa.me/${n}?text=${encodeURIComponent($('dw-texto').value)}`,'_blank','noopener');
+  fecharModal('modal-dio-whats');toast('WhatsApp aberto com a mensagem pronta');
+}
+function copiarDiarioWhats(){
+  const t=$('dw-texto').value;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Mensagem copiada')).catch(()=>{$('dw-texto').select();document.execCommand('copy');toast('Mensagem copiada');});
 }
 
 /* ================= INÍCIO ================= */

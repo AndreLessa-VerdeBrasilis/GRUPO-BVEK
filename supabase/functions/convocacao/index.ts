@@ -1,5 +1,8 @@
 // =====================================================================
-// CRM Grupo BVEK — função "convocacao" (Supabase Edge Function) — v47 / v72 / v85
+// CRM Grupo BVEK — função "convocacao" (Supabase Edge Function) — v47 / v72 / v85 / v121
+// v121: { acao: "aniversarios" } → parabéns do dia pelo WhatsApp (modelo meta_modelo_aniversario,
+//       1 variável = primeiro nome). Chamado pelo pg_cron às 8h05 (x-cron-token = fin_segredos.token_cron)
+//       e pelo CRM quando alguém do escritório abre o sistema. Um envio por funcionário e ano.
 // v85: INTERMITENTES (RH → ficha → tipo de contrato) recebem a CONVOCAÇÃO EM PDF
 //      (papel timbrado, art. 452-A da CLT), guardada em Documentos (tipo
 //      "Convocação de intermitente", documentos.cronograma_id) e enviada junto:
@@ -11,7 +14,7 @@
 // v72: erro 138000 (botão de ligação pelo WhatsApp no modelo) explicado e
 //      apontado pelo diagnóstico; conta do WhatsApp (WABA) informada na tela.
 // Cronograma → avisa cada funcionário da equipe pelo WhatsApp (API oficial
-// da Meta, configurada em Cronograma → WhatsApp — tabela
+// da Meta, configurada em Agenda → WhatsApp — tabela
 // whatsapp_convocacao_config, v48, separada do lembrete de pagamentos) e pelo e-mail
 // (Microsoft 365, mesmos segredos da "email-comunicado":
 //   MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET, MS_REMETENTE).
@@ -138,7 +141,7 @@ function emailHtml(tipo: Tipo, nome: string, d: Det, comPdf = false): string {
 const GRAPH = "https://graph.facebook.com/v24.0";
 // o que cada código de erro da Meta quer dizer e o que fazer (os mais comuns na convocação)
 const ERROS_META: Record<string, string> = {
-  "190": "o token de acesso venceu ou é inválido. O token temporário do painel da Meta dura só 24 horas: gere um token PERMANENTE (Usuário do sistema no Gerenciador de Negócios, com a permissão whatsapp_business_messaging) e cole em Cronograma → WhatsApp",
+  "190": "o token de acesso venceu ou é inválido. O token temporário do painel da Meta dura só 24 horas: gere um token PERMANENTE (Usuário do sistema no Gerenciador de Negócios, com a permissão whatsapp_business_messaging) e cole em Agenda → WhatsApp",
   "10": "o token não tem permissão para este número. Ao gerar o token do Usuário do sistema, marque o app e as permissões whatsapp_business_messaging e whatsapp_business_management, e dê ao usuário acesso à conta do WhatsApp",
   "200": "o token não tem permissão para este número (veja as permissões whatsapp_business_messaging e whatsapp_business_management do Usuário do sistema)",
   "100": "algum dado está errado — confira o ID do número (Phone number ID, não é o número de telefone nem o ID da conta)",
@@ -162,7 +165,7 @@ const ERROS_META: Record<string, string> = {
   "135000": "erro genérico da Meta — tente de novo em alguns minutos",
   // v72: o modelo tem botão "Ligar no WhatsApp" (chamada de voz) ou pedido de permissão de chamada,
   // e as chamadas (Calling API) não estão ligadas no número. A Meta recusa a mensagem inteira.
-  "138000": "o modelo de mensagem tem um botão de LIGAÇÃO PELO WHATSAPP (\"Ligar no WhatsApp\" / chamada de voz) ou pedido de permissão de chamada, e as chamadas não estão ligadas no número da empresa (a Meta só libera chamadas para números com limite de 2.000 conversas ou mais). Solução: no Gerenciador do WhatsApp → Modelos de mensagem, crie um modelo novo SEM esse botão (pode ter o botão \"Ligar\" comum, de telefone) e troque o nome do modelo em Cronograma → WhatsApp",
+  "138000": "o modelo de mensagem tem um botão de LIGAÇÃO PELO WHATSAPP (\"Ligar no WhatsApp\" / chamada de voz) ou pedido de permissão de chamada, e as chamadas não estão ligadas no número da empresa (a Meta só libera chamadas para números com limite de 2.000 conversas ou mais). Solução: no Gerenciador do WhatsApp → Modelos de mensagem, crie um modelo novo SEM esse botão (pode ter o botão \"Ligar\" comum, de telefone) e troque o nome do modelo em Agenda → WhatsApp",
 };
 function erroMeta(t: string): string {
   try {
@@ -223,7 +226,7 @@ async function diagnosticoMeta(cfg: Linha): Promise<Linha> {
   }
   // 3. modelo
   if (!modelo) itens.push({ ok: null, item: "Modelo", texto: "Sem modelo: a Meta só entrega a quem mandou mensagem para o número da empresa nas últimas 24 horas — e mesmo assim responde \"ok\" aqui, sem avisar quando não entrega. Por isso a mensagem parece enviada mas não chega. Cadastre um modelo aprovado." });
-  else if (!wabas.length) itens.push({ ok: null, item: "Modelo", texto: `Não deu para conferir o modelo "${modelo}" (o token não mostra a conta do WhatsApp). Preencha o "ID da conta do WhatsApp (WABA)" em Cronograma → WhatsApp e diagnostique de novo, ou confira no Gerenciador do WhatsApp se ele está APROVADO, no idioma ${cfg.meta_idioma || "pt_BR"}, com 7 variáveis e SEM botão de ligação pelo WhatsApp.` });
+  else if (!wabas.length) itens.push({ ok: null, item: "Modelo", texto: `Não deu para conferir o modelo "${modelo}" (o token não mostra a conta do WhatsApp). Preencha o "ID da conta do WhatsApp (WABA)" em Agenda → WhatsApp e diagnostique de novo, ou confira no Gerenciador do WhatsApp se ele está APROVADO, no idioma ${cfg.meta_idioma || "pt_BR"}, com 7 variáveis e SEM botão de ligação pelo WhatsApp.` });
   else {
     let achou: Linha[] = [];
     for (const w of wabas) {
@@ -376,7 +379,7 @@ async function avisarEscritorio(adm: any, p: Linha, quem: string, cfg: Linha): P
     if (!f && x.funcId) r.whatsapp = "funcionário não encontrado";
     else if (f && f.ativo === false && x.tipo !== "cancelamento") r.whatsapp = "funcionário inativo";
     else if (!fone) r.whatsapp = "sem celular na ficha";
-    else if (!temWhats) r.whatsapp = cfg.ativo === false ? "WhatsApp desligado (Cronograma → WhatsApp)" : "WhatsApp (Meta) não configurado";
+    else if (!temWhats) r.whatsapp = cfg.ativo === false ? "WhatsApp desligado (Agenda → WhatsApp)" : "WhatsApp (Meta) não configurado";
     else if (jaMandado.has(fone) && jaMandado.get(fone) === x.tipo) {
       // registra como avisado sem mandar de novo
       r.whatsapp = "ok";
@@ -653,11 +656,82 @@ async function enviarEmail(token: string, remetente: string, para: string, tipo:
   try { return String(JSON.parse(t).error.message).slice(0, 300); } catch (_) { return t.slice(0, 300); }
 }
 
+// ------------------------------------------------------------------ v121: parabéns pelo aniversário
+// Modelo aprovado na Meta (categoria Utilidade ou Marketing) com 1 variável no corpo: {{1}} = primeiro nome.
+// Um envio por funcionário e ano (tabela aniversario_envios); 29/02 comemora em 28/02 nos anos não bissextos.
+// deno-lint-ignore no-explicit-any
+async function parabensDoDia(adm: any): Promise<Linha> {
+  const { data: cfg } = await adm.from("whatsapp_convocacao_config").select("*").eq("id", 1).maybeSingle();
+  const c = (cfg || {}) as Linha;
+  if (c.aniversario_ativo === false) return { ok: true, pulado: "Parabéns pelo WhatsApp desligado (Agenda → WhatsApp)." };
+  const modelo = String(c.meta_modelo_aniversario || "").trim();
+  const hoje = hojeBrasilia(), ano = Number(hoje.slice(0, 4)), mmdd = hoje.slice(5);
+  const bissexto = (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
+  const { data: fs } = await adm.from("funcionarios").select("id,nome,celular,ativo").neq("ativo", false);
+  const ids = (fs || []).map((f: Linha) => f.id);
+  const { data: rhs } = ids.length ? await adm.from("funcionario_rh").select("funcionario_id,registro").in("funcionario_id", ids) : { data: [] };
+  const nasc = new Map<string, string>();
+  for (const r of (rhs || []) as Linha[]) {
+    const n = String(r.registro?.nascimento || "");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(n)) nasc.set(r.funcionario_id, n);
+  }
+  const hojeAniv = ((fs || []) as Linha[]).filter((f) => {
+    const n = nasc.get(f.id); if (!n) return false;
+    const md = n.slice(5);
+    return md === mmdd || (!bissexto && md === "02-29" && mmdd === "02-28");
+  });
+  if (!hojeAniv.length) return { ok: true, enviados: 0, aniversariantes: [] };
+  const { data: ja } = await adm.from("aniversario_envios").select("funcionario_id,ok").eq("ano", ano).in("funcionario_id", hojeAniv.map((f) => f.id));
+  const feitos = new Set(((ja || []) as Linha[]).filter((x) => x.ok).map((x) => x.funcionario_id));
+  if (!modelo) return { ok: true, enviados: 0, aviso: "Falta o modelo de parabéns aprovado na Meta (Agenda → WhatsApp).", aniversariantes: hojeAniv.map((f) => f.nome) };
+  if (!String(c.meta_token || "").trim() || !String(c.meta_phone_id || "").trim()) return { ok: true, enviados: 0, aviso: "WhatsApp da Meta não configurado.", aniversariantes: hojeAniv.map((f) => f.nome) };
+  const resultado: Linha[] = [];
+  for (const f of hojeAniv) {
+    if (feitos.has(f.id)) { resultado.push({ nome: f.nome, ok: true, ja_enviado: true }); continue; }
+    const fone = foneMeta(f.celular);
+    let erro: string | null = null;
+    if (!fone) erro = "sem celular na ficha";
+    else {
+      const r = await fetch(`${GRAPH}/${encodeURIComponent(String(c.meta_phone_id).trim())}/messages`, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + String(c.meta_token).trim(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messaging_product: "whatsapp", to: fone, type: "template",
+          template: { name: modelo, language: { code: c.meta_idioma || "pt_BR" }, components: [{ type: "body", parameters: [param(primeiroNome(f.nome))] }] },
+        }),
+      });
+      if (!r.ok) erro = erroMeta(await r.text());
+    }
+    await adm.from("aniversario_envios").upsert({ funcionario_id: f.id, ano, ok: !erro, erro, enviado_em: new Date().toISOString() }, { onConflict: "funcionario_id,ano" });
+    resultado.push({ nome: f.nome, ok: !erro, erro });
+  }
+  return { ok: true, enviados: resultado.filter((x) => x.ok && !x.ja_enviado).length, resultado };
+}
+
 // ------------------------------------------------------------------ principal
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   try {
+    const p0 = await req.json().catch(() => ({}));
+    // v121: parabéns do dia pelo WhatsApp — agendado (pg_cron, todo dia às 8h05) ou ao abrir o CRM
+    if (p0.acao === "aniversarios") {
+      const tokenCron = req.headers.get("x-cron-token") || "";
+      let ok = false;
+      if (tokenCron) {
+        const { data: seg } = await adm.from("fin_segredos").select("token_cron").eq("id", 1).maybeSingle();
+        ok = !!seg && seg.token_cron === tokenCron;
+      } else {
+        const jwt0 = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+        const { data: { user: u0 } } = await adm.auth.getUser(jwt0);
+        if (u0) {
+          const { data: pf } = await adm.from("perfis").select("perfil,ativo").eq("id", u0.id).maybeSingle();
+          ok = !!pf && pf.ativo !== false && PERFIS.includes(pf.perfil);
+        }
+      }
+      if (!ok) return json({ erro: "Sem permissão." }, 403);
+      return json(await parabensDoDia(adm));
+    }
     // 1. quem está chamando?
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: { user }, error: erroUsuario } = await adm.auth.getUser(jwt);
@@ -665,7 +739,7 @@ Deno.serve(async (req) => {
     const { data: perfil } = await adm.from("perfis").select("perfil,ativo,nome,email").eq("id", user.id).maybeSingle();
     if (!perfil || !perfil.ativo || !PERFIS.includes(perfil.perfil)) return json({ erro: "Seu perfil não pode enviar convocações." }, 403);
     const quem = perfil.nome || perfil.email || user.email || "";
-    const p = await req.json().catch(() => ({}));
+    const p = p0;
     const lerConfig = async () => {
       const { data, error } = await adm.from("whatsapp_convocacao_config").select("*").eq("id", 1).maybeSingle();
       if (error) throw new Error(/whatsapp_convocacao_config/.test(error.message) ? "Falta rodar a migração v48 no Supabase." : error.message);

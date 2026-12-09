@@ -80,3 +80,21 @@ Contabilidade e Consulta) usam o Cronograma e a agenda do escritório.
 
 Enquanto não estiver ligado, o cronograma e a folha automática funcionam normalmente;
 só não aparece nada no Outlook.
+
+## Agenda do RH (v121)
+
+RH → **Agenda do RH** no CRM fica ligada ao calendário do Outlook da caixa do RH
+(`rh_config` chave `agenda_rh_caixa`; começa com `sulamita@bvek.com.br` e muda no botão
+**Caixa do Outlook**). Tabela `rh_agenda`. Só Administrador e Administrativo.
+
+| Onde muda | O que acontece |
+|-----------|----------------|
+| Compromisso criado/alterado no CRM | vira evento na caixa do RH, com a categoria **RH** e lembrete |
+| Aviso automático do CRM (documento a renovar, férias, folha, envio à contabilidade, adiantamento, fim da experiência, aniversário) | também vira evento (dia inteiro, lembrete na véspera) |
+| Marcado como **feito** no CRM | o evento fica com "(feito)" no assunto e sem lembrete |
+| Evento criado no Outlook da caixa do RH com **[RH]** no assunto (ou categoria RH) | entra na agenda do RH do CRM |
+| Evento mudado/apagado no Outlook | o CRM traz a data nova / marca como cancelado |
+
+Ações da função: `rh_status`, `rh_enviar {id}`, `rh_sincronizar {inicio, fim}` (até 6 meses).
+O aplicativo do Microsoft 365 precisa de `Calendars.ReadWrite` na caixa do RH (se houver
+*Application Access Policy*, inclua a caixa). **Publique a função de novo** depois da v121.

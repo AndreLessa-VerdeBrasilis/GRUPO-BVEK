@@ -1,4 +1,5 @@
 // =====================================================================
+// v121: + agenda do RH (rh_agenda ↔ Outlook da caixa do RH): acoes rh_status, rh_enviar {id}, rh_sincronizar {inicio, fim}
 // CRM Grupo BVEK — função "outlook-agenda" (Supabase Edge Function) · v42
 // Liga o CRONOGRAMA do CRM ao calendário do Outlook (ida e volta), pelo
 // Microsoft Graph, com os MESMOS segredos do e-mail:
@@ -499,6 +500,145 @@ async function sincronizarEscritorio(adm: SupabaseClient, inicio: string, fim: s
   return res;
 }
 
+// =====================================================================
+// v121: AGENDA DO RH (tabela rh_agenda) ↔ Outlook da caixa do RH
+// (rh_config 'agenda_rh_caixa', o André indicou a da Sulamita)
+//   • compromissos e avisos automáticos do CRM viram eventos (dia inteiro, ou com hora)
+//     com a categoria "RH" e lembrete;
+//   • evento criado no Outlook dessa caixa com "[RH]" no assunto ou na categoria "RH"
+//     entra na agenda do RH do CRM;
+//   • mudou/apagou no Outlook → o CRM acompanha.
+// =====================================================================
+const PERFIS_RH = ["administrador", "administrativo"];
+async function caixaRH(adm: SupabaseClient): Promise<string> {
+  const { data } = await adm.from("rh_config").select("valor").eq("chave", "agenda_rh_caixa").maybeSingle();
+  const v = String(data?.valor || "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) throw new Error("Informe o e-mail da caixa do RH na Agenda do RH (botão Caixa do Outlook).");
+  return v;
+}
+const ehDoRH = (ev: any) => /\[RH\]/i.test(String(ev.subject || "")) || (ev.categories || []).some((c: string) => /^RH$/i.test(c));
+function lerEventoRH(ev: any) {
+  const { ini } = datasDoEvento(ev);
+  const hi = ev.isAllDay ? null : String(ev.start?.dateTime || "").slice(11, 16) || null;
+  const hf = ev.isAllDay ? null : String(ev.end?.dateTime || "").slice(11, 16) || null;
+  return {
+    titulo: String(ev.subject || "(sem assunto)").replace(/^\s*\[RH\]\s*/i, "").slice(0, 250) || "(sem assunto)",
+    data: ini, hora_inicio: hi, hora_fim: hf,
+    descricao: ev.bodyPreview ? String(ev.bodyPreview).replace(/Agenda do RH — Grupo BVEK.*$/s, "").trim().slice(0, 1000) || null : null,
+  };
+}
+async function enviarRH(adm: SupabaseClient, cx: string, e: Linha): Promise<string> {
+  const c = encodeURIComponent(cx);
+  if (e.situacao === "cancelado") {
+    if (e.outlook_id) {
+      const r = await graph("DELETE", `/users/${c}/events/${encodeURIComponent(e.outlook_id)}`);
+      if (!r.ok && r.status !== 404) throw new Error("Outlook não apagou o evento: " + (r.b?.error?.message || r.status));
+    }
+    await adm.from("rh_agenda").update({ outlook_id: null, outlook_icaluid: null, outlook_sync_em: new Date().toISOString(), outlook_erro: null }).eq("id", e.id);
+    return "apagado";
+  }
+  const comHora = !!e.hora_inicio;
+  const hi = comHora ? String(e.hora_inicio).slice(0, 5) : "", hf = e.hora_fim ? String(e.hora_fim).slice(0, 5) : hi;
+  const ev: Record<string, unknown> = {
+    subject: `[RH] ${e.situacao === "feito" ? "(feito) " : ""}${e.titulo}`.slice(0, 250),
+    body: { contentType: "HTML", content: `${e.descricao ? `<p>${escH(e.descricao).replace(/\n/g, "<br>")}</p>` : ""}<p style="color:#888;font-size:11px">Agenda do RH — Grupo BVEK${e.tipo && e.tipo !== "manual" ? " · aviso automático do CRM" : ""}.</p>` },
+    start: { dateTime: comHora ? `${e.data}T${hi}:00` : `${e.data}T00:00:00`, timeZone: FUSO },
+    end: { dateTime: comHora ? `${e.data}T${hf > hi ? hf : hi}:00` : `${somaDias(e.data, 1)}T00:00:00`, timeZone: FUSO },
+    isAllDay: !comHora, showAs: comHora ? "busy" : "free",
+    isReminderOn: e.situacao !== "feito", reminderMinutesBeforeStart: comHora ? 30 : 15 * 60,
+    categories: ["RH"],
+  };
+  let r = e.outlook_id ? await graph("PATCH", `/users/${c}/events/${encodeURIComponent(e.outlook_id)}`, ev) : null;
+  if (r && r.status === 404) r = null;
+  const criou = !r;
+  if (!r) r = await graph("POST", `/users/${c}/events`, ev);
+  if (!r.ok) {
+    const msg = r.b?.error?.message || String(r.status);
+    await adm.from("rh_agenda").update({ outlook_erro: msg.slice(0, 300) }).eq("id", e.id);
+    if (r.status === 404) throw new Error(`Não achei a agenda ${cx} no Microsoft 365 (ou o aplicativo do CRM não tem acesso a ela).`);
+    throw new Error("Outlook recusou o evento: " + msg);
+  }
+  await adm.from("rh_agenda").update({
+    outlook_id: r.b.id, outlook_icaluid: r.b.iCalUId || null,
+    outlook_alterado_em: r.b.lastModifiedDateTime || new Date().toISOString(),
+    outlook_sync_em: new Date().toISOString(), outlook_erro: null,
+  }).eq("id", e.id);
+  return criou ? "criado" : "atualizado";
+}
+async function sincronizarRH(adm: SupabaseClient, inicio: string, fim: string) {
+  const cx = await caixaRH(adm), c = encodeURIComponent(cx);
+  const res = { caixa: cx, importados: 0, atualizados_no_crm: 0, cancelados_no_crm: 0, enviados: 0, erros: [] as string[] };
+  // 1. CRM → Outlook (o que mudou no CRM)
+  const { data: pend } = await adm.from("rh_agenda").select("*").eq("origem", "crm").gte("data", inicio).lte("data", fim);
+  for (const l of (pend || []) as Linha[]) {
+    const precisa = l.situacao === "cancelado" ? !!l.outlook_id
+      : !l.outlook_id || !l.outlook_sync_em || new Date(l.atualizado_em).getTime() > new Date(l.outlook_sync_em).getTime() + 2000;
+    if (!precisa) continue;
+    try { await enviarRH(adm, cx, l); res.enviados++; } catch (err) { res.erros.push(String((err as Error).message || err)); if (res.erros.length > 5) break; }
+  }
+  // 2. Outlook → CRM
+  const eventos: any[] = [];
+  let url: string | null = `/users/${c}/calendar/calendarView?startDateTime=${inicio}T00:00:00${BR}&endDateTime=${somaDias(fim, 1)}T00:00:00${BR}` +
+    `&$top=200&$select=id,iCalUId,subject,start,end,isAllDay,lastModifiedDateTime,isCancelled,bodyPreview,categories`;
+  while (url) {
+    const r = await graph("GET", url);
+    if (!r.ok) {
+      if (r.status === 404) throw new Error(`Não achei a agenda ${cx} no Microsoft 365 (ou o aplicativo do CRM não tem acesso a ela).`);
+      throw new Error("Não consegui ler a agenda do RH: " + (r.b?.error?.message || r.status));
+    }
+    eventos.push(...(r.b.value || []));
+    url = r.b["@odata.nextLink"] || null;
+    if (eventos.length > 3000) break;
+  }
+  const { data: linhasPer } = await adm.from("rh_agenda").select("*").gte("data", inicio).lte("data", fim).not("outlook_id", "is", null);
+  const ids = eventos.map((e) => e.id);
+  const { data: linhasEv } = ids.length ? await adm.from("rh_agenda").select("*").in("outlook_id", ids.slice(0, 500)) : { data: [] };
+  const porOutlook = new Map<string, Linha>();
+  [...(linhasPer || []), ...(linhasEv || [])].forEach((l: Linha) => { if (l.outlook_id) porOutlook.set(l.outlook_id, l); });
+  const vistos = new Set<string>();
+  for (const ev of eventos) {
+    try {
+      if (ev.isCancelled) continue;
+      const l = porOutlook.get(ev.id);
+      if (l) {
+        vistos.add(l.id);
+        const mudouOutlook = new Date(ev.lastModifiedDateTime).getTime() > new Date(l.outlook_alterado_em || 0).getTime() + 2000;
+        if (mudouOutlook && l.situacao !== "cancelado") {
+          const d = lerEventoRH(ev);
+          // aviso automático: o CRM manda no título; do Outlook vem só a data/hora
+          const upd = l.tipo === "manual" || l.origem === "outlook" ? d : { data: d.data, hora_inicio: d.hora_inicio, hora_fim: d.hora_fim };
+          await adm.from("rh_agenda").update({ ...upd, outlook_alterado_em: ev.lastModifiedDateTime, outlook_sync_em: new Date().toISOString(), outlook_erro: null }).eq("id", l.id);
+          res.atualizados_no_crm++;
+        }
+        continue;
+      }
+      if (!ehDoRH(ev)) continue;
+      const { error } = await adm.from("rh_agenda").insert({
+        ...lerEventoRH(ev), tipo: "outlook", origem: "outlook", outlook_id: ev.id, outlook_icaluid: ev.iCalUId || null,
+        outlook_alterado_em: ev.lastModifiedDateTime, outlook_sync_em: new Date().toISOString(), criado_por: "Outlook",
+      });
+      if (error) { res.erros.push(error.message); continue; }
+      res.importados++;
+    } catch (err) { res.erros.push(String((err as Error).message || err)); }
+  }
+  // 3. ligados ao Outlook que sumiram do período: apagados lá (ou mudaram de data para fora)
+  for (const l of porOutlook.values()) {
+    if (vistos.has(l.id) || l.situacao === "cancelado" || l.data < inicio || l.data > fim) continue;
+    try {
+      const r = await graph("GET", `/users/${c}/events/${encodeURIComponent(l.outlook_id)}?$select=id,iCalUId,subject,start,end,isAllDay,lastModifiedDateTime,isCancelled,bodyPreview,categories`);
+      if (r.status === 404 || (r.ok && r.b.isCancelled)) {
+        await adm.from("rh_agenda").update({ situacao: "cancelado", outlook_id: null, outlook_erro: "apagado no Outlook", outlook_sync_em: new Date().toISOString() }).eq("id", l.id);
+        res.cancelados_no_crm++;
+      } else if (r.ok) {
+        const d = lerEventoRH(r.b);
+        await adm.from("rh_agenda").update({ ...(l.tipo === "manual" || l.origem === "outlook" ? d : { data: d.data, hora_inicio: d.hora_inicio, hora_fim: d.hora_fim }), outlook_alterado_em: r.b.lastModifiedDateTime, outlook_sync_em: new Date().toISOString() }).eq("id", l.id);
+        res.atualizados_no_crm++;
+      }
+    } catch (err) { res.erros.push(String((err as Error).message || err)); }
+  }
+  return res;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ erro: "Use POST." }, 405);
@@ -511,10 +651,9 @@ Deno.serve(async (req) => {
     if (!perfil || perfil.ativo === false || !PERFIS_OK.includes(perfil.perfil)) return json({ erro: "Sem permissão." }, 403);
     // v42: a agenda usada é a do próprio usuário (e-mail do login)
     const minhaCaixa = String(user.email || "").trim();
-    if (!minhaCaixa || /@funcionario\.bvek\.com\.br$/i.test(minhaCaixa)) return json({ ok: false, erro: "Seu login não tem e-mail do Microsoft 365 para a agenda." }, 400);
-
     const p = await req.json().catch(() => ({}));
     const acao = String(p.acao || "");
+    if (!/^rh_/.test(acao) && (!minhaCaixa || /@funcionario\.bvek\.com\.br$/i.test(minhaCaixa))) return json({ ok: false, erro: "Seu login não tem e-mail do Microsoft 365 para a agenda." }, 400);
     if (acao === "status") {
       try {
         const r = await graph("GET", `/users/${encodeURIComponent(minhaCaixa)}/calendar?$select=id,name`);
@@ -546,6 +685,25 @@ Deno.serve(async (req) => {
       if (!ok(p.inicio) || !ok(p.fim) || p.fim < p.inicio) return json({ erro: "Período inválido." }, 400);
       if (mesesEntre(p.inicio, p.fim).length > 4) return json({ erro: "Sincronize no máximo 3 meses por vez." }, 400);
       return json({ ok: true, caixa: minhaCaixa, ...(await sincronizar(adm, p.inicio, p.fim, minhaCaixa)) });
+    }
+    // v121: agenda do RH (só Administrador e Administrativo)
+    if (acao === "rh_enviar" || acao === "rh_sincronizar" || acao === "rh_status") {
+      if (!PERFIS_RH.includes(perfil.perfil)) return json({ erro: "Só Administrador e Administrativo mexem na agenda do RH." }, 403);
+      if (acao === "rh_status") {
+        const cx = await caixaRH(adm);
+        const r = await graph("GET", `/users/${encodeURIComponent(cx)}/calendar?$select=id,name`);
+        return r.ok ? json({ ok: true, caixa: cx, calendario: r.b.name }) : json({ ok: false, caixa: cx, erro: r.b?.error?.message || String(r.status) });
+      }
+      if (acao === "rh_enviar") {
+        const { data: e } = await adm.from("rh_agenda").select("*").eq("id", String(p.id || "")).maybeSingle();
+        if (!e) return json({ erro: "Compromisso não encontrado." }, 404);
+        const cx = await caixaRH(adm);
+        return json({ ok: true, feito: await enviarRH(adm, cx, e), caixa: cx });
+      }
+      const ok = (s: unknown) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
+      if (!ok(p.inicio) || !ok(p.fim) || p.fim < p.inicio) return json({ erro: "Período inválido." }, 400);
+      if (mesesEntre(p.inicio, p.fim).length > 7) return json({ erro: "Sincronize no máximo 6 meses por vez." }, 400);
+      return json({ ok: true, ...(await sincronizarRH(adm, p.inicio, p.fim)) });
     }
     return json({ erro: "Ação desconhecida." }, 400);
   } catch (e) {
