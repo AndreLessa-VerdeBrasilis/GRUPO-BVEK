@@ -1164,14 +1164,14 @@ function telaPre(){
   const pend=F.pre.filter(p=>p.situacao==='pendente'),dec=F.pre.filter(p=>p.situacao!=='pendente').slice(0,20);
   const cfg=F.cfg;
   $('conteudo').innerHTML=`
-    <div class="cab"><div><h2>Pré-lançamentos</h2><div class="sub">Notas, recibos, cupons, boletos e comprovantes que a equipe manda pelo WhatsApp da empresa (ou que você envia aqui). A IA lê o arquivo e preenche; o financeiro confere e aprova como conta a pagar/receber ou como lançamento já pago. Nada entra no caixa sem aprovação.</div></div>
+    <div class="cab"><div><h2>Pré-lançamentos</h2><div class="sub">Notas, recibos, cupons, boletos e comprovantes que a equipe manda pelo WhatsApp da empresa (ou que você envia aqui). A IA lê o arquivo e preenche; o financeiro confere e aprova como conta a pagar/receber, como lançamento já pago ou como compra no cartão. Nada entra no caixa sem aprovação. <strong>Nota do dono do cartão</strong> (celular do cartão, termo de equipamentos ou e-mail do login) vai sozinha para <em>Saídas e cartões</em> como justificada: junta com a compra da fatura ou espera a fatura chegar; os administradores conferem lá.</div></div>
       <div class="acoes"><label class="btn btn-p" style="cursor:pointer">+ Enviar arquivos<input type="file" multiple accept="image/*,application/pdf" style="display:none" onchange="novosPre(this.files);this.value=''"></label></div></div>
     <div class="aviso info"><strong>Como a equipe manda:</strong> foto ou PDF para o WhatsApp da empresa, com uma destas palavras na legenda: <em>${esc((cfg.whatsapp_palavras||'').split('|').join(', '))}</em> (ex.: "nota do combustível do caminhão", "recibo do almoço da equipe"). Vale para quem tem o celular na ficha de funcionário${(cfg.whatsapp_fones||[]).length?' e para os celulares extras da configuração':''}. ${cfg.whatsapp_ativo===false?'<strong>Recebimento pelo WhatsApp desligado.</strong>':''} <a href="#" onclick="configPre();return false">configurar</a></div>
     ${pend.length?pend.map(p=>cartaoPre(p)).join(''):'<div class="aviso ok">Nenhum pré-lançamento esperando.</div>'}
     <div id="pre-wa"></div>
     ${dec.length?`<div class="sec" style="margin-top:22px">Últimos decididos</div><div class="caixa tabela-wrap"><table class="t"><tbody>${dec.map(p=>`<tr><td>${new Date(p.criado_em).toLocaleDateString('pt-BR')}</td><td>${esc(p.remetente||'')}<div class="mini">${esc(p.texto||p.nome_arquivo||'')}</div></td>
       <td>${p.situacao==='aprovado'?'<span class="badge b-ok">aprovado</span>':'<span class="badge b-cinza">recusado</span>'}<div class="mini">${esc(p.decidido_por||'')}${p.motivo?' · '+esc(p.motivo):''}</div></td>
-      <td>${p.arquivo?`<button class="btn-link" onclick="abrirAnexo(anexoDoPre(preDe('${p.id}')))">arquivo</button>`:''}${p.movimento_id?` · <button class="btn-link" onclick="abrirLancamento('${p.movimento_id}')">lançamento</button>`:''}${p.titulo_id?` · <button class="btn-link" onclick="abrirTitulo('t|${p.titulo_id}')">conta</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+      <td>${p.arquivo?`<button class="btn-link" onclick="abrirAnexo(anexoDoPre(preDe('${p.id}')))">arquivo</button>`:''}${p.movimento_id?` · <button class="btn-link" onclick="abrirLancamento('${p.movimento_id}')">lançamento</button>`:''}${p.titulo_id?` · <button class="btn-link" onclick="abrirTitulo('t|${p.titulo_id}')">conta</button>`:''}${p.saida_id?` · <a class="btn-link" href="/#financeiro" target="_blank" title="Abrir Saídas e cartões no CRM">compra no cartão</a>`:''}</td></tr>`).join('')}</tbody></table></div>`:''}`;
   pend.forEach(p=>{if(p.arquivo&&/^image\//.test(p.mime||'image/'))miniaturaPre(p);});
   lerPendentesIA();
   if(ehAdmin())outrosWhatsApp();
@@ -1183,18 +1183,21 @@ function cartaoPre(p){
     <div><div><strong>${esc(p.remetente||'Enviado aqui')}</strong> <span class="mini">${new Date(p.criado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})} · ${p.origem==='whatsapp'?'WhatsApp':'enviado no sistema'}</span></div>
       ${p.texto?`<div class="mini" style="font-size:13px">"${esc(p.texto)}"</div>`:''}
       <div style="margin-top:6px;font-size:13px">${p.ia?(p.ia.nao_e_documento?'<span class="badge b-alerta">a IA não reconheceu um documento financeiro</span>':
-        `${esc(d.descricao||'')} · <strong>${d.valor?R(d.valor):'sem valor'}</strong>${d.vencimento?' · vence '+fmtD(d.vencimento):''}${d.data_pagamento?' · pago em '+fmtD(d.data_pagamento):''}${d.categoria?' · '+esc(d.categoria):''}${d.favorecido?'<div class="mini">'+esc(d.favorecido)+'</div>':''}<span class="badge ${d.confianca==='alta'?'b-ok':d.confianca==='baixa'?'b-alerta':'b-cinza'}">IA: confiança ${esc(d.confianca||'')}</span>`)
+        `${esc(d.descricao||'')} · <strong>${d.valor?R(d.valor):'sem valor'}</strong>${d.vencimento?' · vence '+fmtD(d.vencimento):''}${d.data_pagamento?' · pago em '+fmtD(d.data_pagamento):''}${d.categoria?' · '+esc(d.categoria):''}${d.forma==='cartao'||d.cartao_final?' · <span class="badge b-cinza">cartão'+(d.cartao_final?' final '+esc(d.cartao_final):'')+'</span>':''}${d.favorecido?'<div class="mini">'+esc(d.favorecido)+'</div>':''}<span class="badge ${d.confianca==='alta'?'b-ok':d.confianca==='baixa'?'b-alerta':'b-cinza'}">IA: confiança ${esc(d.confianca||'')}</span>`)
         :p.ia_erro?`<span class="badge b-alerta">IA: ${esc(p.ia_erro)}</span> <button class="btn-link" onclick="lerPreIA('${p.id}',true)">tentar de novo</button>`:'<span class="mini" id="pre-ia-'+p.id+'">aguardando leitura da IA…</span>'}</div></div>
     <div class="acoes" style="flex-direction:column;align-items:stretch">
       <button class="btn btn-p" onclick="abrirTitulo(null,'${d.tipo==='receber'?'receber':'pagar'}',{pre:'${p.id}'})">Conta a ${d.tipo==='receber'?'receber':'pagar'}</button>
       <button class="btn" onclick="abrirLancamento(null,{pre:'${p.id}'})">Já pago: lançar no caixa</button>
+      ${d.tipo!=='receber'&&!d.nao_e_documento?`<button class="btn" onclick="preParaCartao('${p.id}')" title="Compra feita no cartão da empresa: vai para Saídas e cartões (a fatura junta)">Compra no cartão</button>`:''}
       <button class="btn btn-x" onclick="recusarPre('${p.id}')">Recusar</button></div></div>`;
 }
 async function miniaturaPre(p){const a=partesAnexo(anexoDoPre(p));const{data}=await sb.storage.from(a.bucket).createSignedUrl(a.caminho,600);const e=$('pre-img-'+p.id);if(data&&e)e.innerHTML=`<img src="${esc(data.signedUrl)}" style="width:100%;height:100%;object-fit:cover">`;}
 async function lerPreIA(id,forcar){
   const p=preDe(id);if(!p||!p.arquivo)return;if(p.ia&&!forcar)return;
   try{const r=await lerIA(anexoDoPre(p),p.texto);const ia=r.nao_e_documento?{nao_e_documento:true}:r.dados;
-    await sb.from('fin_prelancamentos').update({ia,ia_em:new Date().toISOString(),ia_erro:null}).eq('id',id);Object.assign(p,{ia,ia_erro:null});}
+    await sb.from('fin_prelancamentos').update({ia,ia_em:new Date().toISOString(),ia_erro:null}).eq('id',id);Object.assign(p,{ia,ia_erro:null});
+    if(!ia.nao_e_documento){const{data:rc,error:ec}=await sb.rpc('bvek_fin_pre_cartao',{p_pre:id}); // v114: nota do dono do cartão
+      if(!ec&&rc&&rc.ok){Object.assign(p,{situacao:'aprovado',saida_id:rc.saida_id,decidido_por:'Automático (dono do cartão)'});toast(rc.juntou?`Nota de ${p.remetente||''} anexada à compra do cartão`:`Nota de ${p.remetente||''} lançada no cartão (a fatura junta)`);}}}
   catch(e){await sb.from('fin_prelancamentos').update({ia_erro:String(e.message).slice(0,300)}).eq('id',id);Object.assign(p,{ia_erro:e.message});}
   if(F.sec==='prelanc')telaPre();
 }
@@ -1204,6 +1207,27 @@ async function novosPre(files){
   for(const f of [...(files||[])]){const c=await enviarAnexo(f);if(!c)continue;
     const{error}=await sb.from('fin_prelancamentos').insert({origem:'manual',bucket:'financeiro',arquivo:c,mime:f.type||null,nome_arquivo:f.name,remetente:meuNome(),criado_por:meuNome()});if(erroSB(error))return;}
   await recarregar();toast('Arquivos enviados: a IA está lendo');
+}
+/* v114: pré-lançamento → compra no cartão (Saídas e cartões) */
+async function preParaCartao(id){
+  const p=preDe(id);if(!p)return;const d=p.ia||{};
+  const{data:cs,error}=await sb.from('cartoes').select('id,nome,final,ativo').eq('ativo',true).order('nome');
+  if(error||!(cs||[]).length){alert(error?'Não consegui ler os cartões: '+error.message:'Nenhum cartão cadastrado. Cadastre em Saídas e cartões → Cartões.');return;}
+  const{data:donos}=await sb.rpc('bvek_fin_cartoes_do_remetente',{p_pre:id});
+  const sug=(d.cartao_final&&cs.find(c=>c.final===d.cartao_final))||((donos||[]).length===1&&cs.find(c=>c.id===donos[0]))||null;
+  abrirDrawer('Compra no cartão',`<div class="aviso info">A compra vai para <strong>Saídas e cartões</strong> com a nota anexada, já justificada. Se a fatura já foi importada, o CRM junta com a compra de mesmo valor (até 7 dias de diferença); se não, a importação da fatura junta depois. Não entra no caixa nem em contas a pagar: a fatura já entra pelas Saídas.</div>
+    <div class="form"><div class="campo full"><label>Cartão</label><select id="pc-cartao">${opts(cs.map(c=>[c.id,c.nome+(c.final?' · final '+c.final:'')]),sug?sug.id:'')}</select>${d.cartao_final?`<div class="dica">A IA leu no cupom o final ${esc(d.cartao_final)}.</div>`:''}</div>
+      <div class="campo"><label>Valor</label><input type="text" value="${d.valor?'R$ '+fmtMoeda(d.valor):'—'}" readonly></div>
+      <div class="campo"><label>Data</label><input type="text" value="${esc(fmtD(d.data_pagamento||d.data_emissao)||'data do envio')}" readonly></div></div>
+    ${d.valor?'':'<div class="aviso alerta">A IA não leu o valor: use Conta a pagar ou Lançar no caixa.</div>'}
+    <div class="botoes"><button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="confirmarPreCartao('${id}')" ${d.valor?'':'disabled'}>Mandar para o cartão</button></div>`);
+}
+async function confirmarPreCartao(id){
+  const c=val('pc-cartao');if(!c){alert('Escolha o cartão.');return;}
+  const{data,error}=await sb.rpc('bvek_fin_pre_cartao',{p_pre:id,p_cartao:c});
+  if(error){alert(/bvek_fin_pre_cartao/.test(error.message||'')?'Falta rodar a migração migracao_crm_v114_prelancamento_cartao.sql no Supabase.':'Não foi possível: '+error.message);return;}
+  if(!data||!data.ok){alert((data&&data.motivo)||'Não foi possível.');return;}
+  fecharDrawer();await recarregar();toast(data.juntou?'Nota anexada à compra da fatura':'Compra lançada no cartão: a fatura junta quando for importada');
 }
 async function recusarPre(id){const m=prompt('Motivo da recusa (ex.: não é despesa da empresa, foto repetida):','');if(m===null)return;
   const{error}=await sb.from('fin_prelancamentos').update({situacao:'recusado',motivo:m||null,decidido_por:meuNome(),decidido_em:new Date().toISOString()}).eq('id',id);if(erroSB(error))return;await recarregar();}

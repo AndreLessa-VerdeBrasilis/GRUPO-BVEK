@@ -517,6 +517,8 @@ table.tabela td.num{text-align:right;font-variant-numeric:tabular-nums;white-spa
 .pilula.cinza{background:#eee;color:#555}
 .pilula.marcada{border-color:currentColor}
 tr.doc-vencido td{background:#fff5f5}
+tr.sd-tarja td{background:#fff3cd;border-top:none;padding:6px 12px;font-size:12.5px;color:#664d03}
+tr.sd-tarja .btn-link{font-weight:600;margin-left:10px}
 .caixa-drop{transition:background .15s,border-color .15s}
 .caixa-drop.drag-sobre{background:var(--verde-claro);border-color:var(--verde);border-style:solid}
 .caixa-drop .dica-drop{font-size:13px;font-weight:600;color:var(--verde);margin-bottom:6px}
@@ -3946,7 +3948,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 <div class="modal-overlay" id="modal-cartoes">
   <div class="modal">
     <h2>Cartões da empresa</h2>
-    <p class="modal-sub">O <strong>final</strong> (4 números) serve para a importação reconhecer de qual cartão é cada compra. O <strong>dono</strong> é o login que vê e justifica as compras daquele cartão (ex.: Pedro, Bianca).</p>
+    <p class="modal-sub">O <strong>final</strong> (4 números) serve para a importação reconhecer de qual cartão é cada compra. O <strong>dono</strong> é o login que vê e justifica as compras daquele cartão (ex.: Pedro, Bianca). Com o <strong>celular do dono</strong>, a nota que ele manda pelo WhatsApp da empresa entra sozinha na compra, já justificada.</p>
     <div class="form-grid" style="background:#f7f7f7;border-radius:8px;padding:12px 12px 0;margin-bottom:12px">
       <div class="campo"><label>Nome *</label><input type="text" id="ct-nome" placeholder="Itaú Empresas — Pedro"></div>
       <div class="campo"><label>Final (4 números)</label><input type="text" id="ct-final" inputmode="numeric" maxlength="4" placeholder="1234"></div>
@@ -3954,6 +3956,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <div class="campo"><label>Banco</label><input type="text" id="ct-banco" list="dl-bancos"></div>
       <div class="campo"><label>Nome impresso / titular</label><input type="text" id="ct-titular" placeholder="opcional"></div>
       <div class="campo"><label>Empresa</label><select id="ct-empresa"></select></div>
+      <div class="campo"><label>Celular do dono (WhatsApp)</label><input type="tel" id="ct-celular" placeholder="(21) 99999-9999"><div class="dica">Para a nota do WhatsApp ir direto para este cartão.</div></div>
       <div class="campo full" style="display:flex;gap:8px;justify-content:flex-end">
         <button class="btn-cancelar" id="ct-limpar" style="display:none" onclick="limparFormCartao()">Limpar</button>
         <button class="btn-salvar" onclick="salvarCartao()">Salvar cartão</button>
@@ -3961,6 +3964,17 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     </div>
     <div class="tabela-wrap"><table class="tabela" id="ct-tabela"></table></div>
     <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-cartoes')">Fechar</button></div>
+  </div>
+</div>
+
+<!-- MODAL ACHAR NA FATURA (v114) -->
+<div class="modal-overlay" id="modal-sd-achar">
+  <div class="modal modal-lg">
+    <h2>Achar a compra na fatura</h2>
+    <p class="modal-sub">A compra abaixo foi lançada no cartão (à mão ou pela nota do WhatsApp), mas a fatura importada não trouxe uma compra de mesmo valor perto da data. Escolha a linha da fatura que é esta compra: ela recebe a justificativa e a nota, e a lançada à mão sai da lista.</p>
+    <div class="info-box" id="sda-resumo"></div>
+    <div class="tabela-wrap" id="sda-lista"></div>
+    <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-sd-achar')">Fechar</button></div>
   </div>
 </div>
 
@@ -14574,6 +14588,15 @@ function saidasFiltradas(op={}){
     return true;
   });
 }
+// v114: compra lançada à mão no cartão (ou pela nota do WhatsApp) que a fatura já importada não trouxe:
+// o cartão tem compra da fatura com data 10 dias ou mais depois desta e ela não foi juntada
+let sdUltExtrato={};
+function calcUltExtrato(){sdUltExtrato={};todasSaidas.forEach(x=>{if(x.origem==='extrato'&&x.cartao_id&&String(x.data)>(sdUltExtrato[x.cartao_id]||''))sdUltExtrato[x.cartao_id]=String(x.data);});}
+function saidaNaoAchada(s){
+  if(s.origem!=='manual'||!s.cartao_id||s.conciliada||Number(s.valor)<=0||!sdUltExtrato[s.cartao_id])return false;
+  const d=new Date(s.data+'T12:00:00');d.setDate(d.getDate()+10);
+  return sdUltExtrato[s.cartao_id]>=d.toISOString().slice(0,10);
+}
 function renderSaidas(){
   if(!PERM.financeiro)return;
   filtrosSaidasIniciais();
@@ -14592,15 +14615,17 @@ function renderSaidas(){
     ['Conferidas',String(lista.filter(s=>s.situacao==='conferida').length),'pelo financeiro'],
   ].map(([r,v,s])=>`<div class="kpi"><div class="rot">${esc(r)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
   renderGraficosSaidas();
-  $('sd-info').innerHTML=PERM.saidasTodas
+  calcUltExtrato();
+  const naoAchadas=filtraEmpresa(todasSaidas).filter(saidaNaoAchada).filter(s=>PERM.saidasTodas||meusCartoes().some(c=>c.id===s.cartao_id)||s.criado_por_id===(usuario&&usuario.id));
+  $('sd-info').innerHTML=(naoAchadas.length?`<div style="background:#fff3cd;color:#664d03;border-radius:6px;padding:8px 12px;margin-bottom:8px"><strong>${naoAchadas.length} compra(s) lançada(s) no cartão não apareceram na fatura importada.</strong> Identifique se foi no cartão ou por Pix (tarja amarela na lista).${(v=>naoAchadas.some(s=>!v.has(s.id)))(new Set(lista.map(x=>x.id)))?` <button class="btn-link" onclick="verNaoAchadas()">mostrar todas</button>`:''}</div>`:'')+(PERM.saidasTodas
     ?'<strong>Como funciona:</strong> 1) no fim do mês (ou quando quiser), baixe a fatura/extrato do cartão no Itaú Empresas (OFX, Excel ou PDF) e clique em <em>Importar fatura</em> — o que já foi importado é ignorado e o que a pessoa lançou na hora é juntado; 2) quem comprou completa a justificativa; 3) o financeiro clica em <em>✔️ Conferir</em>.'
-    :'<strong>Suas compras:</strong> as compras dos seus cartões aparecem aqui quando o financeiro importa a fatura. Clique em <em>justificar</em> e diga a categoria, para que foi e o cliente/projeto — ou <em>Escritório</em> (e anexe a foto da nota). Se preferir, lance na hora da compra em <em>+ Lançar compra</em> — quando a fatura chegar, o sistema junta sozinho.';
+    :'<strong>Suas compras:</strong> as compras dos seus cartões aparecem aqui quando o financeiro importa a fatura. Clique em <em>justificar</em> e diga a categoria, para que foi e o cliente/projeto — ou <em>Escritório</em> (e anexe a foto da nota). Se preferir, lance na hora da compra em <em>+ Lançar compra</em> — quando a fatura chegar, o sistema junta sozinho.');
   const linha=s=>{
     const c=cartaoPorId(s.cartao_id),cli=clientePorId(s.cliente_id),pj=todosProjetos.find(p=>p.id===s.projeto_id);
     const sit=s.situacao==='pendente'?'<span class="badge badge-atraso">sem justificativa</span>':s.situacao==='justificada'?'<span class="badge badge-hoje">justificada</span>':'<span class="badge badge-ok">conferida</span>';
     const pode=PERM.saidasTodas||s.situacao!=='conferida';
     return`<tr class="${s.situacao==='pendente'?'doc-vencido':''}"><td style="white-space:nowrap">${esc(fmtData(s.data))}</td>
-      <td style="font-size:12px">${c?esc(rotuloCartao(c)):esc((FORMAS_SAIDA.find(f=>f[0]===s.forma)||[,'—'])[1])}${s.conciliada||s.origem==='extrato'?' <span class="badge badge-cinza" title="Confere com o extrato do banco">extrato</span>':''}${s.origem==='pagamento'?' <span class="badge badge-cinza" title="Veio de Pagamentos a autorizar">pagamento</span>':''}</td>
+      <td style="font-size:12px">${c?esc(rotuloCartao(c)):esc((FORMAS_SAIDA.find(f=>f[0]===s.forma)||[,'—'])[1])}${s.conciliada||s.origem==='extrato'?' <span class="badge badge-cinza" title="Confere com o extrato do banco">extrato</span>':''}${s.origem==='pagamento'?' <span class="badge badge-cinza" title="Veio de Pagamentos a autorizar">pagamento</span>':''}${s.prelancamento_id?' <span class="badge badge-cinza" title="A nota veio pelo WhatsApp">WhatsApp</span>':''}</td>
       <td><strong>${esc(s.descricao_extrato||s.fornecedor||'—')}</strong>${s.parcela?` <span class="badge badge-cinza">parc. ${esc(s.parcela)}</span>`:''}
         ${s.descricao||s.fornecedor?`<div class="dica" style="margin:0">${esc([s.descricao_extrato&&s.fornecedor?s.fornecedor:'',s.descricao].filter(Boolean).join(' · '))}</div>`:''}</td>
       <td class="num" style="white-space:nowrap"><strong class="${Number(s.valor)<0?'menos':''}">R$ ${esc(fmtMoeda(s.valor))}</strong></td>
@@ -14609,7 +14634,9 @@ function renderSaidas(){
       <td>${s.nota_path?`<button class="btn-link" data-sd-nota="${esc(s.id)}" title="Ver a nota">nota</button>`:'<span style="color:#bbb">—</span>'}</td>
       <td>${sit}</td>
       <td style="white-space:nowrap">${pode?`<button class="btn-link" data-sd-ed="${esc(s.id)}">${s.situacao==='pendente'?'justificar':'editar'}</button>`:`<button class="btn-link" data-sd-ed="${esc(s.id)}">ver</button>`}
-        ${PERM.saidasTodas&&s.situacao==='justificada'?` <button class="btn-link" data-sd-conf="${esc(s.id)}">✔️ conferir</button>`:''}</td></tr>`;
+        ${PERM.saidasTodas&&s.situacao==='justificada'?` <button class="btn-link" data-sd-conf="${esc(s.id)}">✔️ conferir</button>`:''}</td></tr>${saidaNaoAchada(s)?`
+      <tr class="sd-tarja"><td colspan="9">⚠️ Não achamos esta compra na fatura de ${esc(c?rotuloCartao(c):'cartão')} já importada. <strong>Foi paga no cartão ou por Pix?</strong>
+        ${PERM.saidasTodas?`<button class="btn-link" data-sd-achar="${esc(s.id)}">Foi no cartão: achar na fatura</button>`:''}${pode?`<button class="btn-link" data-sd-pix="${esc(s.id)}">Foi Pix</button>`:''}${!PERM.saidasTodas?' <span class="dica" style="margin:0">(se foi no cartão, avise o financeiro)</span>':''}</td></tr>`:''}`;
   };
   $('tabela-saidas').innerHTML=`<thead><tr><th>Data</th><th>Cartão / forma</th><th>Descrição</th><th class="num">Valor</th><th>Categoria</th><th>Cliente / contrato</th><th>Nota</th><th>Situação</th><th>${PERM.saidasTodas&&lista.some(s=>s.situacao==='justificada')?'<button class="btn-sec" onclick="conferirSaidasVisiveis()">✔️ Conferir justificadas</button>':''}</th></tr></thead>
     <tbody>${lista.length?lista.map(linha).join(''):`<tr><td colspan="9" class="vazio">Nenhuma saída com esses filtros.${PERM.saidasTodas&&!todosCartoes.length?' Comece cadastrando os cartões em Cartões.':''}</td></tr>`}</tbody>
@@ -14618,6 +14645,8 @@ function renderSaidas(){
   t.querySelectorAll('[data-sd-ed]').forEach(b=>b.onclick=()=>abrirSaida(b.dataset.sdEd));
   t.querySelectorAll('[data-sd-conf]').forEach(b=>b.onclick=()=>conferirSaidas([b.dataset.sdConf]));
   t.querySelectorAll('[data-sd-nota]').forEach(b=>b.onclick=()=>abrirNotaSaida(b.dataset.sdNota));
+  t.querySelectorAll('[data-sd-pix]').forEach(b=>b.onclick=()=>saidaFoiPix(b.dataset.sdPix));
+  t.querySelectorAll('[data-sd-achar]').forEach(b=>b.onclick=()=>abrirAcharNaFatura(b.dataset.sdAchar));
 }
 /* v86: gráficos das saídas — onde está o gasto (tipo e categoria), por usuário do cartão e últimos 6 meses.
    Clicar numa fatia, numa barra ou num nome filtra a tabela; clicar de novo (ou no "x") tira o filtro. */
@@ -14879,7 +14908,7 @@ async function excluirSaida(){
   const s=todasSaidas.find(x=>x.id===saidaEditandoId);if(!s)return;
   if(!confirm(s.origem==='extrato'?'Excluir esta linha que veio do extrato? Se importar a mesma fatura de novo, ela volta.':'Excluir este lançamento?'))return;
   const{error}=await sb.from('saidas').delete().eq('id',s.id);if(erroSB(error))return;
-  if(s.nota_path)await sb.storage.from('financeiro').remove([s.nota_path]);
+  if(s.nota_path&&!/^whatsapp:/.test(s.nota_path))await sb.storage.from('financeiro').remove([s.nota_path]);
   fecharModal('modal-saida');await carregarSaidas();renderSaidas();toast('Excluído');
 }
 async function conferirSaidas(ids){
@@ -14894,14 +14923,52 @@ function conferirSaidasVisiveis(){
 async function abrirNotaSaida(id){
   const s=todasSaidas.find(x=>x.id===id);if(!s||!s.nota_path)return;
   const w=window.open('','_blank');
-  const{data,error}=await sb.storage.from('financeiro').createSignedUrl(s.nota_path,600);
+  const wa=/^whatsapp:/.test(s.nota_path); // v114: nota que veio pelo WhatsApp (fica na pasta do WhatsApp)
+  const{data,error}=await sb.storage.from(wa?'whatsapp':'financeiro').createSignedUrl(wa?s.nota_path.slice(9):s.nota_path,600);
   if(error||!data){if(w)w.close();alert('Não foi possível abrir a nota.');return;}
   if(w)w.location.href=data.signedUrl;else window.open(data.signedUrl,'_blank','noopener');
+}
+/* v114: compra que não apareceu na fatura — Pix ou cartão */
+function verNaoAchadas(){$('sd-mes').value='';$('sd-situacao').value='';$('sd-cartao').value='cartoes';renderSaidas();}
+async function saidaFoiPix(id){
+  const s=todasSaidas.find(x=>x.id===id);if(!s)return;
+  if(!confirm(`Marcar "${s.descricao||s.fornecedor||'esta compra'}" (R$ ${fmtMoeda(s.valor)}) como paga por Pix? Ela sai do cartão e não espera mais a fatura.`))return;
+  const{error}=await sb.from('saidas').update({forma:'pix',cartao_id:null,observacoes:[s.observacoes,`Paga por Pix (não veio na fatura) — ${quemSou()}`].filter(Boolean).join(' · ')}).eq('id',id);
+  if(erroSB(error))return;await carregarSaidas();renderSaidas();toast('Marcada como Pix');
+}
+let sdAcharId=null;
+function abrirAcharNaFatura(id){
+  const s=todasSaidas.find(x=>x.id===id);if(!s||!PERM.saidasTodas)return;sdAcharId=id;
+  const dia=x=>new Date(x+'T12:00:00').getTime(),d0=dia(s.data);
+  const cand=todasSaidas.filter(x=>x.origem==='extrato'&&x.id!==s.id&&x.situacao!=='conferida'&&!x.prelancamento_id&&Number(x.valor)>0&&Math.abs(dia(x.data)-d0)<=20*86400000
+      &&(x.cartao_id===s.cartao_id||Math.abs(Number(x.valor)-Number(s.valor))<0.005))
+    .sort((a,b)=>((a.cartao_id!==s.cartao_id)-(b.cartao_id!==s.cartao_id))||(Math.abs(a.valor-s.valor)-Math.abs(b.valor-s.valor))||(Math.abs(dia(a.data)-d0)-Math.abs(dia(b.data)-d0))).slice(0,40);
+  const c=cartaoPorId(s.cartao_id);
+  $('sda-resumo').innerHTML=`<strong>${esc(s.descricao||s.fornecedor||'Compra')}</strong> · R$ ${esc(fmtMoeda(s.valor))} · ${esc(fmtData(s.data))} · ${esc(c?rotuloCartao(c):'')}${s.comprador?' · '+esc(s.comprador):''}`;
+  $('sda-lista').innerHTML=cand.length?`<table class="tabela"><thead><tr><th>Data</th><th>Cartão</th><th>Como veio na fatura</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead><tbody>${cand.map(x=>{const cx=cartaoPorId(x.cartao_id);return`<tr><td>${esc(fmtData(x.data))}</td><td style="font-size:12px">${esc(cx?rotuloCartao(cx):'')}</td><td>${esc(x.descricao_extrato||'')}${x.parcela?' <span class="badge badge-cinza">parc. '+esc(x.parcela)+'</span>':''}</td><td class="num"><strong>R$ ${esc(fmtMoeda(x.valor))}</strong>${Math.abs(x.valor-s.valor)>=0.005?`<div class="dica" style="margin:0">diferença R$ ${esc(fmtMoeda(x.valor-s.valor))}</div>`:''}</td><td>${esc(SITUACAO_SAIDA[x.situacao]||x.situacao)}</td><td><button class="btn-sec" data-sda="${esc(x.id)}">É esta</button></td></tr>`;}).join('')}</tbody></table>`
+    :'<p class="vazio">Nenhuma compra da fatura parecida (mesmo cartão até 20 dias, ou mesmo valor em outro cartão). Se a fatura deste período ainda não foi toda importada, importe e tente de novo; se foi Pix, use "Foi Pix".</p>';
+  $('sda-lista').querySelectorAll('[data-sda]').forEach(b=>b.onclick=()=>juntarComFatura(id,b.dataset.sda));
+  abrirModal('modal-sd-achar');
+}
+// passa a justificativa e a nota da compra lançada à mão para a linha da fatura e tira a lançada à mão
+async function juntarComFatura(manualId,extratoId){
+  const m=todasSaidas.find(x=>x.id===manualId),x=todasSaidas.find(y=>y.id===extratoId);if(!m||!x)return;
+  if(Math.abs(m.valor-x.valor)>=0.005&&!confirm(`Os valores são diferentes (lançada R$ ${fmtMoeda(m.valor)} × fatura R$ ${fmtMoeda(x.valor)}). Vale o valor da fatura. Juntar assim mesmo?`))return;
+  const dados={categoria:x.categoria||m.categoria||null,fornecedor:x.fornecedor||m.fornecedor||null,descricao:x.descricao||m.descricao||null,
+    cliente_id:x.cliente_id||m.cliente_id||null,projeto_id:x.projeto_id||m.projeto_id||null,escritorio:!!(x.escritorio||m.escritorio),
+    comprador:x.comprador||m.comprador||null,nota_path:x.nota_path||m.nota_path||null,empresa_id:x.empresa_id||m.empresa_id||null,
+    situacao:x.situacao==='pendente'?m.situacao:x.situacao,prelancamento_id:m.prelancamento_id||null,
+    observacoes:[x.observacoes,m.observacoes,Math.abs(m.valor-x.valor)>=0.005?`Lançada à mão com R$ ${fmtMoeda(m.valor)} em ${fmtData(m.data)}`:''].filter(Boolean).join(' · ')||null};
+  if(!('prelancamento_id' in x))delete dados.prelancamento_id;
+  const{error}=await sb.from('saidas').update(dados).eq('id',x.id);if(erroSB(error))return;
+  if(m.prelancamento_id)await sb.from('fin_prelancamentos').update({saida_id:x.id}).eq('id',m.prelancamento_id);
+  const{error:e2}=await sb.from('saidas').delete().eq('id',m.id);if(e2){console.error(e2);alert('A fatura recebeu a justificativa, mas não consegui tirar a compra lançada à mão: '+e2.message+'. Exclua-a manualmente.');}
+  fecharModal('modal-sd-achar');await carregarSaidas();renderSaidas();toast('Juntada com a compra da fatura');
 }
 /* cartões */
 function abrirCartoes(){if(!PERM.saidasTodas)return;if(!v21Ok){avisarMigracaoV21();return;}limparFormCartao();renderCartoes();abrirModal('modal-cartoes');}
 function limparFormCartao(){
-  cartaoEditandoId=null;['ct-nome','ct-final','ct-titular'].forEach(i=>$(i).value='');$('ct-banco').value='Itaú Empresas';
+  cartaoEditandoId=null;['ct-nome','ct-final','ct-titular','ct-celular'].forEach(i=>$(i).value='');$('ct-banco').value='Itaú Empresas';
   preencherSelect($('ct-usuario'),todosPerfis.filter(ehDoEscritorio).map(p=>[p.id,p.nome||p.email]),'— ninguém —');
   preencherSelect($('ct-empresa'),todasEmpresas.map(e=>[e.id,`${e.nome} (${e.sigla})`]),'—');
   $('ct-limpar').style.display='none';
@@ -14912,14 +14979,16 @@ function renderCartoes(){
     (todosCartoes.length?todosCartoes.map(c=>{const p=todosPerfis.find(x=>x.id===c.usuario_id);return`<tr class="${c.ativo===false?'inativo':''}"><td><strong>${esc(c.nome)}</strong><div class="dica" style="margin:0">${esc(c.banco||'')}</div></td><td>${esc(c.final||'—')}</td><td>${esc(p?(p.nome||p.email):(c.titular||'—'))}</td><td class="num">${uso[c.id]||0}</td>
       <td style="white-space:nowrap"><button class="btn-link" data-ct-ed="${esc(c.id)}">editar</button> <button class="btn-link" style="color:var(--texto2)" data-ct-alt="${esc(c.id)}">${c.ativo===false?'reativar':'desativar'}</button></td></tr>`;}).join(''):'<tr><td colspan="5" class="vazio">Nenhum cartão cadastrado.</td></tr>')+'</tbody>';
   $('ct-tabela').querySelectorAll('[data-ct-ed]').forEach(b=>b.onclick=()=>{const c=cartaoPorId(b.dataset.ctEd);limparFormCartao();cartaoEditandoId=c.id;
-    $('ct-nome').value=c.nome;$('ct-final').value=c.final||'';$('ct-banco').value=c.banco||'';if(c.usuario_id&&!$('ct-usuario').querySelector(`option[value="${c.usuario_id}"]`)){const pf=todosPerfis.find(x=>x.id===c.usuario_id);$('ct-usuario').insertAdjacentHTML('beforeend',`<option value="${esc(c.usuario_id)}">${esc(pf?(pf.nome||pf.email):'(login antigo)')}</option>`);}$('ct-usuario').value=c.usuario_id||'';$('ct-titular').value=c.titular||'';$('ct-empresa').value=c.empresa_id||'';$('ct-limpar').style.display='inline-block';$('ct-nome').focus();});
+    $('ct-nome').value=c.nome;$('ct-final').value=c.final||'';$('ct-banco').value=c.banco||'';if(c.usuario_id&&!$('ct-usuario').querySelector(`option[value="${c.usuario_id}"]`)){const pf=todosPerfis.find(x=>x.id===c.usuario_id);$('ct-usuario').insertAdjacentHTML('beforeend',`<option value="${esc(c.usuario_id)}">${esc(pf?(pf.nome||pf.email):'(login antigo)')}</option>`);}$('ct-usuario').value=c.usuario_id||'';$('ct-titular').value=c.titular||'';$('ct-empresa').value=c.empresa_id||'';$('ct-celular').value=c.celular?fmtTel(String(c.celular).replace(/^55/,'')):'';$('ct-limpar').style.display='inline-block';$('ct-nome').focus();});
   $('ct-tabela').querySelectorAll('[data-ct-alt]').forEach(b=>b.onclick=async()=>{const c=cartaoPorId(b.dataset.ctAlt);const{error}=await sb.from('cartoes').update({ativo:c.ativo===false}).eq('id',c.id);if(erroSB(error))return;await carregarSaidas();renderCartoes();renderSaidas();});
 }
 async function salvarCartao(){
   const nome=$('ct-nome').value.trim();if(!nome){alert('Dê um nome ao cartão (ex.: Itaú Empresas — Pedro).');return;}
   const fin=$('ct-final').value.replace(/\D/g,'');if(fin&&fin.length!==4){alert('Final do cartão: os 4 últimos números.');return;}
   const p=todosPerfis.find(x=>x.id===$('ct-usuario').value);
+  const cel=$('ct-celular').value.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');if(cel&&!(cel.length===10||cel.length===11)){alert('Celular do dono com DDD, ex.: (21) 99999-9999.');return;}
   const dados={nome,final:fin||null,banco:$('ct-banco').value.trim()||null,usuario_id:$('ct-usuario').value||null,titular:$('ct-titular').value.trim()||(p&&p.nome)||null,empresa_id:$('ct-empresa').value||null};
+  if(cel||todosCartoes.some(c=>'celular' in c))dados.celular=cel?'55'+cel:null; // v114 (sem a migração, não manda a coluna)
   const{error}=cartaoEditandoId?await sb.from('cartoes').update(dados).eq('id',cartaoEditandoId):await sb.from('cartoes').insert(dados);
   if(erroSB(error))return;limparFormCartao();await carregarSaidas();renderCartoes();renderSaidas();toast('Cartão salvo');
 }

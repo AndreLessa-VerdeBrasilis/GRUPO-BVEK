@@ -1,5 +1,5 @@
 // =====================================================================
-// CRM Grupo BVEK — função "whatsapp-webhook" (Supabase Edge Function) — v90
+// CRM Grupo BVEK — função "whatsapp-webhook" (Supabase Edge Function) — v90 / v114
 // Recebe as mensagens que chegam no número do WhatsApp da empresa (API
 // oficial da Meta) e grava na tabela whatsapp_mensagens. Fotos, áudios e
 // documentos vão para a pasta privada "whatsapp". Os administradores recebem
@@ -19,6 +19,10 @@
 //
 // Token e número: os mesmos de Cronograma → WhatsApp (whatsapp_convocacao_config);
 // se faltar, usa os de Financeiro → WhatsApp (whatsapp_config).
+//
+// v114: foto/PDF que virou pré-lançamento no Financeiro já é lida pela IA
+// (função ler-documento) logo que chega; se quem mandou é o dono do cartão,
+// a compra vai direto para Saídas e cartões como justificada.
 // =====================================================================
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -210,7 +214,33 @@ async function receberDaMeta(adm: any, req: Request) {
   const { error } = await adm.from("whatsapp_mensagens").upsert(linhas.map(({ nome_mostrar: _, ...l }) => l), { onConflict: "wamid", ignoreDuplicates: true });
   if (error) { console.error("gravar", error.message); return new Response("erro", { status: 500 }); } // a Meta tenta de novo
   if (wcfg?.notificar !== false) await avisarAdmins(adm, linhas.filter((l) => l.tipo !== "reaction").length ? linhas.filter((l) => l.tipo !== "reaction") : linhas);
+  // v114: leitura dos pré-lançamentos em segundo plano (a Meta não espera)
+  const comArquivo = linhas.filter((l) => l.arquivo && ["image", "document"].includes(l.tipo)).map((l) => l.wamid);
+  if (comArquivo.length) {
+    const tarefa = lerPrelancamentos(adm, comArquivo).catch((e) => console.error("pré-lançamento", e));
+    // deno-lint-ignore no-explicit-any
+    const rt = (globalThis as any).EdgeRuntime;
+    if (rt?.waitUntil) rt.waitUntil(tarefa); else await tarefa;
+  }
   return new Response("ok");
+}
+
+// v114: manda para a IA os pré-lançamentos criados por estas mensagens
+// deno-lint-ignore no-explicit-any
+async function lerPrelancamentos(adm: any, wamids: string[]) {
+  const { data: ms } = await adm.from("whatsapp_mensagens").select("id").in("wamid", wamids);
+  const ids = (ms || []).map((m: Linha) => m.id);
+  if (!ids.length) return;
+  const { data: pres } = await adm.from("fin_prelancamentos").select("id").in("whatsapp_id", ids).eq("situacao", "pendente").is("ia", null);
+  const chave = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  for (const pr of pres || []) {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/ler-documento`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${chave}`, apikey: chave, "Content-Type": "application/json" },
+      body: JSON.stringify({ pre_id: pr.id }),
+    });
+    if (!r.ok) console.error("ler-documento", r.status, await r.text().catch(() => ""));
+  }
 }
 
 // ------------------------------------------------------------------ principal
