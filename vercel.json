@@ -51,6 +51,14 @@
     {
       "source": "/financeiro",
       "destination": "/financeiro.html"
+    },
+    {
+      "source": "/rh",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/RH",
+      "destination": "/index.html"
     }
   ]
 }

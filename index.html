@@ -1012,6 +1012,68 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 .ff-geral .ff-trilho i{position:absolute;top:2px;bottom:2px;background:#4f86c6;border-radius:6px}
 .ff-geral .ff-trilho b{position:absolute;top:2px;bottom:2px;background:#2e7d32;border-radius:6px}
 .ff-geral .ff-trilho em{position:absolute;top:-2px;bottom:-2px;width:2px;background:#e74c3c}
+/* ===== v123: Sistema de RH (/rh) e resumo do RH ===== */
+#rh-subabas{display:none!important}
+#rh-menu,#rh-secao-cab,#btn-voltar-crm{display:none}
+body.modo-rh #tabs,body.modo-rh #btn-menu-cel{display:none!important}
+body.modo-rh #rh-menu{display:block;position:fixed;left:0;top:var(--alt-topbar,56px);bottom:0;width:230px;overflow-y:auto;padding:14px 10px 24px;
+  background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-right:1px solid var(--borda);z-index:60}
+body.modo-rh .conteudo{margin-left:230px;max-width:none}
+body.modo-rh #rh-secao-cab{display:block}
+body.modo-rh #rh-secao-cab:empty{display:none}
+.rh-menu-grupo{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--texto2);margin:16px 10px 6px}
+.rh-menu-item{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:8px;
+  font:inherit;font-size:14px;color:var(--texto,#222);cursor:pointer;text-decoration:none}
+.rh-menu-item:hover{background:rgba(12,73,130,.07)}
+.rh-menu-item.ativo{background:rgba(12,73,130,.12);color:var(--azul,#0C4982);font-weight:700}
+.rh-menu-rodape{margin-top:18px;padding-top:10px;border-top:1px solid var(--borda)}
+.rh-marca{margin-left:8px;padding:2px 8px;border-radius:6px;background:rgba(255,255,255,.22);font-size:12px;letter-spacing:.08em}
+.rh-secao-cab{margin:-6px 0 14px;padding:9px 14px;border-radius:10px;background:rgba(12,73,130,.05);border:1px solid rgba(12,73,130,.10)}
+.rh-cab-tit{font-size:18px;font-weight:700;color:var(--azul,#0C4982)}
+.rh-cab-dica{font-size:13px;color:var(--texto2);margin-top:2px}
+.rh-abrir{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;margin-bottom:14px;border-radius:12px;
+  background:linear-gradient(120deg,rgba(12,73,130,.10),rgba(50,153,72,.10));border:1px solid rgba(12,73,130,.14)}
+.rh-kpis-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.rh-kpis-res .kpi{cursor:pointer;border:1px solid var(--borda);font:inherit}
+.rh-res-grade{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:16px;margin-top:6px;align-items:start}
+.rh-cal-cab{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.rh-cal-cab h3{margin:0 6px;min-width:170px;text-align:center}
+.rh-cal-sem,.rh-cal-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.rh-cal-sem div{font-size:11px;text-transform:uppercase;color:var(--texto2);text-align:center;padding:2px 0}
+.rh-cal-d{position:relative;min-height:74px;border:1px solid var(--borda);border-radius:8px;background:#fff;padding:4px 6px;text-align:left;cursor:pointer;font:inherit;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.rh-cal-d.vazio{background:transparent;border:0;cursor:default}
+.rh-cal-d.fds,.rh-cal-d.feriado{background:#f7f8fa}
+.rh-cal-d:hover{border-color:#9bb3cc}
+.rh-cal-d.hoje{border:2px solid var(--azul,#0C4982)}
+.rh-cal-d.sel{box-shadow:0 0 0 3px rgba(12,73,130,.18)}
+.rh-cal-d .n{font-size:12px;font-weight:700}
+.rh-cal-d.hoje .n{color:var(--azul,#0C4982)}
+.rh-cal-d .pts{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+.rh-cal-d .pts i,.rh-cal-leg i{display:inline-block;width:8px;height:8px;border-radius:50%}
+.rh-cal-d .pts i.feito{opacity:.35}
+.rh-cal-d .pts b{font-size:10px;color:var(--texto2)}
+.rh-cal-d .txt{font-size:11px;line-height:1.25;color:var(--texto2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rh-cal-d .txt em{font-style:normal;font-weight:700}
+.rh-cal-d .atr{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--vermelho,#c0392b)}
+.rh-cal-leg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--texto2);margin-top:10px}
+.rh-cal-leg i{margin-right:4px}
+.rh-cor-documento{background:#c0392b}.rh-cor-ferias{background:#2e7d32}.rh-cor-folha{background:#5c7fa3}.rh-cor-envio{background:#1565c0}
+.rh-cor-adiantamento{background:#00838f}.rh-cor-experiencia{background:#e67e22}.rh-cor-aniversario{background:#f2b705}.rh-cor-manual{background:#6d4c9f}
+.rh-dia-box h3{margin:0 0 10px;font-size:15px}
+.rh-atalhos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.rh-atalho{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border:1px solid var(--borda);border-radius:12px;background:rgba(255,255,255,.85);cursor:pointer;font:inherit}
+.rh-atalho:hover{border-color:#9bb3cc;box-shadow:0 2px 8px rgba(12,73,130,.08)}
+.rh-atalho strong{color:var(--azul,#0C4982)}
+.rh-atalho span{font-size:12px;color:var(--texto2);line-height:1.4}
+@media(max-width:900px){
+  body.modo-rh #rh-menu{position:sticky;top:var(--alt-topbar,56px);bottom:auto;width:auto;display:flex;gap:4px;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--borda)}
+  body.modo-rh .rh-menu-grupo{display:none}
+  body.modo-rh .rh-menu-item{width:auto;white-space:nowrap;flex:none}
+  body.modo-rh .rh-menu-rodape{display:flex;margin:0;padding:0;border:0}
+  body.modo-rh .conteudo{margin-left:0}
+  .rh-res-grade{grid-template-columns:1fr}
+  .rh-cal-d{min-height:52px}.rh-cal-d .txt{display:none}
+}
 </style>
 </head>
 <body>
@@ -1144,6 +1206,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     <button class="btn-olho" id="btn-olho" type="button" onclick="alternarOcultarValores()" aria-pressed="false" title="Esconder os valores da tela"></button>
     <div class="topbar-right">
       <span id="user-nome" style="font-size:12px;opacity:.9"></span>
+      <a class="btn-topo" id="btn-voltar-crm" href="/" style="text-decoration:none" title="Voltar ao CRM">Voltar ao CRM</a>
       <button class="btn-topo" id="btn-avisos-sistema" style="display:none" onclick="ativarAvisosSistema()" title="Receber os avisos de tarefas e pagamentos como notificação do celular/computador">Ativar avisos</button>
       <button class="btn-topo" id="btn-instalar" style="display:none" onclick="instalarApp()" title="Instalar o CRM como aplicativo">Instalar app</button>
       <button class="btn-topo" onclick="abrirModalSenha()" title="Trocar minha senha">Senha</button>
@@ -1171,7 +1234,9 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     <div class="tab" data-tab="usuarios" id="tab-btn-usuarios" style="display:none">Usuários</div>
     <div class="menu-cel-rodape" id="menu-cel-rodape"></div>
   </div>
+  <nav id="rh-menu" aria-label="Menu do RH"></nav>
   <div class="conteudo">
+    <div class="rh-secao-cab" id="rh-secao-cab"></div>
     <div class="aviso" id="aviso-migracao" style="display:none"></div>
     <!-- v98: relatórios novos dos clientes (Google Drive → SharePoint), só administrador -->
     <div class="alertas-box" id="relcli-box" style="display:none">
@@ -1695,7 +1760,9 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
         </div>
       </div>
       <div id="rh-avisos"></div>
-      <div class="painel-rh ativo" id="rh-p-funcionarios">
+      <!-- v123: resumo do RH (aba RH do CRM e "Visão geral" do /rh) -->
+      <div class="painel-rh" id="rh-p-resumo"><div id="rh-resumo"></div></div>
+      <div class="painel-rh" id="rh-p-funcionarios">
         <div class="kpis" id="rh-kpis"></div>
         <div class="filtros">
           <input type="search" id="rh-busca" placeholder="Buscar por nome, CPF ou função" oninput="renderRHFuncionarios()">
@@ -4434,6 +4501,8 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 <div class="toast" id="toast"></div>
 
 <script>
+// v123: /rh = a mesma página no modo Sistema de RH (menu lateral, só as telas do RH)
+const MODO_RH=/^\/rh\/?$/i.test(location.pathname);
 const SUPABASE_URL='https://smusenaszgkqkjjwblyi.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNtdXNlbmFzemdrcWtqandibHlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0MTIwNTMsImV4cCI6MjA5Nzk4ODA1M30.IU1Z9ddIUpktjHvWqrSZaEWuo4gbmZfrfmYJ_NoXbWs';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -4677,7 +4746,7 @@ async function iniciarApp(){
   ['ca-tipo','mca-tipo','ma-tipo'].forEach(id=>preencherSelect($(id),TIPOS_ATIV));
   const anoAtual=new Date().getFullYear();
   preencherSelect($('painel-ano'),[[String(anoAtual),String(anoAtual)],[String(anoAtual-1),String(anoAtual-1)],['todos','Todos os anos']]);
-  document.querySelectorAll('#tabs .tab').forEach(t=>t.onclick=()=>abrirTab(t.dataset.tab));
+  document.querySelectorAll('#tabs .tab').forEach(t=>t.onclick=()=>{if(t.dataset.tab==='rh')rhSub='resumo';abrirTab(t.dataset.tab);});
   $('bn-mes').value=hojeISO().slice(0,7);
   $('rh-mes').value=hojeISO().slice(0,7);
   try{const v=localStorage.getItem('bvek_tarefas_visao');if(v)$('ativ-visao').value=v;}catch(e){}
@@ -4685,9 +4754,11 @@ async function iniciarApp(){
   if(PERM.estagiario)abrirTab('inicio'); // v62: o estagiário entra no painel dele
   // link do lembrete do WhatsApp: …/#financeiro abre direto a aba
   if(/^#(financeiro|pagamentos)/.test(location.hash)&&PERM.financeiro)abrirTab('financeiro');
+  {const m=/^#aba=([a-z]+)/.exec(location.hash);if(m&&!MODO_RH){try{history.replaceState(null,'','/');}catch(e){}abrirTab(m[1]);}} // v123: vindo do /rh
+  if(MODO_RH&&!prepararModoRH())return; // v123: /rh
   await carregarTudo();
   // v32: primeiro as tarefas (com som); ao fechar, os avisos do dia
-  verificarMeuAniversario(()=>mostrarNotificacao(mostrarAvisosDoDia)); // v121: parabéns antes dos avisos
+  verificarMeuAniversario(()=>{if(!MODO_RH)mostrarNotificacao(mostrarAvisosDoDia);}); // v121: parabéns antes dos avisos
   if(tabAtual==='painel')renderPainel();else if(tabAtual==='inicio')renderInicioEst();
   dispararParabensWhats();
   ligarAtualizacaoPainel();ligarAtualizacaoInicioEst();
@@ -5168,6 +5239,7 @@ async function carregarTudo(){
   atualizarDatalists();
   renderTabAtual();
   verificarAlertas();
+  if(MODO_RH)return; // v123: no /rh não abre os avisos do resto do CRM
   verificarPedidosUrgentes();   // v85: aviso vermelho — pedido do cliente sem nota fiscal
   verificarMensagensWhats(true);  // v90: mensagens novas no WhatsApp da empresa
   verificarRelatoriosCliente(true); // v98: relatórios novos dos clientes (Google Drive)
@@ -5289,7 +5361,7 @@ function inicioDoDia(){const d=new Date();d.setHours(0,0,0,0);return d;}
 
 /* ================= NAVEGAÇÃO ================= */
 // v44: clicar em GRUPO-BVEK (topo) leva ao Painel
-function irParaPainel(){abrirTab('painel');window.scrollTo({top:0,behavior:'smooth'});}
+function irParaPainel(){if(MODO_RH){navegarRH('resumo');return;}abrirTab('painel');window.scrollTo({top:0,behavior:'smooth'});}
 // v44: mede a barra do topo e as abas para o título da tela ficar fixo logo abaixo
 function medirTopoFixo(){
   const tb=document.querySelector('#app .topbar'),ab=$('tabs');if(!tb||!ab)return;
@@ -5331,6 +5403,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('tabs').addEventListener('click',e=>{if(e.target.closest('.tab, .menu-cel-rodape button'))fecharMenuCel();});
 });
 function abrirTab(tab){
+  if(MODO_RH&&!['rh','beneficios','curriculos','documentos'].includes(tab)){location.href='/#aba='+tab;return;} // v123
+  if(!MODO_RH&&(tab==='beneficios'||tab==='curriculos')){irSistemaRH(tab);return;}
   if(tab==='usuarios'&&!PERM.admin)tab='painel';
   if(tab==='gestao'&&!PERM.gestao)tab='painel';
   if(tab==='beneficios'&&!PERM.rh)tab='painel';
@@ -5356,6 +5430,7 @@ function abrirTab(tab){
   const marca=grupoRH?'rh':tab==='empresas'?'usuarios':tab;
   document.querySelectorAll('#tabs .tab').forEach(el=>el.classList.toggle('ativo',el.dataset.tab===marca));
   renderTabAtual();
+  atualizarModoRH(); // v123
 }
 function renderTabAtual(){
   ({painel:renderPainel,inicio:renderInicioEst,documentos:renderDocumentos,beneficios:renderBeneficios,rh:renderRH,curriculos:renderCurriculos,financeiro:renderFinanceiro,fornecedores:renderFornecedoresTab,inventario:renderInventario,funil:renderFunil,clientes:renderClientes,projetos:renderProjetos,cronograma:abrirCronograma,diario:abrirDiarios,atividades:renderAtividades,empresas:renderEmpresas,gestao:renderGestao,usuarios:renderUsuarios}[tabAtual]||(()=>{}))();
@@ -11059,7 +11134,7 @@ async function ligarDocSP(docId){
 }
 
 /* ================= RH (v14): ficha, uniformes, contracheques, vales, adiantamentos, envio ================= */
-let v14Ok=true,rhSub='funcionarios',fichaId=null,fichaSub='dados',valeEditandoId=null,envioPreenchidoPara=null;
+let v14Ok=true,rhSub='resumo',fichaId=null,fichaSub='dados',valeEditandoId=null,envioPreenchidoPara=null;
 let todosRH=[],todosEmprestimos=[],todosDescontos=[],todosAdiant=[],todosContracheques=[],todasEntregas=[],todosEnvios=[],rhConfig={};
 let anexosEnvioExtra=[],splitPaginas=[],splitArquivo=null;
 const BUCKET_RH='rh';
@@ -11223,7 +11298,9 @@ async function mudouMesRH(){
 }
 function renderRH(){
   if(!PERM.rhPessoal)return;
+  if(!MODO_RH&&rhSub!=='resumo'){const s=rhSub;rhSub='resumo';irSistemaRH(s);return;} // v123
   $('titulo-rh').textContent='RH — '+nomeEmpresaAtual();
+  if(MODO_RH){const sc=rhSecao(rhSub);if(sc)$('titulo-rh').textContent=sc.titulo+(empresaAtual==='todas'?'':' — '+nomeEmpresaAtual());} // v123
   document.querySelectorAll('#tab-rh .rh-edita').forEach(e=>e.classList.toggle('oculto',!PERM.rhEditar));
   $('btn-novo-func-rh').classList.toggle('oculto',!PERM.rhEditar);
   $('btn-secullum-rh').classList.toggle('oculto',!PERM.docs);
@@ -11231,9 +11308,9 @@ function renderRH(){
   if(['comunicacao','politicas','denuncias'].includes(rhSub)&&!PERM.rhEditar)rhSub='funcionarios';
   ['rh-sub-comunicacao','rh-sub-politicas','rh-sub-denuncias'].forEach(id=>$(id).style.display=PERM.rhEditar?'':'none');
   document.querySelectorAll('#rh-subabas .subaba').forEach(s=>s.classList.toggle('ativo',s.dataset.rh===rhSub));
-  ['funcionarios','agenda','ferias','vales','contracheques','envio','comunicacao','assinaturas','equipamentos','politicas','denuncias'].forEach(p=>$('rh-p-'+p).classList.toggle('ativo',p===rhSub));
+  ['resumo','funcionarios','agenda','ferias','vales','contracheques','envio','comunicacao','assinaturas','equipamentos','politicas','denuncias'].forEach(p=>$('rh-p-'+p).classList.toggle('ativo',p===rhSub));
   renderAvisosRH();
-  ({funcionarios:renderRHFuncionarios,agenda:()=>abrirAgendaRH(false),ferias:renderRHFerias,vales:renderRHVales,contracheques:renderRHContracheques,envio:renderRHEnvio,comunicacao:renderComunicados,assinaturas:renderAssinaturasPonto,equipamentos:renderRHEquip,politicas:renderPoliticasRH,denuncias:renderDenunciasRH}[rhSub]||(()=>{}))();
+  ({resumo:renderResumoRH,funcionarios:renderRHFuncionarios,agenda:()=>abrirAgendaRH(false),ferias:renderRHFerias,vales:renderRHVales,contracheques:renderRHContracheques,envio:renderRHEnvio,comunicacao:renderComunicados,assinaturas:renderAssinaturasPonto,equipamentos:renderRHEquip,politicas:renderPoliticasRH,denuncias:renderDenunciasRH}[rhSub]||(()=>{}))();
 }
 function tagEmpresa(f){const e=empresaPorId(f.empresa_id);return e?` <span class="card-empresa-tag tag-${esc(e.sigla)}">${esc(e.sigla)}</span>`:'';}
 function renderRHFuncionarios(){
@@ -19429,12 +19506,12 @@ const RHA_TIPOS={manual:'Compromisso',documento:'Documento',ferias:'Férias',fol
 const RHA_COBRA=['manual','outlook','documento','ferias','experiencia']; // folha, envio e adiantamento já têm controle próprio nas telas do RH
 function rhAgPeriodo(){const hj=hojeISO();return{ini:somarDias(hj,-30),fim:somarDias(hj,120)};}
 // avisos automáticos que o RH deve acompanhar (chave única → não duplica)
-function itensAutoRH(ini,fim){
+function itensAutoRH(ini,fim,cal){ // cal = calendário (v123): cada aviso no dia dele, sem puxar para o começo do período
   const l=[],dentro=d=>d&&d>=ini&&d<=fim,add=(chave,tipo,data,titulo,descricao,fid)=>{if(dentro(data))l.push({chave,tipo,data,titulo,descricao:descricao||null,funcionario_id:fid||null});};
   // documentos a renovar (dias de aviso do próprio documento)
   (todosDocumentos||[]).filter(d=>(d.situacao||'vigente')==='vigente'&&d.data_validade).forEach(d=>{
     const av=d.dias_aviso??30,dt=somarDias(d.data_validade,-av);
-    add(`doc:${d.id}:${d.data_validade}`,'documento',dt<ini&&d.data_validade>=ini?ini:dt,`Renovar: ${nomeDoc(d)} — ${titularDoc(d)}`,`Vence em ${fmtData(d.data_validade)}. Providencie a renovação e cadastre o documento novo no CRM (Documentos → Renovar).`,d.funcionario_id);});
+    add(`doc:${d.id}:${d.data_validade}`,'documento',!cal&&dt<ini&&d.data_validade>=ini?ini:dt,`Renovar: ${nomeDoc(d)} — ${titularDoc(d)}`,`Vence em ${fmtData(d.data_validade)}. Providencie a renovação e cadastre o documento novo no CRM (Documentos → Renovar).`,d.funcionario_id);});
   // folha, envio à contabilidade e adiantamento de cada mês
   let m=ini.slice(0,7)+'-01';
   while(m<=fim){
@@ -19448,7 +19525,7 @@ function itensAutoRH(ini,fim){
   const avisoFer=Number(rhConfigValor('agenda_rh_aviso_ferias_dias'))||60;
   funcsComFerias().forEach(f=>{
     const res=resumoFerias(f);
-    res.periodos.filter(p=>p.completo&&p.saldo>0).forEach(p=>add(`ferlim:${f.id}:${p.ini}`,'ferias',somarDias(p.limite,-avisoFer)<ini?ini:somarDias(p.limite,-avisoFer),
+    res.periodos.filter(p=>p.completo&&p.saldo>0).forEach(p=>add(`ferlim:${f.id}:${p.ini}`,'ferias',!cal&&somarDias(p.limite,-avisoFer)<ini?ini:somarDias(p.limite,-avisoFer),
       p.limite<hojeISO()?`Férias VENCIDAS de ${nomeBonito(f.nome)} (${p.saldo} dia(s)) — conceder já, em dobro`:`Programar as férias de ${nomeBonito(f.nome)} (${p.saldo} dia(s))`,`Período aquisitivo ${fmtData(p.ini)} a ${fmtData(p.fim)}. Prazo para gozar: até ${fmtData(p.limite)} (depois disso, férias em dobro — art. 137 da CLT). Comunicar com 30 dias de antecedência.`,f.id));
   });
   (rhFerias||[]).filter(x=>x.situacao==='programada').forEach(x=>{
@@ -19540,19 +19617,13 @@ function renderAgendaRH(){
   box.querySelectorAll('[data-rha-feito]').forEach(b=>b.onclick=()=>marcarFeitoRH(b.dataset.rhaFeito));
   box.querySelectorAll('[data-rha-ed]').forEach(b=>b.onclick=()=>abrirEventoRH(b.dataset.rhaEd));
   box.querySelectorAll('[data-rha-ir]').forEach(b=>b.onclick=()=>irItemRH(b.dataset.rhaIr));
+  atualizarBadgesMenuRH();
 }
 function acaoItemRH(x){
   if(x.tipo==='documento'||x.tipo==='ferias'||x.tipo==='envio'||x.tipo==='adiantamento'||x.tipo==='folha'||(x.tipo==='experiencia'&&x.funcionario_id))return`<button class="btn-link" data-rha-ir="${esc(x.id)}">abrir</button>`;
   return'';
 }
-function irItemRH(id){
-  const x=rhAgenda.find(y=>y.id===id);if(!x)return;
-  if(x.tipo==='documento'){const p=String(x.chave||'').split(':');if(p[1]&&todosDocumentos.some(d=>d.id===p[1])){abrirTab('documentos');setTimeout(()=>abrirModalDocumento(p[1]),200);}else abrirTab('documentos');return;}
-  if(x.tipo==='ferias'){rhSub='ferias';renderRH();return;}
-  if(x.tipo==='envio'||x.tipo==='folha'){rhSub='envio';renderRH();return;}
-  if(x.tipo==='adiantamento'){rhSub='vales';renderRH();return;}
-  if(x.tipo==='experiencia'&&x.funcionario_id)abrirFicha(x.funcionario_id);
-}
+function irItemRH(id){irItemRHObj(rhAgenda.find(y=>y.id===id));}
 async function marcarFeitoRH(id){
   const x=rhAgenda.find(y=>y.id===id);if(!x)return;
   const sit=x.situacao==='feito'?'ativo':'feito';
@@ -19587,7 +19658,7 @@ async function salvarEventoRH(){
     :await sb.from('rh_agenda').insert(Object.assign(d,{tipo:'manual',origem:'crm',situacao:'ativo',criado_por:(meuPerfil&&meuPerfil.nome)||null})).select().single();
   if(r.error){if(ehFaltaV121(r.error)){alert(MSG_V121);return;}erroSB(r.error);return;}
   const i=rhAgenda.findIndex(y=>y.id===r.data.id);if(i>=0)rhAgenda[i]=r.data;else rhAgenda.push(r.data);
-  fecharModal('modal-rh-evento');renderAgendaRH();toast('Compromisso salvo — indo para o Outlook');enviarEventoRH(r.data.id);
+  fecharModal('modal-rh-evento');renderAgendaRH();if(rhSub==='resumo'&&$('rh-cal'))renderCalendarioRH();toast('Compromisso salvo — indo para o Outlook');enviarEventoRH(r.data.id);
 }
 async function cancelarEventoRH(){
   const x=rhAgenda.find(y=>y.id===rhAgEditId);if(!x)return;
@@ -20101,6 +20172,172 @@ function copiarDiarioWhats(){
   const t=$('dw-texto').value;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Mensagem copiada')).catch(()=>{$('dw-texto').select();document.execCommand('copy');toast('Mensagem copiada');});
 }
 
+/* =====================================================================
+   v123 (pedido do André, 09/dez/2026): SISTEMA DE RH EM ENDEREÇO PRÓPRIO (/rh)
+   A aba RH do CRM virou um RESUMO (números, atalhos e calendário do mês). Todo o RH abre em /rh:
+   a MESMA página do CRM (mesmo login, mesmo código, mesmas janelas) no "modo RH" — menu lateral
+   com as seções agrupadas, explicação curta em cada uma e sem as abas do CRM. Nada do RH foi
+   reescrito: só a forma de navegar mudou. Sem migração.
+   ===================================================================== */
+const RH_SECOES=[
+  {id:'resumo',grupo:'',titulo:'Visão geral',dica:'Os números do dia, os atalhos e o calendário do mês do RH. Clique num dia do calendário para ver o que vence ou acontece nele.'},
+  {id:'funcionarios',grupo:'Pessoas',titulo:'Funcionários',dica:'Cadastro de cada funcionário. Clique no nome para abrir a ficha: dados, registro, admissão, benefícios, uniformes, equipamentos e desligamento.'},
+  {id:'ferias',semDica:true,grupo:'Pessoas',titulo:'Férias',dica:'Quantos dias de férias cada um ainda tem, até quando precisa tirar e as férias programadas. Os prazos vão sozinhos para a Agenda do RH.'},
+  {id:'documentos',tab:'documentos',grupo:'Pessoas',titulo:'Documentos e certidões',dica:'ASO, treinamentos, certidões e outros documentos com validade. O CRM avisa antes de vencer.'},
+  {id:'equipamentos',grupo:'Pessoas',titulo:'Equipamentos',dica:'O que está com cada funcionário (notebook, celular, carro, cartão) e os termos de responsabilidade e de devolução.'},
+  {id:'agenda',semDica:true,grupo:'Rotina do mês',titulo:'Agenda do RH',dica:'Compromissos do RH e os avisos automáticos (documentos, férias, folha, envio à contabilidade, experiência, aniversários), ligados ao Outlook do RH.'},
+  {id:'beneficios',tab:'beneficios',grupo:'Rotina do mês',titulo:'Benefícios e faltas',dica:'VA, VT, TotalPass, odonto e as faltas do mês puxadas do ponto (Secullum). O mês vale de 26 a 25.',perm:()=>PERM.rh},
+  {id:'vales',grupo:'Rotina do mês',titulo:'Vales e adiantamentos',dica:'Adiantamento de 40% no dia 15 para quem pediu e empréstimos (vales) descontados mês a mês.'},
+  {id:'contracheques',grupo:'Rotina do mês',titulo:'Contracheques e premiações',dica:'Envie o PDF da contabilidade: o CRM separa por funcionário. Premiações do mês também ficam aqui.'},
+  {id:'envio',grupo:'Rotina do mês',titulo:'Envio à contabilidade',dica:'Confira o mês (faltas, benefícios, vales, premiações) e envie à Innove no dia 26.'},
+  {id:'assinaturas',grupo:'Rotina do mês',titulo:'Assinaturas do ponto',dica:'Quem já assinou o espelho do ponto do mês e quem discordou.'},
+  {id:'comunicacao',grupo:'Comunicação',titulo:'Comunicação interna',dica:'Comunicados para a equipe, com confirmação de leitura.',perm:()=>PERM.rhEditar},
+  {id:'politicas',grupo:'Comunicação',titulo:'Políticas',dica:'Políticas e regras internas que os funcionários precisam conhecer.',perm:()=>PERM.rhEditar},
+  {id:'denuncias',grupo:'Comunicação',titulo:'Denúncias e ouvidoria',dica:'O que chega pelo canal de denúncias e pela ouvidoria do site.',perm:()=>PERM.rhEditar},
+  {id:'curriculos',tab:'curriculos',grupo:'Contratação',titulo:'Currículos e vagas',dica:'Banco de currículos, triagem, entrevistas e divulgação de vagas.',perm:()=>PERM.curriculos},
+];
+const rhSecao=id=>RH_SECOES.find(s=>s.id===id);
+const rhSecaoPode=s=>!!s&&(s.perm?s.perm():(s.tab==='documentos'?PERM.docs||PERM.rh:PERM.rhPessoal));
+function secaoRHAtual(){if(tabAtual==='rh')return rhSub;return(RH_SECOES.find(s=>s.tab===tabAtual)||{}).id||'resumo';}
+// abre uma seção do RH: no /rh troca a tela; no CRM vai para o /rh
+function navegarRH(id){
+  const s=rhSecao(id)||rhSecao('resumo');
+  if(!MODO_RH){irSistemaRH(s.id);return;}
+  if(s.tab){abrirTab(s.tab);}else{rhSub=s.id;if(tabAtual!=='rh')abrirTab('rh');else{renderRH();atualizarModoRH();}}
+  window.scrollTo({top:0});
+}
+function irSistemaRH(id){location.href='/rh'+(id&&id!=='resumo'?'?s='+encodeURIComponent(id):'');}
+function prepararModoRH(){
+  if(!(PERM.rhPessoal||PERM.rh||PERM.curriculos)){alert('Seu perfil não tem acesso ao Sistema de RH.');location.replace('/');return false;}
+  document.body.classList.add('modo-rh');document.title='RH — Grupo BVEK';
+  const lg=document.querySelector('#app .topbar-logo');if(lg&&!lg.querySelector('.rh-marca'))lg.insertAdjacentHTML('beforeend','<span class="rh-marca">RH</span>');
+  if(lg)lg.title='Ir para a visão geral do RH';
+  $('btn-voltar-crm').style.display='inline-flex';
+  montarMenuRH();
+  const q=new URLSearchParams(location.search).get('s');
+  const ini=rhSecaoPode(rhSecao(q))?q:(PERM.rhPessoal?'resumo':PERM.rh?'beneficios':'curriculos');
+  if(!PERM.rhPessoal&&ini==='resumo')navegarRH('beneficios');else navegarRH(ini);
+  return true;
+}
+function montarMenuRH(){
+  const nav=$('rh-menu');if(!nav)return;
+  let g=null,h='';
+  RH_SECOES.filter(s=>(s.id==='resumo'?PERM.rhPessoal:rhSecaoPode(s))).forEach(s=>{
+    if(s.grupo!==g){g=s.grupo;if(g)h+=`<div class="rh-menu-grupo">${esc(g)}</div>`;}
+    h+=`<button type="button" class="rh-menu-item" data-rhm="${esc(s.id)}">${esc(s.titulo)}<span class="rh-menu-badge" id="rhm-b-${esc(s.id)}"></span></button>`;});
+  h+=`<div class="rh-menu-rodape"><a class="rh-menu-item" href="/">Voltar ao CRM</a><button type="button" class="rh-menu-item" onclick="sair()">Sair</button></div>`;
+  nav.innerHTML=h;
+  nav.querySelectorAll('[data-rhm]').forEach(b=>b.onclick=()=>navegarRH(b.dataset.rhm));
+}
+// depois de cada troca de tela no /rh: menu marcado, cabeçalho explicativo e endereço
+function atualizarModoRH(){
+  if(!MODO_RH)return;
+  const id=secaoRHAtual(),s=rhSecao(id);
+  document.querySelectorAll('#rh-menu [data-rhm]').forEach(b=>b.classList.toggle('ativo',b.dataset.rhm===id));
+  // explicação curta da seção logo abaixo do título da tela
+  const cab=$('rh-secao-cab'),tabEl=$('tab-'+tabAtual),barra=tabEl&&tabEl.querySelector('.barra-acoes');
+  if(cab){cab.innerHTML=s&&id!=='resumo'&&!s.semDica?`<div class="rh-cab-dica">${esc(s.dica)}</div>`:'';if(barra&&barra.nextSibling!==cab)barra.after(cab);}
+  try{history.replaceState(null,'','/rh'+(id&&id!=='resumo'?'?s='+id:''));}catch(e){}
+  atualizarBadgesMenuRH();
+}
+function atualizarBadgesMenuRH(){
+  if(!MODO_RH)return;
+  const set=(id,n,cls)=>{const e=$('rhm-b-'+id);if(e)e.innerHTML=n?`<span class="badge ${cls||'badge-hoje'}">${n}</span>`:'';};
+  try{const a=contarAtrasadosRH();set('agenda',a,'badge-atraso');}catch(e){}
+  try{const d=docsAtencao().length;set('documentos',d,'badge-hoje');}catch(e){}
+  try{const den=$('rh-den-badge');const e=$('rhm-b-denuncias');if(den&&e)e.innerHTML=den.innerHTML;}catch(e){}
+}
+function contarAtrasadosRH(){
+  const hj=hojeISO();if(!rhAgV121)return 0;
+  return(rhAgenda||[]).filter(x=>x.situacao==='ativo'&&x.data<hj&&RHA_COBRA.includes(x.tipo)).length;
+}
+
+/* ---------------- RESUMO DO RH (aba do CRM e "Visão geral" do /rh) ---------------- */
+let rhCalMes=hojeISO().slice(0,7),rhCalDia=hojeISO(),rhResumoCarregado=false;
+const RH_CAL_TIPOS=[['documento','Documentos'],['ferias','Férias'],['folha','Folha'],['envio','Contabilidade'],['adiantamento','Adiantamento'],['experiencia','Experiência'],['aniversario','Aniversários'],['manual','Compromissos']];
+function itensCalendarioRH(ini,fim){
+  const db=(rhAgV121?rhAgenda:[]).filter(x=>x.situacao!=='cancelado'&&x.data>=ini&&x.data<=fim);
+  const chaves=new Set(db.map(x=>x.chave).filter(Boolean));
+  const auto=itensAutoRH(ini,fim,true).filter(i=>!chaves.has(i.chave)).map(i=>Object.assign({id:null,situacao:'ativo',auto:true},i));
+  return[...db,...auto].sort((a,b)=>a.data.localeCompare(b.data)||String(a.hora_inicio||'').localeCompare(String(b.hora_inicio||'')));
+}
+async function renderResumoRH(){
+  const box=$('rh-resumo');if(!box)return;
+  if(!rhResumoCarregado){rhResumoCarregado=true;box.innerHTML='<p class="vazio">Montando o resumo do RH…</p>';
+    try{await Promise.all([rhFeriasCarregado?null:carregarFerias(),carregarAgendaRH()]);}catch(e){console.warn(e);}}
+  const hj=hojeISO(),ativos=filtraEmpresa((todosFuncionarios||[]).filter(f=>f.ativo!==false));
+  let emFerias=0;try{emFerias=filtraEmpresa(funcsComFerias()).filter(f=>resumoFerias(f).emFerias).length;}catch(e){}
+  const docsF=docsAtencao().filter(x=>x.d.funcionario_id),docsVenc=docsF.filter(x=>x.s.k==='vencido').length;
+  const mesIni=hj.slice(0,8)+'01',mesFim=(()=>{const d=new Date(mesIni+'T00:00:00');d.setMonth(d.getMonth()+1);d.setDate(0);return isoLocal(d);})();
+  const anivMes=anivNoPeriodo(mesIni,mesFim);
+  let envio='';try{envio=dataEnvioMes(hj);if(envio<hj){const d=new Date(mesIni+'T00:00:00');d.setMonth(d.getMonth()+1);envio=dataEnvioMes(isoLocal(d));}}catch(e){}
+  const atr=contarAtrasadosRH();
+  const kpis=[
+    ['Funcionários ativos',ativos.length,'na empresa escolhida no topo','funcionarios','#0C4982'],
+    ['Em férias hoje',emFerias,'quem está fora agora','ferias','#2e7d32'],
+    ['Documentos vencendo',docsF.length,docsVenc?`${docsVenc} já vencido(s)`:'dos funcionários','documentos',docsVenc?'#c0392b':'#e67e22'],
+    ['Aniversários no mês',anivMes.length,anivMes.filter(x=>x.data>=hj).slice(0,2).map(x=>primeiroNomeTxt(x.a.nome)+' '+fmtData(x.data).slice(0,5)).join(' · ')||'nenhum a partir de hoje','agenda','#8a6d00'],
+    ['Envio à contabilidade',envio?fmtData(envio).slice(0,5):'—',envio?(envio===hj?'é hoje!':`em ${diasAte(envio)} dia(s)`):'','envio','#1565c0'],
+    ['Pendências atrasadas',atr,atr?'na Agenda do RH':'nada atrasado','agenda',atr?'#c0392b':'#2e7d32'],
+  ].filter(k=>rhSecaoPode(rhSecao(k[3])));
+  const atalhos=RH_SECOES.filter(s=>s.id!=='resumo'&&rhSecaoPode(s));
+  box.innerHTML=`${MODO_RH?'':`<div class="rh-abrir"><div><strong>Sistema de RH</strong><div class="dica" style="margin:2px 0 0">Todo o RH (fichas, férias, benefícios, folha, contracheques, currículos…) fica num endereço próprio, com menu lateral: <strong>grupo-bvek.vercel.app/rh</strong>.</div></div><a class="btn-salvar" href="/rh" style="text-decoration:none">Abrir o Sistema de RH</a></div>`}
+    <div class="kpis rh-kpis-res">${kpis.map(([r,v,s,sec,c])=>`<button type="button" class="kpi" style="--kpi-cor:${c};text-align:left" data-rhir="${esc(sec)}"><div class="rot">${esc(r)}</div><div class="val">${esc(String(v))}</div><div class="sub">${esc(s)}</div></button>`).join('')}</div>
+    <div class="rh-res-grade">
+      <div class="painel rh-cal-box"><div class="rh-cal-cab"><button type="button" class="btn-sec" data-rhcal="-1" title="Mês anterior">‹</button><h3 id="rh-cal-tit"></h3><button type="button" class="btn-sec" data-rhcal="1" title="Próximo mês">›</button><button type="button" class="btn-link" data-rhcal="0">hoje</button></div>
+        <div id="rh-cal"></div><div class="rh-cal-leg">${RH_CAL_TIPOS.map(([t,n])=>`<span><i class="rh-cor-${t}"></i>${esc(n)}</span>`).join('')}</div></div>
+      <div class="painel rh-dia-box"><h3 id="rh-dia-tit"></h3><div id="rh-dia-lista"></div>${PERM.rhEditar?`<button type="button" class="btn-sec" style="margin-top:10px" onclick="novoCompromissoRHDia()">+ Compromisso neste dia</button>`:''}</div>
+    </div>
+    <h3 style="margin:20px 0 8px">Atalhos</h3>
+    <div class="rh-atalhos">${atalhos.map(s=>`<button type="button" class="rh-atalho" data-rhir="${esc(s.id)}"><strong>${esc(s.titulo)}</strong><span>${esc(s.dica)}</span></button>`).join('')}</div>`;
+  box.querySelectorAll('[data-rhir]').forEach(b=>b.onclick=()=>navegarRH(b.dataset.rhir));
+  box.querySelectorAll('[data-rhcal]').forEach(b=>b.onclick=()=>{const n=+b.dataset.rhcal;
+    if(!n){rhCalMes=hj.slice(0,7);rhCalDia=hj;}else{const d=new Date(rhCalMes+'-01T00:00:00');d.setMonth(d.getMonth()+n);rhCalMes=isoLocal(d).slice(0,7);rhCalDia=rhCalMes===hj.slice(0,7)?hj:rhCalMes+'-01';}
+    renderCalendarioRH();});
+  renderCalendarioRH();atualizarBadgesMenuRH();
+}
+function renderCalendarioRH(){
+  const cal=$('rh-cal');if(!cal)return;
+  const ini=rhCalMes+'-01',d0=new Date(ini+'T00:00:00'),fimD=new Date(d0);fimD.setMonth(fimD.getMonth()+1);fimD.setDate(0);const fim=isoLocal(fimD),hj=hojeISO();
+  $('rh-cal-tit').textContent=MESES_PT[d0.getMonth()].replace(/^./,c=>c.toUpperCase())+' de '+d0.getFullYear();
+  const itens=itensCalendarioRH(ini,fim),porDia={};itens.forEach(x=>(porDia[x.data]=porDia[x.data]||[]).push(x));
+  const pri=(d0.getDay()+6)%7;// segunda primeiro
+  let h='<div class="rh-cal-sem">'+['seg','ter','qua','qui','sex','sáb','dom'].map(s=>`<div>${s}</div>`).join('')+'</div><div class="rh-cal-grade">';
+  for(let i=0;i<pri;i++)h+='<div class="rh-cal-d vazio"></div>';
+  for(let n=1;n<=fimD.getDate();n++){const d=`${rhCalMes}-${pad2(n)}`,l=porDia[d]||[],w=new Date(d+'T00:00:00').getDay();
+    const atras=l.some(x=>x.data<hj&&x.situacao==='ativo'&&RHA_COBRA.includes(x.tipo));
+    h+=`<button type="button" class="rh-cal-d${d===hj?' hoje':''}${d===rhCalDia?' sel':''}${w===0||w===6?' fds':''}${feriado(d)?' feriado':''}" data-rhdia="${d}" title="${esc(feriado(d)||'')}">
+      <span class="n">${n}</span>${l.length?`<span class="pts">${l.slice(0,5).map(x=>`<i class="rh-cor-${esc(x.tipo==='outlook'?'manual':x.tipo)}${x.situacao==='feito'?' feito':''}"></i>`).join('')}${l.length>5?'<b>+</b>':''}</span>`:''}
+      ${l.length?`<span class="txt">${esc(l[0].titulo)}${l.length>1?` <em>+${l.length-1}</em>`:''}</span>`:''}${atras?'<span class="atr"></span>':''}</button>`;}
+  h+='</div>';cal.innerHTML=h;
+  cal.querySelectorAll('[data-rhdia]').forEach(b=>b.onclick=()=>{rhCalDia=b.dataset.rhdia;renderCalendarioRH();});
+  renderDiaRH(porDia[rhCalDia]||[]);
+}
+function renderDiaRH(l){
+  const d=rhCalDia,tit=$('rh-dia-tit'),box=$('rh-dia-lista');if(!tit||!box)return;
+  const dt=new Date(d+'T12:00:00');
+  tit.textContent=(d===hojeISO()?'Hoje — ':'')+dt.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'}).replace(/^./,c=>c.toUpperCase())+(feriado(d)?' · feriado: '+feriado(d):'');
+  box.innerHTML=l.length?l.map((x,i)=>`<div class="rha-item${x.situacao==='feito'?' feito':''}" style="margin-bottom:6px"><div style="min-width:0"><span class="rha-tipo ${esc(x.tipo)}">${esc(RHA_TIPOS[x.tipo]||x.tipo)}</span><strong>${esc((x.hora_inicio?String(x.hora_inicio).slice(0,5)+' · ':'')+x.titulo)}</strong>${x.descricao?`<div class="dica" style="margin:3px 0 0">${esc(x.descricao)}</div>`:''}</div>
+    <div class="rha-acoes">${temAcaoRH(x)?`<button class="btn-link" data-rhdi="${i}">abrir</button>`:''}</div></div>`).join('')
+    :'<p class="vazio">Nada neste dia.</p>';
+  box.querySelectorAll('[data-rhdi]').forEach(b=>b.onclick=()=>irItemRHObj(l[+b.dataset.rhdi]));
+}
+function temAcaoRH(x){return['documento','ferias','envio','adiantamento','folha','aniversario'].includes(x.tipo)||(x.tipo==='experiencia'&&x.funcionario_id)||(['manual','outlook'].includes(x.tipo)&&x.id&&PERM.rhEditar);}
+function irItemRHObj(x){
+  if(!x)return;
+  if(x.tipo==='documento'){const p=String(x.chave||'').split(':');abrirTab('documentos');if(p[1]&&todosDocumentos.some(d=>d.id===p[1]))setTimeout(()=>abrirModalDocumento(p[1]),200);return;}
+  if(x.tipo==='ferias'){navegarRH('ferias');return;}
+  if(x.tipo==='envio'||x.tipo==='folha'){navegarRH('envio');return;}
+  if(x.tipo==='adiantamento'){navegarRH('vales');return;}
+  if(x.tipo==='aniversario'){navegarRH('agenda');return;}
+  if(x.tipo==='experiencia'&&x.funcionario_id){abrirFicha(x.funcionario_id);return;}
+  if(['manual','outlook'].includes(x.tipo)&&x.id){if(!MODO_RH){irSistemaRH('agenda');return;}abrirEventoRH(x.id);}
+}
+function novoCompromissoRHDia(){
+  if(!MODO_RH){irSistemaRH('agenda');return;}
+  abrirEventoRH(null);$('rhe-data').value=rhCalDia||hojeISO();
+}
+
 /* ================= INÍCIO ================= */
 ligarArrastarDoc();
 document.querySelectorAll('#rh-subabas .subaba').forEach(s=>s.onclick=()=>{
@@ -20135,6 +20372,8 @@ let buscaSel=0,buscaRes=[];
 function abaVisivel(id){const t=document.querySelector(`#tabs .tab[data-tab="${id}"]`);return!!t&&t.style.display!=='none';}
 function itensBusca(){
   const l=[];
+  if(MODO_RH)RH_SECOES.filter(x=>x.id==='resumo'?PERM.rhPessoal:rhSecaoPode(x)).forEach(x=>l.push({tipo:'Tela',titulo:x.titulo,sub:x.dica,ordem:0,ir:()=>navegarRH(x.id)}));
+  if(PERM.rhPessoal)(todosFuncionarios||[]).filter(f=>f.ativo!==false).forEach(f=>l.push({tipo:'Funcionário',titulo:f.nome,sub:[f.cargo,f.cpf].filter(Boolean).join(' · '),ordem:2,ir:()=>abrirFicha(f.id)}));
   document.querySelectorAll('#tabs .tab').forEach(t=>{if(t.style.display==='none')return;const nome=(t.childNodes[0]&&t.childNodes[0].textContent||t.textContent).trim();
     l.push({tipo:'Tela',titulo:nome,sub:'Abrir a tela',ordem:0,ir:()=>abrirTab(t.dataset.tab)});});
   if(abaVisivel('clientes'))todosClientes.filter(c=>c.ativo!==false).forEach(c=>l.push({tipo:'Cliente',titulo:rotuloCliente(c),sub:[c.razao_social||c.empresa_cliente,c.documento].filter(Boolean).join(' · '),ordem:1,ir:()=>abrirModalCliente(c.id)}));
