@@ -215,9 +215,10 @@ async function receberDaMeta(adm: any, req: Request) {
   if (error) { console.error("gravar", error.message); return new Response("erro", { status: 500 }); } // a Meta tenta de novo
   if (wcfg?.notificar !== false) await avisarAdmins(adm, linhas.filter((l) => l.tipo !== "reaction").length ? linhas.filter((l) => l.tipo !== "reaction") : linhas);
   // v114: leitura dos pré-lançamentos em segundo plano (a Meta não espera)
-  const comArquivo = linhas.filter((l) => l.arquivo && ["image", "document"].includes(l.tipo)).map((l) => l.wamid);
+  // v119: também quando chega só o texto (a foto sem legenda veio antes)
+  const comArquivo = linhas.filter((l) => (l.arquivo && ["image", "document"].includes(l.tipo)) || l.tipo === "text").map((l) => l.wamid);
   if (comArquivo.length) {
-    const tarefa = lerPrelancamentos(adm, comArquivo).catch((e) => console.error("pré-lançamento", e));
+    const tarefa = lerPrelancamentos(adm, comArquivo, [...new Set(linhas.map((l) => l.fone))]).catch((e) => console.error("pré-lançamento", e));
     // deno-lint-ignore no-explicit-any
     const rt = (globalThis as any).EdgeRuntime;
     if (rt?.waitUntil) rt.waitUntil(tarefa); else await tarefa;
@@ -227,11 +228,18 @@ async function receberDaMeta(adm: any, req: Request) {
 
 // v114: manda para a IA os pré-lançamentos criados por estas mensagens
 // deno-lint-ignore no-explicit-any
-async function lerPrelancamentos(adm: any, wamids: string[]) {
+async function lerPrelancamentos(adm: any, wamids: string[], fones: string[] = []) {
   const { data: ms } = await adm.from("whatsapp_mensagens").select("id").in("wamid", wamids);
   const ids = (ms || []).map((m: Linha) => m.id);
   if (!ids.length) return;
-  const { data: pres } = await adm.from("fin_prelancamentos").select("id").in("whatsapp_id", ids).eq("situacao", "pendente").is("ia", null);
+  const { data: p1 } = await adm.from("fin_prelancamentos").select("id").in("whatsapp_id", ids).eq("situacao", "pendente").is("ia", null);
+  // v119: foto sem legenda + texto em mensagem separada — o pré-lançamento nasce com o texto
+  // e aponta para a foto; pega os da mesma pessoa criados nos últimos 5 minutos ainda sem leitura
+  const { data: p2 } = fones.length
+    ? await adm.from("fin_prelancamentos").select("id").in("fone", fones).eq("origem", "whatsapp").eq("situacao", "pendente")
+        .is("ia", null).is("ia_erro", null).gte("criado_em", new Date(Date.now() - 5 * 60 * 1000).toISOString())
+    : { data: [] };
+  const pres = [...new Map([...(p1 || []), ...(p2 || [])].map((x: Linha) => [x.id, x])).values()];
   const chave = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   for (const pr of pres || []) {
     const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/ler-documento`, {
