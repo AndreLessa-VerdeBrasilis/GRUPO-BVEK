@@ -15995,19 +15995,28 @@ async function verificarSinapi(manual){
   if(andando&&!manual)return; // outra pessoa já está importando
   await importarSinapi(novo.mes);
 }
+// arquivo baixado à mão do site da Caixa (SINAPI-AAAA-MM-formato-xlsx.zip)
+function importarSinapiArquivo(){
+  if(sinapiRodando){toast('A SINAPI já está sendo atualizada');return;}
+  const inp=document.createElement('input');inp.type='file';inp.accept='.zip';
+  inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const m=f.name.match(/(\d{4})-(\d{2})/);
+    let mes=m?m[1]+'-'+m[2]:prompt('Mês de referência do arquivo (AAAA-MM):','');if(!mes||!/^\d{4}-\d{2}$/.test(mes))return;
+    await importarSinapi(mes,new Uint8Array(await f.arrayBuffer()));};
+  inp.click();
+}
 async function atualizarSinapiAgora(){
   if(sinapiRodando){toast('A SINAPI já está sendo atualizada (veja a faixa no pé da tela)');return;}
   await verificarSinapi(true);
 }
 
 // ---------- importação: baixa o pacote, lê o Excel e grava no banco
-async function importarSinapi(mes){
+async function importarSinapi(mes,zipPronto){
   sinapiRodando=true;const uf='RJ',t0=Date.now();
   const passo=t=>faixaSinapi(`<strong>Atualizando a SINAPI ${esc(mesBR(mes))}</strong> · ${t}`);
   try{
     await sb.from('orc_sinapi_importacoes').upsert({mes_ref:mes,uf,situacao:'em_andamento',erro:null,por:quemSou(),iniciada_em:new Date().toISOString(),concluida_em:null},{onConflict:'mes_ref'});
-    passo('baixando o arquivo da Caixa (16 MB)…');
-    const zip=await chamarSinapi({acao:'baixar',mes},true);
+    let zip=zipPronto;
+    if(!zip){passo('baixando o arquivo da Caixa (16 MB)…');zip=await chamarSinapi({acao:'baixar',mes},true);}
     passo('lendo o Excel (o CRM pode ficar lento por alguns segundos)…');
     await carregarXLSX();await new Promise(r=>setTimeout(r,60));
     const S=sinapiLerPacote(zip,uf);
@@ -16063,7 +16072,7 @@ async function renderSinapiStatus(){
       :u.situacao==='erro'?`<span style="color:#b42318">A última atualização da SINAPI (${esc(mesBR(u.mes_ref))}) deu erro: ${esc(u.erro||'')}</span>`
       :`A SINAPI ${esc(mesBR(u.mes_ref))} está sendo atualizada…`)
     :'A SINAPI ainda não foi importada.')+
-    ` O CRM confere todo dia se a Caixa publicou um mês novo e atualiza sozinho. <button class="btn-link" onclick="atualizarSinapiAgora()">Atualizar agora</button>`;
+    ` O CRM confere todo dia se a Caixa publicou um mês novo e atualiza sozinho. <button class="btn-link" onclick="atualizarSinapiAgora()">Atualizar agora</button> · <button class="btn-link" onclick="importarSinapiArquivo()" title="Use se a atualização automática falhar: baixe no site da Caixa o arquivo SINAPI-AAAA-MM-formato-xlsx.zip e envie aqui">Enviar o arquivo da Caixa</button>`;
 }
 function palavrasBusca(q){return String(q||'').trim().split(/\s+/).filter(w=>w.length>1).slice(0,6);}
 async function buscarCatalogo(){

@@ -34,11 +34,23 @@ function mesesParaTras(n: number): string[] {
   }
   return r;
 }
-async function existe(mes: string): Promise<boolean> {
+// confere se o pacote do mês existe; devolve o código de resposta da Caixa (para o aviso de erro)
+async function existe(mes: string): Promise<{ ok: boolean; info: string }> {
+  // 1) HEAD (rápido); alguns servidores não informam o tamanho ou recusam HEAD
   try {
-    const r = await fetch(URL_CAIXA(mes), { method: "HEAD", headers: NAVEGADOR });
-    return r.ok && Number(r.headers.get("content-length") || "1") > 100000;
-  } catch { return false; }
+    const r = await fetch(URL_CAIXA(mes), { method: "HEAD", headers: NAVEGADOR, redirect: "follow" });
+    const tam = Number(r.headers.get("content-length") || "0");
+    const tipo = r.headers.get("content-type") || "";
+    if (r.ok && (tam > 100000 || /zip|octet/i.test(tipo))) return { ok: true, info: `HEAD ${r.status}` };
+    if (r.status === 404) return { ok: false, info: `${mes}: 404` };
+  } catch (_) { /* tenta o GET */ }
+  // 2) GET só do começo do arquivo
+  try {
+    const r = await fetch(URL_CAIXA(mes), { headers: { ...NAVEGADOR, Range: "bytes=0-3" }, redirect: "follow" });
+    const b = new Uint8Array(await r.arrayBuffer());
+    const zip = b.length >= 2 && b[0] === 0x50 && b[1] === 0x4b; // "PK" = começo de um .zip
+    return { ok: (r.ok || r.status === 206) && zip, info: `${mes}: ${r.status}${zip ? "" : " (não é zip)"}` };
+  } catch (e) { return { ok: false, info: `${mes}: ${String((e as Error)?.message || e).slice(0, 60)}` }; }
 }
 
 Deno.serve(async (req) => {
@@ -56,10 +68,13 @@ Deno.serve(async (req) => {
     const p = await req.json().catch(() => ({}));
     if (p.acao === "verificar") {
       // a Caixa publica o mês M por volta do dia 10–15 do mês M+1
+      const tentativas: string[] = [];
       for (const mes of mesesParaTras(5)) {
-        if (await existe(mes)) return json({ mes, url: URL_CAIXA(mes) });
+        const r = await existe(mes);
+        if (r.ok) return json({ mes, url: URL_CAIXA(mes) });
+        tentativas.push(r.info);
       }
-      return json({ erro: "Não achei a SINAPI dos últimos meses no site da Caixa." }, 404);
+      return json({ erro: "Não achei a SINAPI dos últimos meses no site da Caixa. Respostas da Caixa: " + tentativas.join("; ") }, 404);
     }
     if (p.acao === "baixar") {
       const mes = String(p.mes || "");
