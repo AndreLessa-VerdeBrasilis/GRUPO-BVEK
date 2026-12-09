@@ -905,8 +905,8 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 .olho-vlr:hover{color:var(--texto);background:#fff}
 .olho-vlr.ativo{color:#fff;background:var(--verde);border-color:var(--verde)}
 /* v115: telas cheias (composição, orçamento por etapas, insumos e composições) */
-.modal-overlay.tela-cheia{padding:10px}
-.modal-overlay.tela-cheia>.modal{max-width:none!important;width:100%;min-height:calc(100vh - 20px);margin:0!important;border-radius:12px;padding:22px 26px}
+.modal-overlay.tela-cheia{padding:0!important;background:#f4f6f9!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.modal-overlay.tela-cheia>.modal{max-width:none!important;width:100vw!important;min-height:100vh;margin:0!important;border-radius:0!important;border:0!important;box-shadow:none!important;background:#fff!important;padding:22px 30px}
 .cat-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .cat-filtros input[type=search]{flex:1;min-width:260px}
 .cat-corpo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
