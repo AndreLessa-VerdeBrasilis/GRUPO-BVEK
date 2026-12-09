@@ -904,6 +904,44 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 .olho-vlr{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:28px;height:28px;margin-left:8px;padding:0;border:1px solid var(--borda);border-radius:8px;background:rgba(255,255,255,.7);color:var(--texto2);cursor:pointer}
 .olho-vlr:hover{color:var(--texto);background:#fff}
 .olho-vlr.ativo{color:#fff;background:var(--verde);border-color:var(--verde)}
+/* v115: telas cheias (composição, orçamento por etapas, insumos e composições) */
+.modal-overlay.tela-cheia{padding:10px}
+.modal-overlay.tela-cheia>.modal{max-width:none!important;width:100%;min-height:calc(100vh - 20px);margin:0!important;border-radius:12px;padding:22px 26px}
+.cat-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.cat-filtros input[type=search]{flex:1;min-width:260px}
+.cat-corpo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+.cat-lista{max-height:calc(100vh - 330px);overflow:auto;border:1px solid var(--borda);border-radius:8px;background:#fff}
+.cat-detalhe{border:1px solid var(--borda);border-radius:8px;padding:14px;background:#fff;max-height:calc(100vh - 330px);overflow:auto}
+.cat-tab tr.clicavel{cursor:pointer}.cat-tab tr.sel td{background:#eef4fb}
+.cat-tab td{vertical-align:top}
+.cat-custo{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin:12px 0 4px}
+.cat-custo>div{display:flex;flex-direction:column;gap:2px}
+.cat-custo span{font-size:12px;color:var(--texto2)}.cat-custo strong{font-size:20px}.cat-custo em{font-style:normal;font-size:12px}
+.selo-base{display:inline-block;font-size:10.5px;font-weight:600;border-radius:4px;padding:1px 6px;border:1px solid var(--borda);white-space:nowrap}
+.selo-base.sinapi{color:#1E3A5F;background:#eef4fb;border-color:#c9daf0}.selo-base.propria{color:#2f6b2f;background:#eef7ee;border-color:#cfe5cf}
+.oc-busca{position:relative;flex:1;min-width:260px}
+.oc-busca input,.oc-etapa-tit,.cat-filtros input,.cat-filtros select,.oc-tab input,.cat-detalhe .tabela-itens input{border:1px solid var(--borda);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;background:#fff}
+.oc-busca input{width:100%}
+.oc-etapa-tit{font-size:14px}
+.oc-sug{display:none;position:absolute;left:0;right:0;top:100%;z-index:30;background:#fff;border:1px solid var(--borda);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:340px;overflow:auto}
+.oc-sug.aberta{display:block}
+.oc-sug-item{padding:7px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid #f0f0f0}.oc-sug-item:hover{background:#eef4fb}
+.oc-topo{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 10px;margin:8px 0 10px}
+.oc-bdi-res div{font-size:18px;font-weight:700;color:var(--verde);padding-top:6px}
+.oc-etapa{border:1px solid var(--borda);border-radius:10px;padding:10px 12px;margin-top:12px;background:#fff}
+.oc-etapa-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.oc-num{font-weight:700;color:var(--verde);min-width:18px}
+.oc-etapa-tit{flex:1;min-width:220px;font-weight:600;text-transform:uppercase}
+.oc-etapa-tot{font-size:12px;color:var(--texto2)}
+.oc-tab input{width:100%}.oc-tab td{vertical-align:top}
+.oc-tab tr.oc-sem td{background:#fff7e6}
+.oc-add{display:flex;gap:8px;align-items:flex-start;margin-top:8px;flex-wrap:wrap}
+.oc-rodape{position:sticky;bottom:58px;z-index:14;display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin-top:14px;padding:10px 14px;background:#f7f9fc;border:1px solid var(--borda);border-radius:10px}
+.oc-rodape>div{display:flex;flex-direction:column;gap:1px}.oc-rodape span{font-size:11.5px;color:var(--texto2)}.oc-rodape strong{font-size:15px;font-variant-numeric:tabular-nums}.oc-rodape em{font-style:normal;font-size:11px;color:var(--texto2)}
+.oc-rodape .oc-preco{margin-left:auto}.oc-rodape .oc-preco strong{font-size:20px;color:var(--verde)}
+.sinapi-faixa{display:none;position:fixed;left:16px;bottom:16px;z-index:3000;max-width:560px;background:#fff;border:1px solid var(--borda);border-left:4px solid #2E6DB4;border-radius:8px;padding:10px 14px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.sinapi-faixa.mostrar{display:block}.sinapi-faixa.ok{border-left-color:#2f8f46}.sinapi-faixa.erro{border-left-color:#b42318}
+@media(max-width:900px){.cat-corpo{grid-template-columns:1fr}.cat-lista,.cat-detalhe{max-height:none}.oc-rodape{bottom:0}}
 </style>
 </head>
 <body>
@@ -1392,6 +1430,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <div class="barra-acoes">
         <h2>Fornecedores e preços</h2>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn-sec orc-base-btn" onclick="abrirCatalogo()" title="Bases do orçamento: SINAPI (Caixa) e Própria">Insumos e composições</button>
           <button class="btn-sec fo-edita" onclick="abrirMaterial(null)">+ Registrar preço</button>
           <button class="btn-novo fo-edita" onclick="abrirFornecedor(null)">+ Novo fornecedor</button>
         </div>
@@ -1925,8 +1964,9 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       </div>
     </div>
 
-    <div class="secao">Itens do orçamento <button class="btn-sec so-lucro" style="text-transform:none;letter-spacing:0" onclick="abrirComposicao()">Composição de preço</button></div>
+    <div class="secao">Itens do orçamento <button class="btn-sec so-lucro" style="text-transform:none;letter-spacing:0" onclick="abrirComposicao()">Composição de preço</button> <button class="btn-sec so-lucro" style="text-transform:none;letter-spacing:0" onclick="abrirOrcamento()" title="Orçamento serviço a serviço: composições da SINAPI e da base Própria × quantidades, por etapa">Orçamento por etapas</button></div>
     <div class="info-box" id="cp-card-resumo" style="display:none"></div>
+    <div class="info-box" id="oc-card-resumo" style="display:none"></div>
     <div style="overflow-x:auto">
     <table class="tabela-itens">
       <thead><tr>
@@ -1982,7 +2022,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 </div>
 
 <!-- MODAL COMPOSIÇÃO DE PREÇO (v23) -->
-<div class="modal-overlay" id="modal-composicao">
+<div class="modal-overlay tela-cheia" id="modal-composicao">
   <div class="modal modal-lg" style="max-width:1150px">
     <h2 id="cp-titulo">Composição de preço</h2>
     <p class="modal-sub">Monte o custo do serviço e o CRM calcula o preço com o BDI (custos indiretos, impostos e margem). Cada cliente tem o seu peso: escolha o tipo de cliente, o período e o turno, a equipe, os materiais (a média dos fornecedores entra sozinha), terceiros, mobilização e a documentação exigida.</p>
@@ -2082,6 +2122,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
     <div class="secao">Modelo da proposta (textos fixos do PDF)</div><div class="dica" style="margin:-6px 0 8px">Textos usados em todas as propostas geradas (modelo da proposta da Vibra). <strong>Dados bancários</strong> ficam só aqui no banco do CRM — preencha para aparecerem na carta de apresentação.</div><div id="pp-prop"></div>
     <div class="modal-btns">
       <button class="btn-cancelar" onclick="fecharModal('modal-param-preco')">Fechar</button>
+      <button class="btn-sec" onclick="abrirCatalogo()" title="Bases do orçamento: SINAPI (Caixa) e Própria">Insumos e composições</button>
       <button class="btn-salvar so-edicao" onclick="salvarParametrosPreco()">Salvar parâmetros</button>
     </div>
   </div>
@@ -4070,6 +4111,69 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
   </div>
 </div>
 
+<!-- v115: ORÇAMENTO POR ETAPAS (composições × quantidades, BDI dos Parâmetros) — tela cheia -->
+<div class="modal-overlay tela-cheia" id="modal-orcamento">
+  <div class="modal">
+    <h2 id="oc-titulo">Orçamento por etapas</h2>
+    <p class="modal-sub">Cada linha é um serviço da base (composição ou insumo) × a quantidade. O custo vem da SINAPI ou da base Própria; o preço sai com o BDI dos Parâmetros. Na proposta só vai o preço final.</p>
+    <div class="aviso-leitura">Seu perfil só consulta o orçamento.</div>
+    <div class="oc-topo">
+      <div class="campo"><label>Tabela SINAPI</label><select id="oc-tabela" onchange="mudouTopoOrc()"><option value="nd">Sem desoneração</option><option value="d">Com desoneração</option></select></div>
+      <div class="campo"><label>Empresa executora</label><select id="oc-empresa" onchange="mudouEmpresaOrc()"></select></div>
+      <div class="campo"><label>Tipo de cliente</label><select id="oc-tipo" onchange="mudouTipoClienteOrc()"></select></div>
+      <div class="campo"><label>Adm. central %</label><input type="number" step="any" min="0" data-ocb="adm_central"></div>
+      <div class="campo"><label>Seguros e garantia %</label><input type="number" step="any" min="0" data-ocb="seguros_garantia"></div>
+      <div class="campo"><label>Risco %</label><input type="number" step="any" min="0" data-ocb="risco"></div>
+      <div class="campo"><label>Desp. financeiras %</label><input type="number" step="any" min="0" data-ocb="despesas_financeiras"></div>
+      <div class="campo"><label>Lucro %</label><input type="number" step="any" min="0" data-ocb="lucro"></div>
+      <div class="campo"><label>Impostos % (sobre o preço)</label><input type="number" step="any" min="0" data-ocb="tributos"></div>
+      <div class="campo oc-bdi-res"><label>BDI resultante</label><div id="oc-bdi">—</div></div>
+    </div>
+    <div class="dica" id="oc-aviso-lucro" style="display:none"></div>
+    <div id="oc-etapas"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" class="so-edicao">
+      <button class="btn-sec" onclick="addEtapaOrc()">+ Etapa</button>
+      <button class="btn-sec" onclick="atualizarCustosOrc()" title="Busca de novo o custo de cada serviço na base (SINAPI do mês mais novo e base Própria). Custos digitados à mão não mudam.">Atualizar custos pela base</button>
+      <button class="btn-sec" onclick="abrirCatalogo()">Ver insumos e composições</button>
+    </div>
+    <div class="oc-rodape" id="oc-rodape"></div>
+    <div class="modal-btns">
+      <button class="btn-cancelar" onclick="fecharModal('modal-orcamento')">Fechar</button>
+      <button class="btn-sec so-edicao" onclick="aplicarOrcamento('guardar')">Guardar orçamento</button>
+      <button class="btn-sec so-edicao" onclick="aplicarOrcamento('preco')">Usar o preço no card</button>
+      <button class="btn-salvar so-edicao" onclick="aplicarOrcamento('itens')">Gerar itens da proposta</button>
+    </div>
+  </div>
+</div>
+
+<!-- v115: INSUMOS E COMPOSIÇÕES (bases do orçamento: SINAPI e Própria) — tela cheia -->
+<div class="modal-overlay tela-cheia" id="modal-catalogo">
+  <div class="modal">
+    <h2>Insumos e composições</h2>
+    <p class="modal-sub">Bases de custo do orçamento: a <strong>SINAPI</strong> (Caixa, Rio de Janeiro, com e sem desoneração, atualizada todo mês) e a base <strong>Própria</strong> do grupo. Composição = custo de uma unidade de serviço (insumos × coeficientes).</p>
+    <div class="info-box" id="cat-sinapi" style="display:block;line-height:1.5"></div>
+    <div class="subabas" id="cat-subabas">
+      <div class="subaba ativo" data-cat="composicoes">Composições</div>
+      <div class="subaba" data-cat="insumos">Insumos</div>
+    </div>
+    <div class="cat-filtros">
+      <input type="search" id="cat-busca" placeholder="Buscar pela descrição ou código (ex.: roçada, pintura acrílica, 88316)">
+      <select id="cat-base"><option value="">Todas as bases</option><option value="propria">Própria</option><option value="sinapi">SINAPI</option></select>
+      <select id="cat-tabela"><option value="nd">Sem desoneração</option><option value="d">Com desoneração</option></select>
+      <button class="btn-sec so-orc-edita" id="cat-nova" onclick="novoItemCatalogo()">+ Nova composição própria</button>
+    </div>
+    <div class="cat-corpo">
+      <div class="cat-lista" id="cat-lista"></div>
+      <div class="cat-detalhe" id="cat-detalhe"><div class="dica" style="padding:20px">Escolha uma composição ou insumo na lista para ver o detalhe.</div></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancelar" onclick="fecharModal('modal-catalogo')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="sinapi-faixa" id="sinapi-faixa"></div>
+
 <datalist id="dl-clientes"></datalist>
 <datalist id="dl-clientes-saida"></datalist>
 <datalist id="dl-responsaveis"></datalist>
@@ -4149,6 +4253,8 @@ function calcularPermissoes(p){
     // v22: fornecedores e preços (todos da área comercial veem; administrador e comercial editam)
     // v66: o administrativo também cadastra e altera fornecedores, materiais e preços
     fornEditar:adm||com||admv||est,
+    // v115: bases do orçamento (insumos e composições, SINAPI e Própria)
+    orcBase:adm||admv,
     // v30: inventário (administrador, comercial e administrativo cadastram; consulta só vê)
     invEditar:adm||com||admv||est,
     // v34: o comercial não vê valores de propostas nem gera o PDF; custo/lucro (composição, ganhos × custos) só administrador
@@ -4808,6 +4914,7 @@ async function carregarTudo(){
   verificarPedidosUrgentes();   // v85: aviso vermelho — pedido do cliente sem nota fiscal
   verificarMensagensWhats(true);  // v90: mensagens novas no WhatsApp da empresa
   verificarRelatoriosCliente(true); // v98: relatórios novos dos clientes (Google Drive)
+  setTimeout(()=>verificarSinapi(false),8000); // v115: SINAPI do mês mais novo (uma vez por dia)
 }
 async function carregarPerfis(){
   if(!v11Ok){todosPerfis=[];return;}
@@ -5853,7 +5960,7 @@ async function gerarNumeroProposta(empresaId,clienteId){
 /* ================= MODAL ATENDIMENTO ================= */
 async function abrirModalCard(id=null){
   if(!PERM.funilVer){toast('Seu perfil não acessa o funil de propostas');return;}
-  cardEditandoId=id;cardOriginal=null;itensLocais=[];contatosDoCliente=[];composicaoLocal=null;$('cp-card-resumo').style.display='none';
+  cardEditandoId=id;cardOriginal=null;itensLocais=[];contatosDoCliente=[];composicaoLocal=null;$('cp-card-resumo').style.display='none';orcamentoLocal=null;$('oc-card-resumo').style.display='none';
   limparChatProp(true);baseProp=null;osBasePendente=null;{const bi=$('card-base-info');if(bi)bi.textContent='A IA lê a proposta inteira e monta no nosso modelo: objeto, escopo, planilha por etapa, premissas, prazo, pagamento, composição de preço com a nossa base, o detalhe da OS, as seções técnicas (com tabelas) e as imagens e esquemas. Você confere antes de aplicar. O arquivo não é guardado.';}
   ['card-cliente','card-titulo','card-objeto','card-abertura','card-secoes-antes','card-secoes-depois','card-exclusoes','card-responsavel','card-valor','card-fechamento','card-prazo','card-escopo','card-pagamento','card-obs','card-nota1','card-nota2','card-dias','nct-nome','nct-cargo','nct-tel','nct-email','card-motivo-detalhe','ca-desc','ca-data'].forEach(i=>{$(i).value='';});
   $('card-validade').value='30';$('card-pct-mao').value='30';$('card-pct-ins').value='70';
@@ -5876,6 +5983,7 @@ async function abrirModalCard(id=null){
     if(erroSB(error,'Não foi possível abrir'))return;
     cardOriginal=card;
     composicaoLocal=card.composicao||null;resumoComposicaoNoCard();
+    orcamentoLocal=card.orcamento||null;resumoOrcamentoNoCard();
     $('modal-titulo').textContent='Editar proposta';
     ['btn-versao','btn-pdf','btn-os','btn-os-det'].forEach(b=>$(b).style.display='inline-block');
     $('btn-email-prop').style.display=PERM.gerarPDF?'inline-block':'none';
@@ -6051,6 +6159,7 @@ async function salvarCard(){
       atualizado_em:new Date().toISOString(),
     };
     if(composicaoLocal&&PERM.verLucro)dados.composicao=composicaoLocal;
+    if(orcamentoLocal&&PERM.verLucro)dados.orcamento=orcamentoLocal; // v115
     // v71: objeto completo, abertura, seções técnicas e exclusões (coluna conteudo_proposta)
     {const cpp={objeto:$('card-objeto').value,abertura:$('card-abertura').value,secoes_antes:$('card-secoes-antes').value,secoes_depois:$('card-secoes-depois').value,exclusoes:$('card-exclusoes').value};
      if(Object.values(cpp).some(v=>v.trim())||(cardOriginal&&cardOriginal.conteudo_proposta))dados.conteudo_proposta=cpp;}
@@ -15381,6 +15490,7 @@ function renderFornecedoresTab(){
   document.querySelectorAll('#fo-subabas .subaba').forEach(s=>s.classList.toggle('ativo',s.dataset.fo===fornSub));
   document.querySelectorAll('#tab-fornecedores .painel-rh').forEach(p=>p.classList.toggle('ativo',p.id==='fo-p-'+fornSub));
   document.querySelectorAll('.fo-edita').forEach(b=>b.style.display=PERM.fornEditar?'':'none');
+  document.querySelectorAll('.orc-base-btn').forEach(b=>b.style.display=PERM.orcBase?'':'none');
   if(!v22Ok){avisarMigracaoV22();return;}
   $('fo-info').innerHTML='Cadastre os fornecedores e vá registrando os preços que eles passam (cotação) ou que vocês pagaram (compra). O CRM mostra a <strong>média dos últimos 12 meses</strong>, o <strong>menor</strong> e o <strong>último preço</strong> de cada material — e a composição de preço das propostas usa esses valores.';
   const cats=categoriasFornecimento();
@@ -15757,6 +15867,509 @@ async function aplicarComposicao(acao){
     const c=todosCards.find(x=>x.id===cardEditandoId);if(c)c.composicao=composicaoLocal;}
   fecharModal('modal-composicao');resumoComposicaoNoCard();
   toast(acao==='itens'?'Itens gerados — confira e clique em Salvar':acao==='preco'?'Preço levado para o card — clique em Salvar':'Composição guardada');
+}
+// v115: leitura do pacote mensal da SINAPI (zip "SINAPI-AAAA-MM-formato-xlsx.zip" da Caixa)
+// Devolve, para uma UF: insumos (preço não desonerado e desonerado), composições
+// (custo nd/d, divisão mão de obra/material/equipamento/outros) e itens (coeficientes).
+function sinapiLerPacote(u8,uf){
+  uf=uf||'RJ';
+  const z=XLSX.CFB.read(u8,{type:'array'});
+  const arq=re=>{const i=z.FullPaths.findIndex(p=>re.test(p.normalize('NFC')));return i<0?null:z.FileIndex[i].content;};
+  const ref=arq(/SINAPI_Refer[eê]ncia_\d{4}_\d{2}\.xlsx$/i)||arq(/Refer.*\.xlsx$/i);
+  if(!ref)throw new Error('O pacote não tem o arquivo SINAPI_Referência_AAAA_MM.xlsx.');
+  const wb=XLSX.read(ref,{type:'array',dense:true,cellFormula:true,sheets:['ISD','ICD','CSD','CCD','Analítico']});
+  const linhas=n=>{const ws=wb.Sheets[n];if(!ws)throw new Error('Falta a aba '+n+' no arquivo da SINAPI.');return (Array.isArray(ws)?ws:ws['!data'])||[];};
+  const val=c=>c==null?null:(c.v===undefined?null:c.v);
+  const num=v=>{if(v==null||v==='')return null;const n=typeof v==='number'?v:Number(String(v).replace(/\./g,'').replace(',','.'));return isFinite(n)?n:null;};
+  const txt=v=>v==null?'':String(v).trim();
+  // mês de referência (linha 3, coluna B ou C)
+  let mes='';
+  for(const c of (linhas('ISD')[2]||[])){const m=txt(val(c)).match(/^(\d{2})\/(\d{4})$/);if(m){mes=m[2]+'-'+m[1];break;}}
+  if(!mes)throw new Error('Não achei o mês de referência no arquivo.');
+  // ---- insumos
+  const lerInsumos=aba=>{const L=linhas(aba);let hi=L.findIndex(r=>r&&r.some(c=>/C[oó]digo do/i.test(txt(val(c)))));
+    if(hi<0)throw new Error('Cabeçalho não encontrado na aba '+aba);
+    const H=L[hi].map(c=>txt(val(c)));const iUF=H.indexOf(uf);if(iUF<0)throw new Error('Coluna '+uf+' não encontrada na aba '+aba);
+    const m={};for(let i=hi+1;i<L.length;i++){const r=L[i];if(!r)continue;const cod=txt(val(r[1]));if(!/^\d+$/.test(cod))continue;
+      m[cod]={classe:txt(val(r[0])),codigo:cod,descricao:txt(val(r[2])),unidade:txt(val(r[3])),origem:txt(val(r[4])),preco:num(val(r[iUF]))};}
+    return m;};
+  const ind=lerInsumos('ISD'),icd=lerInsumos('ICD');
+  // ---- composições (custos): o código está dentro da fórmula HYPERLINK
+  const lerComp=aba=>{const L=linhas(aba);let hu=-1,hi=-1;
+    for(let i=0;i<20;i++){const r=L[i]||[];if(hi<0&&r.some(c=>/C[oó]digo da/i.test(txt(val(c)))))hi=i;}
+    hu=hi-1;const U=(L[hu]||[]).map(c=>txt(val(c)));const iUF=U.indexOf(uf);if(iUF<0)throw new Error('Coluna '+uf+' não encontrada na aba '+aba);
+    const m={};for(let i=hi+1;i<L.length;i++){const r=L[i];if(!r||!r[1])continue;
+      let cod=txt(val(r[1]));const f=r[1].f||'';const mf=String(f).match(/,\s*(\d+)\s*\)\s*$/);if(mf)cod=mf[1];
+      if(!/^\d+$/.test(cod)||cod==='0')continue;
+      m[cod]={grupo:txt(val(r[0])),codigo:cod,descricao:txt(val(r[2])),unidade:txt(val(r[3])),custo:num(val(r[iUF]))};}
+    return m;};
+  const cnd=lerComp('CSD'),ccd=lerComp('CCD');
+  // ---- analítico (itens com coeficiente)
+  const LA=linhas('Analítico');const ha=LA.findIndex(r=>r&&r.some(c=>/Tipo Item/i.test(txt(val(c)))));
+  const itens=[],sit={};
+  for(let i=ha+1;i<LA.length;i++){const r=LA[i];if(!r)continue;const comp=txt(val(r[1]));if(!/^\d+$/.test(comp))continue;
+    const tipo=txt(val(r[2])).toUpperCase();
+    if(!tipo){sit[comp]=txt(val(r[7]));if(!cnd[comp])cnd[comp]={grupo:txt(val(r[0])),codigo:comp,descricao:txt(val(r[4])),unidade:txt(val(r[5])),custo:null};continue;}
+    const cod=txt(val(r[3]));if(!/^\d+$/.test(cod))continue;
+    itens.push({comp,tipo:tipo==='INSUMO'?'insumo':'composicao',codigo:cod,descricao:txt(val(r[4])),unidade:txt(val(r[5])),coef:num(val(r[6]))||0});}
+  // ---- divisão do custo (mão de obra, material, equipamento, outros), calculada pelos itens
+  const grupoClasse=c=>{c=c.toUpperCase();if(/M[AÃ]O DE OBRA|ENCARGOS/.test(c))return'mo';if(/EQUIPAMENTO/.test(c))return'eq';if(/MATERIAL/.test(c))return'mat';return'out';};
+  const porComp={};itens.forEach(it=>(porComp[it.comp]=porComp[it.comp]||[]).push(it));
+  const memo={nd:{},d:{}};
+  const divisao=(cod,k,vis)=>{const M=memo[k];if(M[cod])return M[cod];vis=vis||{};if(vis[cod])return{mo:0,mat:0,eq:0,out:0};vis[cod]=1;
+    const s={mo:0,mat:0,eq:0,out:0},ins=k==='nd'?ind:icd;
+    (porComp[cod]||[]).forEach(it=>{if(it.tipo==='insumo'){const x=ins[it.codigo];if(!x||x.preco==null)return;s[grupoClasse(x.classe)]+=it.coef*x.preco;}
+      else{const d=divisao(it.codigo,k,vis);['mo','mat','eq','out'].forEach(g=>s[g]+=it.coef*d[g]);}});
+    M[cod]=s;return s;};
+  const r2=v=>v==null?null:Math.round(v*100)/100;
+  // % de mão de obra oficial (arquivo SINAPI_mao_de_obra) — quando existe, vale no lugar do calculado
+  const pctMO={nd:{},d:{}};
+  const mob=arq(/mao_de_obra.*\.xlsx$/i);
+  if(mob){const w2=XLSX.read(mob,{type:'array',dense:true,sheets:['SEM Desoneração','COM Desoneração']});
+    [['nd',/SEM/i],['d',/COM/i]].forEach(([k,re])=>{const nome=w2.SheetNames.find(n=>re.test(n));const ws=nome&&w2.Sheets[nome];if(!ws)return;
+      const L=Array.isArray(ws)?ws:(ws['!data']||[]);const hi=L.findIndex(r=>r&&r.some(c=>/C[oó]digo da/i.test(txt(val(c)))));if(hi<0)return;
+      const iUF=L[hi].map(c=>txt(val(c))).indexOf(uf);if(iUF<0)return;
+      for(let i=hi+1;i<L.length;i++){const r=L[i];if(!r||!r[1])continue;const p=num(val(r[iUF]));if(p!=null)pctMO[k][txt(val(r[1]))]=p;}});}
+  const composicoes=Object.keys(cnd).map(cod=>{const a=cnd[cod],b=ccd[cod]||{};const o={codigo:cod,descricao:a.descricao,unidade:a.unidade,tipo:a.grupo,
+      situacao:sit[cod]||'',custo_nd:a.custo,custo_d:b.custo==null?null:b.custo};
+    ['nd','d'].forEach(k=>{const tot=o['custo_'+k];const d=Object.assign({},divisao(cod,k));const p=pctMO[k][cod];
+      if(tot!=null&&p!=null){const resto=d.mat+d.eq+d.out;const r=tot*(1-p);d.mo=tot*p;
+        if(resto>0){d.mat=r*d.mat/resto;d.eq=r*d.eq/resto;d.out=r*d.out/resto;}else{d.mat=0;d.eq=0;d.out=r;}}
+      const soma=d.mo+d.mat+d.eq+d.out;
+      ['mo','mat','eq','out'].forEach(g=>o[g+'_'+k]=tot!=null&&soma>0?r2(tot*d[g]/soma):(g==='out'?tot:0));
+      if(tot!=null){const dif=r2(tot-['mo','mat','eq','out'].reduce((s,g)=>s+o[g+'_'+k],0));o['out_'+k]=r2(o['out_'+k]+dif);}});
+    return o;});
+  const insumos=Object.keys(ind).map(cod=>{const a=ind[cod],b=icd[cod]||{};const g=grupoClasse(a.classe);
+    return{codigo:cod,descricao:a.descricao,unidade:a.unidade,classe:a.classe,grupo:{mo:'mao_obra',mat:'material',eq:'equipamento',out:'outros'}[g],origem_preco:a.origem,preco_nd:a.preco,preco_d:b.preco==null?null:b.preco};});
+  return{mes,uf,insumos,composicoes,itens};
+}
+
+/* ================= v115: BASES DO ORÇAMENTO (SINAPI e Própria) ================= */
+// Catálogo de insumos e composições (tabelas orc_*), importação mensal da SINAPI (função "sinapi"
+// + leitura do Excel aqui no navegador) e orçamento por etapas na proposta (cards.orcamento).
+const ORC_GRUPOS=[['mao_obra','Mão de obra'],['material','Material'],['equipamento','Equipamento'],['outros','Outros']];
+const ORC_GRUPO_LABEL=Object.fromEntries(ORC_GRUPOS);
+const BASE_LABEL={sinapi:'SINAPI',propria:'Própria'};
+let v115Ok=null;
+const mesBR=m=>m?m.slice(5,7)+'/'+m.slice(0,4):'';
+const fmtNumO=v=>v!=null&&v!==''?Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2}):'';
+const r2o=v=>Math.round((Number(v)||0)*100)/100;
+
+// ---------- chamada à função "sinapi" (o .zip vem em binário, por isso fetch direto)
+async function chamarSinapi(corpo,binario){
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session)throw new Error('Sessão expirada. Saia e entre de novo.');
+  let r;
+  try{r=await fetch(SUPABASE_URL+'/functions/v1/sinapi',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token,apikey:SUPABASE_KEY},body:JSON.stringify(corpo)});}
+  catch(e){throw new Error('Não foi possível falar com a função "sinapi". Ela já foi publicada no Supabase? (veja supabase/functions/sinapi/LEIA-ME.md)');}
+  const tipo=r.headers.get('content-type')||'';
+  if(binario&&r.ok&&!/json/.test(tipo))return new Uint8Array(await r.arrayBuffer());
+  const t=await r.text();let j=null;try{j=JSON.parse(t);}catch(e){}
+  if(!r.ok||!j||j.erro){
+    if(r.status===404&&!(j&&j.erro))throw new Error('A função "sinapi" ainda não foi publicada no Supabase (veja supabase/functions/sinapi/LEIA-ME.md).');
+    throw new Error((j&&(j.erro||j.message))||('Erro '+r.status));
+  }
+  return j;
+}
+
+// ---------- faixa de andamento (pé da tela)
+function faixaSinapi(html,tipo){const f=$('sinapi-faixa');if(!f)return;if(!html){f.classList.remove('mostrar');return;}
+  f.className='sinapi-faixa mostrar'+(tipo?' '+tipo:'');f.innerHTML=html+(tipo?' <button class="btn-link" onclick="faixaSinapi()">fechar</button>':'');}
+
+// ---------- verifica se há mês novo da SINAPI e importa sozinho (uma vez por dia, ao abrir o CRM)
+let sinapiRodando=false;
+async function verificarSinapi(manual){
+  if(!PERM.orcBase||sinapiRodando)return;
+  const hoje=hojeISO();
+  if(!manual){try{if(localStorage.getItem('bvek_sinapi_verif')===hoje)return;}catch(e){}}
+  const{data:imps,error}=await sb.from('orc_sinapi_importacoes').select('*').order('mes_ref',{ascending:false}).limit(6);
+  if(error){v115Ok=false;if(manual)alert('Rode antes a migração v115 (supabase/migracao_crm_v115_orcamento_bases_sinapi.sql) no Supabase.');return;}
+  v115Ok=true;
+  let novo;
+  try{novo=await chamarSinapi({acao:'verificar'});}
+  catch(e){console.warn('SINAPI',e);if(manual)alert('Não consegui ver a SINAPI no site da Caixa:\n'+e.message);return;}
+  try{localStorage.setItem('bvek_sinapi_verif',hoje);}catch(e){}
+  const feita=(imps||[]).find(x=>x.situacao==='concluida');
+  if(feita&&feita.mes_ref>=novo.mes){if(manual){toast('A SINAPI já está no mês mais novo publicado ('+mesBR(novo.mes)+')');renderSinapiStatus();}return;}
+  const andando=(imps||[]).find(x=>x.mes_ref===novo.mes&&x.situacao==='em_andamento'&&Date.now()-new Date(x.iniciada_em).getTime()<40*60*1000);
+  if(andando&&!manual)return; // outra pessoa já está importando
+  await importarSinapi(novo.mes);
+}
+async function atualizarSinapiAgora(){
+  if(sinapiRodando){toast('A SINAPI já está sendo atualizada (veja a faixa no pé da tela)');return;}
+  await verificarSinapi(true);
+}
+
+// ---------- importação: baixa o pacote, lê o Excel e grava no banco
+async function importarSinapi(mes){
+  sinapiRodando=true;const uf='RJ',t0=Date.now();
+  const passo=t=>faixaSinapi(`<strong>Atualizando a SINAPI ${esc(mesBR(mes))}</strong> · ${t}`);
+  try{
+    await sb.from('orc_sinapi_importacoes').upsert({mes_ref:mes,uf,situacao:'em_andamento',erro:null,por:quemSou(),iniciada_em:new Date().toISOString(),concluida_em:null},{onConflict:'mes_ref'});
+    passo('baixando o arquivo da Caixa (16 MB)…');
+    const zip=await chamarSinapi({acao:'baixar',mes},true);
+    passo('lendo o Excel (o CRM pode ficar lento por alguns segundos)…');
+    await carregarXLSX();await new Promise(r=>setTimeout(r,60));
+    const S=sinapiLerPacote(zip,uf);
+    if(S.mes!==mes)throw new Error(`O arquivo é de ${mesBR(S.mes)}, não de ${mesBR(mes)}.`);
+    const agora=new Date().toISOString();
+    const lotes=async(tabela,linhas,conflito,nome)=>{for(let i=0;i<linhas.length;i+=1000){
+        passo(`gravando ${nome}: ${Math.min(i+1000,linhas.length).toLocaleString('pt-BR')} de ${linhas.length.toLocaleString('pt-BR')}`);
+        const{error}=await sb.from(tabela).upsert(linhas.slice(i,i+1000),{onConflict:conflito});if(error)throw new Error(nome+': '+error.message);}};
+    await lotes('orc_insumos',S.insumos.map(x=>({base:'sinapi',codigo:x.codigo,descricao:x.descricao,unidade:x.unidade||null,grupo:x.grupo,classe:x.classe||null,
+      preco_nd:x.preco_nd,preco_d:x.preco_d,origem_preco:x.origem_preco||null,uf,mes_ref:mes,ativo:true,atualizado_em:agora})),'base,codigo','insumos');
+    await lotes('orc_composicoes',S.composicoes.map(x=>({base:'sinapi',codigo:x.codigo,descricao:x.descricao,unidade:x.unidade||null,tipo:x.tipo||null,situacao:x.situacao||null,
+      custo_nd:x.custo_nd,mo_nd:x.mo_nd,mat_nd:x.mat_nd,eq_nd:x.eq_nd,out_nd:x.out_nd,custo_d:x.custo_d,mo_d:x.mo_d,mat_d:x.mat_d,eq_d:x.eq_d,out_d:x.out_d,uf,mes_ref:mes,ativo:true,atualizado_em:agora})),'base,codigo','composições');
+    passo('ligando os coeficientes às composições…');
+    const ids={};for(let de=0;;de+=1000){const{data,error}=await sb.from('orc_composicoes').select('id,codigo').eq('base','sinapi').order('codigo').range(de,de+999);
+      if(error)throw new Error(error.message);(data||[]).forEach(c=>ids[c.codigo]=c.id);if(!data||data.length<1000)break;}
+    const vistos=new Set(),ordem={},itens=[];
+    S.itens.forEach(it=>{const cid=ids[it.comp];if(!cid)return;const k=cid+'|'+it.tipo+'|'+it.codigo;if(vistos.has(k))return;vistos.add(k);
+      ordem[cid]=(ordem[cid]||0)+1;itens.push({composicao_id:cid,tipo:it.tipo,item_base:'sinapi',item_codigo:it.codigo,descricao:it.descricao,unidade:it.unidade||null,coeficiente:it.coef,ordem:ordem[cid],mes_ref:mes});});
+    await lotes('orc_composicao_itens',itens,'composicao_id,tipo,item_base,item_codigo','coeficientes');
+    passo('limpando o que saiu da SINAPI neste mês…');
+    await sb.from('orc_composicao_itens').delete().eq('item_base','sinapi').not('mes_ref','is',null).neq('mes_ref',mes);
+    await sb.from('orc_insumos').update({ativo:false}).eq('base','sinapi').neq('mes_ref',mes);
+    await sb.from('orc_composicoes').update({ativo:false}).eq('base','sinapi').neq('mes_ref',mes);
+    await sb.from('orc_sinapi_importacoes').update({situacao:'concluida',concluida_em:new Date().toISOString(),insumos:S.insumos.length,composicoes:S.composicoes.length,itens:itens.length,erro:null}).eq('mes_ref',mes);
+    faixaSinapi(`SINAPI ${esc(mesBR(mes))} atualizada: ${S.insumos.length.toLocaleString('pt-BR')} insumos e ${S.composicoes.length.toLocaleString('pt-BR')} composições do RJ (com e sem desoneração), em ${Math.round((Date.now()-t0)/1000)} s.`,'ok');
+    renderSinapiStatus();
+  }catch(e){
+    console.error(e);
+    await sb.from('orc_sinapi_importacoes').update({situacao:'erro',erro:String(e.message||e).slice(0,500)}).eq('mes_ref',mes);
+    faixaSinapi('Não foi possível atualizar a SINAPI '+esc(mesBR(mes))+': '+esc(e.message||e),'erro');
+  }finally{sinapiRodando=false;}
+}
+
+// ================= CATÁLOGO (tela cheia) =================
+let catAba='composicoes',catSel=null,catTimer=null,catLista=[];
+async function abrirCatalogo(){
+  if(!PERM.orcBase){alert('Os insumos e composições do orçamento são do Administrador e do Administrativo.');return;}
+  if(v115Ok===false||!(await testarV115())){alert('Rode antes a migração v115 (supabase/migracao_crm_v115_orcamento_bases_sinapi.sql) no Supabase.');return;}
+  abrirModal('modal-catalogo');
+  document.querySelectorAll('#cat-subabas .subaba').forEach(s=>s.onclick=()=>{catAba=s.dataset.cat;document.querySelectorAll('#cat-subabas .subaba').forEach(x=>x.classList.toggle('ativo',x===s));
+    $('cat-nova').textContent=catAba==='insumos'?'+ Novo insumo próprio':'+ Nova composição própria';catSel=null;$('cat-detalhe').innerHTML='<div class="dica" style="padding:20px">Escolha um item na lista para ver o detalhe.</div>';buscarCatalogo();});
+  $('cat-busca').oninput=()=>{clearTimeout(catTimer);catTimer=setTimeout(buscarCatalogo,300);};
+  $('cat-base').onchange=buscarCatalogo;$('cat-tabela').onchange=()=>{buscarCatalogo();if(catSel)abrirItemCatalogo(catSel.tipo,catSel.id);};
+  document.querySelectorAll('#modal-catalogo .so-orc-edita').forEach(b=>b.style.display=PERM.orcBase?'':'none');
+  renderSinapiStatus();buscarCatalogo();setTimeout(()=>$('cat-busca').focus(),60);
+}
+async function testarV115(){if(v115Ok!==null)return v115Ok;const{error}=await sb.from('orc_composicoes').select('id').limit(1);v115Ok=!error;return v115Ok;}
+async function renderSinapiStatus(){
+  const el=$('cat-sinapi');if(!el)return;
+  const{data}=await sb.from('orc_sinapi_importacoes').select('*').order('mes_ref',{ascending:false}).limit(1);
+  const u=(data||[])[0];
+  el.innerHTML=(u?(u.situacao==='concluida'?`SINAPI do RJ: <strong>${esc(mesBR(u.mes_ref))}</strong> (importada em ${esc(fmtDataHora(u.concluida_em))}${u.por?' por '+esc(u.por):''}; ${Number(u.composicoes||0).toLocaleString('pt-BR')} composições e ${Number(u.insumos||0).toLocaleString('pt-BR')} insumos).`
+      :u.situacao==='erro'?`<span style="color:#b42318">A última atualização da SINAPI (${esc(mesBR(u.mes_ref))}) deu erro: ${esc(u.erro||'')}</span>`
+      :`A SINAPI ${esc(mesBR(u.mes_ref))} está sendo atualizada…`)
+    :'A SINAPI ainda não foi importada.')+
+    ` O CRM confere todo dia se a Caixa publicou um mês novo e atualiza sozinho. <button class="btn-link" onclick="atualizarSinapiAgora()">Atualizar agora</button>`;
+}
+function palavrasBusca(q){return String(q||'').trim().split(/\s+/).filter(w=>w.length>1).slice(0,6);}
+async function buscarCatalogo(){
+  const q=$('cat-busca').value.trim(),base=$('cat-base').value,k=$('cat-tabela').value,tab=catAba==='insumos'?'orc_insumos':'orc_composicoes';
+  let qr=sb.from(tab).select('*').eq('ativo',true);
+  if(base)qr=qr.eq('base',base);
+  if(/^\d+$/.test(q))qr=qr.eq('codigo',q);
+  else palavrasBusca(q).forEach(w=>{qr=qr.ilike('descricao','%'+w.replace(/[%_]/g,'')+'%');});
+  qr=qr.order('base',{ascending:true}).order('descricao').limit(200);
+  const{data,error}=await qr;
+  if(error){$('cat-lista').innerHTML=`<div class="dica" style="padding:12px;color:#b42318">${esc(error.message)}</div>`;return;}
+  catLista=data||[];
+  const ins=catAba==='insumos';
+  $('cat-lista').innerHTML=catLista.length?`<table class="tabela-itens cat-tab"><thead><tr><th style="width:80px">Código</th><th>Descrição</th><th style="width:50px">Un.</th><th style="width:70px">Base</th><th style="width:110px;text-align:right">${ins?'Preço':'Custo'}</th></tr></thead><tbody>${catLista.map(x=>{
+      const v=ins?(k==='d'?x.preco_d:x.preco_nd):(k==='d'?x.custo_d:x.custo_nd);
+      return`<tr class="clicavel${catSel&&catSel.id===x.id?' sel':''}" data-cat-id="${esc(x.id)}"><td class="cod">${esc(x.codigo)}</td><td>${esc(x.descricao)}${!ins&&x.tipo?`<div class="dica">${esc(x.tipo)}</div>`:''}${ins?`<div class="dica">${esc(ORC_GRUPO_LABEL[x.grupo]||'')}</div>`:''}</td><td>${esc(x.unidade||'')}</td><td><span class="selo-base ${esc(x.base)}">${esc(BASE_LABEL[x.base]||x.base)}</span></td><td style="text-align:right">${v==null?'<span class="dica">sem preço</span>':'R$ '+fmtMoeda(v)}</td></tr>`;}).join('')}</tbody></table>${catLista.length===200?'<div class="dica" style="padding:8px">Mostrando os 200 primeiros. Refine a busca.</div>':''}`
+    :`<div class="dica" style="padding:16px">${q?'Nada encontrado para esta busca.':(base==='sinapi'?'A SINAPI ainda não foi importada.':'Nenhum item.')}</div>`;
+  $('cat-lista').querySelectorAll('[data-cat-id]').forEach(tr=>tr.onclick=()=>abrirItemCatalogo(catAba==='insumos'?'insumo':'composicao',tr.dataset.catId));
+}
+// custo unitário de um item (insumo ou composição) por código, em lote
+async function custosDaBase(refs){ // refs: [{tipo,base,codigo}]
+  const out={};const por={};refs.forEach(r=>{const k=(r.tipo==='insumo'?'orc_insumos':'orc_composicoes')+'|'+r.base;(por[k]=por[k]||new Set()).add(r.codigo);});
+  for(const k of Object.keys(por)){const[tab,base]=k.split('|');const cods=[...por[k]];
+    for(let i=0;i<cods.length;i+=200){const{data}=await sb.from(tab).select('*').eq('base',base).in('codigo',cods.slice(i,i+200));
+      (data||[]).forEach(x=>out[(tab==='orc_insumos'?'insumo':'composicao')+'|'+base+'|'+x.codigo]=x);}}
+  return out;
+}
+// divisão do custo de uma linha da base, na tabela k ('nd' ou 'd')
+function cuDaLinha(tipo,x,k){
+  if(!x)return null;
+  if(tipo==='insumo'){const p=k==='d'?x.preco_d:x.preco_nd;if(p==null)return{custo:null,mo:0,mat:0,eq:0,out:0};
+    const g={mao_obra:'mo',material:'mat',equipamento:'eq',outros:'out'}[x.grupo]||'out';const o={custo:Number(p),mo:0,mat:0,eq:0,out:0};o[g]=Number(p);return o;}
+  const c=x['custo_'+k];if(c==null)return{custo:null,mo:0,mat:0,eq:0,out:0};
+  return{custo:Number(c),mo:Number(x['mo_'+k]||0),mat:Number(x['mat_'+k]||0),eq:Number(x['eq_'+k]||0),out:Number(x['out_'+k]||0)};
+}
+let catEdit=null; // composição/insumo própria em edição
+async function abrirItemCatalogo(tipo,id){
+  const k=$('cat-tabela').value;
+  catSel={tipo,id};$('cat-lista').querySelectorAll('[data-cat-id]').forEach(tr=>tr.classList.toggle('sel',tr.dataset.catId===id));
+  const tab=tipo==='insumo'?'orc_insumos':'orc_composicoes';
+  const{data:x,error}=await sb.from(tab).select('*').eq('id',id).maybeSingle();
+  if(error||!x){$('cat-detalhe').innerHTML='<div class="dica" style="padding:16px">Não encontrado.</div>';return;}
+  if(tipo==='insumo'){renderInsumoCat(x);return;}
+  const{data:its}=await sb.from('orc_composicao_itens').select('*').eq('composicao_id',id).order('ordem');
+  const base=await custosDaBase((its||[]).map(i=>({tipo:i.tipo,base:i.item_base,codigo:i.item_codigo})));
+  catEdit={...x,itens:(its||[]).map(i=>({...i,ref:base[i.tipo+'|'+i.item_base+'|'+i.item_codigo]||null}))};
+  renderComposicaoCat(k);
+}
+function splitTxt(o){const t=o.mo+o.mat+o.eq+o.out;if(!(t>0))return'';const p=v=>Math.round(v/t*100)+'%';
+  return`Mão de obra ${p(o.mo)} · Material ${p(o.mat)} · Equipamento ${p(o.eq)}${o.out>0.005?' · Outros '+p(o.out):''}`;}
+// custo da composição própria pelos itens (quando tem itens) — por tabela
+function custoPelosItens(c,k){const s={custo:0,mo:0,mat:0,eq:0,out:0};let falta=0;
+  (c.itens||[]).forEach(i=>{const cu=cuDaLinha(i.tipo,i.ref,k);if(!cu||cu.custo==null){falta++;return;}const q=n0(i.coeficiente);['custo','mo','mat','eq','out'].forEach(g=>s[g]+=q*cu[g]);});
+  ['custo','mo','mat','eq','out'].forEach(g=>s[g]=r2o(s[g]));return{...s,falta};}
+function renderComposicaoCat(k){
+  const c=catEdit,ed=PERM.orcBase&&c.base==='propria',temItens=(c.itens||[]).length>0;
+  const cu=temItens&&c.base==='propria'?custoPelosItens(c,k):cuDaLinha('composicao',c,k);
+  const linhasItens=(c.itens||[]).map((i,ix)=>{const r=cuDaLinha(i.tipo,i.ref,k);const tot=r&&r.custo!=null?n0(i.coeficiente)*r.custo:null;
+    return`<tr><td class="cod">${esc(i.item_codigo)}<div class="dica">${esc(i.tipo==='insumo'?'insumo':'composição')} · ${esc(BASE_LABEL[i.item_base]||i.item_base)}</div></td><td>${esc((i.ref&&i.ref.descricao)||i.descricao||'')}</td><td>${esc((i.ref&&i.ref.unidade)||i.unidade||'')}</td>
+      <td style="width:110px">${ed?`<input type="number" step="any" min="0" value="${esc(i.coeficiente)}" data-cat-coef="${ix}">`:esc(Number(i.coeficiente).toLocaleString('pt-BR',{maximumFractionDigits:7}))}</td>
+      <td style="text-align:right">${r&&r.custo!=null?'R$ '+fmtMoeda(r.custo):'<span class="dica">sem preço</span>'}</td><td style="text-align:right" data-cat-tot="${ix}">${tot==null?'—':'R$ '+fmtMoeda(tot)}</td>
+      <td>${ed?`<button class="btn-rm-item" data-cat-rm="${ix}" title="Tirar">×</button>`:''}</td></tr>`;}).join('');
+  const cab=ed?`<div class="form-grid" style="grid-template-columns:110px 1fr 90px 1fr">
+      <div class="campo"><label>Código</label><input id="catc-codigo" value="${esc(c.codigo||'')}"></div>
+      <div class="campo"><label>Descrição</label><input id="catc-desc" value="${esc(c.descricao||'')}"></div>
+      <div class="campo"><label>Unidade</label><input id="catc-un" list="dl-unidades" value="${esc(c.unidade||'')}"></div>
+      <div class="campo"><label>Tipo / grupo</label><input id="catc-tipo" value="${esc(c.tipo||'')}"></div></div>
+      <div class="campo"><label>Descrição detalhada</label><textarea id="catc-det" rows="2">${esc(c.descricao_detalhada||'')}</textarea></div>`
+    :`<h3 style="margin:0 0 4px">${esc(c.descricao)}</h3><div class="dica">${esc(BASE_LABEL[c.base]||c.base)} ${esc(c.codigo)} · ${esc(c.unidade||'')} · ${esc(c.tipo||'')}${c.mes_ref?' · referência '+esc(mesBR(c.mes_ref)):''}${c.situacao&&c.situacao!=='COM CUSTO'?' · '+esc(c.situacao):''}</div>${c.descricao_detalhada?`<p style="margin-top:6px">${esc(c.descricao_detalhada)}</p>`:''}`;
+  const manual=ed&&!temItens;
+  $('cat-detalhe').innerHTML=`${cab}
+    <div class="cat-custo"><div><span>Custo unitário (${k==='d'?'com':'sem'} desoneração)</span><strong>${cu&&cu.custo!=null?'R$ '+fmtMoeda(cu.custo):'—'}</strong>${cu&&cu.falta?`<em style="color:#b42318">${cu.falta} item(ns) sem preço</em>`:''}</div>
+      ${manual?`<div class="form-grid" style="grid-template-columns:repeat(4,1fr);flex:1">${[['mo','Mão de obra'],['mat','Material'],['eq','Equipamento'],['out','Outros']].map(([g,l])=>`<div class="campo"><label>${l} (R$)</label><input type="number" step="0.01" min="0" data-cat-split="${g}" value="${esc(c[g+'_nd']??0)}"></div>`).join('')}</div>`
+        :`<div class="dica">${cu?esc(splitTxt(cu)):''}</div>`}</div>
+    ${manual?'<div class="dica">Sem insumos: o custo é a soma das quatro partes (vale com e sem desoneração). Para calcular pela produtividade, acrescente os insumos e composições com o coeficiente.</div>':''}
+    <div class="secao" style="margin-top:12px">Insumos e composições (coeficientes)</div>
+    ${temItens?`<table class="tabela-itens"><thead><tr><th style="width:110px">Código</th><th>Descrição</th><th style="width:50px">Un.</th><th style="width:110px">Coeficiente</th><th style="width:110px;text-align:right">Custo unit.</th><th style="width:110px;text-align:right">Custo total</th><th style="width:30px"></th></tr></thead><tbody>${linhasItens}</tbody></table>`:'<div class="dica">Nenhum item.</div>'}
+    ${ed?`<div class="oc-busca"><input type="search" id="catc-add" placeholder="Acrescentar insumo ou composição: digite para buscar (SINAPI ou Própria)"><div class="oc-sug" id="catc-sug"></div></div>`:''}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      ${ed?`<button class="btn-salvar" onclick="salvarComposicaoCat()">Salvar composição</button><button class="btn-excluir" onclick="desativarItemCat('composicao')">Desativar</button>`:''}
+      ${PERM.orcBase&&c.base==='sinapi'?`<button class="btn-sec" onclick="copiarParaPropria()" title="Cria uma composição da base Própria com os mesmos insumos e coeficientes, para você ajustar à realidade do grupo">Copiar para a base Própria</button>`:''}
+    </div>`;
+  const D=$('cat-detalhe');
+  D.querySelectorAll('[data-cat-coef]').forEach(inp=>inp.oninput=()=>{c.itens[+inp.dataset.catCoef].coeficiente=n0(inp.value);clearTimeout(inp._t);inp._t=setTimeout(()=>{const f=document.activeElement&&document.activeElement.dataset.catCoef;renderComposicaoCat(k);if(f!=null){const el=D.querySelector(`[data-cat-coef="${f}"]`);if(el){el.focus();const v=el.value;el.value='';el.value=v;}}},500);});
+  D.querySelectorAll('[data-cat-rm]').forEach(b=>b.onclick=()=>{c.itens.splice(+b.dataset.catRm,1);renderComposicaoCat(k);});
+  D.querySelectorAll('[data-cat-split]').forEach(inp=>inp.oninput=()=>{c[inp.dataset.catSplit+'_nd']=n0(inp.value);});
+  if(ed)ligarBuscaBase($('catc-add'),$('catc-sug'),async x=>{c.itens.push({tipo:x._tipo,item_base:x.base,item_codigo:x.codigo,descricao:x.descricao,unidade:x.unidade,coeficiente:1,ref:x});renderComposicaoCat(k);},{semPropriaAtual:c.id});
+}
+function renderInsumoCat(x){
+  const ed=PERM.orcBase&&x.base==='propria';catEdit={...x};
+  $('cat-detalhe').innerHTML=ed?`<div class="form-grid" style="grid-template-columns:110px 1fr 90px 160px">
+      <div class="campo"><label>Código</label><input id="cati-codigo" value="${esc(x.codigo||'')}"></div>
+      <div class="campo"><label>Descrição</label><input id="cati-desc" value="${esc(x.descricao||'')}"></div>
+      <div class="campo"><label>Unidade</label><input id="cati-un" list="dl-unidades" value="${esc(x.unidade||'')}"></div>
+      <div class="campo"><label>Grupo</label><select id="cati-grupo">${ORC_GRUPOS.map(([v,l])=>`<option value="${v}"${x.grupo===v?' selected':''}>${l}</option>`).join('')}</select></div></div>
+    <div class="form-grid" style="grid-template-columns:repeat(2,200px)"><div class="campo"><label>Preço (R$)</label><input type="number" step="0.01" min="0" id="cati-preco" value="${esc(x.preco_nd??'')}"></div></div>
+    <div class="campo"><label>Observações</label><textarea id="cati-obs" rows="2">${esc(x.observacoes||'')}</textarea></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn-salvar" onclick="salvarInsumoCat()">Salvar insumo</button>${x.id?'<button class="btn-excluir" onclick="desativarItemCat(\'insumo\')">Desativar</button>':''}</div>`
+    :`<h3 style="margin:0 0 4px">${esc(x.descricao)}</h3><div class="dica">${esc(BASE_LABEL[x.base]||x.base)} ${esc(x.codigo)} · ${esc(x.unidade||'')} · ${esc(ORC_GRUPO_LABEL[x.grupo]||'')}${x.classe?' ('+esc(x.classe)+')':''}${x.mes_ref?' · referência '+esc(mesBR(x.mes_ref)):''}</div>
+    <div class="cat-custo"><div><span>Sem desoneração</span><strong>${x.preco_nd==null?'—':'R$ '+fmtMoeda(x.preco_nd)}</strong></div><div><span>Com desoneração</span><strong>${x.preco_d==null?'—':'R$ '+fmtMoeda(x.preco_d)}</strong></div>${x.origem_preco?`<div><span>Origem do preço</span><strong style="font-size:14px">${x.origem_preco==='C'?'Coletado':x.origem_preco==='CR'?'Coef. de representatividade':esc(x.origem_preco)}</strong></div>`:''}</div>`;
+}
+async function proximoCodigoPropria(tab){const{data}=await sb.from(tab).select('codigo').eq('base','propria');
+  return String(Math.max(0,...(data||[]).map(x=>parseInt(x.codigo,10)).filter(n=>isFinite(n)))+1);}
+async function novoItemCatalogo(){
+  if(!PERM.orcBase)return;
+  if(catAba==='insumos'){const cod=await proximoCodigoPropria('orc_insumos');catSel=null;renderInsumoCat({base:'propria',codigo:cod,descricao:'',unidade:'',grupo:'material',preco_nd:null});setTimeout(()=>$('cati-desc').focus(),50);return;}
+  const cod=await proximoCodigoPropria('orc_composicoes');catSel=null;
+  catEdit={base:'propria',codigo:cod,descricao:'',unidade:'',tipo:'',itens:[],mo_nd:0,mat_nd:0,eq_nd:0,out_nd:0};renderComposicaoCat($('cat-tabela').value);setTimeout(()=>$('catc-desc').focus(),50);
+}
+async function salvarInsumoCat(){
+  const x=catEdit,p=n0($('cati-preco').value);
+  const d={base:'propria',codigo:$('cati-codigo').value.trim(),descricao:$('cati-desc').value.trim(),unidade:$('cati-un').value.trim()||null,grupo:$('cati-grupo').value,
+    preco_nd:p,preco_d:p,observacoes:$('cati-obs').value.trim()||null,ativo:true,atualizado_em:new Date().toISOString()};
+  if(!d.codigo||!d.descricao){alert('Informe o código e a descrição.');return;}
+  const r=x.id?await sb.from('orc_insumos').update(d).eq('id',x.id).select().single():await sb.from('orc_insumos').insert({...d,criado_por:quemSou()}).select().single();
+  if(erroSB(r.error,/unq|duplicate/i.test(r.error&&r.error.message||'')?'Já existe um insumo próprio com este código':'Não foi possível salvar'))return;
+  toast('Insumo salvo');catSel={tipo:'insumo',id:r.data.id};await buscarCatalogo();renderInsumoCat(r.data);
+}
+async function salvarComposicaoCat(){
+  const c=catEdit,temItens=(c.itens||[]).length>0;
+  const d={base:'propria',codigo:$('catc-codigo').value.trim(),descricao:$('catc-desc').value.trim(),unidade:$('catc-un').value.trim()||null,tipo:$('catc-tipo').value.trim()||null,
+    descricao_detalhada:$('catc-det').value.trim()||null,ativo:true,situacao:'COM CUSTO',atualizado_em:new Date().toISOString()};
+  if(!d.codigo||!d.descricao){alert('Informe o código e a descrição.');return;}
+  if(temItens){['nd','d'].forEach(k=>{const s=custoPelosItens(c,k);d['custo_'+k]=s.custo;d['mo_'+k]=s.mo;d['mat_'+k]=s.mat;d['eq_'+k]=s.eq;d['out_'+k]=s.out;});}
+  else{const g={mo:n0(c.mo_nd),mat:n0(c.mat_nd),eq:n0(c.eq_nd),out:n0(c.out_nd)};const t=r2o(g.mo+g.mat+g.eq+g.out);
+    ['nd','d'].forEach(k=>{d['custo_'+k]=t;d['mo_'+k]=g.mo;d['mat_'+k]=g.mat;d['eq_'+k]=g.eq;d['out_'+k]=g.out;});}
+  const r=c.id?await sb.from('orc_composicoes').update(d).eq('id',c.id).select().single():await sb.from('orc_composicoes').insert({...d,criado_por:quemSou()}).select().single();
+  if(erroSB(r.error,/unq|duplicate/i.test(r.error&&r.error.message||'')?'Já existe uma composição própria com este código':'Não foi possível salvar'))return;
+  const id=r.data.id;
+  // itens: a composição própria guarda a lista inteira de novo
+  const{error:e1}=await sb.from('orc_composicao_itens').delete().eq('composicao_id',id);if(erroSB(e1))return;
+  if(temItens){const{error:e2}=await sb.from('orc_composicao_itens').insert(c.itens.map((i,ix)=>({composicao_id:id,tipo:i.tipo,item_base:i.item_base,item_codigo:i.item_codigo,descricao:(i.ref&&i.ref.descricao)||i.descricao||null,unidade:(i.ref&&i.ref.unidade)||i.unidade||null,coeficiente:n0(i.coeficiente),ordem:ix+1,mes_ref:null})));if(erroSB(e2))return;}
+  toast('Composição salva');catAba='composicoes';await buscarCatalogo();abrirItemCatalogo('composicao',id);
+}
+async function desativarItemCat(tipo){
+  const x=catEdit;if(!x||!x.id)return;
+  if(!confirm(`Desativar "${x.descricao}"? Ela sai das buscas (orçamentos que já a usam não mudam).`))return;
+  const{error}=await sb.from(tipo==='insumo'?'orc_insumos':'orc_composicoes').update({ativo:false}).eq('id',x.id);if(erroSB(error))return;
+  toast('Desativado');catSel=null;$('cat-detalhe').innerHTML='';buscarCatalogo();
+}
+async function copiarParaPropria(){
+  const c=catEdit;if(!c)return;
+  const cod=await proximoCodigoPropria('orc_composicoes');
+  catEdit={base:'propria',codigo:cod,descricao:c.descricao,unidade:c.unidade,tipo:c.tipo,descricao_detalhada:`Adaptada da SINAPI ${c.codigo} (${mesBR(c.mes_ref)}).`,
+    itens:(c.itens||[]).map(i=>({tipo:i.tipo,item_base:i.item_base,item_codigo:i.item_codigo,descricao:i.descricao,unidade:i.unidade,coeficiente:i.coeficiente,ref:i.ref})),mo_nd:0,mat_nd:0,eq_nd:0,out_nd:0};
+  catSel=null;renderComposicaoCat($('cat-tabela').value);toast('Cópia pronta: ajuste os coeficientes e clique em Salvar composição');
+}
+// busca na base (composições e insumos) com lista de sugestões — usada no catálogo e no orçamento
+function ligarBuscaBase(inp,box,aoEscolher,opc){
+  if(!inp)return;opc=opc||{};let t=null,seq=0;
+  const fechar=()=>{box.innerHTML='';box.classList.remove('aberta');};
+  inp.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const q=inp.value.trim();if(q.length<2&&!/^\d+$/.test(q)){fechar();return;}const meu=++seq;
+    const consulta=tab=>{let r=sb.from(tab).select('*').eq('ativo',true);if(/^\d+$/.test(q))r=r.eq('codigo',q);else palavrasBusca(q).forEach(w=>{r=r.ilike('descricao','%'+w.replace(/[%_]/g,'')+'%');});return r.order('base',{ascending:true}).order('descricao').limit(25);};
+    const[c,i]=await Promise.all([consulta('orc_composicoes'),consulta('orc_insumos')]);if(meu!==seq)return;
+    const k=(opc.tabela&&opc.tabela())||'nd';
+    const lista=[...(c.data||[]).filter(x=>x.id!==opc.semPropriaAtual).map(x=>({...x,_tipo:'composicao'})),...(i.data||[]).map(x=>({...x,_tipo:'insumo'}))];
+    box._lista=lista;box.classList.add('aberta');
+    box.innerHTML=lista.length?lista.map((x,ix)=>{const cu=cuDaLinha(x._tipo,x,k);return`<div class="oc-sug-item" data-ix="${ix}"><span class="selo-base ${esc(x.base)}">${esc(BASE_LABEL[x.base])}</span> <span class="cod">${esc(x.codigo)}</span> ${esc(x.descricao)} <span class="dica">(${esc(x.unidade||'')}) ${x._tipo==='insumo'?'insumo':'composição'} · ${cu&&cu.custo!=null?'R$ '+fmtMoeda(cu.custo):'sem preço'}</span></div>`;}).join('')
+      :'<div class="dica" style="padding:8px">Nada encontrado. Cadastre em Insumos e composições (base Própria).</div>';
+    box.querySelectorAll('[data-ix]').forEach(d=>d.onmousedown=e=>{e.preventDefault();const x=box._lista[+d.dataset.ix];inp.value='';fechar();aoEscolher(x);});
+  },300);};
+  inp.onblur=()=>setTimeout(fechar,200);
+  inp.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();fechar();}if(e.key==='Enter'){e.preventDefault();const p=box.querySelector('[data-ix]');if(p)p.dispatchEvent(new MouseEvent('mousedown'));}};
+}
+
+// ================= ORÇAMENTO POR ETAPAS (tela cheia, na proposta) =================
+let orcamentoLocal=null,orc=null;
+function orcNovo(){
+  const card=cardEditandoId?todosCards.find(c=>c.id===cardEditandoId):null;
+  const emp=$('card-empresa-id').value||(card&&card.empresa_id)||'';
+  const titulo=$('card-titulo').value.trim();
+  return{tabela:'nd',empresa_id:emp,tipo_cliente:'',bdi:Object.assign({},precoCfg.bdi,{tributos:tributosDaEmpresa(emp),lucro:0}),
+    etapas:[{id:novoIdOrc(),titulo:titulo?titulo.toUpperCase():'SERVIÇOS',itens:[]}]};
+}
+const novoIdOrc=()=>Math.random().toString(36).slice(2,10);
+async function abrirOrcamento(){
+  if(!PERM.verLucro){alert('O orçamento (custos e BDI) é visível só para administradores.');return;}
+  if(!precoCfg){alert('Carregando parâmetros, tente de novo em instantes.');return;}
+  if(!(await testarV115())){alert('Rode antes a migração v115 (supabase/migracao_crm_v115_orcamento_bases_sinapi.sql) no Supabase.');return;}
+  orc=JSON.parse(JSON.stringify(orcamentoLocal||orcNovo()));
+  if(!orc.etapas||!orc.etapas.length)orc.etapas=[{id:novoIdOrc(),titulo:'SERVIÇOS',itens:[]}];
+  if(!orc.empresa_id)orc.empresa_id=$('card-empresa-id').value||'';
+  preencherSelect($('oc-tipo'),(precoCfg.tipos_cliente||[]).map(t=>[t.nome,`${t.nome} (lucro ${fmtPct(t.lucro)})`]),'Selecione o tipo de cliente');
+  preencherSelect($('oc-empresa'),todasEmpresas.map(e=>[e.id,`${e.nome} (${e.sigla})`]),'—');
+  $('oc-tipo').value=orc.tipo_cliente||'';$('oc-empresa').value=orc.empresa_id||'';$('oc-tabela').value=orc.tabela||'nd';
+  $('oc-titulo').textContent='Orçamento por etapas'+($('card-titulo').value?' — '+$('card-titulo').value:'');
+  const pode=PERM.funil;modoLeitura('modal-orcamento',!pode);
+  renderBdiOrc();renderOrcamento();abrirModal('modal-orcamento');
+}
+function fatorBdiOrc(){const b=orc.bdi||{},T=n0(b.tributos)/100;
+  return(1+(n0(b.adm_central)+n0(b.seguros_garantia)+n0(b.risco))/100)*(1+n0(b.despesas_financeiras)/100)*(1+n0(b.lucro)/100)/(T<0.95?1-T:0.05);}
+function renderBdiOrc(){
+  document.querySelectorAll('#modal-orcamento [data-ocb]').forEach(inp=>{inp.value=orc.bdi[inp.dataset.ocb]??'';inp.oninput=()=>{orc.bdi[inp.dataset.ocb]=n0(inp.value);atualizarBdiOrcTela();};});
+  atualizarBdiOrcTela();
+  const t=(precoCfg.tipos_cliente||[]).find(x=>x.nome===orc.tipo_cliente);
+  $('oc-aviso-lucro').style.display=t&&n0(t.lucro_dia)>0?'':'none';
+  $('oc-aviso-lucro').textContent=t&&n0(t.lucro_dia)>0?`Este tipo de cliente usa lucro fixo por dia na composição (R$ ${fmtMoeda(t.lucro_dia)}/dia). No orçamento por etapas o lucro é em %: confira o campo Lucro.`:'';
+}
+function atualizarBdiOrcTela(){$('oc-bdi').textContent=fmtPct(Math.round((fatorBdiOrc()-1)*10000)/100);renderOrcamento(true);}
+function mudouTopoOrc(){orc.tabela=$('oc-tabela').value;renderOrcamento();}
+function mudouEmpresaOrc(){orc.empresa_id=$('oc-empresa').value;orc.bdi.tributos=tributosDaEmpresa(orc.empresa_id);renderBdiOrc();}
+function mudouTipoClienteOrc(){orc.tipo_cliente=$('oc-tipo').value;const t=(precoCfg.tipos_cliente||[]).find(x=>x.nome===orc.tipo_cliente);if(t)orc.bdi.lucro=n0(t.lucro);renderBdiOrc();}
+// custo unitário da linha na tabela escolhida (o digitado à mão vale no lugar e mantém a divisão proporcional)
+function cuLinhaOrc(it){
+  const base=(it.cu&&it.cu[orc.tabela])||(it.cu&&it.cu.nd)||{custo:0,mo:0,mat:0,eq:0,out:0};
+  if(it.custo_manual==null||it.custo_manual==='')return{custo:n0(base.custo),mo:n0(base.mo),mat:n0(base.mat),eq:n0(base.eq),out:n0(base.out)};
+  const c=n0(it.custo_manual),t=n0(base.mo)+n0(base.mat)+n0(base.eq)+n0(base.out);
+  if(t>0)return{custo:c,mo:c*n0(base.mo)/t,mat:c*n0(base.mat)/t,eq:c*n0(base.eq)/t,out:c*n0(base.out)/t};
+  const g={mao_obra:'mo',material:'mat',equipamento:'eq'}[it.grupo]||'out';const o={custo:c,mo:0,mat:0,eq:0,out:0};o[g]=c;return o;
+}
+// preço unitário arredondado em 2 casas; total = quantidade × preço unitário
+function precoLinhaOrc(it,F){const cu=cuLinhaOrc(it);const fat=it.bdi!=null&&it.bdi!==''?1+n0(it.bdi)/100:F;return r2o(cu.custo*fat);}
+function totaisOrc(){const F=fatorBdiOrc(),t={custo:0,mo:0,mat:0,eq:0,out:0,preco:0,etapas:{}};
+  orc.etapas.forEach(e=>{const s={custo:0,preco:0};(e.itens||[]).forEach(it=>{const q=n0(it.qtd),cu=cuLinhaOrc(it),pu=precoLinhaOrc(it,F);
+      s.custo+=q*cu.custo;s.preco+=r2o(q*pu);['mo','mat','eq','out'].forEach(g=>t[g]+=q*cu[g]);});
+    t.custo+=s.custo;t.preco+=s.preco;t.etapas[e.id]=s;});
+  return t;}
+function renderOrcamento(soTotais){
+  const ed=PERM.funil,F=fatorBdiOrc(),T=totaisOrc();
+  if(!soTotais){
+    $('oc-etapas').innerHTML=orc.etapas.map((e,ei)=>`<div class="oc-etapa" data-ei="${ei}">
+      <div class="oc-etapa-cab"><span class="oc-num">${ei+1}</span><input class="oc-etapa-tit" value="${esc(e.titulo||'')}" data-oc-tit="${ei}" placeholder="Nome da etapa" ${ed?'':'disabled'}>
+        <span class="oc-etapa-tot" data-oc-etot="${ei}"></span>
+        ${ed?`<button class="btn-link" data-oc-sobe="${ei}" title="Subir a etapa">subir</button><button class="btn-link" data-oc-desce="${ei}" title="Descer a etapa">descer</button><button class="btn-link" style="color:#b42318" data-oc-rmet="${ei}">tirar etapa</button>`:''}</div>
+      <table class="tabela-itens oc-tab"><thead><tr><th style="width:52px">Item</th><th style="width:96px">Código</th><th>Descrição</th><th style="width:52px">Un.</th><th style="width:90px">Quant.</th><th style="width:150px">Memória de cálculo</th><th style="width:110px;text-align:right">Custo unit.</th><th style="width:110px;text-align:right">Custo total</th><th style="width:70px">BDI %</th><th style="width:110px;text-align:right">Preço unit.</th><th style="width:120px;text-align:right">Preço total</th><th style="width:28px"></th></tr></thead>
+      <tbody>${(e.itens||[]).map((it,ii)=>{const cu=cuLinhaOrc(it),pu=precoLinhaOrc(it,F),q=n0(it.qtd);const sem=(!it.cu||((it.cu[orc.tabela]||{}).custo==null))&&it.tipo!=='livre'&&(it.custo_manual==null||it.custo_manual==='');
+        return`<tr${sem?' class="oc-sem"':''}><td>${ei+1}.${ii+1}</td><td class="cod">${it.tipo==='livre'?'<span class="dica">livre</span>':`${esc(it.codigo)}<div class="dica">${esc(BASE_LABEL[it.base]||'')}${it.tipo==='insumo'?' · insumo':''}</div>`}</td>
+          <td>${it.tipo==='livre'&&ed?`<input value="${esc(it.descricao||'')}" data-oc="${ei}.${ii}.descricao" placeholder="Descrição do serviço">`:esc(it.descricao||'')}</td>
+          <td>${it.tipo==='livre'&&ed?`<input value="${esc(it.unidade||'')}" list="dl-unidades" data-oc="${ei}.${ii}.unidade">`:esc(it.unidade||'')}</td>
+          <td><input type="number" step="any" min="0" value="${esc(it.qtd??'')}" data-oc="${ei}.${ii}.qtd" ${ed?'':'disabled'}></td>
+          <td><input value="${esc(it.memoria||'')}" data-oc="${ei}.${ii}.memoria" placeholder="ex.: 28 × 6,5" ${ed?'':'disabled'} title="${esc(it.memoria||'')}"></td>
+          <td style="text-align:right"><input class="oc-num-in" type="number" step="0.01" min="0" value="${esc(it.custo_manual??'')}" placeholder="${cu.custo?fmtMoeda((it.cu&&it.cu[orc.tabela]||{}).custo||0):'0,00'}" data-oc="${ei}.${ii}.custo_manual" title="Custo da base: ${esc(fmtMoeda((it.cu&&it.cu[orc.tabela]||{}).custo||0))}. Digite para usar outro custo nesta proposta." ${ed?'':'disabled'}></td>
+          <td style="text-align:right" data-oc-ct="${ei}.${ii}">${fmtMoeda(q*cu.custo)}</td>
+          <td><input type="number" step="any" value="${esc(it.bdi??'')}" placeholder="${esc(fmtNumO(Math.round((F-1)*10000)/100))}" data-oc="${ei}.${ii}.bdi" title="Em branco = BDI do orçamento" ${ed?'':'disabled'}></td>
+          <td style="text-align:right" data-oc-pu="${ei}.${ii}">${fmtMoeda(pu)}</td><td style="text-align:right;font-weight:600;color:var(--verde)" data-oc-pt="${ei}.${ii}">${fmtMoeda(r2o(q*pu))}</td>
+          <td>${ed?`<button class="btn-rm-item" data-oc-rm="${ei}.${ii}" title="Tirar">×</button>`:''}</td></tr>`;}).join('')}</tbody></table>
+      ${ed?`<div class="oc-add"><div class="oc-busca"><input type="search" data-oc-busca="${ei}" placeholder="Acrescentar serviço: digite para buscar na SINAPI e na base Própria (descrição ou código)"><div class="oc-sug"></div></div><button class="btn-sec" data-oc-livre="${ei}">+ Item livre</button></div>`:''}
+    </div>`).join('');
+    const R=$('oc-etapas');
+    R.querySelectorAll('[data-oc-tit]').forEach(inp=>inp.oninput=()=>{orc.etapas[+inp.dataset.ocTit].titulo=inp.value;});
+    R.querySelectorAll('[data-oc]').forEach(inp=>inp.oninput=()=>{const[ei,ii,k]=inp.dataset.oc.split('.');const it=orc.etapas[+ei].itens[+ii];
+      it[k]=['qtd','custo_manual','bdi'].includes(k)?(inp.value===''?(k==='qtd'?0:null):n0(inp.value)):inp.value;if(['qtd','custo_manual','bdi'].includes(k))renderOrcamento(true);});
+    R.querySelectorAll('[data-oc-rm]').forEach(b=>b.onclick=()=>{const[ei,ii]=b.dataset.ocRm.split('.');orc.etapas[+ei].itens.splice(+ii,1);renderOrcamento();});
+    R.querySelectorAll('[data-oc-rmet]').forEach(b=>b.onclick=()=>{const e=orc.etapas[+b.dataset.ocRmet];if((e.itens||[]).length&&!confirm(`Tirar a etapa "${e.titulo}" com ${e.itens.length} item(ns)?`))return;orc.etapas.splice(+b.dataset.ocRmet,1);renderOrcamento();});
+    R.querySelectorAll('[data-oc-sobe]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ocSobe;if(i>0){[orc.etapas[i-1],orc.etapas[i]]=[orc.etapas[i],orc.etapas[i-1]];renderOrcamento();}});
+    R.querySelectorAll('[data-oc-desce]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ocDesce;if(i<orc.etapas.length-1){[orc.etapas[i+1],orc.etapas[i]]=[orc.etapas[i],orc.etapas[i+1]];renderOrcamento();}});
+    R.querySelectorAll('[data-oc-livre]').forEach(b=>b.onclick=()=>{const e=orc.etapas[+b.dataset.ocLivre];e.itens.push({id:novoIdOrc(),tipo:'livre',descricao:'',unidade:'vb',qtd:1,custo_manual:0,grupo:'outros'});renderOrcamento();
+      const ins=R.querySelectorAll(`[data-oc^="${b.dataset.ocLivre}.${e.itens.length-1}.descricao"]`);if(ins[0])ins[0].focus();});
+    R.querySelectorAll('[data-oc-busca]').forEach(inp=>ligarBuscaBase(inp,inp.nextElementSibling,x=>{const e=orc.etapas[+inp.dataset.ocBusca];
+      e.itens.push({id:novoIdOrc(),tipo:x._tipo,base:x.base,codigo:x.codigo,descricao:x.descricao,unidade:x.unidade||'',grupo:x.grupo||null,qtd:1,memoria:'',custo_manual:null,bdi:null,
+        cu:{nd:cuDaLinha(x._tipo,x,'nd'),d:cuDaLinha(x._tipo,x,'d')},mes_ref:x.mes_ref||null});
+      renderOrcamento();const q=R.querySelectorAll(`[data-oc="${inp.dataset.ocBusca}.${e.itens.length-1}.qtd"]`);if(q[0]){q[0].focus();q[0].select();}},{tabela:()=>orc.tabela}));
+  }else{
+    orc.etapas.forEach((e,ei)=>(e.itens||[]).forEach((it,ii)=>{const cu=cuLinhaOrc(it),pu=precoLinhaOrc(it,F),q=n0(it.qtd),k=ei+'.'+ii;
+      const a=document.querySelector(`[data-oc-ct="${k}"]`);if(a)a.textContent=fmtMoeda(q*cu.custo);
+      const b=document.querySelector(`[data-oc-pu="${k}"]`);if(b)b.textContent=fmtMoeda(pu);
+      const c=document.querySelector(`[data-oc-pt="${k}"]`);if(c)c.textContent=fmtMoeda(r2o(q*pu));
+      const bd=document.querySelector(`[data-oc="${k}.bdi"]`);if(bd)bd.placeholder=fmtNumO(Math.round((F-1)*10000)/100);}));
+  }
+  orc.etapas.forEach((e,ei)=>{const el=document.querySelector(`[data-oc-etot="${ei}"]`);const s=T.etapas[e.id]||{custo:0,preco:0};if(el)el.textContent=`custo R$ ${fmtMoeda(s.custo)} · preço R$ ${fmtMoeda(s.preco)}`;});
+  const pct=v=>T.custo>0?Math.round(v/T.custo*100)+'%':'—';
+  $('oc-rodape').innerHTML=`<div><span>Custo direto</span><strong>R$ ${fmtMoeda(T.custo)}</strong></div>
+    <div><span>Mão de obra</span><strong>R$ ${fmtMoeda(T.mo)}</strong><em>${pct(T.mo)}</em></div>
+    <div><span>Material</span><strong>R$ ${fmtMoeda(T.mat)}</strong><em>${pct(T.mat)}</em></div>
+    <div><span>Equipamento</span><strong>R$ ${fmtMoeda(T.eq)}</strong><em>${pct(T.eq)}</em></div>
+    <div><span>Outros</span><strong>R$ ${fmtMoeda(T.out)}</strong><em>${pct(T.out)}</em></div>
+    <div><span>BDI efetivo</span><strong>${T.custo>0?fmtPct(Math.round((T.preco/T.custo-1)*10000)/100):'—'}</strong></div>
+    <div class="oc-preco"><span>Preço total</span><strong>R$ ${fmtMoeda(T.preco)}</strong></div>`;
+}
+function addEtapaOrc(){orc.etapas.push({id:novoIdOrc(),titulo:'',itens:[]});renderOrcamento();const t=document.querySelectorAll('[data-oc-tit]');if(t.length)t[t.length-1].focus();}
+async function atualizarCustosOrc(){
+  const refs=[];orc.etapas.forEach(e=>(e.itens||[]).forEach(it=>{if(it.tipo!=='livre')refs.push({tipo:it.tipo,base:it.base,codigo:it.codigo});}));
+  if(!refs.length){toast('Nenhum serviço da base no orçamento');return;}
+  const B=await custosDaBase(refs);let n=0,falta=0;
+  orc.etapas.forEach(e=>(e.itens||[]).forEach(it=>{if(it.tipo==='livre')return;const x=B[it.tipo+'|'+it.base+'|'+it.codigo];if(!x){falta++;return;}
+    const novo={nd:cuDaLinha(it.tipo,x,'nd'),d:cuDaLinha(it.tipo,x,'d')};if(JSON.stringify(novo)!==JSON.stringify(it.cu))n++;it.cu=novo;it.mes_ref=x.mes_ref||null;it.descricao=x.descricao;it.unidade=x.unidade||it.unidade;}));
+  renderOrcamento();toast(`${n} custo(s) atualizado(s)${falta?` · ${falta} não está(ão) mais na base`:''}`);
+}
+async function aplicarOrcamento(acao){
+  orc.atualizado_em=new Date().toISOString();orc.atualizado_por=quemSou();
+  const T=totaisOrc();orc.resultado={custo_direto:r2o(T.custo),preco:r2o(T.preco),mao_obra:r2o(T.mo),material:r2o(T.mat),equipamento:r2o(T.eq),outros:r2o(T.out)};
+  orcamentoLocal=JSON.parse(JSON.stringify(orc));
+  if(acao==='preco'||acao==='itens'){
+    $('card-valor').value=fmtMoeda(r2o(T.preco));
+    const pmo=T.custo>0?Math.round(T.mo/T.custo*100):30;$('card-pct-mao').value=pmo;$('card-pct-ins').value=100-pmo;
+  }
+  if(acao==='itens'){
+    if(itensLocais.length&&!confirm('Substituir os itens do orçamento que já estão no card pelos itens deste orçamento por etapas?'))return;
+    const F=fatorBdiOrc(),itens=[];
+    orc.etapas.forEach((e,ei)=>{const linhas=(e.itens||[]).filter(it=>n0(it.qtd)>0);if(!linhas.length)return;const n=itens.filter(i=>/^\d+$/.test(i.item)).length+1;
+      itens.push({item:String(n),codigo:'',descricao:(e.titulo||'Etapa '+n).trim(),unidade:'',quantidade:0,valor_unitario:0,valor_total:0});
+      linhas.forEach((it,ii)=>{const pu=precoLinhaOrc(it,F),q=n0(it.qtd);
+        itens.push({item:`${n}.${ii+1}`,codigo:it.base==='sinapi'?'SINAPI '+it.codigo:'',descricao:it.descricao||'',unidade:it.unidade||'un',quantidade:q,valor_unitario:pu,valor_total:r2o(q*pu)});});});
+    itensLocais=itens;renderItens(true);$('card-valor').value=fmtMoeda(r2o(T.preco));
+  }
+  if(cardEditandoId&&PERM.funil){const{error}=await sb.from('cards').update({orcamento:orcamentoLocal}).eq('id',cardEditandoId);
+    if(error){console.error(error);alert('Não foi possível guardar o orçamento: '+error.message+(/orcamento/.test(error.message)?'\n\nRode a migração v115 no Supabase.':''));return;}
+    const c=todosCards.find(x=>x.id===cardEditandoId);if(c)c.orcamento=orcamentoLocal;}
+  fecharModal('modal-orcamento');resumoOrcamentoNoCard();
+  toast(acao==='itens'?'Itens gerados — confira e clique em Salvar':acao==='preco'?'Preço levado para o card — clique em Salvar':'Orçamento guardado');
+}
+function resumoOrcamentoNoCard(){
+  const el=$('oc-card-resumo');if(!el)return;const o=orcamentoLocal;
+  if(!o||!o.resultado||!PERM.verLucro){el.style.display='none';return;}
+  const n=(o.etapas||[]).reduce((s,e)=>s+(e.itens||[]).length,0);
+  el.style.display='block';el.innerHTML=`Orçamento por etapas: ${(o.etapas||[]).length} etapa(s), ${n} serviço(s) · custo R$ ${fmtMoeda(o.resultado.custo_direto)} · preço R$ ${fmtMoeda(o.resultado.preco)} (${o.tabela==='d'?'SINAPI com desoneração':'SINAPI sem desoneração'})${o.atualizado_em?' · guardado em '+fmtDataHora(o.atualizado_em):''}.`;
 }
 function itensDaComposicao(c,r){
   const f=r.fatorVenda,itens=[];let n=0;const r2=v=>Math.round(v*100)/100;
