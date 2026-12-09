@@ -940,7 +940,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 .oc-rodape>div{display:flex;flex-direction:column;gap:1px}.oc-rodape span{font-size:11.5px;color:var(--texto2)}.oc-rodape strong{font-size:15px;font-variant-numeric:tabular-nums}.oc-rodape em{font-style:normal;font-size:11px;color:var(--texto2)}
 .oc-rodape .oc-preco{margin-left:auto}.oc-rodape .oc-preco strong{font-size:20px;color:var(--verde)}
 .sinapi-faixa{display:none;position:fixed;left:16px;bottom:16px;z-index:3000;max-width:560px;background:#fff;border:1px solid var(--borda);border-left:4px solid #2E6DB4;border-radius:8px;padding:10px 14px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
-.sinapi-faixa.mostrar{display:block}.sinapi-faixa.ok{border-left-color:#2f8f46}.sinapi-faixa.erro{border-left-color:#b42318}
+.sinapi-faixa.mostrar{display:block}.sinapi-faixa.aviso{border-left-color:#c58a00}.sinapi-faixa.ok{border-left-color:#2f8f46}.sinapi-faixa.erro{border-left-color:#b42318}
 @media(max-width:900px){.cat-corpo{grid-template-columns:1fr}.cat-lista,.cat-detalhe{max-height:none}.oc-rodape{bottom:0}}
 </style>
 </head>
@@ -15960,7 +15960,7 @@ async function chamarSinapi(corpo,binario){
   const{data:{session}}=await sb.auth.getSession();
   if(!session)throw new Error('Sessão expirada. Saia e entre de novo.');
   let r;
-  try{r=await fetch(SUPABASE_URL+'/functions/v1/sinapi',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token,apikey:SUPABASE_KEY},body:JSON.stringify(corpo)});}
+  try{r=await fetch(SUPABASE_URL+'/functions/v1/sinapi?forceFunctionRegion=sa-east-1',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token,apikey:SUPABASE_KEY},body:JSON.stringify(corpo)});}
   catch(e){throw new Error('Não foi possível falar com a função "sinapi". Ela já foi publicada no Supabase? (veja supabase/functions/sinapi/LEIA-ME.md)');}
   const tipo=r.headers.get('content-type')||'';
   if(binario&&r.ok&&!/json/.test(tipo))return new Uint8Array(await r.arrayBuffer());
@@ -15987,13 +15987,26 @@ async function verificarSinapi(manual){
   v115Ok=true;
   let novo;
   try{novo=await chamarSinapi({acao:'verificar'});}
-  catch(e){console.warn('SINAPI',e);if(manual)alert('Não consegui ver a SINAPI no site da Caixa:\n'+e.message);return;}
+  catch(e){console.warn('SINAPI',e);
+    // a Caixa recusa servidores (403): o CRM confere pela data e pede o arquivo baixado no navegador
+    const esperado=mesSinapiEsperado(),feitaJa=(imps||[]).find(x=>x.situacao==='concluida');
+    if(manual||!feitaJa||feitaJa.mes_ref<esperado)avisoSinapiManual(esperado,manual?e.message:'');
+    return;}
   try{localStorage.setItem('bvek_sinapi_verif',hoje);}catch(e){}
   const feita=(imps||[]).find(x=>x.situacao==='concluida');
   if(feita&&feita.mes_ref>=novo.mes){if(manual){toast('A SINAPI já está no mês mais novo publicado ('+mesBR(novo.mes)+')');renderSinapiStatus();}return;}
   const andando=(imps||[]).find(x=>x.mes_ref===novo.mes&&x.situacao==='em_andamento'&&Date.now()-new Date(x.iniciada_em).getTime()<40*60*1000);
   if(andando&&!manual)return; // outra pessoa já está importando
   await importarSinapi(novo.mes);
+}
+// mês mais novo que a Caixa já deve ter publicado (sai por volta do dia 15 do mês seguinte)
+function mesSinapiEsperado(){const d=new Date();const volta=d.getDate()>=16?1:2;const x=new Date(d.getFullYear(),d.getMonth()-volta,1);
+  return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');}
+function avisoSinapiManual(mes,erro){
+  const url=`https://www.caixa.gov.br/Downloads/sinapi-relatorios-mensais/SINAPI-${mes}-formato-xlsx.zip`;
+  faixaSinapi(`<strong>SINAPI ${esc(mesBR(mes))}: atualize em 2 cliques.</strong> O site da Caixa não deixa o servidor baixar sozinho.<br>
+    1) <a href="${esc(url)}" target="_blank" rel="noopener">Baixar o arquivo da Caixa</a> &nbsp; 2) <button class="btn-link" onclick="importarSinapiArquivo()">Enviar o arquivo baixado</button>
+    ${erro?`<div class="dica" style="margin-top:4px">${esc(erro).slice(0,300)}</div>`:''}`,'aviso');
 }
 // arquivo baixado à mão do site da Caixa (SINAPI-AAAA-MM-formato-xlsx.zip)
 function importarSinapiArquivo(){
@@ -16041,6 +16054,7 @@ async function importarSinapi(mes,zipPronto){
     await sb.from('orc_insumos').update({ativo:false}).eq('base','sinapi').neq('mes_ref',mes);
     await sb.from('orc_composicoes').update({ativo:false}).eq('base','sinapi').neq('mes_ref',mes);
     await sb.from('orc_sinapi_importacoes').update({situacao:'concluida',concluida_em:new Date().toISOString(),insumos:S.insumos.length,composicoes:S.composicoes.length,itens:itens.length,erro:null}).eq('mes_ref',mes);
+    try{localStorage.setItem('bvek_sinapi_verif',hojeISO());}catch(e){}
     faixaSinapi(`SINAPI ${esc(mesBR(mes))} atualizada: ${S.insumos.length.toLocaleString('pt-BR')} insumos e ${S.composicoes.length.toLocaleString('pt-BR')} composições do RJ (com e sem desoneração), em ${Math.round((Date.now()-t0)/1000)} s.`,'ok');
     renderSinapiStatus();
   }catch(e){

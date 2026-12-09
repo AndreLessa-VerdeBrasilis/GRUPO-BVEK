@@ -23,6 +23,13 @@ Quem lê o Excel e grava no banco é o próprio CRM (no navegador de quem está 
 - Só o RJ é gravado, com e sem desoneração. Os itens (coeficientes) de meses antigos saem
   na importação do mês novo; os insumos e composições são atualizados pelo código.
 
+## Se a Caixa recusar o servidor (403)
+
+O site da Caixa bloqueia muitos servidores. O CRM chama a função pela região de São Paulo do Supabase;
+se ainda vier 403, aparece no pé da tela a faixa "SINAPI MM/AAAA: atualize em 2 cliques": baixar o arquivo
+pela ligação (abre no navegador, que a Caixa aceita) e enviar o arquivo baixado. A faixa volta toda vez
+que o CRM abre enquanto a SINAPI estiver atrasada.
+
 ## Se der erro
 
 O erro aparece na faixa da importação e fica em `orc_sinapi_importacoes.erro`.
