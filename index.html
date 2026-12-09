@@ -3631,6 +3631,10 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
       <div class="campo full"><label>Segurança (riscos e cuidados)</label><textarea id="osd-seguranca" rows="2" placeholder="Ex.: nunca deixar alvenaria solta ou em balanço (“bandeira”); isolar a área; EPI: capacete, óculos, luvas, máscara."></textarea></div>
       <div class="campo"><label>Responsável técnico pela OS</label><input type="text" id="osd-resp" placeholder="Nome"></div>
       <div class="campo"><label>Contato do responsável (para dúvidas na obra)</label><input type="text" id="osd-contato" placeholder="(21) 99999-9999"></div>
+      <div class="campo full"><label>Materiais e ferramentas que serão levados — checklist (tudo precisa voltar)</label>
+        <div class="dica" style="margin:0 0 6px">Sai na OS com as colunas <strong>Saiu ✓</strong> e <strong>Voltou ✓</strong> para conferir na saída e no retorno. Os itens do Inventário separados no card entram sozinhos nesta lista.</div>
+        <div id="osd-mat"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn-sec" type="button" onclick="osdMatAdd()">+ Adicionar material ou ferramenta</button><button class="btn-sec" type="button" id="osd-mat-cp" style="display:none" onclick="osdMatDaComposicao()" title="Traz os equipamentos e locações da composição de preço para a lista">Puxar equipamentos da composição</button></div></div>
       <div class="campo full"><label>Como executar / como deve ficar — item a item</label><div id="osd-itens"></div></div>
     </div>
     <div class="modal-btns">
@@ -8727,10 +8731,13 @@ async function montarOS(win){
   const docs=cp?(cp.documentos||[]).map(d=>[esc(d.nome),esc(fmtNum(d.qtd)),'']):[];
   // v30: itens do inventário separados na proposta
   const{data:invOS}=await sb.from('inventario_os').select('*,inventario_itens(*)').eq('card_id',cardEditandoId);
-  const inv=(invOS||[]).filter(x=>x.inventario_itens).map(x=>{const i=x.inventario_itens;return[esc(i.codigo||''),esc(i.nome)+(i.marca_modelo||i.numero_serie||textoUniforme(i)?`<br><small>${esc([textoUniforme(i),i.marca_modelo,i.numero_serie&&'série/CA '+i.numero_serie].filter(Boolean).join(' · '))}</small>`:''),esc(i.unidade||''),esc(fmtNum(x.quantidade)),esc(i.localizacao||''),'',''];});
+  const inv=(invOS||[]).filter(x=>x.inventario_itens).map(x=>{const i=x.inventario_itens;return[esc(i.codigo||''),esc(i.nome)+(i.marca_modelo||i.numero_serie||textoUniforme(i)?`<br><small>${esc([textoUniforme(i),i.marca_modelo,i.numero_serie&&'série/CA '+i.numero_serie].filter(Boolean).join(' · '))}</small>`:''),esc(i.unidade||''),esc(fmtNum(x.quantidade)),esc(i.localizacao||''),'☐','☐',''];});
   // v51: detalhe da execução (condições do local, incluído / não incluído, como deve ficar, item a item)
   const det=await lerOSDetalhe(card.id,card.card_pai_id);
-  const sec=secoesOSDetalhe(det&&!det.falta?det:null,itens,br);
+  // v122: materiais e ferramentas levados = inventário separado no card + lista livre da OS (tudo precisa voltar)
+  const levar=inv.concat((det&&Array.isArray(det.materiais_levar)?det.materiais_levar:[]).filter(m=>String(m.descricao||'').trim())
+    .map(m=>['',esc(m.descricao),esc(m.unidade||''),esc(fmtNum(m.qtd)),esc(m.obs||''),'☐','☐','']));
+  const sec=secoesOSDetalhe(det&&!det.falta?det:null,itens,br,levar.length>0);
   const its=sec.itens;
   const nomeArquivo=semAcento(`${emp.sigla||'BVK'}-COM-OS-${cli.codigo||'C000'} ${cli.nome||''} ${card.titulo||''} ${num}`).toUpperCase().replace(/[\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
   const linha=(rot,v)=>v?`<tr><th>${rot}</th><td>${v}</td></tr>`:'';
@@ -8763,7 +8770,11 @@ async function montarOS(win){
   ${its.length?`<h2>3. Itens a executar — como executar e como deve ficar</h2>${tabela(['Item','Descrição','Und','Qtd','Executado ✓'],its)}`:''}
   ${equipe.length?`<h2>Equipe</h2>${tabela(['Função','Pessoas','Dias'],equipe)}`:''}
   ${mats.length?`<h2>Materiais</h2>${tabela(['Material','Und','Qtd prevista','Qtd usada'],mats)}`:''}
-  ${inv.length?`<h2>Materiais e equipamentos do inventário</h2>${tabela(['Código','Item','Und','Qtd','Retirar em','Saiu ✓','Voltou ✓'],inv)}`:''}
+  ${levar.length?`<h2>Materiais e ferramentas levados — tudo precisa voltar</h2>
+    <div style="border:1.5px solid #b00020;background:#fff5f5;padding:6px 8px;margin:4px 0 6px;line-height:1.45"><strong style="color:#b00020">TUDO O QUE SAIR PRECISA VOLTAR.</strong> Marque <strong>Saiu</strong> ao carregar e <strong>Voltou</strong> ao descarregar no retorno. Faltou, quebrou ou ficou no cliente? Anote em “Obs. no retorno” e avise o responsável <strong>no mesmo dia</strong>.</div>
+    ${tabela(['Código','Material / ferramenta','Und','Qtd','Retirar em / obs.','Saiu ✓','Voltou ✓','Obs. no retorno'],levar)}
+    <div class="junto"><table class="dados" style="margin-top:6px"><tr><th>Conferido na saída</th><td>Nome: ______________________________ &nbsp; Data: ____/____/______ &nbsp; Assinatura: ____________________</td></tr>
+    <tr><th>Conferido no retorno</th><td>Nome: ______________________________ &nbsp; Data: ____/____/______ &nbsp; Assinatura: ____________________</td></tr></table></div>`:''}
   ${eqs.length?`<h2>Equipamentos e locações</h2>${tabela(['Equipamento','Und','Qtd prevista','Qtd usada'],eqs)}`:''}
   ${ters.length?`<h2>Serviços de terceiros</h2>${tabela(['Serviço'],ters)}`:''}
   ${docs.length?`<h2>Documentação exigida</h2>${tabela(['Documento / exigência','Qtd','Entregue ✓'],docs)}`:''}
@@ -8806,7 +8817,45 @@ async function abrirOSDetalhe(){
   const como=d.itens||{};
   $('osd-itens').innerHTML=osDetItens.length?osDetItens.map(i=>`<div style="border:1px solid var(--borda);border-radius:8px;padding:8px;margin-bottom:6px"><div><strong>${esc(i.item||'')}</strong> ${esc(i.descricao||'')} <span class="dica" style="display:inline">${esc([i.quantidade,i.unidade].filter(x=>x!=null&&x!=='').join(' '))}</span></div>
     <textarea rows="2" data-osd="${esc(chaveItemOS(i.item,i.descricao))}" placeholder="Como executar e como deve ficar este item (ex.: demolir até a laje dos dois lados; não deixar alvenaria acima do forro)">${esc(como[chaveItemOS(i.item,i.descricao)]||'')}</textarea></div>`).join(''):'<p class="vazio">Salve os itens da proposta primeiro para detalhar item a item.</p>';
+  // v122: materiais e ferramentas levados (lista livre + o que já foi separado do inventário)
+  osdMat=(Array.isArray(d.materiais_levar)?d.materiais_levar:[]).map(m=>({descricao:m.descricao||'',unidade:m.unidade||'',qtd:m.qtd??'',obs:m.obs||''}));
+  osdCp=null;osdInvTxt='';
+  try{
+    const[{data:cd},{data:inv}]=await Promise.all([lerCard(cardEditandoId),sb.from('inventario_os').select('quantidade,inventario_itens(codigo,nome,unidade)').eq('card_id',cardEditandoId)]);
+    osdCp=cd&&cd.composicao||null;
+    osdInvTxt=(inv||[]).filter(x=>x.inventario_itens).map(x=>`${esc(x.inventario_itens.nome)} (${esc(fmtQtd(x.quantidade))} ${esc(x.inventario_itens.unidade||'')})`).join(' · ');
+  }catch(e){console.warn(e);}
+  $('osd-mat-cp').style.display=osdCp&&(osdCp.equipamentos||[]).some(x=>n0(x.qtd)>0)?'':'none';
+  osdMatRender();
   abrirModal('modal-os-det');
+}
+/* ---- v122: checklist de materiais e ferramentas levados (tudo precisa voltar) ---- */
+let osdMat=[],osdCp=null,osdInvTxt='';
+const MSG_V122='Rode antes a migração v122 (supabase/migracao_crm_v122_os_materiais_levados.sql) no Supabase para guardar a lista de materiais levados.';
+function osdMatRender(){
+  const box=$('osd-mat');
+  box.innerHTML=(osdInvTxt?`<div class="dica" style="margin:0 0 6px"><strong>Do inventário (já entram):</strong> ${osdInvTxt}</div>`:'')+
+    (osdMat.length?osdMat.map((m,i)=>`<div style="display:flex;gap:6px;margin-bottom:4px;flex-wrap:wrap;align-items:center">
+      <input type="text" data-om="descricao" data-i="${i}" value="${esc(m.descricao)}" placeholder="Ex.: escada de alumínio, furadeira, extensão 20 m, lona" style="flex:1;min-width:200px">
+      <input type="text" data-om="unidade" data-i="${i}" value="${esc(m.unidade)}" placeholder="Und" style="width:64px">
+      <input type="number" data-om="qtd" data-i="${i}" value="${esc(m.qtd)}" min="0" step="any" placeholder="Qtd" style="width:76px">
+      <input type="text" data-om="obs" data-i="${i}" value="${esc(m.obs)}" placeholder="Retirar em / observação" style="width:180px">
+      <button class="btn-rm-item" type="button" title="Tirar da lista" onclick="osdMatRm(${i})">×</button></div>`).join('')
+    :'<div class="dica" style="margin:0">Nenhum material ou ferramenta na lista ainda.</div>');
+  box.querySelectorAll('[data-om]').forEach(el=>el.oninput=()=>{const m=osdMat[+el.dataset.i];if(m)m[el.dataset.om]=el.value;});
+}
+function osdMatAdd(){osdMat.push({descricao:'',unidade:'un',qtd:1,obs:''});osdMatRender();const l=$('osd-mat').querySelectorAll('[data-om="descricao"]');if(l.length)l[l.length-1].focus();}
+function osdMatRm(i){osdMat.splice(i,1);osdMatRender();}
+function osdMatDaComposicao(){
+  const ja=new Set(osdMat.map(m=>norm(m.descricao)));let n=0;
+  ((osdCp&&osdCp.equipamentos)||[]).filter(x=>n0(x.qtd)>0&&String(x.descricao||'').trim()).forEach(x=>{
+    if(ja.has(norm(x.descricao)))return;ja.add(norm(x.descricao));
+    osdMat.push({descricao:String(x.descricao).trim(),unidade:x.unidade||'',qtd:n0(x.qtd),obs:''});n++;});
+  osdMatRender();toast(n?`${n} equipamento(s) da composição incluído(s) — confira as quantidades`:'Os equipamentos da composição já estão na lista');
+}
+function osdMatLista(){
+  return osdMat.map(m=>({descricao:String(m.descricao||'').trim(),unidade:String(m.unidade||'').trim(),qtd:m.qtd!==''&&m.qtd!=null&&!isNaN(Number(m.qtd))?Number(m.qtd):null,obs:String(m.obs||'').trim()}))
+    .filter(m=>m.descricao);
 }
 async function salvarOSDetalhe(gerar){
   if(!cardEditandoId)return;
@@ -8815,14 +8864,14 @@ async function salvarOSDetalhe(gerar){
   const v=i=>$(i).value.trim()||null;
   const dados={card_id:cardEditandoId,projeto_id:(cardOriginal&&cardOriginal.projeto_id)||null,condicoes_local:v('osd-condicoes'),incluido:v('osd-incluido'),nao_incluido:v('osd-nao'),
     resultado_final:v('osd-final'),pontos_parada:v('osd-parada'),seguranca:v('osd-seguranca'),responsavel_tecnico:v('osd-resp'),contato_responsavel:v('osd-contato'),
-    itens,atualizado_por:(meuPerfil&&meuPerfil.nome)||(usuario&&usuario.email)||null,atualizado_em:new Date().toISOString()};
+    itens,materiais_levar:osdMatLista(),atualizado_por:(meuPerfil&&meuPerfil.nome)||(usuario&&usuario.email)||null,atualizado_em:new Date().toISOString()};
   const{error}=await sb.from('os_detalhes').upsert(dados,{onConflict:'card_id'});
-  if(error){if(win)win.close();if(faltaV51(error)){alert(MSG_V51);return;}erroSB(error);return;}
+  if(error){if(win)win.close();if(/materiais_levar/i.test(error.message||'')){alert(MSG_V122);return;}if(faltaV51(error)){alert(MSG_V51);return;}erroSB(error);return;}
   fecharModal('modal-os-det');toast('Detalhe da execução salvo — sai na Ordem de Serviço');
   if(win){win.document.write('<p style="font-family:Arial;padding:30px">Gerando a ordem de serviço…</p>');try{await montarOS(win);}catch(e){console.error(e);win.close();alert('Não foi possível gerar a ordem de serviço:\n'+(e&&e.message||e));}}
 }
 // seções novas da OS (montarOS chama)
-function secoesOSDetalhe(det,itens,br){
+function secoesOSDetalhe(det,itens,br,temLevar){
   const nao='<span style="color:#b00020;font-weight:700">Não informado — confirmar com o responsável antes de começar.</span>';
   const txt=v=>v?br(v):nao;
   const como=(det&&det.itens)||{};
@@ -8843,7 +8892,8 @@ function secoesOSDetalhe(det,itens,br){
         <tr><td>☐</td><td>O resultado está como descrito no critério de aceite (sem sobras, sem peças soltas ou em balanço).</td></tr>
         <tr><td>☐</td><td>Toda diferença encontrada no local foi registrada no Diário de obra com a decisão de quem autorizou.</td></tr>
         <tr><td>☐</td><td>Fotos de antes, durante e depois registradas no Diário de obra.</td></tr>
-        <tr><td>☐</td><td>Área limpa e liberada ao cliente.</td></tr></tbody></table>`};
+        <tr><td>☐</td><td>Área limpa e liberada ao cliente.</td></tr>${temLevar?`
+        <tr><td>☐</td><td><strong>Todo material e ferramenta da lista “levados” voltou</strong> (ou a falta foi anotada e avisada ao responsável).</td></tr>`:''}</tbody></table>`};
 }
 
 /* ================= v51: DIÁRIO DE OBRA ================= */
@@ -10162,7 +10212,10 @@ function abrirMinhaOS(i){
         ${sec('Pare e consulte o responsável se…',os.pontos_parada,true,'var(--vermelho)')}
         ${sec('Segurança',os.seguranca,true)}
         ${sec('Responsável',[os.responsavel_tecnico,os.contato_responsavel].filter(Boolean).join(' — '),true)}
-        ${itens}`
+        ${itens}
+        ${(os.materiais_levar||[]).length?`<div style="margin-top:14px"><strong>Materiais e ferramentas levados</strong> <span style="color:var(--vermelho);font-weight:700">— tudo precisa voltar</span>
+          <div class="cc-sub">Confira ao carregar e ao descarregar no retorno. Faltou, quebrou ou ficou no cliente? Avise o responsável no mesmo dia.</div>
+          ${os.materiais_levar.map(m=>`<div style="border-top:1px solid var(--borda);padding:6px 0">☐ <strong>${esc(m.descricao||'')}</strong>${m.qtd!=null&&m.qtd!==''?` — ${esc(fmtQtd(m.qtd))} ${esc(m.unidade||'')}`:''}${m.codigo?` <span class="cc-sub" style="display:inline">(${esc(m.codigo)})</span>`:''}${m.obs?`<div class="cc-sub">${esc(m.obs)}</div>`:''}</div>`).join('')}</div>`:''}`
       :'<div class="info-box" style="display:block;margin-top:10px">Este contrato ainda não tem Ordem de Serviço no CRM. <strong>Confirme com o responsável</strong> o que deve ser feito antes de começar.</div>'}
     </div>`;
   carregarMeusEnviosOS(i);
