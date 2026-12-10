@@ -157,7 +157,13 @@ async function sincronizar(adm: any, p: Linha) {
     const { data: ult } = await adm.from("fin_movimentos").select("data").eq("conta_id", conta.id).eq("origem", "inter")
       .order("data", { ascending: false }).limit(1);
     if (ult && ult[0]) inicio = somaDias(ult[0].data, -5);
-    else inicio = conta.data_saldo_inicial || diasAtras(60);
+    else {
+      // primeira busca: se o extrato já entrou por OFX/CSV, começa no dia seguinte ao último importado (não repete)
+      const { data: arq } = await adm.from("fin_movimentos").select("data").eq("conta_id", conta.id).in("origem", ["ofx", "csv"])
+        .order("data", { ascending: false }).limit(1);
+      if (arq && arq[0]) inicio = somaDias(arq[0].data, 1);
+      else inicio = conta.data_saldo_inicial || diasAtras(60);
+    }
   }
   const fim = /^\d{4}-\d{2}-\d{2}$/.test(String(p.fim || "")) ? String(p.fim) : iso(new Date());
 

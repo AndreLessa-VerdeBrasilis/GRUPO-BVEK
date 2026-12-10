@@ -40,5 +40,4 @@ O erro aparece em Contas bancárias e na Visão geral (`fin_config.inter_ultimo_
   metade ou venceram.
 - "A função ainda não foi publicada": faça o passo 4.
 
-Se o extrato já tiver sido importado por OFX antes da ligação, as linhas do Inter podem aparecer repetidas:
-na primeira busca, use **de/até** começando no dia seguinte ao último OFX importado.
+Se o extrato já tiver sido importado por OFX antes da ligação, a primeira busca começa sozinha no dia seguinte ao último OFX importado (não repete).

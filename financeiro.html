@@ -1359,7 +1359,7 @@ function telaContas(){
         <div class="filtros" style="margin-top:10px"><label class="checkline"><input type="checkbox" ${cfg.inter_ativo!==false?'checked':''} onchange="salvarConfig({inter_ativo:this.checked})"> Busca automática ligada</label>
           <label>de <input type="date" id="it-de"></label><label>até <input type="date" id="it-ate"></label>
           <button class="btn" onclick="testarInter()">Testar a ligação</button><button class="btn btn-p" onclick="sincronizarInter(val('it-de'),val('it-ate'))">Buscar agora</button></div>
-        <div class="mini">Sem datas, busca desde 5 dias antes do último lançamento do Inter (na primeira vez, desde o saldo inicial da conta). Se você já importou OFX do Inter, na primeira busca comece no dia seguinte ao último OFX, para não repetir.</div>
+        <div class="mini">Sem datas, busca desde 5 dias antes do último lançamento do Inter (na primeira vez, desde o saldo inicial da conta). Se você já importou OFX do Inter, a primeira busca começa sozinha no dia seguinte ao último OFX (não repete).</div>
         <details style="margin-top:10px;font-size:13px;line-height:1.6"><summary style="cursor:pointer;color:var(--verde);font-weight:600">Como ligar (uma vez só)</summary>
           <ol style="margin:8px 0 0 20px">
             <li>No Internet Banking do Inter Empresas (usuário master): <strong>Soluções para sua empresa → Nova integração</strong>. Nome "CRM Grupo BVEK"; permissão <strong>só "Consultar extrato e saldo"</strong>. Confirme com o código do celular.</li>
