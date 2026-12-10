@@ -11787,7 +11787,7 @@ function textoTermoEquip(f,data,itens){
     it('Autorizo a EMPREGADORA a me indicar como condutor(a) aos órgãos de trânsito pelas infrações cometidas enquanto o veículo estiver sob minha responsabilidade.'));
   if(tipos.has('cartao'))b.push(ti('5. CARTÃO CORPORATIVO'),
     it('Usar o cartão só para despesas da EMPREGADORA previamente autorizadas; são proibidas despesas pessoais e saques sem autorização;'),
-    it('Entregar ao financeiro os comprovantes fiscais de todas as despesas em até 5 (cinco) dias úteis;'),
+    it('Lançar imediatamente, a cada despesa, a nota fiscal, recibo ou outro comprovante no sistema CRM da Verde Brasilis, pelo aplicativo no celular, com o respectivo descritivo e enquadramento da despesa;'),
     it('Não compartilhar o cartão nem a senha e comunicar perda ou suspeita de uso indevido imediatamente, para o bloqueio.'));
   b.push(ti('DEVOLUÇÃO E RESPONSABILIDADE'),
     tx('Devolverei os bens, com os acessórios recebidos, no estado em que os recebi (ressalvado o desgaste natural pelo uso), quando solicitado pela EMPREGADORA ou no término do contrato de trabalho. Os danos, perdas ou despesas não autorizadas que eu causar por dolo, ou por culpa (negligência, imprudência ou imperícia), serão apurados pela EMPREGADORA, com direito à minha manifestação, e poderão ser descontados do meu salário e das verbas rescisórias, como autorizo neste termo, nos termos do art. 462, § 1º, da CLT e respeitado o limite do art. 477, § 5º, da CLT.'));
@@ -11796,7 +11796,7 @@ function textoTermoEquip(f,data,itens){
   return{
     titulo:'TERMO DE RESPONSABILIDADE',
     sub:'Entrega de equipamentos, veículos e cartões corporativos',
-    partes:[[['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ, integrante do Grupo BVEK.`,false]],
+    partes:[[['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ.`,false]],
       [['EMPREGADO(A): ',true],[`${String(f.nome||'').toUpperCase()}, CPF nº ${f.cpf?fmtCPF(f.cpf):'______________________'}, função ${f.cargo||'______________________________'}, admitido(a) em ${f.data_admissao?fmtData(f.data_admissao):'____/____/________'}.`,false]]],
     abertura:`Eu, EMPREGADO(A) acima qualificado(a), declaro que recebi da EMPREGADORA, em ${fmtData(data)}, os bens relacionados abaixo, conferidos no ato da entrega, e assumo a responsabilidade pela sua guarda, uso correto e devolução, nas condições a seguir:`,
     tabela:temValor?{cab:['Bem','Marca / modelo','Identificação','Acompanha','Estado','Valor ref.'],larg:[.18,.17,.17,.2,.14,.14],alinhar:['esq','esq','esq','esq','esq','dir'],
@@ -11817,7 +11817,7 @@ function textoTermoDevolucao(f,data,itens){
   return{
     titulo:'TERMO DE DEVOLUÇÃO DE EQUIPAMENTOS',
     sub:'Devolução de equipamentos, veículos e cartões corporativos',
-    partes:[[['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ, integrante do Grupo BVEK.`,false]],
+    partes:[[['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ.`,false]],
       [['EMPREGADO(A): ',true],[`${String(f.nome||'').toUpperCase()}, CPF nº ${f.cpf?fmtCPF(f.cpf):'______________________'}, função ${f.cargo||'______________________________'}.`,false]]],
     abertura:`A EMPREGADORA declara que, em ${fmtData(data)}, recebeu do(a) EMPREGADO(A) os bens relacionados abaixo, que estavam sob a sua responsabilidade:`,
     tabela:{cab:['Bem','Identificação','Entregue em','Situação na devolução','Observação'],larg:[.22,.17,.13,.22,.26],alinhar:['esq','esq','centro','esq','esq'],
