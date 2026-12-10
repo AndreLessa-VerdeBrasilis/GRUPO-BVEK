@@ -981,6 +981,7 @@ body.ocultar-valores svg .vlr-oc{filter:blur(4px)}
 .rha-tipo.documento{background:#fdecea;color:#a93226}.rha-tipo.ferias{background:#e8f5e9;color:#2e7d32}
 .rha-tipo.folha,.rha-tipo.envio,.rha-tipo.adiantamento{background:#e3f2fd;color:#1565c0}
 .rha-tipo.experiencia{background:#fff3e0;color:#a5520b}.rha-tipo.aniversario{background:#fff8e1;color:#8a6d00}
+.rha-tipo.saida{background:#f3e5f5;color:#7b1f6b}
 .rha-acoes{display:flex;gap:6px;flex-shrink:0;align-items:center}
 /* férias */
 .fe-saldo{font-weight:700}
@@ -1059,7 +1060,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
 .rh-cal-leg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--texto2);margin-top:10px}
 .rh-cal-leg i{margin-right:4px}
 .rh-cor-documento{background:#c0392b}.rh-cor-ferias{background:#2e7d32}.rh-cor-folha{background:#5c7fa3}.rh-cor-envio{background:#1565c0}
-.rh-cor-adiantamento{background:#00838f}.rh-cor-experiencia{background:#e67e22}.rh-cor-aniversario{background:#f2b705}.rh-cor-manual{background:#6d4c9f}
+.rh-cor-saida{background:#a63d8f}.rh-cor-adiantamento{background:#00838f}.rh-cor-experiencia{background:#e67e22}.rh-cor-aniversario{background:#f2b705}.rh-cor-manual{background:#6d4c9f}
 .rh-dia-box h3{margin:0 0 10px;font-size:15px}
 .rh-atalhos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .rh-atalho{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border:1px solid var(--borda);border-radius:12px;background:rgba(255,255,255,.85);cursor:pointer;font:inherit}
@@ -4166,6 +4167,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       <div class="campo"><label>Próximo vencimento</label><input type="date" id="ms-venc"></div>
       <div class="campo"><label>Forma de pagamento</label><select id="ms-forma"></select></div>
       <div class="campo"><label>Conta / cartão</label><input type="text" id="ms-conta" placeholder="Ex.: Itaú Empresas · cartão final 1234"></div>
+      <div class="campo" id="ms-fin-conta-box"><label>Conta do débito (Financeiro)</label><select id="ms-fin-conta"></select><div class="dica">Débito automático: no vencimento o CRM dá baixa sozinho como "a confirmar" e liga com a linha do extrato desta conta (mesmo valor).</div></div>
       <div class="campo"><label>Renovação automática?</label><select id="ms-renov"><option value="">Não sei</option><option value="sim">Sim</option><option value="nao">Não — precisa renovar</option></select></div>
       <div class="campo"><label>Avisar quantos dias antes</label><input type="number" id="ms-alerta" min="0" max="120" value="15"></div>
       <div class="campo"><label>Site (onde ver / pagar)</label><input type="url" id="ms-site" placeholder="https://"></div>
@@ -19143,9 +19145,10 @@ function selEmpresas(sel,vazio){preencherSelect(sel,todasEmpresas.map(e=>[e.id,`
 const MS_CATS=[['dominio','Domínio / site'],['sistema','Sistema / software'],['internet','Internet'],['telefone','Telefone / celular'],['seguro','Seguro'],['assinatura','Assinatura'],['servico','Serviço mensal'],['aluguel','Aluguel / condomínio'],['conta_consumo','Luz / água / gás'],['outro','Outro']];
 const MS_PERIOD=[['mensal','Mensal',1],['bimestral','Bimestral',2],['trimestral','Trimestral',3],['semestral','Semestral',6],['anual','Anual',12],['bienal','A cada 2 anos',24],['unica','Uma vez só',0]];
 const MS_FORMAS=[['debito_automatico','Débito automático'],['cartao','Cartão de crédito'],['boleto','Boleto'],['pix','Pix'],['transferencia','Transferência'],['outro','Outro']];
-let todasMensalidades=[],msEditId=null;
+let todasMensalidades=[],msEditId=null,msFinContas=[];
 async function carregarMensalidades(){
   if(!PERM.mensalidades)return;
+  try{const c=await sb.from('fin_contas').select('id,nome,ativo').order('ordem');msFinContas=c.error?[]:(c.data||[]).filter(x=>x.ativo!==false);}catch(e){msFinContas=[];} // v124
   const{data,error}=await sb.from('mensalidades').select('*').order('proximo_vencimento',{ascending:true,nullsFirst:false});
   if(error){if(faltaV56(error))v56Ok=false;else console.warn(error);todasMensalidades=[];return;}
   todasMensalidades=data||[];atualizarBadgeMens();
@@ -19208,6 +19211,8 @@ function abrirMensalidade(id){
   $('ms-descricao').value=v('descricao');$('ms-cat').value=v('categoria','outro');$('ms-fornecedor').value=v('fornecedor');$('ms-empresa').value=v('empresa_id');
   $('ms-valor').value=m&&m.valor!=null?fmtMoeda(m.valor):'';$('ms-period').value=v('periodicidade','mensal');$('ms-venc').value=v('proximo_vencimento');
   $('ms-forma').value=v('forma_pagamento');$('ms-conta').value=v('conta_cartao');$('ms-renov').value=m&&m.renovacao_automatica!=null?(m.renovacao_automatica?'sim':'nao'):'';
+  preencherSelect($('ms-fin-conta'),msFinContas.map(c=>[c.id,c.nome]),'— qualquer conta —');$('ms-fin-conta').value=v('fin_conta_id');
+  const msFormaConta=()=>{$('ms-fin-conta-box').style.display=$('ms-forma').value==='debito_automatico'&&msFinContas.length?'':'none';};$('ms-forma').onchange=msFormaConta;msFormaConta(); // v124
   $('ms-alerta').value=v('alerta_dias',15);$('ms-site').value=v('site');$('ms-resp').value=v('responsavel');$('ms-obs').value=v('observacoes');$('ms-ativo').checked=!m||m.ativo!==false;
   $('ms-ultimo').textContent=m&&m.ultimo_pagamento?`Último pagamento / renovação marcado em ${fmtData(m.ultimo_pagamento)}.`:'';
   $('ms-titulo').textContent=m?m.descricao:'Nova mensalidade / assinatura';
@@ -19223,8 +19228,11 @@ async function salvarMensalidade(){
     valor:parseMoeda($('ms-valor').value),periodicidade:$('ms-period').value||'mensal',proximo_vencimento:$('ms-venc').value||null,forma_pagamento:$('ms-forma').value||null,
     conta_cartao:conta||null,renovacao_automatica:r===''?null:r==='sim',alerta_dias:Math.max(0,Math.round(Number($('ms-alerta').value)||0)),
     site:$('ms-site').value.trim()||null,responsavel:$('ms-resp').value.trim()||null,observacoes:$('ms-obs').value.trim()||null,ativo:$('ms-ativo').checked,atualizado_em:new Date().toISOString()};
+  // v124: conta do débito (só manda o campo se a migração v124 já rodou ou se foi escolhida)
+  const fc=$('ms-fin-conta').value||null,mAnt=msEditId?todasMensalidades.find(x=>x.id===msEditId):null;
+  if(fc||(mAnt&&'fin_conta_id' in mAnt))dados.fin_conta_id=dados.forma_pagamento==='debito_automatico'?fc:null;
   const q=msEditId?sb.from('mensalidades').update(dados).eq('id',msEditId):sb.from('mensalidades').insert(Object.assign(dados,{criado_por:quemSou()}));
-  const{error}=await q;if(erroSB(error))return;
+  const{error}=await q;if(error&&/fin_conta_id/.test(error.message||'')){alert('Para escolher a conta do débito, rode antes a migração v124 (supabase/migracao_crm_v124_debito_automatico_inter.sql) no Supabase.');return;}if(erroSB(error))return;
   fecharModal('modal-mensalidade');await carregarMensalidades();renderMensalidades();toast('Mensalidade salva');
 }
 function somarMeses(iso,n){const d=new Date(iso+'T12:00:00'),dia=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const ult=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(dia,ult));return isoLocal(d);}
@@ -19502,7 +19510,7 @@ function renderBoasVindas(elId){
 
 /* ---------------- RH → AGENDA DO RH ---------------- */
 let rhAgenda=[],rhAgV121=true,rhAgCaixa='',rhAgEditId=null,rhAgSincronizando=false,rhAgFiltro='todos',rhAgDias=60,rhAgAutoFeito=false;
-const RHA_TIPOS={manual:'Compromisso',documento:'Documento',ferias:'Férias',folha:'Folha',envio:'Contabilidade',adiantamento:'Adiantamento',experiencia:'Experiência',aniversario:'Aniversário',outlook:'Outlook'};
+const RHA_TIPOS={saida:'Saída de dinheiro',manual:'Compromisso',documento:'Documento',ferias:'Férias',folha:'Folha',envio:'Contabilidade',adiantamento:'Adiantamento',experiencia:'Experiência',aniversario:'Aniversário',outlook:'Outlook'};
 // tipos que ficam "atrasados" se passarem do dia sem ser marcados como feitos
 const RHA_COBRA=['manual','outlook','documento','ferias','experiencia']; // folha, envio e adiantamento já têm controle próprio nas telas do RH
 function rhAgPeriodo(){const hj=hojeISO();return{ini:somarDias(hj,-30),fim:somarDias(hj,120)};}
@@ -20255,7 +20263,40 @@ function contarAtrasadosRH(){
 
 /* ---------------- RESUMO DO RH (aba do CRM e "Visão geral" do /rh) ---------------- */
 let rhCalMes=hojeISO().slice(0,7),rhCalDia=hojeISO(),rhResumoCarregado=false;
-const RH_CAL_TIPOS=[['documento','Documentos'],['ferias','Férias'],['folha','Folha'],['envio','Contabilidade'],['adiantamento','Adiantamento'],['experiencia','Experiência'],['aniversario','Aniversários'],['manual','Compromissos']];
+const RH_CAL_TIPOS=[['documento','Documentos'],['ferias','Férias'],['folha','Folha'],['envio','Contabilidade'],['adiantamento','Adiantamento'],['experiencia','Experiência'],['aniversario','Aniversários'],['manual','Compromissos'],['saida','Saídas de dinheiro']];
+/* v124: saídas de dinheiro no calendário do RH — mensalidades/débitos automáticos, contas a pagar, pagamentos autorizados
+   e faturas dos cartões. Só Administrador e Administrativo (PERM.mensalidades); só aparece no CRM (não vai para o Outlook). */
+const rhFinMes={},rhFinCarregando={};
+const rhFinPode=()=>!!PERM.mensalidades;
+const rsRH=v=>'R$ '+fmtMoeda(Number(v||0));
+async function carregarFinRH(mes){
+  if(!rhFinPode()||rhFinMes[mes]||rhFinCarregando[mes])return;rhFinCarregando[mes]=true;
+  const ini=mes+'-01',d=new Date(ini+'T00:00:00');d.setMonth(d.getMonth()+1);d.setDate(0);const fim=isoLocal(d),out=[];
+  try{
+    const[ms,ti,pg,cf,sd]=await Promise.all([
+      sb.from('mensalidades').select('*').eq('ativo',true),
+      sb.from('fin_titulos').select('*').eq('tipo','pagar').or(`and(situacao.eq.pago,pago_em.gte.${ini},pago_em.lte.${fim}),and(situacao.eq.aberto,origem.eq.manual,vencimento.gte.${ini},vencimento.lte.${fim}),and(origem.in.(pagamento,fatura),situacao.eq.pago)`),
+      sb.from('pagamentos_autorizacao').select('id,favorecido,descricao,valor,vencimento,situacao').in('situacao',['pendente','autorizado']).gte('vencimento',ini).lte('vencimento',fim),
+      sb.from('fin_config').select('dia_venc_fatura').eq('id',1).maybeSingle(),
+      sb.from('saidas').select('valor,fatura').not('cartao_id','is',null).gte('fatura',ini).lte('fatura',fim)]);
+    const tits=ti.data||[],bx=new Set(tits.filter(t=>t.ref).map(t=>t.origem+'|'+t.ref));
+    const add=(chave,data,titulo,descricao,ir)=>out.push({chave:'fin:'+chave,tipo:'saida',data,titulo,descricao,situacao:'ativo',id:null,auto:true,ir});
+    // pagas / debitadas no mês
+    tits.filter(t=>t.situacao==='pago'&&t.pago_em>=ini&&t.pago_em<=fim).forEach(t=>add('t'+t.id,t.pago_em,
+      `${t.a_confirmar?'Debitado (a confirmar)':'Pago'}: ${t.descricao} — ${rsRH(t.valor_pago!=null?t.valor_pago:t.valor)}`,t.a_confirmar?'Débito automático baixado pelo CRM; falta aparecer no extrato.':(t.favorecido||null),t.a_confirmar?'conciliar':'pagar'));
+    // contas a pagar lançadas no /financeiro
+    tits.filter(t=>t.situacao==='aberto').forEach(t=>add('a'+t.id,t.vencimento,`A pagar: ${t.descricao} — ${rsRH(t.valor)}`,t.favorecido||null,'pagar'));
+    // pagamentos a autorizar / autorizados do CRM
+    (pg.data||[]).filter(p=>!bx.has('pagamento|'+p.id)).forEach(p=>add('p'+p.id,p.vencimento,`A pagar: ${p.descricao||p.favorecido} — ${rsRH(p.valor)}`,(p.situacao==='pendente'?'Aguardando autorização':'Autorizado')+(p.favorecido?' · '+p.favorecido:''),'pagar'));
+    // mensalidades (as do cartão entram pela fatura): do próximo vencimento em diante
+    (ms.data||[]).filter(m=>m.proximo_vencimento&&m.forma_pagamento!=='cartao').forEach(m=>{const k=mesesPeriodo(m.periodicidade);let v=m.proximo_vencimento,n=0;
+      while(v&&v<=fim&&n<60){n++;if(v>=ini)add('m'+m.id+v,v,`${m.forma_pagamento==='debito_automatico'?'Débito automático':'Vence'}: ${m.descricao} — ${m.valor!=null?rsRH(m.valor):'valor não informado'}`,[m.fornecedor,m.conta_cartao].filter(Boolean).join(' · ')||null,'mensalidades');v=k?somarMeses(v,k):null;}});
+    // fatura dos cartões (soma das compras em Saídas e cartões)
+    const tot=(sd.data||[]).reduce((a,x)=>a+Number(x.valor||0),0),dia=Math.min(Number((cf.data&&cf.data.dia_venc_fatura)||10),28);
+    if(tot>0&&!bx.has('fatura|'+mes))add('f'+mes,`${mes}-${pad2(dia)}`,`Fatura dos cartões — ${rsRH(tot)}`,'Soma das compras em Saídas e cartões','pagar');
+  }catch(e){console.warn(e);}
+  rhFinMes[mes]=out;rhFinCarregando[mes]=false;renderCalendarioRH();
+}
 function itensCalendarioRH(ini,fim){
   const db=(rhAgV121?rhAgenda:[]).filter(x=>x.situacao!=='cancelado'&&x.data>=ini&&x.data<=fim);
   const chaves=new Set(db.map(x=>x.chave).filter(Boolean));
@@ -20286,7 +20327,7 @@ async function renderResumoRH(){
     <div class="kpis rh-kpis-res">${kpis.map(([r,v,s,sec,c])=>`<button type="button" class="kpi" style="--kpi-cor:${c};text-align:left" data-rhir="${esc(sec)}"><div class="rot">${esc(r)}</div><div class="val">${esc(String(v))}</div><div class="sub">${esc(s)}</div></button>`).join('')}</div>
     <div class="rh-res-grade">
       <div class="painel rh-cal-box"><div class="rh-cal-cab"><button type="button" class="btn-sec" data-rhcal="-1" title="Mês anterior">‹</button><h3 id="rh-cal-tit"></h3><button type="button" class="btn-sec" data-rhcal="1" title="Próximo mês">›</button><button type="button" class="btn-link" data-rhcal="0">hoje</button></div>
-        <div id="rh-cal"></div><div class="rh-cal-leg">${RH_CAL_TIPOS.map(([t,n])=>`<span><i class="rh-cor-${t}"></i>${esc(n)}</span>`).join('')}</div></div>
+        <div id="rh-cal"></div><div class="rh-cal-leg">${RH_CAL_TIPOS.filter(([t])=>t!=='saida'||rhFinPode()).map(([t,n])=>`<span><i class="rh-cor-${t}"></i>${esc(n)}</span>`).join('')}</div></div>
       <div class="painel rh-dia-box"><h3 id="rh-dia-tit"></h3><div id="rh-dia-lista"></div>${PERM.rhEditar?`<button type="button" class="btn-sec" style="margin-top:10px" onclick="novoCompromissoRHDia()">+ Compromisso neste dia</button>`:''}</div>
     </div>
     <h3 style="margin:20px 0 8px">Atalhos</h3>
@@ -20301,7 +20342,8 @@ function renderCalendarioRH(){
   const cal=$('rh-cal');if(!cal)return;
   const ini=rhCalMes+'-01',d0=new Date(ini+'T00:00:00'),fimD=new Date(d0);fimD.setMonth(fimD.getMonth()+1);fimD.setDate(0);const fim=isoLocal(fimD),hj=hojeISO();
   $('rh-cal-tit').textContent=MESES_PT[d0.getMonth()].replace(/^./,c=>c.toUpperCase())+' de '+d0.getFullYear();
-  const itens=itensCalendarioRH(ini,fim),porDia={};itens.forEach(x=>(porDia[x.data]=porDia[x.data]||[]).push(x));
+  if(rhFinPode()&&!rhFinMes[rhCalMes])carregarFinRH(rhCalMes); // v124
+  const itens=itensCalendarioRH(ini,fim).concat(rhFinPode()?(rhFinMes[rhCalMes]||[]):[]),porDia={};itens.forEach(x=>(porDia[x.data]=porDia[x.data]||[]).push(x));
   const pri=(d0.getDay()+6)%7;// segunda primeiro
   let h='<div class="rh-cal-sem">'+['seg','ter','qua','qui','sex','sáb','dom'].map(s=>`<div>${s}</div>`).join('')+'</div><div class="rh-cal-grade">';
   for(let i=0;i<pri;i++)h+='<div class="rh-cal-d vazio"></div>';
@@ -20323,9 +20365,10 @@ function renderDiaRH(l){
     :'<p class="vazio">Nada neste dia.</p>';
   box.querySelectorAll('[data-rhdi]').forEach(b=>b.onclick=()=>irItemRHObj(l[+b.dataset.rhdi]));
 }
-function temAcaoRH(x){return['documento','ferias','envio','adiantamento','folha','aniversario'].includes(x.tipo)||(x.tipo==='experiencia'&&x.funcionario_id)||(['manual','outlook'].includes(x.tipo)&&x.id&&PERM.rhEditar);}
+function temAcaoRH(x){return x.tipo==='saida'||['documento','ferias','envio','adiantamento','folha','aniversario'].includes(x.tipo)||(x.tipo==='experiencia'&&x.funcionario_id)||(['manual','outlook'].includes(x.tipo)&&x.id&&PERM.rhEditar);}
 function irItemRHObj(x){
   if(!x)return;
+  if(x.tipo==='saida'){if(x.ir==='mensalidades'&&!MODO_RH){abrirTab('financeiro');setTimeout(()=>{const b=$('fin-sub-mensalidades');if(b)b.click();},150);return;}location.href='/financeiro?s='+(x.ir==='conciliar'?'conciliar':'pagar');return;} // v124
   if(x.tipo==='documento'){const p=String(x.chave||'').split(':');abrirTab('documentos');if(p[1]&&todosDocumentos.some(d=>d.id===p[1]))setTimeout(()=>abrirModalDocumento(p[1]),200);return;}
   if(x.tipo==='ferias'){navegarRH('ferias');return;}
   if(x.tipo==='envio'||x.tipo==='folha'){navegarRH('envio');return;}

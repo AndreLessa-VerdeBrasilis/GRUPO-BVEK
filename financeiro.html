@@ -194,7 +194,8 @@ const CAT_SAIDA=['Material de obra','Material de limpeza','Ferramentas e equipam
   'Fatura do cartão','Folha de pagamento','Pró-labore / retirada de sócio','Benefícios (VA, VT, saúde)','Impostos sobre notas','Encargos (FGTS, INSS)','Aluguel e condomínio','Água, luz, telefone e internet','Tarifas bancárias','Pagamento de empréstimo','Outros'];
 const CAT_TRANSF='Transferência entre contas';
 const TIPOS_CONTA=[['corrente','Conta corrente'],['pagamentos','Conta de pagamentos'],['aplicacao','Aplicação'],['caixa','Caixa (dinheiro)']];
-const ORIGEM_MOV={manual:'Digitado',ofx:'Extrato OFX',csv:'Extrato CSV',asaas:'ASAAS',transferencia:'Transferência'};
+const ORIGEM_MOV={manual:'Digitado',ofx:'Extrato OFX',csv:'Extrato CSV',asaas:'ASAAS',inter:'Inter',transferencia:'Transferência'};
+const INTEG_NOME={asaas:'ASAAS',inter:'Inter'};
 const ORIGEM_TIT={manual:'Lançada aqui',nota:'Nota fiscal (CRM)',pagamento:'Pagamento autorizado (CRM)',mensalidade:'Mensalidade (CRM)',fatura:'Fatura do cartão (CRM)'};
 const PERIOD_MESES={mensal:1,bimestral:2,trimestral:3,semestral:6,anual:12,bienal:24,unica:0};
 
@@ -288,6 +289,8 @@ async function lerTudo(tab,sel='*',filtro){
   return{data:out,error:null};
 }
 async function carregar(){
+  // v124: baixa os débitos automáticos que venceram e liga os que já estão no extrato (o agendamento também faz, às 6h)
+  try{await sb.rpc('fin_baixar_debitos_automaticos');}catch(e){}
   const[ct,mv,ti,cf]=await Promise.all([
     lerTudo('fin_contas','*',q=>q.order('ordem')),lerTudo('fin_movimentos','*',q=>q.order('data').order('criado_em')),
     lerTudo('fin_titulos','*',q=>q.order('vencimento')),sb.from('fin_config').select('*').eq('id',1).maybeSingle()]);
@@ -306,7 +309,7 @@ async function carregarCRM(){
   const[nf,pg,ms,sd]=await Promise.all([
     sb.from('notas_fiscais').select('id,numero,valor,valor_liquido,data_emissao,competencia,prazo_dias,vencimento,situacao,cliente_id,projeto_id,tomador_nome,descricao').neq('situacao','cancelada'),
     sb.from('pagamentos_autorizacao').select('id,favorecido,descricao,valor,vencimento,situacao,categoria,cliente_id,projeto_id,banco,forma').in('situacao',['pendente','autorizado']),
-    sb.from('mensalidades').select('id,descricao,fornecedor,valor,periodicidade,proximo_vencimento,forma_pagamento,categoria,ativo').eq('ativo',true),
+    sb.from('mensalidades').select('*').eq('ativo',true),
     lerTudo('saidas','id,cartao_id,valor,fatura,data,categoria',q=>q.not('cartao_id','is',null).gte('data',`${Number(hoje().slice(0,4))-2}-01-01`))]);
   F.notasTodas=nf.data||[];F.notas=F.notasTodas.filter(n=>n.situacao==='emitida');F.sdCartao=sd.data||[];F.pags=pg.data||[];F.mens=ms.data||[];
   const porFat={};(sd.data||[]).forEach(s=>{if(!s.fatura||s.fatura<inicioMes(somaMeses(ini,-1)))return;const k=String(s.fatura).slice(0,7);porFat[k]=r2((porFat[k]||0)+Number(s.valor||0));});
@@ -355,6 +358,10 @@ function mensalidadesFuturas(ate){
   return out;
 }
 const sinal=t=>t.tipo==='receber'?1:-1;
+// v124: débitos automáticos já baixados pelo CRM que ainda não apareceram no extrato
+const debitosConferir=()=>F.tits.filter(t=>t.a_confirmar&&t.situacao==='pago'&&!t.movimento_id);
+function titulosConferir(){return debitosConferir().map(t=>({chave:'conf|'+t.id,tid:t.id,auto:true,origem:t.origem,ref:t.ref,tipo:'pagar',descricao:t.descricao+' (débito automático)',favorecido:t.favorecido,valor:Number(t.valor||0),vencimento:t.vencimento||t.pago_em,categoria:t.categoria,conta_id:t.conta_id,conferir:true}));}
+const atrasoDebito=t=>diasAte(t.vencimento||t.pago_em)<-5; // passou 5 dias e não apareceu no extrato
 
 /* ================= MENU E TELAS ================= */
 const SECOES=[
@@ -392,17 +399,20 @@ function telaPainel(){
   const ent=r2(doMes.filter(m=>m.valor>0).reduce((s,m)=>s+Number(m.valor),0)),sai=r2(doMes.filter(m=>m.valor<0).reduce((s,m)=>s+Number(m.valor),0));
   const naoConc=F.movs.filter(m=>!m.conciliado&&movValido(m)).length;
   const semSaldo=contas.filter(c=>!c.data_saldo_inicial);
-  const asa=contas.find(c=>c.integracao==='asaas');
+  const asa=contas.find(c=>c.integracao==='asaas'),itr=contas.find(c=>c.integracao==='inter');
+  const conf=debitosConferir(),confAtr=conf.filter(t=>atrasoDebito(t));
   const prox=ab.filter(t=>t.vencimento&&t.vencimento<=somaDias(h,15)).slice(0,25);
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>Visão geral</h2><div class="sub">Saldo de cada conta da Verde Brasilis, o que entra e sai nos próximos dias e o que falta conciliar. ${esc(nomeMes(h))}.</div></div>
-      <div class="acoes"><button class="btn" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirImportar()">Importar extrato</button>${asa?`<button class="btn" onclick="sincronizarAsaas()">Buscar no ASAAS agora</button>`:''}</div></div>
+      <div class="acoes"><button class="btn" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirImportar()">Importar extrato</button>${asa?`<button class="btn" onclick="sincronizarAsaas()">Buscar no ASAAS agora</button>`:''}${itr?`<button class="btn" onclick="sincronizarInter()">Buscar no Inter agora</button>`:''}</div></div>
     ${semSaldo.length?`<div class="aviso alerta">Falta o <strong>saldo inicial</strong> de: ${semSaldo.map(c=>`<a href="#" onclick="abrirConta('${c.id}');return false">${esc(c.nome)}</a>`).join(', ')}. Sem ele o saldo calculado não bate com o banco: informe o saldo do começo de um dia e, a partir desse dia, importe/lance o extrato.</div>`:''}
     ${F.cfg.asaas_ultimo_erro?`<div class="aviso erro"><strong>ASAAS:</strong> ${esc(F.cfg.asaas_ultimo_erro)} <a href="#" onclick="ir('contas');return false">ver ligação</a></div>`:''}
+    ${itr&&F.cfg.inter_ultimo_erro?`<div class="aviso erro"><strong>Inter:</strong> ${esc(F.cfg.inter_ultimo_erro)} <a href="#" onclick="ir('contas');return false">ver ligação</a></div>`:''}
+    ${confAtr.length?`<div class="aviso alerta"><strong>${confAtr.length} débito(s) automático(s)</strong> venceram há mais de 5 dias e ainda não apareceram no extrato (${R(soma(confAtr))}). Importe o extrato ou confira em <a href="#" onclick="ir('conciliar');return false">Conciliação</a>: pode ter mudado o valor ou não ter sido debitado.</div>`:''}
     <div class="contas-g">${contas.map(c=>{const s=saldoHoje(c.id),nc=F.movs.filter(m=>m.conta_id===c.id&&!m.conciliado&&movValido(m)).length,ult=F.movs.filter(m=>m.conta_id===c.id).slice(-1)[0];
       const dif=c.saldo_banco!=null?r2(Number(c.saldo_banco)-s):null;
       return`<div class="caixa conta-c" style="border-left-color:${esc(c.cor||'#0C4982')}" onclick="F.cx.conta='${c.id}';ir('caixa')">
-        <div class="nm"><span>${esc(c.nome)}</span>${c.integracao==='asaas'?'<span class="badge b-azul">automático</span>':''}</div>
+        <div class="nm"><span>${esc(c.nome)}</span>${INTEG_NOME[c.integracao]?'<span class="badge b-azul">automático</span>':''}</div>
         <div class="sd ${s<0?'sai':''}">${R(s)}</div>
         <div class="mini">${c.saldo_banco!=null?`No banco: ${R(c.saldo_banco)}${c.saldo_banco_em?' em '+new Date(c.saldo_banco_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}${dif?` <span class="badge b-alerta">diferença ${R(dif)}</span>`:' <span class="badge b-ok">bate</span>'}<br>`:''}
         ${ult?'Último lançamento: '+fmtD(ult.data):'Nenhum lançamento ainda'}${nc?` · <span class="badge b-cinza">${nc} a conciliar</span>`:''}</div></div>`;}).join('')}</div>
@@ -414,6 +424,7 @@ function telaPainel(){
       <div class="caixa kpi clicavel" onclick="ir('caixa')"><span>Entradas no mês</span><b class="ent">${R(ent)}</b></div>
       <div class="caixa kpi clicavel" onclick="ir('caixa')"><span>Saídas no mês</span><b class="sai">${R(-sai)}</b></div>
       <div class="caixa kpi clicavel" onclick="ir('conciliar')"><span>Lançamentos a conciliar</span><b>${naoConc}</b></div>
+      <div class="caixa kpi clicavel ${confAtr.length?'amarelo':''}" onclick="ir('conciliar')"><span>Débitos automáticos a confirmar</span><b>${conf.length}</b><span>${conf.length?R(soma(conf))+' · esperando o extrato':'nada pendente'}</span></div>
       <div class="caixa kpi clicavel ${F.pre.some(p=>p.situacao==='pendente')?'amarelo':''}" onclick="ir('prelanc')"><span>Pré-lançamentos a aprovar</span><b>${F.pre.filter(p=>p.situacao==='pendente').length}</b><span>WhatsApp e arquivos</span></div>
     </div>
     <div class="caixa grafico"><h3>Próximos 15 dias e vencidas</h3>
@@ -421,7 +432,9 @@ function telaPainel(){
         <td>${fmtD(t.vencimento)} ${etiquetaVenc(t.vencimento)}</td><td>${esc(t.descricao)}<div class="mini">${esc(t.favorecido||'')}</div></td><td><span class="badge b-cinza">${esc(ORIGEM_TIT[t.origem]||'')}</span></td>
         <td class="num ${t.tipo==='receber'?'ent':'sai'}">${t.tipo==='receber'?'+':'−'} ${R(t.valor)}</td><td><button class="btn" onclick="event.stopPropagation();abrirBaixa('${esc(t.chave)}')">${t.tipo==='receber'?'Recebi':'Paguei'}</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="vazio">Nada vencendo nos próximos 15 dias.</div>'}
     </div>
-    ${asa?`<div class="mini">ASAAS: ${F.cfg.asaas_ultima_sync?'última busca '+new Date(F.cfg.asaas_ultima_sync).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+(F.cfg.asaas_ultimo_resumo?' — '+esc(F.cfg.asaas_ultimo_resumo):''):'ainda não buscou'}. A busca automática roda a cada 3 horas.</div>`:''}`;
+    ${asa?`<div class="mini">ASAAS: ${F.cfg.asaas_ultima_sync?'última busca '+new Date(F.cfg.asaas_ultima_sync).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+(F.cfg.asaas_ultimo_resumo?' — '+esc(F.cfg.asaas_ultimo_resumo):''):'ainda não buscou'}. A busca automática roda a cada 3 horas.</div>`:''}
+    ${itr?`<div class="mini">Inter: ${F.cfg.inter_ultima_sync?'última busca '+new Date(F.cfg.inter_ultima_sync).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+(F.cfg.inter_ultimo_resumo?' — '+esc(F.cfg.inter_ultimo_resumo):''):'ainda não buscou'}. A busca automática roda a cada 3 horas.</div>`:''}
+    <div class="mini">Débito automático: no dia do vencimento o CRM dá baixa sozinho como "a confirmar" e liga com o extrato quando a linha chegar (mesmo valor, data até 10 dias depois).</div>`;
 }
 function etiquetaVenc(d){if(!d)return'';const n=diasAte(d);return`<span class="badge ${n<0?'b-vencido':n<=3?'b-alerta':'b-cinza'}">${n<0?'venceu há '+(-n)+' dia(s)':n===0?'hoje':'em '+n+' dia(s)'}</span>`;}
 
@@ -494,7 +507,7 @@ function periodosFluxo(){
 }
 function telaFluxo(){
   const h=hoje(),per=periodosFluxo(),ids=F.contas.map(c=>c.id);
-  const ab=titulosAbertos().concat(mensalidadesFuturas(per[per.length-1].ate));
+  const ab=titulosAbertos().concat(mensalidadesFuturas(per[per.length-1].ate),titulosConferir()); // v124: débito a confirmar ainda não está no extrato
   let saldo=saldoAte(ids,somaDias(per[0].de,-1));
   const linhas=per.map((p,i)=>{
     const movs=F.movs.filter(m=>m.data>=p.de&&m.data<=p.ate&&!ehTransf(m)&&movValido(m));
@@ -570,14 +583,14 @@ function telaTitulos(tipo){
         <td class="num">${R(t.valor)}</td><td><button class="btn" onclick="event.stopPropagation();abrirBaixa('${esc(t.chave)}')">${tipo==='receber'?'Recebi':'Paguei'}</button></td></tr>`;}).join('')||`<tr><td colspan="6" class="vazio">Nada em aberto.</td></tr>`}
     </tbody></table></div>
     ${pagos.length?`<div class="sec" style="margin-top:22px">Últimas baixas</div><div class="caixa tabela-wrap"><table class="t"><thead><tr><th>${tipo==='pagar'?'Pago':'Recebido'} em</th><th>Descrição</th><th>Conta</th><th class="num">Valor</th><th></th></tr></thead><tbody>
-      ${pagos.map(t=>`<tr class="clic" onclick="abrirTitulo('t|${t.id}')"><td>${fmtD(t.pago_em)}</td><td>${esc(t.descricao)}<div class="mini">${esc(ORIGEM_TIT[t.origem]||'')}</div></td><td>${t.movimento_id?esc(nomeConta((F.movs.find(m=>m.id===t.movimento_id)||{}).conta_id)):'<span class="mini">sem lançamento no caixa</span>'}</td><td class="num">${R(t.valor_pago!=null?t.valor_pago:t.valor)}</td><td></td></tr>`).join('')}
+      ${pagos.map(t=>`<tr class="clic" onclick="abrirTitulo('t|${t.id}')"><td>${fmtD(t.pago_em)}</td><td>${esc(t.descricao)}${t.a_confirmar?' <span class="badge b-alerta" title="Débito automático baixado pelo CRM no vencimento; falta aparecer no extrato">debitado — a confirmar</span>':''}<div class="mini">${esc(ORIGEM_TIT[t.origem]||'')}</div></td><td>${t.movimento_id?esc(nomeConta((F.movs.find(m=>m.id===t.movimento_id)||{}).conta_id)):'<span class="mini">sem lançamento no caixa</span>'}</td><td class="num">${R(t.valor_pago!=null?t.valor_pago:t.valor)}</td><td></td></tr>`).join('')}
     </tbody></table></div>`:''}`;
 }
 
 /* ---------- Conciliação ---------- */
 function sugestoes(m,limite=4){
   const tipo=m.valor>0?'receber':'pagar',v=Math.abs(Number(m.valor));
-  return titulosAbertos().filter(t=>t.tipo===tipo).map(t=>{const dv=Math.abs(Number(t.valor)-v),dd=t.vencimento?Math.abs(Math.round((dataLocal(m.data)-dataLocal(t.vencimento))/864e5)):30;
+  return titulosAbertos().concat(titulosConferir()).filter(t=>t.tipo===tipo).map(t=>{const dv=Math.abs(Number(t.valor)-v),dd=t.vencimento?Math.abs(Math.round((dataLocal(m.data)-dataLocal(t.vencimento))/864e5)):30;
     return{t,dv,dd,nota:(dv<0.01?0:dv<=v*0.02?50:999)+dd};}).filter(x=>x.dv<0.01&&x.dd<=20||x.dv<=v*0.02&&x.dd<=10).sort((a,b)=>a.nota-b.nota).slice(0,limite);
 }
 function telaConciliar(){
@@ -586,6 +599,7 @@ function telaConciliar(){
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>Conciliação</h2><div class="sub">Cada linha do extrato (importada, do ASAAS ou digitada) é ligada à conta prevista (nota, pagamento, mensalidade, fatura ou conta lançada aqui) ou confirmada com a categoria. As sugestões aparecem quando o valor bate e a data está perto do vencimento.</div></div>
       <div class="acoes">${exatos.length?`<button class="btn btn-p" onclick="ligarExatos()">Ligar os ${exatos.length} que batem certinho</button>`:''}</div></div>
+    ${blocoDebitosConferir()}
     ${lista.length?`<div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Data</th><th>Conta</th><th>Descrição</th><th class="num">Valor</th><th>Ligar a</th><th></th></tr></thead><tbody>
       ${lista.map(m=>{const s=sugestoes(m);return`<tr><td>${fmtD(m.data)}</td><td>${esc(nomeConta(m.conta_id))}</td>
         <td><a href="#" onclick="abrirLancamento('${m.id}');return false">${esc(m.descricao)}</a>${m.categoria?`<div class="mini">${esc(m.categoria)}</div>`:'<div class="mini"><span class="badge b-alerta">a classificar</span></div>'}</td>
@@ -598,13 +612,56 @@ async function ligarExatos(){
   const lista=F.movs.filter(m=>!m.conciliado&&movValido(m)).map(m=>({m,s:sugestoes(m,2)})).filter(x=>x.s.length===1&&x.s[0].dv<0.01&&x.s[0].dd<=5);
   if(!confirm(`Ligar ${lista.length} lançamento(s) às contas previstas com o mesmo valor e vencimento até 5 dias de diferença?`))return;
   const usados=new Set();let n=0;
-  for(const x of lista){const t=x.s[0].t;if(usados.has(t.chave))continue;usados.add(t.chave);if(await baixar(t,{movimento:x.m,data:x.m.data,valor:Math.abs(Number(x.m.valor))},true))n++;}
+  for(const x of lista){const t=x.s[0].t;if(usados.has(t.chave))continue;usados.add(t.chave);if(t.conferir?await confirmarDebito(t.tid,x.m,true):await baixar(t,{movimento:x.m,data:x.m.data,valor:Math.abs(Number(x.m.valor))},true))n++;}
   await recarregar();toast(`${n} lançamento(s) ligados`);
 }
 async function ligar(movId,chave){
-  const m=F.movs.find(x=>x.id===movId),t=titulosAbertos().find(x=>x.chave===chave);if(!m||!t)return;
+  const m=F.movs.find(x=>x.id===movId),t=titulosAbertos().concat(titulosConferir()).find(x=>x.chave===chave);if(!m||!t)return;
   if(Math.abs(Math.abs(Number(m.valor))-Number(t.valor))>=0.01&&!confirm(`O valor do extrato (R$ ${fmtMoeda(Math.abs(m.valor))}) é diferente do previsto (R$ ${fmtMoeda(t.valor)}). Ligar mesmo assim? Fica registrado o valor do extrato.`))return;
+  if(t.conferir){if(await confirmarDebito(t.tid,m)){fecharDrawer();await recarregar();toast('Débito confirmado com o extrato');}return;}
   if(await baixar(t,{movimento:m,data:m.data,valor:Math.abs(Number(m.valor))}))await recarregar();
+}
+/* ---------- v124: débitos automáticos a confirmar ---------- */
+function blocoDebitosConferir(){
+  const l=debitosConferir().sort((a,b)=>String(a.pago_em).localeCompare(String(b.pago_em)));if(!l.length)return'';
+  return`<div class="sec">Débitos automáticos a confirmar (${l.length})</div>
+    <div class="mini" style="margin:-4px 0 8px">O CRM deu baixa sozinho no dia do vencimento. Quando a linha do extrato chega com o mesmo valor (até 10 dias depois), ele liga e confirma sozinho. Os que ficaram aqui: ligue à linha certa (valor diferente, outra conta), confirme sem extrato ou marque que não foi debitado.</div>
+    <div class="caixa tabela-wrap" style="margin-bottom:18px"><table class="t"><thead><tr><th>Vencimento</th><th>Mensalidade</th><th>Conta</th><th class="num">Valor</th><th></th></tr></thead><tbody>
+    ${l.map(t=>`<tr><td>${fmtD(t.vencimento||t.pago_em)} ${atrasoDebito(t)?'<span class="badge b-alerta">não apareceu no extrato</span>':'<span class="badge b-cinza">esperando o extrato</span>'}</td>
+      <td>${esc(t.descricao)}${t.favorecido?`<div class="mini">${esc(t.favorecido)}</div>`:''}</td><td>${t.conta_id?esc(nomeConta(t.conta_id)):'<span class="mini">qualquer conta</span>'}</td>
+      <td class="num sai">${R(t.valor)}</td>
+      <td style="white-space:nowrap"><button class="btn" onclick="escolherLinhaDebito('${t.id}')">Ligar ao extrato…</button> <button class="btn" onclick="confirmarDebitoSemExtrato('${t.id}')" title="Saiu da conta, mas o extrato não vai ser importado">Confirmar</button> <button class="btn" onclick="naoDebitado('${t.id}')" title="Não saiu da conta: volta para Contas a pagar">Não foi debitado</button></td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+async function confirmarDebito(tid,m,silencioso){
+  const t=F.tits.find(x=>x.id===tid);if(!t||!m)return false;const agora=new Date().toISOString();
+  const{error}=await sb.from('fin_titulos').update({movimento_id:m.id,a_confirmar:false,confirmado_em:agora,pago_em:m.data,valor_pago:Math.abs(Number(m.valor)),conta_id:m.conta_id,atualizado_em:agora}).eq('id',tid);
+  if(silencioso?error:erroSB(error))return false;
+  const upd={conciliado:true,conciliado_por:meuNome(),conciliado_em:agora,vinculo_tipo:t.origem,vinculo_ref:t.ref,atualizado_em:agora};
+  if(!m.categoria&&t.categoria)upd.categoria=t.categoria;if(!m.favorecido&&t.favorecido)upd.favorecido=t.favorecido;
+  const{error:e2}=await sb.from('fin_movimentos').update(upd).eq('id',m.id);if(e2&&!silencioso)alert('O débito foi confirmado, mas o lançamento não ficou marcado como conciliado: '+e2.message);
+  return true;
+}
+function escolherLinhaDebito(tid){
+  const t=F.tits.find(x=>x.id===tid);if(!t)return;const v=Number(t.valor),venc=t.vencimento||t.pago_em;
+  const cand=F.movs.filter(m=>!m.conciliado&&m.valor<0&&movValido(m)).map(m=>({m,dv:Math.abs(Math.abs(Number(m.valor))-v),dd:Math.abs(Math.round((dataLocal(m.data)-dataLocal(venc))/864e5))}))
+    .sort((a,b)=>(a.dv<0.01?0:1)-(b.dv<0.01?0:1)||a.dd-b.dd).slice(0,60);
+  abrirDrawer('Ligar o débito a uma linha do extrato',`
+    <div class="aviso info">${esc(t.descricao)} · vencimento ${fmtD(venc)} · <strong>${R(v)}</strong>${t.conta_id?' · '+esc(nomeConta(t.conta_id)):''}</div>
+    ${cand.length?`<div class="caixa tabela-wrap"><table class="t"><tbody>${cand.map(({m,dv})=>`<tr class="clic" onclick="ligar('${m.id}','conf|${t.id}')"><td>${fmtD(m.data)}</td><td>${esc(nomeConta(m.conta_id))}<div class="mini">${esc(m.descricao)}</div></td><td class="num">${RS(Number(m.valor))}${dv<0.01?' <span class="badge b-ok">mesmo valor</span>':''}</td></tr>`).join('')}</tbody></table></div>`
+      :'<div class="aviso alerta">Nenhuma saída a conciliar no livro caixa. Importe o extrato da conta primeiro.</div>'}`);
+}
+async function confirmarDebitoSemExtrato(tid){
+  if(!confirm('Confirmar que o débito saiu da conta, sem ligar a uma linha do extrato?\n\nUse só se o extrato dessa conta não vai ser importado — senão o saldo não bate.'))return;
+  const{error}=await sb.from('fin_titulos').update({a_confirmar:false,confirmado_em:new Date().toISOString(),atualizado_em:new Date().toISOString()}).eq('id',tid);
+  if(erroSB(error))return;await recarregar();toast('Débito confirmado');
+}
+async function naoDebitado(tid){
+  const t=F.tits.find(x=>x.id===tid);if(!t)return;
+  if(!confirm(`"${t.descricao}" não saiu da conta?\n\nEla volta para Contas a pagar (em aberto, com o vencimento ${fmtD(t.vencimento)}) para você pagar e dar a baixa quando pagar.`))return;
+  const{error}=await sb.from('fin_titulos').update({situacao:'aberto',a_confirmar:false,origem:'manual',ref:null,pago_em:null,valor_pago:null,
+    observacoes:[t.observacoes,'Débito automático não aconteceu (marcado em '+fmtD(hoje())+')'].filter(Boolean).join(' · '),atualizado_em:new Date().toISOString()}).eq('id',tid);
+  if(erroSB(error))return;await recarregar();toast('Voltou para Contas a pagar');
 }
 function escolherTitulo(movId){
   const m=F.movs.find(x=>x.id===movId);if(!m)return;
@@ -659,7 +716,7 @@ function abrirBaixa(chave){
   const tipo=t.tipo,contas=contasAtivas();
   const cand=F.movs.filter(m=>!m.conciliado&&(tipo==='receber'?m.valor>0:m.valor<0)).map(m=>({m,dv:Math.abs(Math.abs(Number(m.valor))-Number(t.valor)),dd:t.vencimento?Math.abs(Math.round((dataLocal(m.data)-dataLocal(t.vencimento))/864e5)):99}))
     .sort((a,b)=>(a.dv<0.01?0:1)-(b.dv<0.01?0:1)||a.dd-b.dd).slice(0,40);
-  const contaPrev=t.conta_id||(contas.find(c=>c.integracao!=='asaas')||contas[0]||{}).id;
+  const contaPrev=t.conta_id||(contas.find(c=>(c.integracao||'manual')==='manual')||contas[0]||{}).id;
   abrirDrawer(`${tipo==='receber'?'Recebi':'Paguei'}: ${esc(t.descricao)}`,`
     <div class="aviso info">${esc(ORIGEM_TIT[t.origem]||'')} · vencimento ${fmtD(t.vencimento)||'sem data'} · <strong>${R(t.valor)}</strong>${t.favorecido?' · '+esc(t.favorecido):''}</div>
     <div class="opcoes-baixa">
@@ -785,7 +842,7 @@ function abrirLancamento(id,op={}){
     ${pre?`<div class="aviso info">Pré-lançamento de ${esc(pre.remetente||'')}${pre.texto?': "'+esc(pre.texto)+'"':''}. Confira os dados lidos pela IA antes de salvar.</div>`:''}
     ${trav?`<div class="aviso info">Veio do ${esc(ORIGEM_MOV[m.origem])}${m.tipo_banco?' ('+esc(m.tipo_banco)+')':''}: conta, data e valor são os do banco e não mudam.${m.saldo_banco!=null?' Saldo no banco depois deste lançamento: '+R(m.saldo_banco)+'.':''}</div>`:''}
     <div class="form">
-      <div class="campo"><label>Conta</label><select id="lm-conta" ${trav?'disabled':''}>${opts(contas.map(c=>[c.id,c.nome]),m?m.conta_id:(F.cx.conta||(contas.find(c=>c.integracao!=='asaas')||contas[0]||{}).id))}</select></div>
+      <div class="campo"><label>Conta</label><select id="lm-conta" ${trav?'disabled':''}>${opts(contas.map(c=>[c.id,c.nome]),m?m.conta_id:(F.cx.conta||(contas.find(c=>(c.integracao||'manual')==='manual')||contas[0]||{}).id))}</select></div>
       <div class="campo"><label>Data</label><input type="date" id="lm-data" value="${esc(m?m.data:(ia.data_pagamento||ia.vencimento||ia.data_emissao||hoje()))}" ${trav?'readonly':''}></div>
       <div class="campo"><label>Tipo</label><select id="lm-tipo" ${trav?'disabled':''}>${opts([['entrada','Entrada'],['saida','Saída']],m?(m.valor>0?'entrada':'saida'):(ia.tipo==='receber'?'entrada':'saida'))}</select></div>
       <div class="campo"><label>Valor</label><input type="text" id="lm-valor" value="${m?fmtMoeda(Math.abs(m.valor)):ia.valor?fmtMoeda(ia.valor):''}" placeholder="0,00" ${trav?'readonly':''}></div>
@@ -972,7 +1029,7 @@ function abrirImportar(){
   F.imp=null;const contas=contasAtivas();
   abrirDrawer('Importar extrato',`
     <div class="aviso info">Baixe o extrato no site do banco (<strong>OFX</strong> é o melhor; também aceita <strong>CSV</strong>) e escolha o arquivo. O que já foi importado é ignorado; o que parece repetido de um lançamento digitado fica desmarcado para você conferir. O ASAAS não precisa: ele entra sozinho.</div>
-    <div class="form"><div class="campo"><label>Conta</label><select id="im-conta" onchange="if(F.imp)previaImportacao()">${opts(contas.map(c=>[c.id,c.nome]),F.cx.conta||(contas.find(c=>c.integracao!=='asaas')||contas[0]||{}).id)}</select></div>
+    <div class="form"><div class="campo"><label>Conta</label><select id="im-conta" onchange="if(F.imp)previaImportacao()">${opts(contas.map(c=>[c.id,c.nome]),F.cx.conta||(contas.find(c=>(c.integracao||'manual')==='manual')||contas[0]||{}).id)}</select></div>
       <div class="campo"><label>Arquivo</label><input type="file" id="im-arq" accept=".ofx,.qfx,.csv,.txt" onchange="lerArquivoExtrato(this.files[0])"></div></div>
     <div id="im-map"></div><div id="im-previa"></div>`);
 }
@@ -1266,7 +1323,7 @@ async function fecharPeriodo(ate){
 
 /* ---------- Contas bancárias e ligação com o ASAAS ---------- */
 function telaContas(){
-  const cfg=F.cfg,asa=F.contas.find(c=>c.integracao==='asaas');
+  const cfg=F.cfg,asa=F.contas.find(c=>c.integracao==='asaas'),itr=F.contas.find(c=>c.integracao==='inter');
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>Contas bancárias</h2><div class="sub">Contas da Verde Brasilis. O saldo calculado = saldo inicial (no começo do dia informado) + tudo o que foi lançado/importado daquele dia em diante. Para bater com o banco, o saldo inicial precisa ser o do mesmo dia em que começam os lançamentos.</div></div>
       <div class="acoes"><button class="btn btn-p" onclick="abrirConta(null)">+ Conta</button></div></div>
@@ -1275,7 +1332,7 @@ function telaContas(){
         <td>${esc([c.banco,c.agencia?'ag. '+c.agencia:'',c.numero?'c/c '+c.numero:''].filter(Boolean).join(' · '))}</td>
         <td>${c.data_saldo_inicial?R(c.saldo_inicial)+' em '+fmtD(c.data_saldo_inicial):'<span class="badge b-alerta">falta</span>'}</td>
         <td class="num">${RS(saldoHoje(c.id))}</td><td class="num">${c.saldo_banco!=null?R(c.saldo_banco):''}</td>
-        <td>${c.integracao==='asaas'?'<span class="badge b-azul">automático (ASAAS)</span>':'importar OFX/CSV ou digitar'}</td></tr>`).join('')}
+        <td>${INTEG_NOME[c.integracao]?`<span class="badge b-azul">automático (${INTEG_NOME[c.integracao]})</span>`:'importar OFX/CSV ou digitar'}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="caixa" style="padding:16px 18px;margin-bottom:18px">
       <div class="sec" style="margin-top:0">Ligação com o ASAAS</div>
@@ -1293,6 +1350,24 @@ function telaContas(){
             <li>Publique a função <code>asaas</code> (pasta <code>supabase/functions/asaas</code> do repositório).</li>
             <li>Aqui: informe o saldo inicial da conta ASAAS e clique em <strong>Testar a chave</strong> e depois <strong>Buscar agora</strong>.</li>
           </ol></details>`:'<div class="aviso alerta">Nenhuma conta com ligação ASAAS. Abra a conta do ASAAS e escolha "Automático (ASAAS)" em Extrato.</div>'}
+    </div>
+    <div class="caixa" style="padding:16px 18px;margin-bottom:18px">
+      <div class="sec" style="margin-top:0">Ligação com o Inter</div>
+      ${itr?`<p class="mini" style="font-size:13px;line-height:1.55">A cada 3 horas o sistema busca no Inter o extrato e o saldo da conta <strong>${esc(itr.nome)}</strong> e lança no livro caixa. Nada é lançado duas vezes. Os débitos automáticos que já estão "a confirmar" são ligados sozinhos quando a linha chega.<br>
+        Última busca: <strong>${cfg.inter_ultima_sync?new Date(cfg.inter_ultima_sync).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'ainda não buscou'}</strong>${cfg.inter_ultimo_resumo?' — '+esc(cfg.inter_ultimo_resumo):''}</p>
+        ${cfg.inter_ultimo_erro?`<div class="aviso erro" style="margin-top:10px">${esc(cfg.inter_ultimo_erro)}</div>`:''}
+        <div class="filtros" style="margin-top:10px"><label class="checkline"><input type="checkbox" ${cfg.inter_ativo!==false?'checked':''} onchange="salvarConfig({inter_ativo:this.checked})"> Busca automática ligada</label>
+          <label>de <input type="date" id="it-de"></label><label>até <input type="date" id="it-ate"></label>
+          <button class="btn" onclick="testarInter()">Testar a ligação</button><button class="btn btn-p" onclick="sincronizarInter(val('it-de'),val('it-ate'))">Buscar agora</button></div>
+        <div class="mini">Sem datas, busca desde 5 dias antes do último lançamento do Inter (na primeira vez, desde o saldo inicial da conta). Se você já importou OFX do Inter, na primeira busca comece no dia seguinte ao último OFX, para não repetir.</div>
+        <details style="margin-top:10px;font-size:13px;line-height:1.6"><summary style="cursor:pointer;color:var(--verde);font-weight:600">Como ligar (uma vez só)</summary>
+          <ol style="margin:8px 0 0 20px">
+            <li>No Internet Banking do Inter Empresas (usuário master): <strong>Soluções para sua empresa → Nova integração</strong>. Nome "CRM Grupo BVEK"; permissão <strong>só "Consultar extrato e saldo"</strong>. Confirme com o código do celular.</li>
+            <li>Baixe o certificado (um .zip com um arquivo <code>.crt</code> e um <code>.key</code>) e anote o <strong>Client ID</strong> e o <strong>Client Secret</strong>.</li>
+            <li>No Supabase: <strong>Edge Functions → Secrets</strong>, crie <code>INTER_CLIENT_ID</code>, <code>INTER_CLIENT_SECRET</code>, <code>INTER_CERT</code> (texto inteiro do .crt, aberto no Bloco de Notas) e <code>INTER_KEY</code> (texto inteiro do .key). Ficam só lá.</li>
+            <li>Publique a função <code>inter</code> (pasta <code>supabase/functions/inter</code> do repositório).</li>
+            <li>Aqui: confira o saldo inicial da conta Inter, clique em <strong>Testar a ligação</strong> e depois <strong>Buscar agora</strong>.</li>
+          </ol></details>`:'<div class="aviso alerta">Nenhuma conta com ligação Inter. Abra a conta do Inter e escolha "Automático (Inter)" em Extrato.</div>'}
     </div>
     <div class="caixa" style="padding:16px 18px">
       <div class="sec" style="margin-top:0">Configuração</div>
@@ -1313,7 +1388,7 @@ function abrirConta(id){
       <div class="campo"><label>Agência</label><input type="text" id="cb-ag" value="${esc(c?c.agencia||'':'')}"></div>
       <div class="campo"><label>Conta</label><input type="text" id="cb-num" value="${esc(c?c.numero||'':'')}"></div>
       <div class="campo"><label>Tipo</label><select id="cb-tipo">${opts(TIPOS_CONTA,c?c.tipo:'corrente')}</select></div>
-      <div class="campo"><label>Extrato</label><select id="cb-integ">${opts([['manual','Importar OFX/CSV ou digitar'],['asaas','Automático (ASAAS)']],c?c.integracao:'manual')}</select></div>
+      <div class="campo"><label>Extrato</label><select id="cb-integ">${opts([['manual','Importar OFX/CSV ou digitar'],['asaas','Automático (ASAAS)'],['inter','Automático (Inter)']],c?c.integracao:'manual')}</select></div>
       <div class="campo"><label>Saldo inicial</label><input type="text" id="cb-saldo" value="${c?fmtMoeda(c.saldo_inicial):'0,00'}"><div class="dica">Use − para saldo negativo.</div></div>
       <div class="campo"><label>No começo do dia</label><input type="date" id="cb-dsaldo" value="${esc(c?c.data_saldo_inicial||'':'')}"><div class="dica">= saldo final do dia anterior no extrato. Lançamentos de antes deste dia não contam.</div></div>
       <div class="campo"><label>Cor</label><input type="color" id="cb-cor" value="${esc(c&&c.cor||'#0C4982')}" style="height:38px;padding:3px"></div>
@@ -1328,16 +1403,23 @@ async function salvarConta(id){
   const s=numBR($('cb-saldo').value);
   const reg={nome,banco:val('cb-banco'),agencia:val('cb-ag'),numero:val('cb-num'),tipo:$('cb-tipo').value,integracao:$('cb-integ').value,saldo_inicial:isNaN(s)?0:r2(s),data_saldo_inicial:val('cb-dsaldo'),
     cor:$('cb-cor').value,ordem:Number(val('cb-ordem')||0),ativo:$('cb-ativo').checked,observacoes:val('cb-obs'),atualizado_em:new Date().toISOString()};
-  if(reg.integracao==='asaas'&&F.contas.some(c=>c.integracao==='asaas'&&c.id!==id)){alert('Já existe outra conta com ligação ASAAS.');return;}
+  if(INTEG_NOME[reg.integracao]&&F.contas.some(c=>c.integracao===reg.integracao&&c.id!==id)){alert(`Já existe outra conta com ligação ${INTEG_NOME[reg.integracao]}.`);return;}
   if(!id){const vb=await sb.from('empresas').select('id').eq('sigla','VB').maybeSingle();reg.empresa_id=vb.data?vb.data.id:null;}
   const{error}=id?await sb.from('fin_contas').update(reg).eq('id',id):await sb.from('fin_contas').insert(reg);
   if(erroSB(error))return;fecharDrawer();await recarregar();toast('Conta salva');
 }
-async function chamarAsaas(body){
-  const{data,error}=await sb.functions.invoke('asaas',{body});
+async function chamarFuncao(nome,body){
+  const{data,error}=await sb.functions.invoke(nome,{body});
   if(error){let msg=error.message;try{const j=await error.context.json();if(j&&j.erro)msg=j.erro;}catch(e){}
-    if(/Failed to send|not found|404/i.test(msg))msg='A função "asaas" ainda não foi publicada no Supabase (Edge Functions). '+msg;throw new Error(msg);}
+    if(/Failed to send|not found|404/i.test(msg))msg=`A função "${nome}" ainda não foi publicada no Supabase (Edge Functions). `+msg;throw new Error(msg);}
   if(data&&data.erro)throw new Error(data.erro);return data;
+}
+const chamarAsaas=body=>chamarFuncao('asaas',body);
+async function testarInter(){try{const r=await chamarFuncao('inter',{acao:'testar'});alert(`A ligação com o Inter funciona (${r.ambiente}). Saldo disponível: R$ ${fmtMoeda(r.saldo)}.`);}catch(e){await recarregar();alert('Inter: '+e.message);}}
+async function sincronizarInter(de,ate){
+  toast('Buscando no Inter…');
+  try{const r=await chamarFuncao('inter',{acao:'sincronizar',inicio:de||undefined,fim:ate||undefined});await recarregar();alert('Inter: '+r.resumo);}
+  catch(e){await recarregar();alert('Inter: '+e.message);}
 }
 async function testarAsaas(){try{const r=await chamarAsaas({acao:'testar'});alert(`A chave funciona (${r.ambiente}). Saldo no ASAAS: R$ ${fmtMoeda(r.saldo)}.`);}catch(e){alert('ASAAS: '+e.message);}}
 async function sincronizarAsaas(de,ate){
