@@ -444,7 +444,7 @@ function textoConvocacao(modo: "convocacao" | "alteracao" | "declaracao", l: Lin
     : `de ${dataBR(dias[0])} a ${dataBR(dias[dias.length - 1])}, ${d.data.replace(/^.*\(/, "(")}`;
   const antecedencia = Math.round((Date.parse(String(l.data_inicio) + "T12:00:00Z") - Date.parse(hoje + "T12:00:00Z")) / 86400000);
   const partes: Run[][] = [
-    [["EMPREGADORA: ", true], [`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ, integrante do Grupo BVEK.`, false]],
+    [["EMPREGADORA: ", true], [`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ.`, false]],
     [["EMPREGADO(A): ", true], [`${String(f.nome || "").toUpperCase()}, CPF nº ${f.cpf ? fmtCPF(f.cpf) : "______________________"}, função ${f.cargo || "______________________________"}, admitido(a) em ${f.data_admissao ? dataBR(String(f.data_admissao)) : "____/____/________"}, contratado(a) na modalidade de trabalho intermitente.`, false]],
   ];
   const servico = [d.servico, d.projeto ? "contrato " + d.projeto : "", d.cliente ? "cliente " + d.cliente : ""].filter(Boolean).join(" – ") || "conforme orientação do escritório";

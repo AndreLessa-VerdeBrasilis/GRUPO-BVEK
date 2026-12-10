@@ -11551,7 +11551,7 @@ function textoTermoUniformes(f,data,itens){
   return{
     titulo:'TERMO DE ENTREGA DE UNIFORMES',
     sub:temEPI?'Uniformes e equipamentos de proteção individual fornecidos gratuitamente':'Uniformes fornecidos gratuitamente pela empresa',
-    partes:[[['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ, integrante do Grupo BVEK.`,false]],
+    partes:[[['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ.`,false]],
       [['EMPREGADO(A): ',true],[`${String(f.nome||'').toUpperCase()}, CPF nº ${f.cpf?fmtCPF(f.cpf):'______________________'}, função ${f.cargo||'______________________________'}, admitido(a) em ${f.data_admissao?fmtData(f.data_admissao):'____/____/________'}.`,false]]],
     abertura:`Eu, EMPREGADO(A) acima qualificado(a), declaro que recebi da EMPREGADORA, em ${fmtData(data)}, gratuitamente e em perfeito estado, os itens relacionados abaixo:`,
     tabela:{cab:['Item','Tamanho','Qtd.','Motivo','Observação'],larg:[.32,.12,.08,.2,.28],alinhar:['esq','centro','centro','esq','esq'],
@@ -12087,7 +12087,7 @@ function textoPolitica(f){
   return{
     titulo:'POLÍTICA DE PRIVACIDADE E MONITORAMENTO',
     sub:'Veículos, equipamentos, sistemas e cartões de crédito corporativos',
-    partes:[[['EMPRESA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ, integrante do Grupo BVEK.`,false]],
+    partes:[[['EMPRESA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ.`,false]],
       [['EMPREGADO(A): ',true],[`${String(f.nome||'').toUpperCase()}, CPF nº ${f.cpf?fmtCPF(f.cpf):'______________________'}, função ${f.cargo||'______________________________'}, admitido(a) em ${f.data_admissao?fmtData(f.data_admissao):'____/____/________'}.`,false]]],
     abertura:'O(A) EMPREGADO(A) declara ter recebido, lido e compreendido esta Política, que estabelece as regras de uso e de monitoramento dos bens e sistemas corporativos colocados à sua disposição, e se compromete a cumpri-la.',
     blocos:[
@@ -18747,7 +18747,7 @@ function textoDeclaracaoPremio(p,f){
   return{
     titulo:'DECLARAÇÃO DE RECEBIMENTO DE PREMIAÇÃO',
     sub:'Prêmio por desempenho – art. 457, §§ 2º e 4º, da CLT',
-    partes:[[['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ, integrante do Grupo BVEK.`,false]],
+    partes:[[['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ.`,false]],
       [['EMPREGADO(A): ',true],[`${String(f.nome||'').toUpperCase()}, CPF nº ${f.cpf?fmtCPF(f.cpf):'______________________'}, função ${f.cargo||'______________________________'}, admitido(a) em ${f.data_admissao?fmtData(f.data_admissao):'____/____/________'}.`,false]]],
     abertura:`Eu, EMPREGADO(A) acima qualificado(a), declaro que recebi da EMPREGADORA, na competência de ${nomeMes(p.competencia)}${p.pago_em?`, em ${fmtData(p.pago_em)}`:''}, o valor de R$ ${fmtMoeda(p.valor)} (${extensoReais(p.valor)}), a título de PRÊMIO, referente ao(s) dia(s) ${(p.dias||[]).slice().sort().map(fmtData).join(', ')}, em razão de: ${p.motivo}.`,
     clausulas:[['1. Natureza.','O valor foi concedido por liberalidade da EMPREGADORA, em razão de desempenho superior ao ordinariamente esperado no exercício das minhas atividades, nos termos do art. 457, §§ 2º e 4º, da Consolidação das Leis do Trabalho (redação da Lei nº 13.467/2017).'],
@@ -19003,7 +19003,7 @@ async function pdfTermoAdesao(f){
   const E=TERMO_EMPREGADORA,adm=f.data_admissao?fmtData(f.data_admissao):'____/____/________';
   par([['TERMO DE ADESÃO AO USO DE ASSINATURA ELETRÔNICA',true]],{tam:12,alinhar:'centro',depois:1,c:pri});
   par([['Espelho de ponto, contracheques e documentos do contrato de trabalho',true]],{tam:10,alinhar:'centro',depois:12});
-  par([['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ, integrante do Grupo BVEK.`,false]]);
+  par([['EMPREGADORA: ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ.`,false]]);
   par([['EMPREGADO(A): ',true],[`${String(f.nome||'').toUpperCase()}, CPF nº ${f.cpf?fmtCPF(f.cpf):'______________________'}, função ${f.cargo||'______________________________'}, admitido(a) em ${adm}.`,false]],{depois:8});
   par([['As partes acima concordam com o seguinte:',false]]);
   [['Cláusula 1ª – Objeto.','O(A) EMPREGADO(A) passa a usar o CRM do Grupo BVEK (https://grupo-bvek.vercel.app), com login pessoal formado pelo seu CPF e por senha criada por ele(a) no primeiro acesso, para consultar seus contracheques e suas marcações de ponto e para assinar eletronicamente o espelho de ponto de cada mês e outros documentos relativos ao contrato de trabalho.'],
