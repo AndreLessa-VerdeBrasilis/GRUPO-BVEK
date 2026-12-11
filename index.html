@@ -4768,8 +4768,7 @@ async function iniciarApp(){
   await carregarTudo();
   // v32: primeiro as tarefas (com som); ao fechar, os avisos do dia
   verificarMeuAniversario(()=>{if(!MODO_RH)mostrarNotificacao(mostrarAvisosDoDia);}); // v121: parabéns antes dos avisos
-  if(tabAtual==='painel')renderPainel();else if(tabAtual==='inicio')renderInicioEst();
-  dispararParabensWhats();
+  dispararParabensWhats(); // v131: a tela já foi redesenhada ao chegar a 2ª etapa
   ligarAtualizacaoPainel();ligarAtualizacaoInicioEst();
   // enquanto o CRM fica aberto, lembra de novo a cada hora
   setInterval(async()=>{if($('modal-notif').classList.contains('aberto'))return;await Promise.all([carregarAtividades(),carregarFinanceiro()]);mostrarNotificacao();},60*60*1000);
@@ -5236,18 +5235,67 @@ async function trocarSenha(){
 }
 
 /* ================= CARGA DE DADOS ================= */
+/* ================= v131: CRM MAIS LEVE =================
+   (1) tabelas grandes lidas em partes de 1000 linhas (o Supabase entrega no máximo 1000 por vez — antes o resto sumia);
+   (2) a abertura vem em duas etapas: primeiro o que o Painel, as tarefas e os avisos usam; o resto logo depois, sem travar;
+   (3) Saídas e tarefas concluídas: do começo do ano passado para cá (as mais antigas vêm quando alguém pede);
+   (4) listas grandes aparecem aos poucos ("Mostrar mais"); busca, filtros, totais e Excel continuam valendo para tudo. */
+async function lerTudoSB(montar,tam=1000){
+  let tudo=[];
+  for(let i=0;i<1000000;i+=tam){
+    const{data,error}=await montar().range(i,i+tam-1);
+    if(error)return{data:null,error};
+    tudo=tudo.concat(data||[]);
+    if(!data||data.length<tam)break;
+  }
+  return{data:tudo,error:null};
+}
+const corteHistorico=()=>`${new Date().getFullYear()-1}-01-01`;
+// listas grandes aos poucos: as primeiras 200 linhas e o botão "Mostrar mais" (volta a 200 ao trocar de tela)
+const PASSO_LISTA=200;let limLista={};
+const REDESENHO_LISTA={sd:()=>renderSaidas(),cli:()=>renderClientes(),proj:()=>renderProjetos(),doc:()=>renderDocumentos(),inv:()=>renderInventario(),
+  cv:()=>renderCurriculos(),fo:()=>renderListaFornecedores(),mt:()=>renderListaMateriais(),ativ:()=>renderAtividades()};
+function fatiaLista(chave,lista){const n=limLista[chave]||PASSO_LISTA;return lista.length>n?lista.slice(0,n):lista;}
+function htmlMaisLinhas(chave,total,colspan){
+  const n=limLista[chave]||PASSO_LISTA;if(total<=n)return'';
+  const meio=`<span class="dica" style="margin:0 10px 0 0">Mostrando ${n} de ${total}.</span><button type="button" class="btn-sec" data-mais-lista="${chave}">Mostrar mais ${Math.min(PASSO_LISTA,total-n)}</button> <button type="button" class="btn-link" data-mais-lista="${chave}" data-tudo="1">mostrar todas</button>`;
+  return colspan?`<tr class="mais-linhas"><td colspan="${colspan}" style="text-align:center;padding:12px">${meio}</td></tr>`:`<div class="mais-linhas" style="text-align:center;padding:12px">${meio}</div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-mais-lista]');if(!b)return;
+  e.preventDefault();e.stopPropagation();const k=b.dataset.maisLista;
+  limLista[k]=b.dataset.tudo?Infinity:(limLista[k]||PASSO_LISTA)+PASSO_LISTA;(REDESENHO_LISTA[k]||renderTabAtual)();
+},true);
+let fase2=null,fase2Pronta=false;
+function esperarFase2(){return fase2&&!fase2Pronta?fase2:Promise.resolve();}
+// redesenha a tela aberta quando chega a 2ª etapa (se a pessoa estiver digitando num campo da tela, espera ela sair do campo)
+function redesenharDepoisFase2(){
+  if(!PERM)return;
+  const a=document.activeElement,tela=$('tab-'+tabAtual);
+  if(a&&tela&&tela.contains(a)&&a.matches&&a.matches('input,textarea,select')){a.addEventListener('blur',()=>setTimeout(redesenharDepoisFase2,0),{once:true});return;}
+  if(tabAtual==='painel'&&typeof pdEditando!=='undefined'&&pdEditando)return;
+  if(tabAtual==='inicio'&&typeof ieEditando!=='undefined'&&ieEditando)return;
+  renderTabAtual();
+}
 async function carregarTudo(){
-  await carregarEmpresas();
-  await carregarAniversarios(); // v121
-  await Promise.all([carregarClientes(),carregarCards(),carregarAtividades(),carregarProjetos(),carregarPerfis(),carregarDocsTudo(),carregarBeneficiosTudo(),carregarRH(),carregarCurriculos(),carregarFinanceiro(),carregarSaidas(),carregarContratosFixos(),carregarPremiacoes(),carregarFornecedores(),carregarPrecoCfg(),carregarComunicados(),carregarInventario(),carregarPoliticasDenuncias(),carregarAgendaPainel(),carregarMensalidades(),carregarGestao(),carregarNFP()]);
-  atualizarBadgeRH();atualizarBadgeFin();
-  await carregarDocsSP();carregarDiariosBadge();
+  fase2Pronta=false;
+  // 1ª etapa: o que a primeira tela, as tarefas e os avisos de abertura usam (tudo ao mesmo tempo)
+  await Promise.all([carregarEmpresas(),carregarAniversarios(),carregarClientes(),carregarCards(),carregarAtividades(),carregarProjetos(),carregarPerfis(),carregarDocsTudo(),carregarBeneficiosTudo(),carregarRH(),carregarFinanceiro(),carregarContratosFixos(),carregarPrecoCfg(),carregarAgendaPainel(),carregarGestao(),verificarV34()]);
   await verificarV24();
-  await verificarV34();
-  await concluirServicosVencidos();
+  atualizarBadgeRH();atualizarBadgeFin();
   atualizarDatalists();
   renderTabAtual();
   verificarAlertas();
+  // 2ª etapa: o resto, sem segurar a tela
+  fase2=(async()=>{
+    await Promise.all([carregarCurriculos,carregarSaidas,carregarPremiacoes,carregarFornecedores,carregarComunicados,carregarInventario,carregarPoliticasDenuncias,carregarMensalidades,carregarNFP,carregarDocsSP,concluirServicosVencidos].map(f=>Promise.resolve().then(f).catch(e=>console.error(e))));
+    carregarDiariosBadge();
+    fase2Pronta=true;
+    atualizarBadgeRH();atualizarBadgeFin();atualizarBadgeDocs();
+    atualizarDatalists();
+    redesenharDepoisFase2();
+  })();
+  await fase2;
   if(MODO_RH)return; // v123: no /rh não abre os avisos do resto do CRM
   verificarPedidosUrgentes();   // v85: aviso vermelho — pedido do cliente sem nota fiscal
   verificarMensagensWhats(true);  // v90: mensagens novas no WhatsApp da empresa
@@ -5272,7 +5320,7 @@ async function carregarDocsTudo(){
   const[t,f,d]=await Promise.all([
     sb.from('tipos_documento').select('*').order('ordem').order('nome'),
     lerFuncionarios(),
-    sb.from('documentos').select('*').order('data_validade',{ascending:true,nullsFirst:false}),
+    lerTudoSB(()=>sb.from('documentos').select('*').order('data_validade',{ascending:true,nullsFirst:false}).order('id')), // v131: em partes
   ]);
   const erro=t.error||f.error||d.error;
   if(erro){console.error(erro);if(/tipos_documento|funcionarios|documentos/.test(erro.message||''))avisarMigracaoV11();todosTipos=[];todosFuncionarios=[];todosDocumentos=[];return;}
@@ -5281,7 +5329,7 @@ async function carregarDocsTudo(){
   if(PERM.docs||PERM.rhPessoal)carregarTreinamentos(); // v61: turmas de treinamento (lista de presença)
 }
 async function carregarDocumentos(){
-  const{data,error}=await sb.from('documentos').select('*').order('data_validade',{ascending:true,nullsFirst:false});
+  const{data,error}=await lerTudoSB(()=>sb.from('documentos').select('*').order('data_validade',{ascending:true,nullsFirst:false}).order('id'));
   if(!error)todosDocumentos=data||[];
   atualizarBadgeDocs();
 }
@@ -5302,7 +5350,7 @@ async function carregarEmpresas(){
   renderEmpresas();
 }
 async function carregarClientes(){
-  const{data,error}=await sb.from('clientes').select('*').order('codigo',{ascending:true,nullsFirst:false}).order('nome');
+  const{data,error}=await lerTudoSB(()=>sb.from('clientes').select('*').order('codigo',{ascending:true,nullsFirst:false}).order('nome').order('id'));
   if(error&&/codigo|ativo/.test(error.message||'')){avisarMigracao();const r=await sb.from('clientes').select('*').order('nome');todosClientes=r.data||[];return;}
   todosClientes=data||[];
 }
@@ -5338,8 +5386,15 @@ async function carregarCards(){
   if(error){console.error(error);todosCards=[];return;}
   todosCards=data||[];
 }
+// v131: as abertas todas; as concluídas do começo do ano passado para cá. O histórico mais antigo de um cliente ou
+// proposta vem ao abrir a ficha (garantirHistAtiv); "ver todas as concluídas" nas Tarefas traz o resto
+let ativCompletas=false,ativTudoProm=null,ativHist={};
 async function carregarAtividades(){
-  const{data,error}=await sb.from('atividades').select('*').order('data_prevista',{ascending:true,nullsFirst:false});
+  const corte=corteHistorico();
+  const{data,error}=await lerTudoSB(()=>{let q=sb.from('atividades').select('*');
+    if(!ativCompletas)q=q.or(`concluida.eq.false,concluida_em.gte.${corte},and(concluida_em.is.null,criado_em.gte.${corte})`);
+    return q.order('data_prevista',{ascending:true,nullsFirst:false}).order('id');});
+  ativHist={};
   if(error){todasAtividades=[];if(/atividades/.test(error.message||''))avisarMigracao();return;}
   todasAtividades=data||[];
   const pend=todasAtividades.filter(a=>!a.concluida&&a.data_prevista&&new Date(a.data_prevista)<fimDoDia()).length;
@@ -5428,7 +5483,7 @@ function abrirTab(tab){
   if(PERM.isoConsultor)tab='gestao';
   if(tab==='funil'&&!PERM.funilVer)tab='painel';
   if(!PERM.comercialVer&&['painel','funil','clientes','projetos','fornecedores','inventario','atividades','empresas'].includes(tab))tab='documentos';
-  tabAtual=tab;document.body.classList.toggle('tela-larga',tab==='funil');medirTopoFixo();
+  tabAtual=tab;limLista={};document.body.classList.toggle('tela-larga',tab==='funil');medirTopoFixo();
   // v34: grupo RH (RH + Benefícios + Currículos) com a mesma barra de subabas
   const grupoRH=['rh','beneficios','curriculos'].includes(tab);
   $('rh-subabas').style.display=grupoRH?'':'none';
@@ -5567,6 +5622,7 @@ function renderGanhosCustos(){
   const sel=$('gxc-ano'),anoAtual=new Date().getFullYear();
   if(!sel.options.length){preencherSelect(sel,[anoAtual+1,anoAtual,anoAtual-1,anoAtual-2].map(a=>[String(a),String(a)]));sel.value=String(anoAtual);}
   const ano=sel.value,F=gxcFontes();
+  if(F.saidas&&!saidasCompletas&&ano<corteHistorico().slice(0,4)&&PERM.financeiro)garantirSaidasCompletas().then(()=>{if(tabAtual==='painel')renderGanhosCustos();}); // v131
   $('gxc-fontes').innerHTML='<span>Somar:</span>'+GXC_FONTES.map(([k,t])=>`<label><input type="checkbox" data-gxc="${k}" ${F[k]?'checked':''}> ${esc(t)}</label>`).join('');
   $('gxc-fontes').querySelectorAll('[data-gxc]').forEach(cb=>cb.onchange=()=>{const f=gxcFontes();f[cb.dataset.gxc]=cb.checked;try{localStorage.setItem('bvek_gxc_fontes',JSON.stringify(f));}catch(e){}renderGanhosCustos();});
   const meses=Array.from({length:12},(_,i)=>`${ano}-${pad2(i+1)}`);
@@ -6675,7 +6731,21 @@ function ligarAtividades(raiz,depois){
     await sb.from('atividades').delete().eq('id',b.dataset.excluirAtiv);await carregarAtividades();depois();
   });
 }
+function garantirAtividadesCompletas(){
+  if(ativCompletas&&!ativTudoProm)return Promise.resolve();
+  if(!ativTudoProm){ativCompletas=true;ativTudoProm=carregarAtividades().catch(e=>console.error(e)).finally(()=>{ativTudoProm=null;});}
+  return ativTudoProm;
+}
+function garantirHistAtiv(campo,id,depois){
+  if(ativCompletas||!id)return;const k=campo+':'+id;if(ativHist[k])return;ativHist[k]=true;
+  sb.from('atividades').select('*').eq(campo,id).then(({data,error})=>{
+    if(error||!data||ativHist[k]!==true)return;
+    const ids=new Set(todasAtividades.map(a=>a.id)),novas=data.filter(a=>!ids.has(a.id));
+    if(novas.length){todasAtividades=todasAtividades.concat(novas);depois();}
+  });
+}
 function renderAtividadesCard(){
+  garantirHistAtiv('card_id',cardEditandoId,()=>{if($('card-atividades').offsetParent)renderAtividadesCard();}); // v131
   const l=todasAtividades.filter(a=>a.card_id===cardEditandoId).sort(ordemAtiv);
   const box=$('card-atividades');
   box.innerHTML=l.length?'<div class="sub-lista">'+l.map(a=>htmlAtividade(a,false)).join('')+'</div>':'<p class="vazio">Nenhuma atividade. Registre ligações, visitas e o próximo passo deste atendimento.</p>';
@@ -6705,6 +6775,7 @@ function renderAtividades(){
   $('quadro-tarefas').style.display=quadro?'':'none';$('lista-atividades').style.display=quadro?'none':'';
   if(quadro){renderQuadroTarefas();return;}
   const f=$('ativ-filtro').value,resp=$('ativ-resp').value;
+  if(f!=='pendentes'&&!ativCompletas)garantirAtividadesCompletas().then(()=>{if(tabAtual==='atividades')renderAtividades();}); // v131
   const idsCards=new Set(filtraEmpresa(todosCards).map(c=>c.id));
   const filtroV24=v24Ok?new Set(tarefasFiltradas().map(a=>a.id)):null;
   let l=todasAtividades.filter(a=>(f==='todas'||(f==='pendentes'?!a.concluida:a.concluida))&&(!resp||temResp(a,resp))&&(empresaAtual==='todas'||!a.card_id||idsCards.has(a.card_id))&&(!filtroV24||a.tipo==='nota'||filtroV24.has(a.id)));
@@ -6716,7 +6787,7 @@ function renderAtividades(){
     l.forEach(a=>{if(!a.data_prevista)g['Sem data'].push(a);else if(new Date(a.data_prevista)<inicioDoDia())g['Atrasadas'].push(a);else if(new Date(a.data_prevista)<=fimDoDia())g['Hoje'].push(a);else g['Próximas'].push(a);});
     box.innerHTML=Object.entries(g).filter(([,v])=>v.length).map(([k,v])=>`<div class="secao">${esc(k)} (${v.length})</div><div class="sub-lista" style="background:#fff">${v.map(a=>htmlAtividade(a,true)).join('')}</div>`).join('');
   }else{
-    box.innerHTML='<div class="sub-lista" style="background:#fff">'+l.map(a=>htmlAtividade(a,true)).join('')+'</div>';
+    box.innerHTML='<div class="sub-lista" style="background:#fff">'+fatiaLista('ativ',l).map(a=>htmlAtividade(a,true)).join('')+'</div>'+htmlMaisLinhas('ativ',l.length);
   }
   ligarAtividades(box,renderAtividades);ligarCliques(box);
 }
@@ -6756,14 +6827,14 @@ function renderClientes(){
   const T=(c,r,k)=>thOrd('cli',c,r,k);
   const fv=PERM.funilVer;
   $('tabela-clientes').innerHTML=`<thead><tr>${T('codigo','Código')}${T('nome','Nome')}${T('razao','Razão social / CPF-CNPJ')}${T('situacao','Situação')}${T('empresas','Empresas')}${fv?T('aberto','Em aberto','num')+T('fechado','Fechado','num'):''}</tr></thead><tbody>`+
-    (l.length?l.map(c=>{const s=stats[c.id]||{};return`<tr class="clicavel ${c.ativo===false?'inativo':''}" data-cliente="${esc(c.id)}">
+    (l.length?fatiaLista('cli',l).map(c=>{const s=stats[c.id]||{};return`<tr class="clicavel ${c.ativo===false?'inativo':''}" data-cliente="${esc(c.id)}">
       <td>${c.codigo?`<span class="cod">${esc(c.codigo)}</span>`:'<span class="badge badge-atraso">sem código</span>'}</td>
       <td><strong>${esc(c.nome)}</strong>${c.endereco?`<div style="font-size:12px;color:var(--texto2)">${esc(c.endereco)}</div>`:''}</td>
       <td>${esc(c.razao_social||'')}${c.documento?`<div style="font-size:12px;color:var(--texto2)">${esc(c.documento)}</div>`:''}</td>
       <td><span class="badge ${c.situacao==='Cliente'?'badge-ok':'badge-cinza'}">${esc(c.situacao||'Prospect')}</span>${c.ativo===false?' <span class="badge badge-cinza">inativo</span>':''}</td>
       <td>${esc(c.empresas_atendidas||'')}</td>
       ${fv?`<td class="num">${s.ab?`${s.ab} · ${esc(curtoV(s.vab))}`:''}</td>
-      <td class="num">${s.fe?`${s.fe} · ${esc(curtoV(s.vfe))}`:''}</td>`:''}</tr>`;}).join(''):`<tr><td colspan="${fv?7:5}" class="vazio">Nenhum cliente encontrado.</td></tr>`)+'</tbody>';
+      <td class="num">${s.fe?`${s.fe} · ${esc(curtoV(s.vfe))}`:''}</td>`:''}</tr>`;}).join('')+htmlMaisLinhas('cli',l.length,fv?7:5):`<tr><td colspan="${fv?7:5}" class="vazio">Nenhum cliente encontrado.</td></tr>`)+'</tbody>';
   ligarCliques($('tabela-clientes'));ligarOrdenacao('tabela-clientes','cli',renderClientes);
 }
 /* v36: ordenação pelo cabeçalho (clicou = ordena; clicou de novo = inverte) */
@@ -6842,6 +6913,7 @@ async function renderDetalheCliente(c){
     if(!ns.length&&!pd.length)return'';const sm=a=>a.reduce((t,n)=>t+Number(n.valor||0),0);
     return`<div class="dica" style="margin:2px 0 0">${pd.length?`${pd.length} pedido(s) ativo(s) · `:''}faturado R$ ${esc(fmtMoeda(sm(ns)))} · recebido R$ ${esc(fmtMoeda(ns.filter(n=>n.situacao==='recebida').reduce((t,n)=>t+Number(n.valor_recebido||0),0)))}${ab.length?` · <span style="${ab.some(nfVencida)?'color:var(--vermelho)':''}">a receber R$ ${esc(fmtMoeda(ab.reduce((t,n)=>t+nfValorLiq(n),0)))}</span>`:''}</div>`;};
   $('mc-projetos').innerHTML=projs.length?'<div class="sub-lista">'+projs.map(p=>`<div class="sub-item clicavel" data-projeto="${esc(p.id)}"><div><span class="cod">${esc(p.codigo)}</span> <strong>${esc(p.nome)}</strong>${mcFin(p.id)}</div><span class="badge ${p.status==='Concluído'?'badge-ok':'badge-cinza'}">${esc(p.status)}</span></div>`).join('')+'</div>':'<p class="vazio">Nenhum contrato.</p>';
+  garantirHistAtiv('cliente_id',c.id,()=>{if($('mc-atividades').offsetParent&&clienteEditandoId===c.id)renderDetalheCliente(clientePorId(c.id));}); // v131
   const ativs=todasAtividades.filter(a=>a.cliente_id===c.id).sort(ordemAtiv);
   $('mc-atividades').innerHTML=ativs.length?'<div class="sub-lista">'+ativs.map(a=>htmlAtividade(a,false)).join('')+'</div>':'<p class="vazio">Nenhuma atividade.</p>';
   ligarAtividades($('mc-atividades'),()=>renderDetalheCliente(clientePorId(c.id)));
@@ -6947,12 +7019,12 @@ function renderProjetos(){
   let grAnt=null;
   const T=(c,r)=>thOrd('proj',c,r);
   $('tabela-projetos').innerHTML=`<thead><tr>${T('codigo','Código')}${T('cliente','Cliente')}${T('nome','Contrato')}${T('empresa','Empresa')}${T('ano','Ano')}${T('status','Status')}${T('pasta','Pasta na rede')}</tr></thead><tbody>`+
-    (l.length?l.map(p=>{const c=clientePorId(p.cliente_id),e=empresaPorId(p.empresa_id),g=grupo(p);
+    (l.length?fatiaLista('proj',l).map(p=>{const c=clientePorId(p.cliente_id),e=empresaPorId(p.empresa_id),g=grupo(p);
       const cab=g!==null&&g!==grAnt?`<tr class="grupo-linha"><td colspan="7"><strong>${esc(g)}</strong> <span class="dica">${l.filter(x=>grupo(x)===g).length} projeto(s)</span></td></tr>`:'';grAnt=g;
       return cab+`<tr class="clicavel" data-projeto="${esc(p.id)}">
       <td><span class="cod">${esc(p.codigo)}</span></td><td>${c?esc(c.nome):''}</td><td><strong>${esc(p.nome)}</strong>${p.local?`<div style="font-size:12px;color:var(--texto2)">${esc(p.local)}</div>`:''}</td>
       <td>${e?esc(e.sigla):''}</td><td>${esc(p.ano||'')}</td><td><span class="badge ${p.status==='Concluído'?'badge-ok':p.status==='Em andamento'?'badge-hoje':'badge-cinza'}">${esc(p.status)}</span></td>
-      <td style="font-size:12px;color:var(--texto2)">${esc(p.pasta_rede||'')}</td></tr>`;}).join(''):'<tr><td colspan="7" class="vazio">Nenhum contrato.</td></tr>')+'</tbody>';
+      <td style="font-size:12px;color:var(--texto2)">${esc(p.pasta_rede||'')}</td></tr>`;}).join('')+htmlMaisLinhas('proj',l.length,7):'<tr><td colspan="7" class="vazio">Nenhum contrato.</td></tr>')+'</tbody>';
   ligarCliques($('tabela-projetos'));ligarOrdenacao('tabela-projetos','proj',renderProjetos);
 }
 function abrirModalProjeto(id=null,cardId=null,clienteId=null){
@@ -7158,13 +7230,13 @@ function renderDocumentos(){
   l.sort((a,b)=>a.s.ord-b.s.ord||String(a.d.data_validade||'9999').localeCompare(String(b.d.data_validade||'9999')));
   $('doc-contagem').textContent=`${l.length} documento(s)`;
   $('tabela-docs').innerHTML=`<thead><tr><th>Situação</th><th>Documento</th><th>De</th><th>Válido até</th><th>Nº</th><th>Responsável</th><th>Arquivo</th></tr></thead><tbody>`+
-    (l.length?l.map(({d,s})=>`<tr class="clicavel ${s.k==='vencido'?'doc-vencido':''}" data-doc="${esc(d.id)}">
+    (l.length?fatiaLista('doc',l).map(({d,s})=>`<tr class="clicavel ${s.k==='vencido'?'doc-vencido':''}" data-doc="${esc(d.id)}">
       <td><span class="badge ${s.cls}" style="white-space:nowrap">${esc(s.txt)}</span></td>
       <td><strong>${esc(nomeDoc(d))}</strong>${d.orgao?`<div style="font-size:12px;color:var(--texto2)">${esc(d.orgao)}</div>`:''}</td>
       <td>${esc(titularDoc(d))}${d.funcionario_id&&empresaPorId(d.empresa_id)?`<div style="font-size:12px;color:var(--texto2)">${esc(empresaPorId(d.empresa_id).sigla||'')}</div>`:''}</td>
       <td style="white-space:nowrap">${d.data_validade?esc(fmtData(d.data_validade)):'—'}${d.data_validade&&s.k!=='vencido'&&sit==='vigente'?`<div style="font-size:11px;color:var(--texto2)">aviso ${esc(d.dias_aviso)} dias antes</div>`:''}</td>
       <td>${esc(d.numero||'')}</td><td>${esc(d.responsavel||'')}</td>
-      <td style="white-space:nowrap">${d.arquivo?`<a href="#" onclick="abrirArquivoDoc('${esc(d.arquivo)}');event.stopPropagation();return false">abrir</a>`:''}${(()=>{const x=spDoDocumento(d);return x?`${d.arquivo?' · ':''}<a href="${esc(x.url||'#')}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Mesmo arquivo, na pasta do funcionário no SharePoint">SharePoint</a>`:'';})()}</td></tr>`).join(''):
+      <td style="white-space:nowrap">${d.arquivo?`<a href="#" onclick="abrirArquivoDoc('${esc(d.arquivo)}');event.stopPropagation();return false">abrir</a>`:''}${(()=>{const x=spDoDocumento(d);return x?`${d.arquivo?' · ':''}<a href="${esc(x.url||'#')}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Mesmo arquivo, na pasta do funcionário no SharePoint">SharePoint</a>`:'';})()}</td></tr>`).join('')+htmlMaisLinhas('doc',l.length,7):
       `<tr><td colspan="7" class="vazio">${todosDocumentos.length?'Nenhum documento com estes filtros.':'Nenhum documento cadastrado ainda.'}</td></tr>`)+'</tbody>';
   ligarCliques($('tabela-docs'));
   // v51: arquivos das pastas dos funcionários no SharePoint (espelho, sem duplicar)
@@ -7690,6 +7762,7 @@ async function alternarTipo(id){
 /* pop-up de avisos ao entrar (uma vez por dia por usuário, até clicar em "Ciente") */
 function chaveAvisos(){return'bvek_avisos_'+(usuario?usuario.id:'')+'_'+hojeISO();}
 function mostrarAvisosDoDia(){
+  if(!fase2Pronta&&fase2){fase2.then(()=>mostrarAvisosDoDia());return;} // v131: espera a 2ª etapa (denúncias, mensalidades…)
   try{if(localStorage.getItem(chaveAvisos()))return;}catch(e){}
   const docs=PERM.estagiario?[]:filtraEmpresaDocs(todosDocumentos.filter(d=>(d.situacao||'vigente')==='vigente')).map(d=>({d,s:statusDoc(d)})).filter(x=>x.s.k==='vencido'||x.s.k==='aviso').sort((a,b)=>a.s.n-b.s.n);
   const cobr=PERM.funil?cobrancasDoDia():[];
@@ -7740,7 +7813,7 @@ async function carregarBeneficiosTudo(){
   if(!PERM.rh||!v11Ok)return;
   const[t,b,c]=await Promise.all([
     sb.from('tipos_beneficio').select('*').order('ordem').order('nome'),
-    sb.from('funcionario_beneficios').select('*'),
+    lerTudoSB(()=>sb.from('funcionario_beneficios').select('*').order('id')),
     sb.from('competencias_beneficios').select('*').order('competencia',{ascending:false}),
   ]);
   const erro=t.error||b.error||c.error;
@@ -11081,7 +11154,7 @@ function resumoRegistros(d){const r=d.registros||[],a=r.filter(x=>x.audio).lengt
 let todosDocsSP=[],spSync=null,v51SPOk=true,spSincronizando=false,spLigarId=null,spTentouEm=0;
 async function carregarDocsSP(){
   if(!(PERM.rhPessoal||PERM.docs))return;
-  const[a,b]=await Promise.all([sb.from('documentos_sharepoint').select('*').eq('situacao','ativo').order('nome'),sb.from('sharepoint_sync').select('*').eq('id','colaboradores').maybeSingle()]);
+  const[a,b]=await Promise.all([lerTudoSB(()=>sb.from('documentos_sharepoint').select('*').eq('situacao','ativo').order('nome').order('id')),sb.from('sharepoint_sync').select('*').eq('id','colaboradores').maybeSingle()]);
   if(a.error){if(faltaV51(a.error))v51SPOk=false;else console.warn(a.error);todosDocsSP=[];return;}
   v51SPOk=true;todosDocsSP=a.data||[];spSync=b.data||null;
 }
@@ -11220,10 +11293,10 @@ async function carregarRH(){
   const r=await Promise.all([
     sb.from('funcionario_rh').select('*'),
     sb.from('emprestimos').select('*').order('data',{ascending:false}),
-    sb.from('emprestimo_descontos').select('*'),
-    sb.from('adiantamentos').select('*'),
-    sb.from('contracheques').select('*'),
-    sb.from('uniforme_entregas').select('*').order('data',{ascending:false}),
+    lerTudoSB(()=>sb.from('emprestimo_descontos').select('*').order('id')),
+    lerTudoSB(()=>sb.from('adiantamentos').select('*').order('id')),
+    lerTudoSB(()=>sb.from('contracheques').select('*').order('id')),
+    lerTudoSB(()=>sb.from('uniforme_entregas').select('*').order('data',{ascending:false}).order('id')),
     sb.from('envios_contabilidade').select('*').order('enviado_em',{ascending:false}).limit(300),
     sb.from('rh_config').select('*'),
   ]);
@@ -12762,7 +12835,7 @@ function avaliacaoAtual(cvId){return todasAvaliacoes.filter(a=>a.curriculo_id===
 const linkVencido=a=>a&&!a.respondido_em&&(Date.now()-new Date(a.criado_em).getTime())>30*86400000;
 async function carregarCurriculos(){
   if(!PERM.curriculos||!v11Ok)return;
-  const[c,a]=await Promise.all([sb.from('curriculos').select('*').order('atualizado_em',{ascending:false}),sb.from('avaliacoes_perfil').select('*').order('criado_em',{ascending:false})]);
+  const[c,a]=await Promise.all([lerTudoSB(()=>sb.from('curriculos').select('*').order('atualizado_em',{ascending:false}).order('id')),lerTudoSB(()=>sb.from('avaliacoes_perfil').select('*').order('criado_em',{ascending:false}).order('id'))]);
   const e=c.error||a.error;
   if(e){if(/curriculos|avaliacoes_perfil|does not exist|schema cache/i.test(e.message||''))avisarMigracaoV14();else console.error(e);return;}
   todosCurriculos=c.data||[];todasAvaliacoes=a.data||[];
@@ -12807,12 +12880,12 @@ function renderCurriculos(){
   $('cv-contagem').textContent=`${l.length} currículo(s)`;
   const zap=t=>{const d=String(t||'').replace(/\D/g,'');return d.length>=10?`<a href="https://wa.me/55${esc(d)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Abrir no WhatsApp">${esc(fmtTel(t))}</a>`:esc(t||'');};
   $('tabela-cv').innerHTML='<thead><tr><th>Nome</th><th>Vínculo</th><th>Cidade</th><th>Contato</th><th>Situação</th><th>Técnica</th><th>Comport.</th><th>Chamar de novo</th><th>Triagem / entrevista</th><th>Perfil</th></tr></thead><tbody>'+
-    (l.length?l.map(c=>`<tr class="clicavel" data-cv="${esc(c.id)}"><td><strong>${esc(c.nome)}</strong>${c.funcao?`<div style="font-size:12px;color:var(--texto2)">${esc(c.funcao)}</div>`:''}</td>
+    (l.length?fatiaLista('cv',l).map(c=>`<tr class="clicavel" data-cv="${esc(c.id)}"><td><strong>${esc(c.nome)}</strong>${c.funcao?`<div style="font-size:12px;color:var(--texto2)">${esc(c.funcao)}</div>`:''}</td>
       <td>${esc(CV_VINC_LABEL[c.vinculo]||'—')}</td><td>${esc(c.cidade||'')}</td><td style="white-space:nowrap">${zap(c.telefone)}</td>
       <td><span class="badge ${CV_SIT_CLS[c.situacao]||'badge-cinza'}">${esc(CV_SIT_LABEL[c.situacao]||c.situacao)}</span></td>
       <td>${estrelas(c.nota_tecnica)}</td><td>${estrelas(c.nota_comportamental)}</td>
       <td>${c.chamar_novamente?`<span class="badge ${c.chamar_novamente==='nao'?'badge-atraso':c.chamar_novamente==='talvez'?'badge-cinza':'badge-ok'}">${esc(CV_CHAMAR_LABEL[c.chamar_novamente]||'')}</span>`:'—'}</td>
-      <td>${badgeTriagem(c.id)}${badgeEntrevista(c.id)?'<br>'+badgeEntrevista(c.id):''}</td><td>${badgePerfil(c.id)}</td></tr>`).join('')
+      <td>${badgeTriagem(c.id)}${badgeEntrevista(c.id)?'<br>'+badgeEntrevista(c.id):''}</td><td>${badgePerfil(c.id)}</td></tr>`).join('')+htmlMaisLinhas('cv',l.length,10)
     :'<tr><td colspan="10" class="vazio">Nenhum currículo nesta lista.</td></tr>')+'</tbody>';
   $('tabela-cv').querySelectorAll('[data-cv]').forEach(tr=>tr.onclick=()=>abrirCurriculo(tr.dataset.cv));
 }
@@ -15059,11 +15132,28 @@ function avisarMigracaoV21(){
 }
 async function carregarSaidas(){
   if(!PERM.financeiro)return;
-  const[c,s]=await Promise.all([sb.from('cartoes').select('*').order('nome'),sb.from('saidas').select('*').order('data',{ascending:false})]);
+  // v131: do começo do ano passado para cá (+ as sem justificativa e as de fatura desse período); todas quando alguém pede
+  const corte=corteHistorico();
+  const[c,s]=await Promise.all([sb.from('cartoes').select('*').order('nome'),lerTudoSB(()=>{let q=sb.from('saidas').select('*');
+    if(!saidasCompletas)q=q.or(`data.gte.${corte},fatura.gte.${corte},situacao.eq.pendente`);
+    return q.order('data',{ascending:false}).order('id');})]);
   const erro=c.error||s.error;
   if(erro){if(/cartoes|saidas/.test(erro.message||''))avisarMigracaoV21();else console.error(erro);todosCartoes=[];todasSaidas=[];return;}
   v21Ok=true;todosCartoes=c.data||[];todasSaidas=s.data||[];atualizarBadgeFin();
 }
+// v131: traz também as saídas mais antigas (uma vez só; depois vale para todo o resto da sessão)
+let saidasCompletas=false,saidasTudoProm=null;
+function garantirSaidasCompletas(){
+  if(saidasCompletas&&!saidasTudoProm)return Promise.resolve();
+  if(!saidasTudoProm){saidasCompletas=true;saidasTudoProm=carregarSaidas().catch(e=>console.error(e)).finally(()=>{saidasTudoProm=null;});}
+  return saidasTudoProm;
+}
+function avisoHistSaidas(){
+  if(saidasCompletas&&!saidasTudoProm)return'';
+  if(saidasTudoProm)return'<div class="dica" style="margin:0 0 8px">Carregando as saídas mais antigas…</div>';
+  return`<div class="dica" style="margin:0 0 8px">Para abrir mais rápido, aqui estão as saídas desde ${esc(fmtData(corteHistorico()))}. <button type="button" class="btn-link" onclick="carregarSaidasAntigas()">Carregar as mais antigas</button></div>`;
+}
+function carregarSaidasAntigas(){const p=garantirSaidasCompletas();if($('tabela-saidas').offsetParent)renderSaidas();p.then(()=>{if($('tabela-saidas').offsetParent)renderSaidas();});}
 function cartaoPorId(id){return todosCartoes.find(c=>c.id===id);}
 function rotuloCartao(c){return c?`${c.nome}${c.final?' · final '+c.final:''}`:'';}
 function meusCartoes(){return PERM.saidasTodas?todosCartoes.filter(c=>c.ativo!==false):todosCartoes.filter(c=>c.usuario_id===(usuario&&usuario.id)&&c.ativo!==false);}
@@ -15111,6 +15201,7 @@ function renderSaidas(){
   // filtros dependentes dos dados
   const sc=$('sd-cartao'),vc=sc.value;preencherSelect(sc,[['cartoes','Todos os cartões'],...meusCartoes().map(c=>[c.id,rotuloCartao(c)]),['sem','Pix / boleto / dinheiro']],'Todas as saídas');sc.value=vc;
   const sg=$('sd-categoria'),vg=sg.value;preencherSelect(sg,CATEGORIAS_SAIDA.map(c=>[c,c]),'Todas as categorias');sg.value=vg;
+  {const m=$('sd-mes').value;if(!saidasCompletas&&(!m||m<corteHistorico().slice(0,7))){carregarSaidasAntigas();return;}} // v131
   const lista=saidasFiltradas().sort((a,b)=>String(b.data).localeCompare(String(a.data)));
   const tot=lista.reduce((s,x)=>s+Number(x.valor||0),0),pend=lista.filter(s=>s.situacao==='pendente'),totPend=pend.reduce((s,x)=>s+Number(x.valor||0),0);
   const semNota=lista.filter(s=>coberturaNotas(s).status==='sem'&&Number(s.valor)>0).length,notaParcial=lista.filter(s=>['parcial','valor'].includes(coberturaNotas(s).status)&&Number(s.valor)>0).length; // v129
@@ -15146,8 +15237,9 @@ function renderSaidas(){
         ${PERM.saidasTodas?`<button class="btn-link" data-sd-achar="${esc(s.id)}">Foi no cartão: achar na fatura</button>`:''}${pode?`<button class="btn-link" data-sd-pix="${esc(s.id)}">Foi Pix</button>`:''}${!PERM.saidasTodas?' <span class="dica" style="margin:0">(se foi no cartão, avise o financeiro)</span>':''}</td></tr>`:''}`;
   };
   $('tabela-saidas').innerHTML=`<thead><tr><th>Data</th><th>Cartão / forma</th><th>Descrição</th><th class="num">Valor</th><th>Categoria</th><th>Cliente / contrato</th><th>Nota</th><th>Situação</th><th>${PERM.saidasTodas&&lista.some(s=>s.situacao==='justificada')?'<button class="btn-sec" onclick="conferirSaidasVisiveis()">✔️ Conferir justificadas</button>':''}</th></tr></thead>
-    <tbody>${lista.length?lista.map(linha).join(''):`<tr><td colspan="9" class="vazio">Nenhuma saída com esses filtros.${PERM.saidasTodas&&!todosCartoes.length?' Comece cadastrando os cartões em Cartões.':''}</td></tr>`}</tbody>
+    <tbody>${lista.length?fatiaLista('sd',lista).map(linha).join('')+htmlMaisLinhas('sd',lista.length,9):`<tr><td colspan="9" class="vazio">Nenhuma saída com esses filtros.${PERM.saidasTodas&&!todosCartoes.length?' Comece cadastrando os cartões em Cartões.':''}</td></tr>`}</tbody>
     ${lista.length?`<tfoot><tr><td colspan="3"><strong>Total (${lista.length})</strong></td><td class="num"><strong>R$ ${esc(fmtMoeda(tot))}</strong></td><td colspan="5"></td></tr></tfoot>`:''}`;
+  $('sd-info').insertAdjacentHTML('beforeend',avisoHistSaidas()); // v131
   const t=$('tabela-saidas');
   t.querySelectorAll('[data-sd-ed]').forEach(b=>b.onclick=()=>abrirSaida(b.dataset.sdEd));
   t.querySelectorAll('[data-sd-conf]').forEach(b=>b.onclick=()=>conferirSaidas([b.dataset.sdConf]));
@@ -15485,6 +15577,7 @@ function limparFormCartao(){
   $('ct-limpar').style.display='none';
 }
 function renderCartoes(){
+  if(!saidasCompletas)garantirSaidasCompletas().then(()=>{if($('ct-tabela').offsetParent)renderCartoes();}); // v131: contagem de todos os lançamentos
   const uso={};todasSaidas.forEach(s=>{if(s.cartao_id)uso[s.cartao_id]=(uso[s.cartao_id]||0)+1;});
   $('ct-tabela').innerHTML='<thead><tr><th>Cartão</th><th>Final</th><th>Dono (vê e justifica)</th><th class="num">Lançamentos</th><th></th></tr></thead><tbody>'+
     (todosCartoes.length?todosCartoes.map(c=>{const p=todosPerfis.find(x=>x.id===c.usuario_id);return`<tr class="${c.ativo===false?'inativo':''}"><td><strong>${esc(c.nome)}</strong><div class="dica" style="margin:0">${esc(c.banco||'')}</div></td><td>${esc(c.final||'—')}</td><td>${esc(p?(p.nome||p.email):(c.titular||'—'))}</td><td class="num">${uso[c.id]||0}</td>
@@ -15735,6 +15828,7 @@ function lerFaturaItauNova(txt,faturaISO){
 function abrirImportacao(){
   if(!PERM.saidasTodas)return;if(!v21Ok){avisarMigracaoV21();alert('Rode antes a migração v21 no Supabase.');return;}
   if(!todosCartoes.length){alert('Cadastre antes os cartões (botão Cartões), com o final de 4 números de cada um.');abrirCartoes();return;}
+  garantirSaidasCompletas(); // v131
   importacao=null;$('im-arquivo').value='';$('im-previa').innerHTML='';$('im-resumo').innerHTML='';$('im-aplicar').disabled=true;
   $('im-fatura').value=$('sd-mes').value||hojeISO().slice(0,7);
   preencherSelect($('im-cartao'),todosCartoes.filter(c=>c.ativo!==false).map(c=>[c.id,rotuloCartao(c)]),'Detectar pelo final do cartão');
@@ -15742,6 +15836,7 @@ function abrirImportacao(){
 }
 async function lerArquivoImportacao(){
   const f=$('im-arquivo').files[0];if(!f)return;
+  await garantirSaidasCompletas(); // v131: para reconhecer o que já foi importado em faturas antigas
   const fatura=($('im-fatura').value||hojeISO().slice(0,7))+'-01';
   $('im-resumo').innerHTML='Lendo o arquivo…';
   let r;
@@ -15914,7 +16009,7 @@ function avisarMigracaoV22(){
 }
 async function carregarFornecedores(){
   if(!PERM.comercialVer)return;
-  const[f,m,p]=await Promise.all([sb.from('fornecedores').select('*').order('nome'),sb.from('materiais').select('*').order('nome'),sb.from('precos_fornecedor').select('*').order('data',{ascending:false})]);
+  const[f,m,p]=await Promise.all([lerTudoSB(()=>sb.from('fornecedores').select('*').order('nome').order('id')),lerTudoSB(()=>sb.from('materiais').select('*').order('nome').order('id')),lerTudoSB(()=>sb.from('precos_fornecedor').select('*').order('data',{ascending:false}).order('id'))]);
   const erro=f.error||m.error||p.error;
   if(erro){if(/fornecedores|materiais|precos_fornecedor/.test(erro.message||''))avisarMigracaoV22();else console.error(erro);todosFornecedores=[];todosMateriais=[];todosPrecos=[];return;}
   v22Ok=true;todosFornecedores=f.data||[];todosMateriais=m.data||[];todosPrecos=p.data||[];
@@ -15976,19 +16071,19 @@ function renderListaFornecedores(){
   const q=norm($('fo-busca').value),cat=$('fo-cat').value,inat=$('fo-inativos').checked;
   const nPrecos={},ultData={};todosPrecos.forEach(p=>{if(!p.fornecedor_id)return;nPrecos[p.fornecedor_id]=(nPrecos[p.fornecedor_id]||0)+1;if(!ultData[p.fornecedor_id]||p.data>ultData[p.fornecedor_id])ultData[p.fornecedor_id]=p.data;});
   const lista=todosFornecedores.filter(f=>(inat||f.ativo!==false)&&(!cat||(f.categorias||[]).includes(cat))&&(!q||norm([f.nome,f.razao_social,f.cnpj,f.contato,f.cidade,(f.categorias||[]).join(' '),f.observacoes].join(' ')).includes(q)));
-  $('tabela-fornecedores').innerHTML=`<thead><tr><th>Fornecedor</th><th>Categorias</th><th>Contato</th><th>Avaliação</th><th class="num">Preços</th><th>Último preço</th></tr></thead><tbody>${lista.length?lista.map(f=>{
+  $('tabela-fornecedores').innerHTML=`<thead><tr><th>Fornecedor</th><th>Categorias</th><th>Contato</th><th>Avaliação</th><th class="num">Preços</th><th>Último preço</th></tr></thead><tbody>${lista.length?fatiaLista('fo',lista).map(f=>{
     const wa=linkWhats(f.whatsapp||f.telefone);
     return`<tr class="clicavel ${f.ativo===false?'inativo':''}" data-fo="${esc(f.id)}" style="cursor:pointer"><td><strong>${esc(f.nome)}</strong>${f.cidade?`<div class="dica" style="margin:0">${esc(f.cidade)}</div>`:''}</td>
       <td style="white-space:normal;max-width:340px">${(f.categorias||[]).map(c=>`<span class="badge badge-cinza" style="margin:1px">${esc(c)}</span>`).join(' ')||'—'}</td>
       <td style="font-size:12px">${esc(f.contato||'')}${f.telefone||f.whatsapp?`<div>${esc(fmtTel(String(f.whatsapp||f.telefone).replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'')))}${wa?` <a href="${esc(wa)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Abrir no WhatsApp">WhatsApp</a>`:''}</div>`:''}</td>
-      <td class="estrelas">${f.avaliacao?'★'.repeat(f.avaliacao)+'☆'.repeat(5-f.avaliacao):'—'}</td><td class="num">${nPrecos[f.id]||0}</td><td>${ultData[f.id]?esc(fmtData(ultData[f.id])):'—'}</td></tr>`;}).join('')
+      <td class="estrelas">${f.avaliacao?'★'.repeat(f.avaliacao)+'☆'.repeat(5-f.avaliacao):'—'}</td><td class="num">${nPrecos[f.id]||0}</td><td>${ultData[f.id]?esc(fmtData(ultData[f.id])):'—'}</td></tr>`;}).join('')+htmlMaisLinhas('fo',lista.length,6)
     :`<tr><td colspan="6" class="vazio">Nenhum fornecedor${q||cat?' com esses filtros':' cadastrado ainda'}.</td></tr>`}</tbody>`;
   $('tabela-fornecedores').querySelectorAll('[data-fo]').forEach(tr=>tr.onclick=()=>abrirFornecedor(tr.dataset.fo));
 }
 function renderListaMateriais(){
   const q=norm($('mt-busca').value),cat=$('mt-cat').value;
   const lista=todosMateriais.filter(m=>m.ativo!==false&&(!cat||m.categoria===cat)&&(!q||norm([m.nome,m.categoria,m.observacoes].join(' ')).includes(q)));
-  $('tabela-materiais').innerHTML=`<thead><tr><th>Material / serviço</th><th>Categoria</th><th>Un.</th><th class="num" title="Mediana dos últimos 12 meses: é o valor usado na composição de preço">Preço de referência</th><th class="num" title="Menor e maior preço dos últimos 12 meses">Faixa</th><th class="num">Média</th><th class="num">Último preço</th><th class="num" title="Preços na base · fornecedores diferentes · compras reais">Base</th><th>Confiabilidade</th></tr></thead><tbody>${lista.length?lista.map(m=>{
+  $('tabela-materiais').innerHTML=`<thead><tr><th>Material / serviço</th><th>Categoria</th><th>Un.</th><th class="num" title="Mediana dos últimos 12 meses: é o valor usado na composição de preço">Preço de referência</th><th class="num" title="Menor e maior preço dos últimos 12 meses">Faixa</th><th class="num">Média</th><th class="num">Último preço</th><th class="num" title="Preços na base · fornecedores diferentes · compras reais">Base</th><th>Confiabilidade</th></tr></thead><tbody>${lista.length?fatiaLista('mt',lista).map(m=>{
     const e=estatPreco(m.id),fm=e&&fornecedorPorId(e.menor.fornecedor_id),fu=e&&fornecedorPorId(e.ultimo.fornecedor_id);
     return`<tr data-mt="${esc(m.id)}" style="cursor:pointer"><td><strong>${esc(m.nome)}</strong></td><td style="font-size:12px">${esc(m.categoria||'—')}</td><td>${esc(m.unidade||'')}</td>
       <td class="num"><strong>${e?esc(fmtPreco(e.ref)):'—'}</strong>${e&&!e.doze?'<div class="dica" style="margin:0">mais de 12 meses</div>':''}</td>
@@ -15996,7 +16091,7 @@ function renderListaMateriais(){
       <td class="num">${e?esc(fmtPreco(e.media)):'—'}</td>
       <td class="num">${e?`${esc(fmtPreco(e.ultimo.preco))}<div class="dica" style="margin:0">${esc(fmtData(e.ultimo.data))}${fu?' · '+esc(fu.nome):''}</div>`:'—'}</td>
       <td class="num" style="font-size:12px">${e?`${e.n} preço(s)<div class="dica" style="margin:0">${e.fontes} fornec.${e.compras?' · '+e.compras+' compra(s)':''}</div>`:'0'}</td>
-      <td>${e?seloConf(e):'<span class="badge badge-cinza">sem preço</span>'}</td></tr>`;}).join('')
+      <td>${e?seloConf(e):'<span class="badge badge-cinza">sem preço</span>'}</td></tr>`;}).join('')+htmlMaisLinhas('mt',lista.length,9)
     :`<tr><td colspan="9" class="vazio">Nenhum material${q||cat?' com esses filtros':' cadastrado ainda'}. Clique em <em>+ Registrar preço</em> para começar.</td></tr>`}</tbody>`;
   $('tabela-materiais').querySelectorAll('[data-mt]').forEach(tr=>tr.onclick=()=>abrirMaterial(tr.dataset.mt));
 }
@@ -17602,6 +17697,7 @@ function htmlTarefa(a){
     </div></div>`;
 }
 function renderQuadroTarefas(){
+  if($('tf-feitas').checked&&!ativCompletas)garantirAtividadesCompletas().then(()=>{if(tabAtual==='atividades')renderAtividades();}); // v131
   const todas=tarefasFiltradas(),verTudo=$('tf-feitas').checked,corte=somarDias(hojeISO(),-14);
   $('quadro-tarefas').innerHTML=`<div class="funil">${STATUS_TAREFA.map(([st,rot,bg,cor])=>{
     let l=todas.filter(a=>(a.status||(a.concluida?'feito':'a_fazer'))===st).sort(ordemTarefa);
@@ -17767,7 +17863,7 @@ function ajustarEstadoInv(valor){
 }
 async function carregarInventario(){
   if(!PERM.comercialVer)return;
-  const[a,b]=await Promise.all([sb.from('inventario_itens').select('*').order('nome'),sb.from('inventario_os').select('card_id,item_id,quantidade')]);
+  const[a,b]=await Promise.all([lerTudoSB(()=>sb.from('inventario_itens').select('*').order('nome').order('id')),sb.from('inventario_os').select('card_id,item_id,quantidade')]);
   const e=a.error||b.error;
   if(e){if(/inventario|schema cache|does not exist/i.test(e.message||''))v30InvOk=false;else console.error(e);todoInventario=[];todoInvOS=[];return;}
   v30InvOk=true;todoInventario=a.data||[];todoInvOS=b.data||[];atualizarListasInventario();
@@ -17823,8 +17919,8 @@ function renderInventario(){
     .map(([r,v,s])=>`<div class="kpi"><div class="rot">${esc(r)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
   invSel.forEach(id=>{if(!todoInventario.some(i=>i.id===id))invSel.delete(id);});
   const vis=colunasInvVisiveis(),ck=PERM.invEditar,todosSel=l.length&&l.every(i=>invSel.has(i.id));
-  $('tabela-inventario').innerHTML=`<thead><tr>${ck?`<th class="inv-ck"><input type="checkbox" id="inv-ck-todos" title="Selecionar todos da lista" ${todosSel?'checked':''}></th>`:''}${vis.map(c=>T(c.id,c.rot,c.cls,c.dica).replace('<th ',`<th draggable="true" data-col="${c.id}" `)).join('')}</tr></thead><tbody>${l.length?l.map(i=>
-    `<tr class="clicavel ${i.ativo===false?'inativo':''}" data-inv="${esc(i.id)}" style="cursor:pointer">${ck?`<td class="inv-ck"><input type="checkbox" data-inv-ck="${esc(i.id)}" ${invSel.has(i.id)?'checked':''}></td>`:''}${vis.map(c=>c.cel(i)).join('')}</tr>`).join('')
+  $('tabela-inventario').innerHTML=`<thead><tr>${ck?`<th class="inv-ck"><input type="checkbox" id="inv-ck-todos" title="Selecionar todos da lista" ${todosSel?'checked':''}></th>`:''}${vis.map(c=>T(c.id,c.rot,c.cls,c.dica).replace('<th ',`<th draggable="true" data-col="${c.id}" `)).join('')}</tr></thead><tbody>${l.length?fatiaLista('inv',l).map(i=>
+    `<tr class="clicavel ${i.ativo===false?'inativo':''}" data-inv="${esc(i.id)}" style="cursor:pointer">${ck?`<td class="inv-ck"><input type="checkbox" data-inv-ck="${esc(i.id)}" ${invSel.has(i.id)?'checked':''}></td>`:''}${vis.map(c=>c.cel(i)).join('')}</tr>`).join('')+htmlMaisLinhas('inv',l.length,vis.length+(ck?1:0))
     :`<tr><td colspan="${vis.length+(ck?1:0)}" class="vazio">${q||tp||es||ct||baixo?'Nenhum item com esses filtros.':'Nenhum item cadastrado ainda. Clique em <em>+ Novo item</em>.'}</td></tr>`}</tbody>`;
   const tab=$('tabela-inventario');
   tab.querySelectorAll('[data-inv]').forEach(tr=>tr.onclick=ev=>{if(ev.target.closest('.inv-ck'))return;abrirItemInventario(tr.dataset.inv);});
