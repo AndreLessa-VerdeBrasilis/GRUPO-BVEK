@@ -4768,7 +4768,7 @@ async function iniciarApp(){
   await carregarTudo();
   // v32: primeiro as tarefas (com som); ao fechar, os avisos do dia
   verificarMeuAniversario(()=>{if(!MODO_RH)mostrarNotificacao(mostrarAvisosDoDia);}); // v121: parabéns antes dos avisos
-  dispararParabensWhats(); // v131: a tela já foi redesenhada ao chegar a 2ª etapa
+  dispararParabensWhats(); // v134: a tela já foi redesenhada ao chegar a 2ª etapa
   ligarAtualizacaoPainel();ligarAtualizacaoInicioEst();
   // enquanto o CRM fica aberto, lembra de novo a cada hora
   setInterval(async()=>{if($('modal-notif').classList.contains('aberto'))return;await Promise.all([carregarAtividades(),carregarFinanceiro()]);mostrarNotificacao();},60*60*1000);
@@ -5235,7 +5235,7 @@ async function trocarSenha(){
 }
 
 /* ================= CARGA DE DADOS ================= */
-/* ================= v131: CRM MAIS LEVE =================
+/* ================= v134: CRM MAIS LEVE =================
    (1) tabelas grandes lidas em partes de 1000 linhas (o Supabase entrega no máximo 1000 por vez — antes o resto sumia);
    (2) a abertura vem em duas etapas: primeiro o que o Painel, as tarefas e os avisos usam; o resto logo depois, sem travar;
    (3) Saídas e tarefas concluídas: do começo do ano passado para cá (as mais antigas vêm quando alguém pede);
@@ -5320,7 +5320,7 @@ async function carregarDocsTudo(){
   const[t,f,d]=await Promise.all([
     sb.from('tipos_documento').select('*').order('ordem').order('nome'),
     lerFuncionarios(),
-    lerTudoSB(()=>sb.from('documentos').select('*').order('data_validade',{ascending:true,nullsFirst:false}).order('id')), // v131: em partes
+    lerTudoSB(()=>sb.from('documentos').select('*').order('data_validade',{ascending:true,nullsFirst:false}).order('id')), // v134: em partes
   ]);
   const erro=t.error||f.error||d.error;
   if(erro){console.error(erro);if(/tipos_documento|funcionarios|documentos/.test(erro.message||''))avisarMigracaoV11();todosTipos=[];todosFuncionarios=[];todosDocumentos=[];return;}
@@ -5386,7 +5386,7 @@ async function carregarCards(){
   if(error){console.error(error);todosCards=[];return;}
   todosCards=data||[];
 }
-// v131: as abertas todas; as concluídas do começo do ano passado para cá. O histórico mais antigo de um cliente ou
+// v134: as abertas todas; as concluídas do começo do ano passado para cá. O histórico mais antigo de um cliente ou
 // proposta vem ao abrir a ficha (garantirHistAtiv); "ver todas as concluídas" nas Tarefas traz o resto
 let ativCompletas=false,ativTudoProm=null,ativHist={};
 async function carregarAtividades(){
@@ -5622,7 +5622,7 @@ function renderGanhosCustos(){
   const sel=$('gxc-ano'),anoAtual=new Date().getFullYear();
   if(!sel.options.length){preencherSelect(sel,[anoAtual+1,anoAtual,anoAtual-1,anoAtual-2].map(a=>[String(a),String(a)]));sel.value=String(anoAtual);}
   const ano=sel.value,F=gxcFontes();
-  if(F.saidas&&!saidasCompletas&&ano<corteHistorico().slice(0,4)&&PERM.financeiro)garantirSaidasCompletas().then(()=>{if(tabAtual==='painel')renderGanhosCustos();}); // v131
+  if(F.saidas&&!saidasCompletas&&ano<corteHistorico().slice(0,4)&&PERM.financeiro)garantirSaidasCompletas().then(()=>{if(tabAtual==='painel')renderGanhosCustos();}); // v134
   $('gxc-fontes').innerHTML='<span>Somar:</span>'+GXC_FONTES.map(([k,t])=>`<label><input type="checkbox" data-gxc="${k}" ${F[k]?'checked':''}> ${esc(t)}</label>`).join('');
   $('gxc-fontes').querySelectorAll('[data-gxc]').forEach(cb=>cb.onchange=()=>{const f=gxcFontes();f[cb.dataset.gxc]=cb.checked;try{localStorage.setItem('bvek_gxc_fontes',JSON.stringify(f));}catch(e){}renderGanhosCustos();});
   const meses=Array.from({length:12},(_,i)=>`${ano}-${pad2(i+1)}`);
@@ -6745,7 +6745,7 @@ function garantirHistAtiv(campo,id,depois){
   });
 }
 function renderAtividadesCard(){
-  garantirHistAtiv('card_id',cardEditandoId,()=>{if($('card-atividades').offsetParent)renderAtividadesCard();}); // v131
+  garantirHistAtiv('card_id',cardEditandoId,()=>{if($('card-atividades').offsetParent)renderAtividadesCard();}); // v134
   const l=todasAtividades.filter(a=>a.card_id===cardEditandoId).sort(ordemAtiv);
   const box=$('card-atividades');
   box.innerHTML=l.length?'<div class="sub-lista">'+l.map(a=>htmlAtividade(a,false)).join('')+'</div>':'<p class="vazio">Nenhuma atividade. Registre ligações, visitas e o próximo passo deste atendimento.</p>';
@@ -6775,7 +6775,7 @@ function renderAtividades(){
   $('quadro-tarefas').style.display=quadro?'':'none';$('lista-atividades').style.display=quadro?'none':'';
   if(quadro){renderQuadroTarefas();return;}
   const f=$('ativ-filtro').value,resp=$('ativ-resp').value;
-  if(f!=='pendentes'&&!ativCompletas)garantirAtividadesCompletas().then(()=>{if(tabAtual==='atividades')renderAtividades();}); // v131
+  if(f!=='pendentes'&&!ativCompletas)garantirAtividadesCompletas().then(()=>{if(tabAtual==='atividades')renderAtividades();}); // v134
   const idsCards=new Set(filtraEmpresa(todosCards).map(c=>c.id));
   const filtroV24=v24Ok?new Set(tarefasFiltradas().map(a=>a.id)):null;
   let l=todasAtividades.filter(a=>(f==='todas'||(f==='pendentes'?!a.concluida:a.concluida))&&(!resp||temResp(a,resp))&&(empresaAtual==='todas'||!a.card_id||idsCards.has(a.card_id))&&(!filtroV24||a.tipo==='nota'||filtroV24.has(a.id)));
@@ -6913,7 +6913,7 @@ async function renderDetalheCliente(c){
     if(!ns.length&&!pd.length)return'';const sm=a=>a.reduce((t,n)=>t+Number(n.valor||0),0);
     return`<div class="dica" style="margin:2px 0 0">${pd.length?`${pd.length} pedido(s) ativo(s) · `:''}faturado R$ ${esc(fmtMoeda(sm(ns)))} · recebido R$ ${esc(fmtMoeda(ns.filter(n=>n.situacao==='recebida').reduce((t,n)=>t+Number(n.valor_recebido||0),0)))}${ab.length?` · <span style="${ab.some(nfVencida)?'color:var(--vermelho)':''}">a receber R$ ${esc(fmtMoeda(ab.reduce((t,n)=>t+nfValorLiq(n),0)))}</span>`:''}</div>`;};
   $('mc-projetos').innerHTML=projs.length?'<div class="sub-lista">'+projs.map(p=>`<div class="sub-item clicavel" data-projeto="${esc(p.id)}"><div><span class="cod">${esc(p.codigo)}</span> <strong>${esc(p.nome)}</strong>${mcFin(p.id)}</div><span class="badge ${p.status==='Concluído'?'badge-ok':'badge-cinza'}">${esc(p.status)}</span></div>`).join('')+'</div>':'<p class="vazio">Nenhum contrato.</p>';
-  garantirHistAtiv('cliente_id',c.id,()=>{if($('mc-atividades').offsetParent&&clienteEditandoId===c.id)renderDetalheCliente(clientePorId(c.id));}); // v131
+  garantirHistAtiv('cliente_id',c.id,()=>{if($('mc-atividades').offsetParent&&clienteEditandoId===c.id)renderDetalheCliente(clientePorId(c.id));}); // v134
   const ativs=todasAtividades.filter(a=>a.cliente_id===c.id).sort(ordemAtiv);
   $('mc-atividades').innerHTML=ativs.length?'<div class="sub-lista">'+ativs.map(a=>htmlAtividade(a,false)).join('')+'</div>':'<p class="vazio">Nenhuma atividade.</p>';
   ligarAtividades($('mc-atividades'),()=>renderDetalheCliente(clientePorId(c.id)));
@@ -7762,7 +7762,7 @@ async function alternarTipo(id){
 /* pop-up de avisos ao entrar (uma vez por dia por usuário, até clicar em "Ciente") */
 function chaveAvisos(){return'bvek_avisos_'+(usuario?usuario.id:'')+'_'+hojeISO();}
 function mostrarAvisosDoDia(){
-  if(!fase2Pronta&&fase2){fase2.then(()=>mostrarAvisosDoDia());return;} // v131: espera a 2ª etapa (denúncias, mensalidades…)
+  if(!fase2Pronta&&fase2){fase2.then(()=>mostrarAvisosDoDia());return;} // v134: espera a 2ª etapa (denúncias, mensalidades…)
   try{if(localStorage.getItem(chaveAvisos()))return;}catch(e){}
   const docs=PERM.estagiario?[]:filtraEmpresaDocs(todosDocumentos.filter(d=>(d.situacao||'vigente')==='vigente')).map(d=>({d,s:statusDoc(d)})).filter(x=>x.s.k==='vencido'||x.s.k==='aviso').sort((a,b)=>a.s.n-b.s.n);
   const cobr=PERM.funil?cobrancasDoDia():[];
@@ -15132,7 +15132,7 @@ function avisarMigracaoV21(){
 }
 async function carregarSaidas(){
   if(!PERM.financeiro)return;
-  // v131: do começo do ano passado para cá (+ as sem justificativa e as de fatura desse período); todas quando alguém pede
+  // v134: do começo do ano passado para cá (+ as sem justificativa e as de fatura desse período); todas quando alguém pede
   const corte=corteHistorico();
   const[c,s]=await Promise.all([sb.from('cartoes').select('*').order('nome'),lerTudoSB(()=>{let q=sb.from('saidas').select('*');
     if(!saidasCompletas)q=q.or(`data.gte.${corte},fatura.gte.${corte},situacao.eq.pendente`);
@@ -15141,7 +15141,7 @@ async function carregarSaidas(){
   if(erro){if(/cartoes|saidas/.test(erro.message||''))avisarMigracaoV21();else console.error(erro);todosCartoes=[];todasSaidas=[];return;}
   v21Ok=true;todosCartoes=c.data||[];todasSaidas=s.data||[];atualizarBadgeFin();
 }
-// v131: traz também as saídas mais antigas (uma vez só; depois vale para todo o resto da sessão)
+// v134: traz também as saídas mais antigas (uma vez só; depois vale para todo o resto da sessão)
 let saidasCompletas=false,saidasTudoProm=null;
 function garantirSaidasCompletas(){
   if(saidasCompletas&&!saidasTudoProm)return Promise.resolve();
@@ -15201,7 +15201,7 @@ function renderSaidas(){
   // filtros dependentes dos dados
   const sc=$('sd-cartao'),vc=sc.value;preencherSelect(sc,[['cartoes','Todos os cartões'],...meusCartoes().map(c=>[c.id,rotuloCartao(c)]),['sem','Pix / boleto / dinheiro']],'Todas as saídas');sc.value=vc;
   const sg=$('sd-categoria'),vg=sg.value;preencherSelect(sg,CATEGORIAS_SAIDA.map(c=>[c,c]),'Todas as categorias');sg.value=vg;
-  {const m=$('sd-mes').value;if(!saidasCompletas&&(!m||m<corteHistorico().slice(0,7))){carregarSaidasAntigas();return;}} // v131
+  {const m=$('sd-mes').value;if(!saidasCompletas&&(!m||m<corteHistorico().slice(0,7))){carregarSaidasAntigas();return;}} // v134
   const lista=saidasFiltradas().sort((a,b)=>String(b.data).localeCompare(String(a.data)));
   const tot=lista.reduce((s,x)=>s+Number(x.valor||0),0),pend=lista.filter(s=>s.situacao==='pendente'),totPend=pend.reduce((s,x)=>s+Number(x.valor||0),0);
   const semNota=lista.filter(s=>coberturaNotas(s).status==='sem'&&Number(s.valor)>0).length,notaParcial=lista.filter(s=>['parcial','valor'].includes(coberturaNotas(s).status)&&Number(s.valor)>0).length; // v129
@@ -15239,7 +15239,7 @@ function renderSaidas(){
   $('tabela-saidas').innerHTML=`<thead><tr><th>Data</th><th>Cartão / forma</th><th>Descrição</th><th class="num">Valor</th><th>Categoria</th><th>Cliente / contrato</th><th>Nota</th><th>Situação</th><th>${PERM.saidasTodas&&lista.some(s=>s.situacao==='justificada')?'<button class="btn-sec" onclick="conferirSaidasVisiveis()">✔️ Conferir justificadas</button>':''}</th></tr></thead>
     <tbody>${lista.length?fatiaLista('sd',lista).map(linha).join('')+htmlMaisLinhas('sd',lista.length,9):`<tr><td colspan="9" class="vazio">Nenhuma saída com esses filtros.${PERM.saidasTodas&&!todosCartoes.length?' Comece cadastrando os cartões em Cartões.':''}</td></tr>`}</tbody>
     ${lista.length?`<tfoot><tr><td colspan="3"><strong>Total (${lista.length})</strong></td><td class="num"><strong>R$ ${esc(fmtMoeda(tot))}</strong></td><td colspan="5"></td></tr></tfoot>`:''}`;
-  $('sd-info').insertAdjacentHTML('beforeend',avisoHistSaidas()); // v131
+  $('sd-info').insertAdjacentHTML('beforeend',avisoHistSaidas()); // v134
   const t=$('tabela-saidas');
   t.querySelectorAll('[data-sd-ed]').forEach(b=>b.onclick=()=>abrirSaida(b.dataset.sdEd));
   t.querySelectorAll('[data-sd-conf]').forEach(b=>b.onclick=()=>conferirSaidas([b.dataset.sdConf]));
@@ -15577,7 +15577,7 @@ function limparFormCartao(){
   $('ct-limpar').style.display='none';
 }
 function renderCartoes(){
-  if(!saidasCompletas)garantirSaidasCompletas().then(()=>{if($('ct-tabela').offsetParent)renderCartoes();}); // v131: contagem de todos os lançamentos
+  if(!saidasCompletas)garantirSaidasCompletas().then(()=>{if($('ct-tabela').offsetParent)renderCartoes();}); // v134: contagem de todos os lançamentos
   const uso={};todasSaidas.forEach(s=>{if(s.cartao_id)uso[s.cartao_id]=(uso[s.cartao_id]||0)+1;});
   $('ct-tabela').innerHTML='<thead><tr><th>Cartão</th><th>Final</th><th>Dono (vê e justifica)</th><th class="num">Lançamentos</th><th></th></tr></thead><tbody>'+
     (todosCartoes.length?todosCartoes.map(c=>{const p=todosPerfis.find(x=>x.id===c.usuario_id);return`<tr class="${c.ativo===false?'inativo':''}"><td><strong>${esc(c.nome)}</strong><div class="dica" style="margin:0">${esc(c.banco||'')}</div></td><td>${esc(c.final||'—')}</td><td>${esc(p?(p.nome||p.email):(c.titular||'—'))}</td><td class="num">${uso[c.id]||0}</td>
@@ -15828,7 +15828,7 @@ function lerFaturaItauNova(txt,faturaISO){
 function abrirImportacao(){
   if(!PERM.saidasTodas)return;if(!v21Ok){avisarMigracaoV21();alert('Rode antes a migração v21 no Supabase.');return;}
   if(!todosCartoes.length){alert('Cadastre antes os cartões (botão Cartões), com o final de 4 números de cada um.');abrirCartoes();return;}
-  garantirSaidasCompletas(); // v131
+  garantirSaidasCompletas(); // v134
   importacao=null;$('im-arquivo').value='';$('im-previa').innerHTML='';$('im-resumo').innerHTML='';$('im-aplicar').disabled=true;
   $('im-fatura').value=$('sd-mes').value||hojeISO().slice(0,7);
   preencherSelect($('im-cartao'),todosCartoes.filter(c=>c.ativo!==false).map(c=>[c.id,rotuloCartao(c)]),'Detectar pelo final do cartão');
@@ -15836,7 +15836,7 @@ function abrirImportacao(){
 }
 async function lerArquivoImportacao(){
   const f=$('im-arquivo').files[0];if(!f)return;
-  await garantirSaidasCompletas(); // v131: para reconhecer o que já foi importado em faturas antigas
+  await garantirSaidasCompletas(); // v134: para reconhecer o que já foi importado em faturas antigas
   const fatura=($('im-fatura').value||hojeISO().slice(0,7))+'-01';
   $('im-resumo').innerHTML='Lendo o arquivo…';
   let r;
@@ -17697,7 +17697,7 @@ function htmlTarefa(a){
     </div></div>`;
 }
 function renderQuadroTarefas(){
-  if($('tf-feitas').checked&&!ativCompletas)garantirAtividadesCompletas().then(()=>{if(tabAtual==='atividades')renderAtividades();}); // v131
+  if($('tf-feitas').checked&&!ativCompletas)garantirAtividadesCompletas().then(()=>{if(tabAtual==='atividades')renderAtividades();}); // v134
   const todas=tarefasFiltradas(),verTudo=$('tf-feitas').checked,corte=somarDias(hojeISO(),-14);
   $('quadro-tarefas').innerHTML=`<div class="funil">${STATUS_TAREFA.map(([st,rot,bg,cor])=>{
     let l=todas.filter(a=>(a.status||(a.concluida?'feito':'a_fazer'))===st).sort(ordemTarefa);
@@ -21273,7 +21273,7 @@ function alternarOcultarValores(){
   aplicarOcultarValores();toast(ocultarValores?'Valores escondidos na tela':'Valores visíveis');
 }
 // os valores são marcados sempre (assim o olhinho sabe onde aparecer); só embaçam com o olho fechado
-// v131: enquanto marca os valores o observador fica desligado — assim os <span> que ele mesmo cria não são
+// v134: enquanto marca os valores o observador fica desligado — assim os <span> que ele mesmo cria não são
 // lidos de novo (antes cada tabela grande era varrida duas vezes); depois volta a observar
 const OBS_VALORES_CFG={childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style']};
 const obsValores=new MutationObserver(ms=>{obsValores.disconnect();

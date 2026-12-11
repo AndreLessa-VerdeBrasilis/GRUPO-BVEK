@@ -322,6 +322,9 @@ async function carregarCRM(){
 const inicioControle=()=>F.cfg.inicio_controle||somaDias(hoje(),-60);
 
 /* ================= CÁLCULOS ================= */
+// v132: possível lançamento repetido marcado pelo banco (gatilho fin_movimentos_marca_repetido) e ainda sem decisão
+const suspeito=m=>!!(m&&m.repetido_de&&!m.repetido_ok);
+const suspeitos=()=>F.movs.filter(suspeito);
 function movValido(m){if(m.substituido_por)return false; // v125: digitado que virou a linha do banco
   const c=contaDe(m.conta_id);return !(c&&c.data_saldo_inicial&&m.data<c.data_saldo_inicial);}
 /* v125: o mesmo critério da função fin_juntar_digitado do banco
@@ -400,8 +403,9 @@ const SECOES=[
 function renderMenu(){
   const ab=titulosAbertos(),h=hoje();
   const venc=t=>ab.filter(x=>x.tipo===t&&x.vencimento&&x.vencimento<h).length;
-  const naoConc=F.movs.filter(m=>!m.conciliado&&movValido(m)).length;
-  const cont={pagar:venc('pagar'),receber:venc('receber'),conciliar:naoConc,prelanc:F.pre.filter(p=>p.situacao==='pendente').length};
+  const naoConc=F.movs.filter(m=>!m.conciliado&&movValido(m)&&!suspeito(m)).length;
+  const nSusp=suspeitos().length;
+  const cont={pagar:venc('pagar'),receber:venc('receber'),conciliar:naoConc+nSusp,prelanc:F.pre.filter(p=>p.situacao==='pendente').length};
   $('menu').innerHTML=`<div class="grupo">Financeiro</div>`+SECOES.map(([k,n])=>`<button class="${F.sec===k?'ativo':''}" onclick="ir('${k}')">${esc(n)}${cont[k]?`<span class="cont ${k==='conciliar'||k==='prelanc'?'':'alerta'}" title="${k==='conciliar'?'lançamentos a conciliar':k==='prelanc'?'esperando aprovação':'vencidas'}">${cont[k]}</span>`:''}</button>`).join('')+
     `<div class="grupo">No CRM</div>
      <a href="/#financeiro" title="Abre a aba Financeiro do CRM">Pagamentos a autorizar</a>
@@ -426,7 +430,7 @@ function telaPainel(){
   const vRec=ab.filter(t=>t.tipo==='receber'&&t.vencimento&&t.vencimento<h),vPag=ab.filter(t=>t.tipo==='pagar'&&t.vencimento&&t.vencimento<h);
   const doMes=F.movs.filter(m=>m.data>=ini&&m.data<=fim&&!ehTransf(m)&&movValido(m));
   const ent=r2(doMes.filter(m=>m.valor>0).reduce((s,m)=>s+Number(m.valor),0)),sai=r2(doMes.filter(m=>m.valor<0).reduce((s,m)=>s+Number(m.valor),0));
-  const naoConc=F.movs.filter(m=>!m.conciliado&&movValido(m)).length;
+  const naoConc=F.movs.filter(m=>!m.conciliado&&movValido(m)&&!suspeito(m)).length;
   const semSaldo=contas.filter(c=>!c.data_saldo_inicial);
   const asa=contas.find(c=>c.integracao==='asaas'),itr=contas.find(c=>c.integracao==='inter');
   const conf=debitosConferir(),confAtr=conf.filter(t=>atrasoDebito(t));
@@ -435,11 +439,13 @@ function telaPainel(){
     <div class="cab"><div><h2>Visão geral</h2><div class="sub">Saldo de cada conta da Verde Brasilis, o que entra e sai nos próximos dias e o que falta conciliar. ${esc(nomeMes(h))}.</div></div>
       <div class="acoes"><button class="btn" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirImportar()">Importar extrato</button>${asa?`<button class="btn" onclick="sincronizarAsaas()">Buscar no ASAAS agora</button>`:''}${itr?`<button class="btn" onclick="sincronizarInter()">Buscar no Inter agora</button>`:''}</div></div>
     ${semSaldo.length?`<div class="aviso alerta">Falta o <strong>saldo inicial</strong> de: ${semSaldo.map(c=>`<a href="#" onclick="abrirConta('${c.id}');return false">${esc(c.nome)}</a>`).join(', ')}. Sem ele o saldo calculado não bate com o banco: informe o saldo do começo de um dia e, a partir desse dia, importe/lance o extrato.</div>`:''}
+    ${suspeitos().length?`<div class="aviso erro"><strong>${suspeitos().length} possível(is) lançamento(s) repetido(s)</strong> esperando a sua decisão. Enquanto isso eles contam no saldo e não podem ser conciliados. <a href="#" onclick="ir('conciliar');return false">Resolver na Conciliação</a></div>`:''}
     ${F.cfg.asaas_ultimo_erro?`<div class="aviso erro"><strong>ASAAS:</strong> ${esc(F.cfg.asaas_ultimo_erro)} <a href="#" onclick="ir('contas');return false">ver ligação</a></div>`:''}
     ${itr&&F.cfg.inter_ultimo_erro?`<div class="aviso erro"><strong>Inter:</strong> ${esc(F.cfg.inter_ultimo_erro)} <a href="#" onclick="ir('contas');return false">ver ligação</a></div>`:''}
     ${confAtr.length?`<div class="aviso alerta"><strong>${confAtr.length} débito(s) automático(s)</strong> venceram há mais de 5 dias e ainda não apareceram no extrato (${R(soma(confAtr))}). Importe o extrato ou confira em <a href="#" onclick="ir('conciliar');return false">Conciliação</a>: pode ter mudado o valor ou não ter sido debitado.</div>`:''}
-    <div class="contas-g">${contas.map(c=>{const s=saldoHoje(c.id),nc=F.movs.filter(m=>m.conta_id===c.id&&!m.conciliado&&movValido(m)).length,ult=F.movs.filter(m=>m.conta_id===c.id).slice(-1)[0];
-      const dif=c.saldo_banco!=null?r2(Number(c.saldo_banco)-s):null;
+    <div class="contas-g">${contas.map(c=>{const s=saldoHoje(c.id),nc=F.movs.filter(m=>m.conta_id===c.id&&!m.conciliado&&movValido(m)&&!suspeito(m)).length,ult=F.movs.filter(m=>m.conta_id===c.id).slice(-1)[0];
+      const dSb=c.saldo_banco_em?new Date(c.saldo_banco_em).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}):null; // v133: compara na data do saldo do banco
+      const dif=c.saldo_banco!=null?r2(Number(c.saldo_banco)-(dSb?saldoAte([c.id],dSb):s)):null;
       return`<div class="caixa conta-c" style="border-left-color:${esc(c.cor||'#0C4982')}" onclick="F.cx.conta='${c.id}';ir('caixa')">
         <div class="nm"><span>${esc(c.nome)}</span>${INTEG_NOME[c.integracao]?'<span class="badge b-azul">automático</span>':''}</div>
         <div class="sd ${s<0?'sai':''}">${R(s)}</div>
@@ -623,11 +629,12 @@ function sugestoes(m,limite=4){
     return{t,dv,dd,nota:(dv<0.01?0:dv<=v*0.02?50:999)+dd};}).filter(x=>x.dv<0.01&&x.dd<=20||x.dv<=v*0.02&&x.dd<=10).sort((a,b)=>a.nota-b.nota).slice(0,limite);
 }
 function telaConciliar(){
-  const lista=F.movs.filter(m=>!m.conciliado&&movValido(m)).sort((a,b)=>a.data.localeCompare(b.data));
+  const lista=F.movs.filter(m=>!m.conciliado&&movValido(m)&&!suspeito(m)).sort((a,b)=>a.data.localeCompare(b.data));
   const exatos=lista.map(m=>({m,s:sugestoes(m,2)})).filter(x=>x.s.length===1&&x.s[0].dv<0.01&&x.s[0].dd<=5);
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>Conciliação</h2><div class="sub">Cada linha do extrato (importada, do ASAAS ou digitada) é ligada à conta prevista (nota, pagamento, mensalidade, fatura ou conta lançada aqui) ou confirmada com a categoria. As sugestões aparecem quando o valor bate e a data está perto do vencimento.</div></div>
       <div class="acoes">${exatos.length?`<button class="btn btn-p" onclick="ligarExatos()">Ligar os ${exatos.length} que batem certinho</button>`:''}</div></div>
+    ${blocoRepetidos()}
     ${blocoDebitosConferir()}
     ${lista.length?`<div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Data</th><th>Conta</th><th>Descrição</th><th class="num">Valor</th><th>Ligar a</th><th></th></tr></thead><tbody>
       ${lista.map(m=>{const s=sugestoes(m);return`<tr><td>${fmtD(m.data)}</td><td>${esc(nomeConta(m.conta_id))}</td>
@@ -638,7 +645,7 @@ function telaConciliar(){
     </tbody></table></div>`:'<div class="aviso ok">Tudo conciliado.</div>'}`;
 }
 async function ligarExatos(){
-  const lista=F.movs.filter(m=>!m.conciliado&&movValido(m)).map(m=>({m,s:sugestoes(m,2)})).filter(x=>x.s.length===1&&x.s[0].dv<0.01&&x.s[0].dd<=5);
+  const lista=F.movs.filter(m=>!m.conciliado&&movValido(m)&&!suspeito(m)).map(m=>({m,s:sugestoes(m,2)})).filter(x=>x.s.length===1&&x.s[0].dv<0.01&&x.s[0].dd<=5);
   if(!confirm(`Ligar ${lista.length} lançamento(s) às contas previstas com o mesmo valor e vencimento até 5 dias de diferença?`))return;
   const usados=new Set();let n=0;
   for(const x of lista){const t=x.s[0].t;if(usados.has(t.chave))continue;usados.add(t.chave);if(t.conferir?await confirmarDebito(t.tid,x.m,true):await baixar(t,{movimento:x.m,data:x.m.data,valor:Math.abs(Number(x.m.valor))},true))n++;}
@@ -649,6 +656,61 @@ async function ligar(movId,chave){
   if(Math.abs(Math.abs(Number(m.valor))-Number(t.valor))>=0.01&&!confirm(`O valor do extrato (R$ ${fmtMoeda(Math.abs(m.valor))}) é diferente do previsto (R$ ${fmtMoeda(t.valor)}). Ligar mesmo assim? Fica registrado o valor do extrato.`))return;
   if(t.conferir){if(await confirmarDebito(t.tid,m)){fecharDrawer();await recarregar();toast('Débito confirmado com o extrato');}return;}
   if(await baixar(t,{movimento:m,data:m.data,valor:Math.abs(Number(m.valor))}))await recarregar();
+}
+/* ---------- v132: possíveis lançamentos repetidos ---------- */
+// o que foi feito à mão num lançamento (não se apaga um lançamento com isso sem desfazer antes)
+function trabalhoDo(m){const o=[];
+  if(m.transferencia_id)o.push('transferência');
+  if(m.vinculo_tipo||F.tits.some(t=>t.movimento_id===m.id))o.push('ligado a '+(ORIGEM_TIT[m.vinculo_tipo]||'conta prevista').toLowerCase());
+  if((m.anexos||[]).length)o.push('anexo');
+  if(F.movs.some(x=>x.substituido_por===m.id))o.push('juntado com digitado');
+  if(m.prelancamento_id)o.push('pré-lançamento');
+  return o;}
+function linhaRep(m,rot){const tr=trabalhoDo(m);return`<td><div class="mini">${rot}</div>${fmtD(m.data)} · ${esc(nomeConta(m.conta_id))}<div><a href="#" onclick="abrirLancamento('${m.id}');return false">${esc(m.descricao)}</a></div>
+  <div class="mini">${esc(ORIGEM_MOV[m.origem]||m.origem)}${(m.dados||{}).arquivo?' · '+esc(m.dados.arquivo):''} · entrou em ${new Date(m.criado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}${m.categoria?' · '+esc(m.categoria):''}${m.conciliado?' · conciliado':''}${tr.length?' · <strong>'+esc(tr.join(', '))+'</strong>':''}</div></td>`;}
+function blocoRepetidos(){
+  const l=suspeitos();if(!l.length)return'';
+  return`<div class="sec" style="color:var(--vermelho,#c0392b)">Possíveis lançamentos repetidos (${l.length})</div>
+    <div class="aviso erro" style="margin-top:0">O sistema achou linhas com a mesma conta, data e valor de uma linha que já estava no livro caixa, vindas de outra importação (ou a outra ponta de uma transferência lançada à mão quando o extrato já tinha a linha). Elas não entram na conciliação até você decidir. Confira no extrato do banco quantas vezes o lançamento aparece.</div>
+    <div class="caixa tabela-wrap" style="margin-bottom:18px"><table class="t"><thead><tr><th>Entrou agora</th><th>Já estava no livro caixa</th><th class="num">Valor</th><th></th></tr></thead><tbody>
+    ${l.map(m=>{const o=F.movs.find(x=>x.id===m.repetido_de);if(!o)return'';const transf=m.origem==='transferencia';
+      return`<tr>${linhaRep(m,'Entrou agora')}${linhaRep(o,'Já estava')}<td class="num">${RS(Number(m.valor))}</td>
+      <td style="white-space:nowrap">${transf?`<button class="btn btn-p" onclick="usarLinhaExtrato('${m.id}')" title="Liga a transferência à linha que veio do extrato e apaga a lançada à mão">Usar a linha do extrato</button>`
+        :`<button class="btn btn-p" onclick="resolverRepetido('${m.id}')">É repetido: ficar com um só</button>`}
+        <button class="btn" onclick="naoRepetido('${m.id}')" title="São dois lançamentos diferentes de verdade (aparecem duas vezes no extrato do banco)">Não é repetido</button></td></tr>`;}).join('')}
+    </tbody></table></div>`;
+}
+// fica a linha com o trabalho feito; a outra é apagada (categoria, favorecido e observação passam para a que fica, se ela não tiver)
+async function resolverRepetido(id){
+  const n=F.movs.find(x=>x.id===id),o=n&&F.movs.find(x=>x.id===n.repetido_de);if(!n||!o)return;
+  const tn=trabalhoDo(n),to=trabalhoDo(o);
+  if(tn.length&&to.length){alert(`As duas linhas têm coisas feitas à mão:\n• a que entrou agora: ${tn.join(', ')}\n• a que já estava: ${to.join(', ')}\n\nAbra uma delas, desfaça a ligação (ou a transferência) e clique de novo. Assim nada se perde.`);return;}
+  const fica=tn.length?n:o,sai=fica===n?o:n;
+  if(!confirm(`Fica: ${fmtD(fica.data)} · ${fica.descricao} · R$ ${fmtMoeda(Math.abs(Number(fica.valor)))}${fica===n?' (a que entrou agora)':' (a que já estava)'}\nSai (apagada): a outra linha igual.\n\nConfirme que no extrato do banco esse lançamento aparece UMA vez só.`))return;
+  const upd={repetido_de:null,repetido_ok:false,atualizado_em:new Date().toISOString()};
+  ['categoria','favorecido','observacoes','cliente_id','projeto_id','competencia'].forEach(k=>{if(!fica[k]&&sai[k])upd[k]=sai[k];});
+  if(!fica.conciliado&&sai.conciliado&&(upd.categoria||fica.categoria)){upd.conciliado=true;upd.conciliado_por=meuNome();upd.conciliado_em=new Date().toISOString();}
+  let{error}=await sb.from('fin_movimentos').delete().eq('id',sai.id);if(erroSB(error))return;
+  ({error}=await sb.from('fin_movimentos').update(upd).eq('id',fica.id));if(erroSB(error))return;
+  await recarregar();toast('Ficou um lançamento só');
+}
+// outra ponta de transferência lançada à mão, quando o extrato já tinha a linha: liga a linha do extrato e apaga a lançada à mão
+async function usarLinhaExtrato(id){
+  const n=F.movs.find(x=>x.id===id),o=n&&F.movs.find(x=>x.id===n.repetido_de);if(!n||!o)return;
+  if(o.transferencia_id&&o.transferencia_id!==n.transferencia_id){alert('A linha do extrato já está ligada a outra transferência. Abra a linha e confira antes.');return;}
+  const to=trabalhoDo(o).filter(x=>x!=='transferência');
+  if(to.length){alert(`A linha do extrato já tem: ${to.join(', ')}. Abra a linha e confira antes.`);return;}
+  if(!confirm(`Ligar a transferência à linha que veio do extrato (${fmtD(o.data)} · ${o.descricao}) e apagar a lançada à mão?`))return;
+  const agora=new Date().toISOString();
+  let{error}=await sb.from('fin_movimentos').update({transferencia_id:n.transferencia_id,categoria:CAT_TRANSF,conciliado:true,conciliado_por:meuNome(),conciliado_em:agora,atualizado_em:agora}).eq('id',o.id);if(erroSB(error))return;
+  ({error}=await sb.from('fin_movimentos').delete().eq('id',n.id));if(erroSB(error))return;
+  await recarregar();toast('Transferência ligada à linha do extrato');
+}
+async function naoRepetido(id){
+  const n=F.movs.find(x=>x.id===id);if(!n)return;
+  if(!confirm('São dois lançamentos diferentes de verdade, e os dois aparecem no extrato do banco?\n\nAs duas linhas ficam e esta volta para a conciliação.'))return;
+  const{error}=await sb.from('fin_movimentos').update({repetido_ok:true,repetido_ok_por:meuNome(),repetido_ok_em:new Date().toISOString(),atualizado_em:new Date().toISOString()}).eq('id',id);
+  if(erroSB(error))return;await recarregar();toast('Marcado: não é repetido');
 }
 /* ---------- v124: débitos automáticos a confirmar ---------- */
 function blocoDebitosConferir(){
@@ -750,7 +812,7 @@ async function baixar(t,op,silencioso){
 function abrirBaixa(chave){
   const t=titulosAbertos().find(x=>x.chave===chave);if(!t){toast('Essa conta já não está em aberto');return;}
   const tipo=t.tipo,contas=contasAtivas();
-  const cand=F.movs.filter(m=>!m.conciliado&&(tipo==='receber'?m.valor>0:m.valor<0)).map(m=>({m,dv:Math.abs(Math.abs(Number(m.valor))-Number(t.valor)),dd:t.vencimento?Math.abs(Math.round((dataLocal(m.data)-dataLocal(t.vencimento))/864e5)):99}))
+  const cand=F.movs.filter(m=>!m.conciliado&&!suspeito(m)&&movValido(m)&&(tipo==='receber'?m.valor>0:m.valor<0)).map(m=>({m,dv:Math.abs(Math.abs(Number(m.valor))-Number(t.valor)),dd:t.vencimento?Math.abs(Math.round((dataLocal(m.data)-dataLocal(t.vencimento))/864e5)):99}))
     .sort((a,b)=>(a.dv<0.01?0:1)-(b.dv<0.01?0:1)||a.dd-b.dd).slice(0,40);
   const contaPrev=t.conta_id||(contas.find(c=>(c.integracao||'manual')==='manual')||contas[0]||{}).id;
   abrirDrawer(`${tipo==='receber'?'Recebi':'Paguei'}: ${esc(t.descricao)}`,`
@@ -877,6 +939,7 @@ function abrirLancamento(id,op={}){
   const t=m?F.tits.find(x=>x.movimento_id===m.id):null;
   abrirDrawer(m?'Lançamento':pre?'Lançar no caixa (pré-lançamento)':'Novo lançamento no caixa',`
     ${fechado?avisoBloqueio():''}
+    ${suspeito(m)?`<div class="aviso erro"><strong>Possível lançamento repetido</strong> de uma linha que já estava no livro caixa. Resolva na <a href="#" onclick="fecharDrawer();ir('conciliar');return false">Conciliação</a> antes de ligar ou classificar.</div>`:''}
     ${op.pedirCategoria?'<div class="aviso alerta">Escolha a categoria para confirmar o lançamento.</div>':''}
     ${pre?`<div class="aviso info">Pré-lançamento de ${esc(pre.remetente||'')}${pre.texto?': "'+esc(pre.texto)+'"':''}. Confira os dados lidos pela IA antes de salvar.</div>`:''}
     ${trav?`<div class="aviso info">Veio do ${esc(ORIGEM_MOV[m.origem])}${m.tipo_banco?' ('+esc(m.tipo_banco)+')':''}: conta, data e valor são os do banco e não mudam.${m.saldo_banco!=null?' Saldo no banco depois deste lançamento: '+R(m.saldo_banco)+'.':''}</div>`:''}
@@ -999,6 +1062,13 @@ function marcarTransferencia(movId){
 }
 async function ligarTransferencia(movId,outroId){
   const m=F.movs.find(x=>x.id===movId);if(!m)return;const tid=uuid(),agora=new Date().toISOString();
+  if(!outroId){ // v131: lançar a outra ponta numa conta que já tem extrato duplica a transferência
+    const destino=$('mt-conta').value,cd=contaDe(destino)||{};
+    const ja=F.movs.filter(x=>x.conta_id===destino&&!x.transferencia_id&&Math.abs(Number(x.valor)+Number(m.valor))<0.01&&Math.abs(Math.round((dataLocal(x.data)-dataLocal(m.data))/864e5))<=5);
+    const temExtrato=(cd.integracao&&cd.integracao!=='manual')||F.movs.some(x=>x.conta_id===destino&&['ofx','csv','asaas','inter'].includes(x.origem));
+    if(ja.length&&!confirm(`${nomeConta(destino)} já tem ${ja.length===1?'uma linha':ja.length+' linhas'} de R$ ${fmtMoeda(Math.abs(Number(m.valor)))} perto dessa data. Lançar a outra ponta à mão vai duplicar a transferência.\n\nCancele e clique na linha da lista "A outra ponta já está no extrato". Lançar mesmo assim?`))return;
+    if(!ja.length&&temExtrato&&!confirm(`${nomeConta(destino)} tem extrato importado ou automático. Se a outra ponta ainda não chegou, espere o extrato e ligue as duas depois, para não duplicar.\n\nLançar a outra ponta à mão mesmo assim?`))return;
+  }
   const upd={transferencia_id:tid,categoria:CAT_TRANSF,conciliado:true,conciliado_por:meuNome(),conciliado_em:agora,atualizado_em:agora};
   let{error}=await sb.from('fin_movimentos').update(upd).eq('id',movId);if(erroSB(error))return;
   if(outroId)({error}=await sb.from('fin_movimentos').update(upd).eq('id',outroId));
@@ -1110,7 +1180,7 @@ function abrirImportar(){
 async function textoArquivo(f){const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes('�'))t=new TextDecoder('windows-1252').decode(buf);return t;}
 async function lerArquivoExtrato(f){
   if(!f)return;const t=await textoArquivo(f);
-  if(/<OFX>|OFXHEADER|<STMTTRN>/i.test(t)){F.imp={tipo:'ofx',linhas:lerOFX(t),saldo:saldoOFX(t),nome:f.name};$('im-map').innerHTML='';previaImportacao();return;}
+  if(/<OFX>|OFXHEADER|<STMTTRN>/i.test(t)){F.imp={tipo:'ofx',linhas:lerOFX(t),saldo:saldoOFX(t),saldosDia:saldosDiaOFX(t),nome:f.name};$('im-map').innerHTML='';previaImportacao();return;}
   // CSV: o usuário confirma quais colunas são data, descrição e valor
   const sep=(t.split('\n').slice(0,5).join('\n').match(/;/g)||[]).length>=(t.split('\n').slice(0,5).join('\n').match(/,/g)||[]).length/2?';':',';
   const rows=lerCSV(t,sep).filter(r=>r.some(c=>String(c).trim()));
@@ -1132,9 +1202,17 @@ function lerOFX(t){
   const out=[];const blocos=t.split(/<STMTTRN>/i).slice(1);
   blocos.forEach(b=>{b=b.split(/<\/STMTTRN>/i)[0];const d=dataBR(tagOFX(b,'DTPOSTED'));const v=numBR(tagOFX(b,'TRNAMT'));if(!d||isNaN(v))return;
     const memo=tagOFX(b,'MEMO'),nome=tagOFX(b,'NAME');const desc=[nome,memo].filter((x,i,a)=>x&&a.indexOf(x)===i).join(' — ')||tagOFX(b,'TRNTYPE')||'Lançamento';
+    if(/^saldo (total|anterior|do dia|disponivel|final)/i.test(semAc(desc)))return; // v131: o Itaú põe linhas de saldo no OFX (não são lançamentos)
     out.push({data:d,valor:r2(v),descricao:desc.replace(/\s+/g,' '),fitid:tagOFX(b,'FITID'),tipo:tagOFX(b,'TRNTYPE'),doc:tagOFX(b,'CHECKNUM')});});
   return out;
 }
+// v133: o Itaú põe no OFX o saldo do fim de cada dia ("SALDO TOTAL DISPONÍVEL DIA"; "SALDO ANTERIOR" = fim do dia anterior ao período).
+// Eles batem centavo por centavo com a soma dos lançamentos e servem para achar o dia exato de uma diferença.
+// O saldo do fim do arquivo (LEDGERBAL) não serve para isso: no Itaú ele inclui valores que ainda não viraram lançamento (ex.: rendimento da aplicação automática).
+function saldosDiaOFX(t){const out=[];t.split(/<STMTTRN>/i).slice(1).forEach(b=>{b=b.split(/<\/STMTTRN>/i)[0];
+  const desc=semAc([tagOFX(b,'NAME'),tagOFX(b,'MEMO')].join(' '));if(!/saldo (total disponivel dia|anterior)/.test(desc))return;
+  const d=dataBR(tagOFX(b,'DTPOSTED')),v=numBR(tagOFX(b,'TRNAMT'));if(d&&!isNaN(v))out.push({data:d,valor:r2(v)});});
+  return out.sort((a,b)=>a.data.localeCompare(b.data));}
 function saldoOFX(t){const m=t.match(/<LEDGERBAL>([\s\S]*?)(<\/LEDGERBAL>|<AVAILBAL>|<\/STMTRS>)/i);if(!m)return null;const v=numBR(tagOFX(m[1],'BALAMT'));const d=dataBR(tagOFX(m[1],'DTASOF'));return isNaN(v)?null:{valor:r2(v),data:d};}
 function linhasCSV(){
   const m=F.imp.map;if(m.data<0||m.desc<0||(m.valor<0&&m.cred<0&&m.deb<0))return[];
@@ -1149,16 +1227,25 @@ function previaImportacao(){
   const existentes=F.movs.filter(m=>m.conta_id===conta);
   const ids=new Set(existentes.map(m=>m.id_externo).filter(Boolean));
   const cont={},usados=new Set();
-  F.imp.prev=lin.map(l=>{
+  // v131: o código (FITID) do Itaú é dia + número de ordem, e o número muda de um download para outro (entra linha nova no dia, linhas de saldo...).
+  // Por isso, além do código, conta quantas linhas de banco já existem com a mesma data e o mesmo valor: o arquivo só traz de novo o que passar desse número.
+  const chaveDV=(d,v)=>`${d}|${Number(v).toFixed(2)}`;
+  const sobraExt={},sobraApi={};
+  existentes.filter(m=>!m.substituido_por&&!['manual','transferencia'].includes(m.origem)).forEach(m=>{const o=['ofx','csv'].includes(m.origem)?sobraExt:sobraApi,k=chaveDV(m.data,m.valor);o[k]=(o[k]||0)+1;});
+  const base=lin.map(l=>{
     let ext;
     if(l.fitid)ext=`ofx:${l.fitid}:${l.data}:${l.valor.toFixed(2)}`;
     else{const k=`${l.data}|${l.valor.toFixed(2)}|${semAc(l.descricao).replace(/[^a-z0-9]/g,'').slice(0,40)}`;cont[k]=(cont[k]||0)+1;ext=`h:${k}|${cont[k]}`;}
-    const ja=ids.has(ext);
-    // v125: digitado igual → a linha do banco toma o lugar dele ao importar (o banco junta sozinho); outra linha de banco igual no mesmo dia → parece repetida
+    return{l,ext,k:chaveDV(l.data,l.valor),ja:ids.has(ext),jaOutro:false,repBanco:false};
+  });
+  base.forEach(b=>{if(b.ja&&sobraExt[b.k]>0)sobraExt[b.k]--;});                                   // 1º: as que batem pelo código
+  base.forEach(b=>{if(b.ja)return;if(sobraExt[b.k]>0){sobraExt[b.k]--;b.ja=b.jaOutro=true;}      // 2º: mesma data e valor de um extrato já importado = já importada
+    else if(sobraApi[b.k]>0){sobraApi[b.k]--;b.repBanco=true;}});                                  // igual a linha do ASAAS/Inter = parece repetida
+  F.imp.prev=base.map(({l,ext,ja,jaOutro,repBanco})=>{
+    // v125: digitado igual → a linha do banco toma o lugar dele ao importar (o banco junta sozinho)
     const dig=!ja?digitadoDaLinha(conta,l.valor,l.data,l.descricao,usados):null;if(dig&&dig.certo)usados.add(dig.m.id);
-    const repBanco=!ja&&existentes.some(m=>!m.substituido_por&&!['ofx','csv','manual','transferencia'].includes(m.origem)&&m.data===l.data&&Math.abs(Number(m.valor)-l.valor)<0.01);
     const parecido=!ja&&(repBanco||(dig&&!dig.certo));
-    return Object.assign({},l,{ext,ja,parecido,junta:dig&&dig.certo&&!repBanco?dig.m:null,marcado:!ja&&!parecido});
+    return Object.assign({},l,{ext,ja,jaOutro,parecido,junta:dig&&dig.certo&&!repBanco?dig.m:null,marcado:!ja&&!parecido});
   });
   const p=F.imp.prev,novos=p.filter(x=>!x.ja);
   const ent=r2(p.filter(x=>x.valor>0).reduce((s,x)=>s+x.valor,0)),sai=r2(p.filter(x=>x.valor<0).reduce((s,x)=>s+x.valor,0));
@@ -1166,7 +1253,7 @@ function previaImportacao(){
     <div class="aviso ${novos.length?'info':'ok'}" style="margin-top:12px">${esc(F.imp.nome)}: ${p.length} linha(s) de ${fmtD(p.map(x=>x.data).sort()[0])} a ${fmtD(p.map(x=>x.data).sort().slice(-1)[0])} · entradas ${R(ent)} · saídas ${R(-sai)} · <strong>${novos.length} nova(s)</strong>${p.length-novos.length?`, ${p.length-novos.length} já importada(s)`:''}${F.imp.saldo?` · saldo no banco ${R(F.imp.saldo.valor)}${F.imp.saldo.data?' em '+fmtD(F.imp.saldo.data):''}`:''}</div>
     <div class="caixa tabela-wrap" style="max-height:48vh"><table class="t"><thead><tr><th class="ck"><input type="checkbox" onchange="F.imp.prev.forEach(x=>{if(!x.ja)x.marcado=this.checked});previaMarcar()"></th><th>Data</th><th>Descrição</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>
       ${p.map((x,i)=>`<tr class="${x.ja?'fora':''}"><td class="ck"><input type="checkbox" data-i="${i}" ${x.marcado?'checked':''} ${x.ja?'disabled':''} onchange="F.imp.prev[${i}].marcado=this.checked;previaMarcar()"></td><td>${fmtD(x.data)}</td><td>${esc(x.descricao)}</td><td class="num">${RS(x.valor)}</td>
-        <td>${x.ja?'<span class="badge b-cinza">já importada</span>':x.parecido?'<span class="badge b-alerta">parece repetida (confira antes de marcar)</span>':x.junta?`<span class="badge b-ok" title="Fica a linha do banco, com a ligação e os anexos do digitado">substitui o digitado de ${fmtD(x.junta.data)}</span>`:'<span class="badge b-ok">nova</span>'}</td></tr>`).join('')}
+        <td>${x.ja?`<span class="badge b-cinza"${x.jaOutro?' title="O banco mudou o código desta linha, mas a mesma data e o mesmo valor já estão no livro caixa"':''}>já importada</span>`:x.parecido?'<span class="badge b-alerta">parece repetida (confira antes de marcar)</span>':x.junta?`<span class="badge b-ok" title="Fica a linha do banco, com a ligação e os anexos do digitado">substitui o digitado de ${fmtD(x.junta.data)}</span>`:'<span class="badge b-ok">nova</span>'}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="botoes"><span class="mini" id="im-cont"></span><button class="btn btn-p" onclick="gravarImportacao()">Importar marcadas</button></div>`:(F.imp.tipo==='csv'?'<div class="aviso alerta" style="margin-top:12px">Escolha as colunas de data, descrição e valor (ou crédito/débito).</div>':'<div class="aviso alerta" style="margin-top:12px">Não achei lançamentos neste arquivo.</div>');
   previaMarcar();
@@ -1174,14 +1261,27 @@ function previaImportacao(){
 function previaMarcar(){const n=(F.imp.prev||[]).filter(x=>x.marcado).length;if($('im-cont'))$('im-cont').textContent=n+' marcada(s)';document.querySelectorAll('#im-previa input[data-i]').forEach(c=>{c.checked=!!F.imp.prev[c.dataset.i].marcado;});}
 async function gravarImportacao(){
   const conta=$('im-conta').value,c=contaDe(conta),lin=F.imp.prev.filter(x=>x.marcado&&!x.ja);
+  const arqNome=F.imp.nome,saldoArq=F.imp.saldo,saldosDia=F.imp.saldosDia||[];
   if(!lin.length){alert('Nenhuma linha marcada.');return;}
   const origem=F.imp.tipo;
   const regs=lin.map(x=>({conta_id:conta,data:x.data,valor:x.valor,descricao:x.descricao.slice(0,500),documento:x.doc||null,origem,id_externo:x.ext,tipo_banco:x.tipo||null,criado_por:meuNome(),dados:{arquivo:F.imp.nome}}));
   let n=0;for(let i=0;i<regs.length;i+=300){const{data,error}=await sb.from('fin_movimentos').upsert(regs.slice(i,i+300),{onConflict:'conta_id,id_externo',ignoreDuplicates:true}).select('id');if(erroSB(error))return;n+=(data||[]).length;}
-  if(F.imp.saldo&&c)await sb.from('fin_contas').update({saldo_banco:F.imp.saldo.valor,saldo_banco_em:(F.imp.saldo.data?F.imp.saldo.data+'T23:59:00':new Date().toISOString())}).eq('id',conta);
+  const sdFim=(F.imp.saldosDia||[]).slice(-1)[0]||F.imp.saldo; // v133: no Itaú vale o saldo do fim do último dia fechado
+  if(sdFim&&c)await sb.from('fin_contas').update({saldo_banco:sdFim.valor,saldo_banco_em:(sdFim.data?sdFim.data+'T23:59:00':new Date().toISOString())}).eq('id',conta);
   fecharDrawer();F.cx.conta=conta;await recarregar();
   const dmin=lin.map(x=>x.data).sort()[0];
   toast(`${n} lançamento(s) importados`);
+  // v132: conferência logo depois de importar
+  const desta=F.movs.filter(m=>m.conta_id===conta&&suspeito(m)&&(m.dados||{}).arquivo===arqNome);
+  const avisos=[];
+  if(desta.length)avisos.push(`ATENÇÃO: ${desta.length} linha(s) deste arquivo parecem repetidas de lançamentos que já estavam no livro caixa. Elas ficaram separadas na Conciliação, em "Possíveis lançamentos repetidos", para você decidir.`);
+  if(saldosDia.length&&c&&c.data_saldo_inicial){ // v133: confere dia a dia e aponta o primeiro dia que não bate
+    const ruim=saldosDia.find(x=>x.data>=c.data_saldo_inicial&&Math.abs(r2(saldoAte([conta],x.data))-x.valor)>=0.01);
+    if(ruim){const calc=r2(saldoAte([conta],ruim.data)),dif=r2(ruim.valor-calc);
+      avisos.push(`O saldo de ${c.nome} deixa de bater com o banco no dia ${fmtD(ruim.data)}: banco R$ ${fmtMoeda(ruim.valor)}, calculado R$ ${fmtMoeda(calc)} (diferença de R$ ${fmtMoeda(dif)}). ${dif<0?'O calculado está MAIOR: confira os lançamentos desse dia (repetido ou entrada que não existe).':'O calculado está MENOR: falta lançamento nesse dia.'}`);}
+  }else if(saldoArq&&saldoArq.data&&c&&c.data_saldo_inicial){const calc=r2(saldoAte([conta],saldoArq.data)),dif=r2(saldoArq.valor-calc);
+    if(Math.abs(dif)>=0.01)avisos.push(`O saldo de ${c.nome} calculado até ${fmtD(saldoArq.data)} (R$ ${fmtMoeda(calc)}) não bate com o saldo do arquivo (R$ ${fmtMoeda(saldoArq.valor)}): diferença de R$ ${fmtMoeda(dif)}. ${dif<0?'O calculado está MAIOR que o do banco: pode haver lançamento repetido ou entrada que não existe.':'O calculado está MENOR que o do banco: pode faltar lançamento.'}`);}
+  if(avisos.length){alert(avisos.join('\n\n'));if(desta.length)ir('conciliar');}
   if(c&&!c.data_saldo_inicial)alert(`${c.nome} ainda não tem saldo inicial. Em Contas bancárias, informe o saldo do começo do dia ${fmtD(dmin)} (o saldo do dia anterior no extrato) para o saldo calculado bater com o banco.`);
 }
 
