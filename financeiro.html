@@ -999,6 +999,13 @@ function marcarTransferencia(movId){
 }
 async function ligarTransferencia(movId,outroId){
   const m=F.movs.find(x=>x.id===movId);if(!m)return;const tid=uuid(),agora=new Date().toISOString();
+  if(!outroId){ // v131: lançar a outra ponta numa conta que já tem extrato duplica a transferência
+    const destino=$('mt-conta').value,cd=contaDe(destino)||{};
+    const ja=F.movs.filter(x=>x.conta_id===destino&&!x.transferencia_id&&Math.abs(Number(x.valor)+Number(m.valor))<0.01&&Math.abs(Math.round((dataLocal(x.data)-dataLocal(m.data))/864e5))<=5);
+    const temExtrato=(cd.integracao&&cd.integracao!=='manual')||F.movs.some(x=>x.conta_id===destino&&['ofx','csv','asaas','inter'].includes(x.origem));
+    if(ja.length&&!confirm(`${nomeConta(destino)} já tem ${ja.length===1?'uma linha':ja.length+' linhas'} de R$ ${fmtMoeda(Math.abs(Number(m.valor)))} perto dessa data. Lançar a outra ponta à mão vai duplicar a transferência.\n\nCancele e clique na linha da lista "A outra ponta já está no extrato". Lançar mesmo assim?`))return;
+    if(!ja.length&&temExtrato&&!confirm(`${nomeConta(destino)} tem extrato importado ou automático. Se a outra ponta ainda não chegou, espere o extrato e ligue as duas depois, para não duplicar.\n\nLançar a outra ponta à mão mesmo assim?`))return;
+  }
   const upd={transferencia_id:tid,categoria:CAT_TRANSF,conciliado:true,conciliado_por:meuNome(),conciliado_em:agora,atualizado_em:agora};
   let{error}=await sb.from('fin_movimentos').update(upd).eq('id',movId);if(erroSB(error))return;
   if(outroId)({error}=await sb.from('fin_movimentos').update(upd).eq('id',outroId));
@@ -1132,6 +1139,7 @@ function lerOFX(t){
   const out=[];const blocos=t.split(/<STMTTRN>/i).slice(1);
   blocos.forEach(b=>{b=b.split(/<\/STMTTRN>/i)[0];const d=dataBR(tagOFX(b,'DTPOSTED'));const v=numBR(tagOFX(b,'TRNAMT'));if(!d||isNaN(v))return;
     const memo=tagOFX(b,'MEMO'),nome=tagOFX(b,'NAME');const desc=[nome,memo].filter((x,i,a)=>x&&a.indexOf(x)===i).join(' — ')||tagOFX(b,'TRNTYPE')||'Lançamento';
+    if(/^saldo (total|anterior|do dia|disponivel|final)/i.test(semAc(desc)))return; // v131: o Itaú põe linhas de saldo no OFX (não são lançamentos)
     out.push({data:d,valor:r2(v),descricao:desc.replace(/\s+/g,' '),fitid:tagOFX(b,'FITID'),tipo:tagOFX(b,'TRNTYPE'),doc:tagOFX(b,'CHECKNUM')});});
   return out;
 }
@@ -1149,16 +1157,25 @@ function previaImportacao(){
   const existentes=F.movs.filter(m=>m.conta_id===conta);
   const ids=new Set(existentes.map(m=>m.id_externo).filter(Boolean));
   const cont={},usados=new Set();
-  F.imp.prev=lin.map(l=>{
+  // v131: o código (FITID) do Itaú é dia + número de ordem, e o número muda de um download para outro (entra linha nova no dia, linhas de saldo...).
+  // Por isso, além do código, conta quantas linhas de banco já existem com a mesma data e o mesmo valor: o arquivo só traz de novo o que passar desse número.
+  const chaveDV=(d,v)=>`${d}|${Number(v).toFixed(2)}`;
+  const sobraExt={},sobraApi={};
+  existentes.filter(m=>!m.substituido_por&&!['manual','transferencia'].includes(m.origem)).forEach(m=>{const o=['ofx','csv'].includes(m.origem)?sobraExt:sobraApi,k=chaveDV(m.data,m.valor);o[k]=(o[k]||0)+1;});
+  const base=lin.map(l=>{
     let ext;
     if(l.fitid)ext=`ofx:${l.fitid}:${l.data}:${l.valor.toFixed(2)}`;
     else{const k=`${l.data}|${l.valor.toFixed(2)}|${semAc(l.descricao).replace(/[^a-z0-9]/g,'').slice(0,40)}`;cont[k]=(cont[k]||0)+1;ext=`h:${k}|${cont[k]}`;}
-    const ja=ids.has(ext);
-    // v125: digitado igual → a linha do banco toma o lugar dele ao importar (o banco junta sozinho); outra linha de banco igual no mesmo dia → parece repetida
+    return{l,ext,k:chaveDV(l.data,l.valor),ja:ids.has(ext),jaOutro:false,repBanco:false};
+  });
+  base.forEach(b=>{if(b.ja&&sobraExt[b.k]>0)sobraExt[b.k]--;});                                   // 1º: as que batem pelo código
+  base.forEach(b=>{if(b.ja)return;if(sobraExt[b.k]>0){sobraExt[b.k]--;b.ja=b.jaOutro=true;}      // 2º: mesma data e valor de um extrato já importado = já importada
+    else if(sobraApi[b.k]>0){sobraApi[b.k]--;b.repBanco=true;}});                                  // igual a linha do ASAAS/Inter = parece repetida
+  F.imp.prev=base.map(({l,ext,ja,jaOutro,repBanco})=>{
+    // v125: digitado igual → a linha do banco toma o lugar dele ao importar (o banco junta sozinho)
     const dig=!ja?digitadoDaLinha(conta,l.valor,l.data,l.descricao,usados):null;if(dig&&dig.certo)usados.add(dig.m.id);
-    const repBanco=!ja&&existentes.some(m=>!m.substituido_por&&!['ofx','csv','manual','transferencia'].includes(m.origem)&&m.data===l.data&&Math.abs(Number(m.valor)-l.valor)<0.01);
     const parecido=!ja&&(repBanco||(dig&&!dig.certo));
-    return Object.assign({},l,{ext,ja,parecido,junta:dig&&dig.certo&&!repBanco?dig.m:null,marcado:!ja&&!parecido});
+    return Object.assign({},l,{ext,ja,jaOutro,parecido,junta:dig&&dig.certo&&!repBanco?dig.m:null,marcado:!ja&&!parecido});
   });
   const p=F.imp.prev,novos=p.filter(x=>!x.ja);
   const ent=r2(p.filter(x=>x.valor>0).reduce((s,x)=>s+x.valor,0)),sai=r2(p.filter(x=>x.valor<0).reduce((s,x)=>s+x.valor,0));
@@ -1166,7 +1183,7 @@ function previaImportacao(){
     <div class="aviso ${novos.length?'info':'ok'}" style="margin-top:12px">${esc(F.imp.nome)}: ${p.length} linha(s) de ${fmtD(p.map(x=>x.data).sort()[0])} a ${fmtD(p.map(x=>x.data).sort().slice(-1)[0])} · entradas ${R(ent)} · saídas ${R(-sai)} · <strong>${novos.length} nova(s)</strong>${p.length-novos.length?`, ${p.length-novos.length} já importada(s)`:''}${F.imp.saldo?` · saldo no banco ${R(F.imp.saldo.valor)}${F.imp.saldo.data?' em '+fmtD(F.imp.saldo.data):''}`:''}</div>
     <div class="caixa tabela-wrap" style="max-height:48vh"><table class="t"><thead><tr><th class="ck"><input type="checkbox" onchange="F.imp.prev.forEach(x=>{if(!x.ja)x.marcado=this.checked});previaMarcar()"></th><th>Data</th><th>Descrição</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>
       ${p.map((x,i)=>`<tr class="${x.ja?'fora':''}"><td class="ck"><input type="checkbox" data-i="${i}" ${x.marcado?'checked':''} ${x.ja?'disabled':''} onchange="F.imp.prev[${i}].marcado=this.checked;previaMarcar()"></td><td>${fmtD(x.data)}</td><td>${esc(x.descricao)}</td><td class="num">${RS(x.valor)}</td>
-        <td>${x.ja?'<span class="badge b-cinza">já importada</span>':x.parecido?'<span class="badge b-alerta">parece repetida (confira antes de marcar)</span>':x.junta?`<span class="badge b-ok" title="Fica a linha do banco, com a ligação e os anexos do digitado">substitui o digitado de ${fmtD(x.junta.data)}</span>`:'<span class="badge b-ok">nova</span>'}</td></tr>`).join('')}
+        <td>${x.ja?`<span class="badge b-cinza"${x.jaOutro?' title="O banco mudou o código desta linha, mas a mesma data e o mesmo valor já estão no livro caixa"':''}>já importada</span>`:x.parecido?'<span class="badge b-alerta">parece repetida (confira antes de marcar)</span>':x.junta?`<span class="badge b-ok" title="Fica a linha do banco, com a ligação e os anexos do digitado">substitui o digitado de ${fmtD(x.junta.data)}</span>`:'<span class="badge b-ok">nova</span>'}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="botoes"><span class="mini" id="im-cont"></span><button class="btn btn-p" onclick="gravarImportacao()">Importar marcadas</button></div>`:(F.imp.tipo==='csv'?'<div class="aviso alerta" style="margin-top:12px">Escolha as colunas de data, descrição e valor (ou crédito/débito).</div>':'<div class="aviso alerta" style="margin-top:12px">Não achei lançamentos neste arquivo.</div>');
   previaMarcar();
