@@ -898,10 +898,45 @@ function abrirLancamento(id,op={}){
     ${m?`<div class="mini" style="margin-top:8px">${esc(ORIGEM_MOV[m.origem]||'')}${m.criado_por?' · lançado por '+esc(m.criado_por):''}${m.conciliado_por?' · conciliado por '+esc(m.conciliado_por)+(m.conciliado_em?' em '+new Date(m.conciliado_em).toLocaleDateString('pt-BR'):''):''}</div>`:''}
     ${t?`<div class="aviso ok" style="margin-top:12px">Ligado a: <strong>${esc(t.descricao)}</strong> (${esc(ORIGEM_TIT[t.origem]||'')}, vencimento ${fmtD(t.vencimento)}, ${R(t.valor)}). ${fechado?'':`<button class="btn-link" onclick="desfazerLigacao('${m.id}')">desfazer ligação</button>`}</div>`:''}
     ${m&&!m.conciliado&&!fechado?`<div class="sec">Ligar a uma conta prevista</div><div class="sug">${sugestoes(m).map(x=>`<button onclick="ligar('${m.id}','${esc(x.t.chave)}')">${esc(x.t.descricao.slice(0,60))} · ${fmtD(x.t.vencimento)} · ${R(x.t.valor)}</button>`).join('')||'<span class="mini">sem sugestão</span>'} <button class="btn" onclick="escolherTitulo('${m.id}')">Escolher…</button></div>`:''}
+    ${m&&m.origem==='manual'&&!m.transferencia_id&&!m.substituido_por&&m.valor<0&&!t&&!fechado?`<div class="sec">Lançado aqui por engano?</div><button class="btn" onclick="movParaCartao('${m.id}')" title="A compra foi no cartão: vai para Saídas e cartões com o comprovante e sai do caixa desta conta">Era compra no cartão → Saídas e cartões</button>`:''}
     ${m&&!m.transferencia_id&&!fechado?`<div class="sec">Transferência entre contas</div><button class="btn" onclick="marcarTransferencia('${m.id}')">É transferência para/de outra conta nossa…</button>`:''}
     ${m&&m.transferencia_id?`<div class="aviso info" style="margin-top:12px">Transferência entre contas (a outra ponta está em ${esc(nomeConta((F.movs.find(x=>x.transferencia_id===m.transferencia_id&&x.id!==m.id)||{}).conta_id))}). ${fechado?'':`<button class="btn-link" onclick="desfazerTransferencia('${m.id}')">não é transferência</button>`}</div>`:''}
     <div class="botoes">${m&&ehAdmin()&&!fechado?`<button class="btn btn-x" onclick="excluirLancamento('${m.id}')">Excluir</button>`:''}<button class="btn" onclick="fecharDrawer()">${fechado?'Fechar':'Cancelar'}</button>${fechado?'':`<button class="btn btn-p" onclick="salvarLancamento(${m?`'${m.id}'`:'null'},${pre?`'${pre.id}'`:'null'})">Salvar</button>`}</div>`);
   renderAnexos();
+}
+/* v126: lançamento digitado no caixa que na verdade foi compra no cartão → Saídas e cartões (com o comprovante) e sai do caixa */
+async function movParaCartao(id){
+  const m=F.movs.find(x=>x.id===id);if(!m)return;
+  const{data:cs,error}=await sb.from('cartoes').select('id,nome,final,banco,titular,empresa_id,ativo').order('nome');if(erroSB(error))return;
+  const ativos=(cs||[]).filter(c=>c.ativo!==false);F.cartoesMov=ativos;
+  if(!ativos.length){alert('Nenhum cartão cadastrado em Saídas e cartões.');return;}
+  const an=m.anexos||[];
+  abrirDrawer('Era compra no cartão',`
+    <div class="aviso info">${fmtD(m.data)} · ${esc(nomeConta(m.conta_id))} · ${esc(m.descricao)} · <strong>${R(Math.abs(Number(m.valor)))}</strong><br>
+      A compra vai para <strong>Saídas e cartões</strong> no cartão escolhido, já justificada${an.length?', com o comprovante anexado':''}, e este lançamento <strong>sai do caixa</strong> de ${esc(nomeConta(m.conta_id))} (corrige a diferença com o banco). Quando a fatura for importada, ela junta sozinha com a compra.</div>
+    ${an.length?'':'<div class="aviso alerta">Este lançamento não tem comprovante anexado. Anexe antes (Salvar com o arquivo) ou anexe depois na compra, em Saídas e cartões.</div>'}
+    <div class="form">
+      <div class="campo full"><label>Cartão</label><select id="mc-cartao"><option value="">— escolha —</option>${ativos.map(c=>`<option value="${c.id}">${esc(c.nome||'')}${c.final?' · final '+esc(c.final):''}${c.titular?' · '+esc(c.titular):''}</option>`).join('')}</select></div>
+      <div class="campo"><label>Data da compra</label><input type="date" id="mc-data" value="${esc(m.data)}"></div>
+      <div class="campo"><label>Categoria</label><input type="text" id="mc-cat" list="dl-cat" value="${esc(m.categoria||'')}">${listaCat()}</div>
+      <div class="campo full"><label>Para que foi</label><input type="text" id="mc-desc" value="${esc(m.descricao||'')}"></div>
+    </div>
+    <div class="botoes"><button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="confirmarMovParaCartao('${m.id}')">Mandar para o cartão</button></div>`);
+}
+async function confirmarMovParaCartao(id){
+  const m=F.movs.find(x=>x.id===id);if(!m)return;
+  const c=(F.cartoesMov||[]).find(x=>x.id===$('mc-cartao').value);if(!c){alert('Escolha o cartão.');return;}
+  const data=val('mc-data')||m.data,valor=r2(Math.abs(Number(m.valor))),an=m.anexos||[];
+  if(!confirm(`Mandar ${R(valor)} de ${fmtD(data)} para o cartão ${c.nome||''}${c.final?' final '+c.final:''} e tirar do caixa de ${nomeConta(m.conta_id)}?`))return;
+  const obs=[m.observacoes,`Lançado por engano no caixa de ${nomeConta(m.conta_id)} (${fmtD(m.data)}${m.criado_por?', por '+m.criado_por:''}); movido para o cartão por ${meuNome()} em ${fmtD(hoje())}`,an.length>1?`Outros anexos: ${an.slice(1).map(nomeAnexo).join(', ')}`:''].filter(Boolean).join(' · ');
+  const{data:sd,error}=await sb.from('saidas').insert({cartao_id:c.id,forma:'cartao',data,valor,origem:'manual',categoria:val('mc-cat')||m.categoria||null,fornecedor:m.favorecido||null,
+    descricao:val('mc-desc')||m.descricao||null,cliente_id:m.cliente_id||null,projeto_id:m.projeto_id||null,comprador:c.titular||null,nota_path:an[0]||null,
+    situacao:'justificada',empresa_id:c.empresa_id||null,prelancamento_id:m.prelancamento_id||null,criado_por:meuNome(),observacoes:obs}).select('id').single();
+  if(erroSB(error))return;
+  if(m.prelancamento_id)await sb.from('fin_prelancamentos').update({saida_id:sd.id}).eq('id',m.prelancamento_id);
+  const{error:e2}=await sb.from('fin_movimentos').delete().eq('id',m.id);
+  if(e2){alert('A compra foi para Saídas e cartões, mas não consegui tirar o lançamento do caixa: '+e2.message+'\n\nExclua o lançamento à mão para não contar duas vezes.');}
+  fecharDrawer();await recarregar();toast(`Compra de ${R(valor)} enviada para o cartão${an.length?' com o comprovante':''}`);
 }
 async function salvarLancamento(id,preId){
   const m=id?F.movs.find(x=>x.id===id):null,trav=m&&m.origem!=='manual'&&m.origem!=='transferencia';
