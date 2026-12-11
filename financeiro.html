@@ -273,8 +273,8 @@ async function iniciar(){
   $('tela-login').style.display='none';$('app').style.display='block';
   $('user-nome').textContent=(p&&p.nome)||user.email;
   let olho=false;try{olho=localStorage.getItem('bvek_ocultar_valores')==='1';}catch(e){}aplicarOlho(olho);
-  if(!p||p.ativo===false||!['administrador','administrativo'].includes(p.perfil)){
-    $('menu').innerHTML='';$('conteudo').innerHTML=`<div class="aviso alerta">O Sistema Financeiro é só para os perfis Administrador e Administrativo. <a href="/">Voltar ao CRM</a>.</div>`;return;
+  if(!p||p.ativo===false||p.perfil!=='administrador'){ // v125: só o Administrador (o RH — antigo Administrativo — não entra)
+    $('menu').innerHTML='';$('conteudo').innerHTML=`<div class="aviso alerta">O Sistema Financeiro é só para o perfil Administrador. <a href="/">Voltar ao CRM</a>.</div>`;return;
   }
   const s=new URLSearchParams(location.search).get('s');if(s)F.sec=s;
   F.cx.mes=hoje().slice(0,7);
@@ -308,17 +308,46 @@ async function carregarCRM(){
   const ini=inicioControle();
   const[nf,pg,ms,sd]=await Promise.all([
     sb.from('notas_fiscais').select('id,numero,valor,valor_liquido,data_emissao,competencia,prazo_dias,vencimento,situacao,cliente_id,projeto_id,tomador_nome,descricao').neq('situacao','cancelada'),
-    sb.from('pagamentos_autorizacao').select('id,favorecido,descricao,valor,vencimento,situacao,categoria,cliente_id,projeto_id,banco,forma').in('situacao',['pendente','autorizado']),
+    sb.from('pagamentos_autorizacao').select('*').in('situacao',['pendente','autorizado']),
     sb.from('mensalidades').select('*').eq('ativo',true),
-    lerTudo('saidas','id,cartao_id,valor,fatura,data,categoria',q=>q.not('cartao_id','is',null).gte('data',`${Number(hoje().slice(0,4))-2}-01-01`))]);
+    lerTudo('saidas','id,cartao_id,valor,fatura,data,categoria,origem,conciliada',q=>q.not('cartao_id','is',null).gte('data',`${Number(hoje().slice(0,4))-2}-01-01`))]);
+  const ct=await sb.from('cartoes').select('id,banco');const bancoCartao={};(ct.data||[]).forEach(c=>{bancoCartao[c.id]=(c.banco||'Itaú Empresas').trim();});
   F.notasTodas=nf.data||[];F.notas=F.notasTodas.filter(n=>n.situacao==='emitida');F.sdCartao=sd.data||[];F.pags=pg.data||[];F.mens=ms.data||[];
-  const porFat={};(sd.data||[]).forEach(s=>{if(!s.fatura||s.fatura<inicioMes(somaMeses(ini,-1)))return;const k=String(s.fatura).slice(0,7);porFat[k]=r2((porFat[k]||0)+Number(s.valor||0));});
-  F.faturas=Object.entries(porFat).map(([k,v])=>({mes:k,valor:v}));
+  // v125: uma fatura por banco do cartão (cada banco debita a sua). Com um banco só no mês, a referência continua "AAAA-MM" (como antes).
+  // Compra lançada à mão que ainda não apareceu na fatura (sem mês de fatura) não entra: entra quando a fatura for importada.
+  const porFat={};(sd.data||[]).forEach(s=>{if(!s.fatura||s.fatura<inicioMes(somaMeses(ini,-1)))return;const k=String(s.fatura).slice(0,7),b=bancoCartao[s.cartao_id]||'Itaú Empresas';
+    porFat[k]=porFat[k]||{};porFat[k][b]=r2((porFat[k][b]||0)+Number(s.valor||0));});
+  F.faturas=[];Object.entries(porFat).forEach(([k,bs])=>{const nb=Object.keys(bs);nb.forEach(b=>F.faturas.push({mes:k,banco:b,ref:nb.length>1?k+'|'+b:k,valor:bs[b],varios:nb.length>1}));});
 }
 const inicioControle=()=>F.cfg.inicio_controle||somaDias(hoje(),-60);
 
 /* ================= CÁLCULOS ================= */
-function movValido(m){const c=contaDe(m.conta_id);return !(c&&c.data_saldo_inicial&&m.data<c.data_saldo_inicial);}
+function movValido(m){if(m.substituido_por)return false; // v125: digitado que virou a linha do banco
+  const c=contaDe(m.conta_id);return !(c&&c.data_saldo_inicial&&m.data<c.data_saldo_inicial);}
+/* v125: o mesmo critério da função fin_juntar_digitado do banco
+   — nome: alguma palavra (4+ letras) do favorecido/descrição digitados aparece na descrição do banco */
+const PALAVRAS_VAZIAS=new Set(['pagamento','pagto','transferencia','transf','enviado','enviada','recebido','recebida','debito','credito','boleto','ltda','servico','servicos','para','conta','valor','referente','nota','fiscal','compra','mensalidade','pago','paga']);
+function palavrasNome(t){return [...new Set(semAc(t||'').split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!PALAVRAS_VAZIAS.has(w)&&!/^\d+$/.test(w)))];}
+function nomeConfere(dig,txtBanco){const b=' '+semAc(txtBanco||'').replace(/[^a-z0-9]+/g,' ')+' ';return palavrasNome([dig.favorecido,dig.descricao].join(' ')).some(w=>b.includes(' '+w+' ')||b.includes(w));}
+// digitado (manual) que a linha do banco vai substituir: mesma conta e valor, até 5 dias; com nome que confere (ou único sem nome)
+function digitadoDaLinha(conta,valor,data,desc,usados){
+  const c=F.movs.filter(m=>m.origem==='manual'&&!m.substituido_por&&!m.transferencia_id&&m.conta_id===conta&&Math.abs(Number(m.valor)-valor)<0.005
+    &&Math.abs(Math.round((dataLocal(m.data)-dataLocal(data))/864e5))<=5&&!(usados&&usados.has(m.id)));
+  const dd=m=>Math.abs(dataLocal(m.data)-dataLocal(data));
+  const ok=c.filter(m=>nomeConfere(m,desc)).sort((a,b)=>dd(a)-dd(b));
+  if(ok.length)return{m:ok[0],certo:true};
+  if(c.length===1&&!palavrasNome([c[0].favorecido,c[0].descricao].join(' ')).length)return{m:c[0],certo:true};
+  return c.length?{m:c.sort((a,b)=>dd(a)-dd(b))[0],certo:false}:null;
+}
+// linha do banco (não digitada) ainda sem ligação, mesma conta e valor, até 5 dias
+function linhaBancoIgual(conta,valor,data){return F.movs.filter(m=>m.origem!=='manual'&&m.origem!=='transferencia'&&!m.conciliado&&!m.substituido_por&&m.conta_id===conta&&Math.abs(Number(m.valor)-valor)<0.005
+  &&Math.abs(Math.round((dataLocal(m.data)-dataLocal(data))/864e5))<=5).sort((a,b)=>Math.abs(dataLocal(a.data)-dataLocal(data))-Math.abs(dataLocal(b.data)-dataLocal(data)))[0]||null;}
+const ehLinhaFatura=m=>/fatura|cart[aã]o de cr|pagto cart|pag cart|pgto cart/i.test(m.descricao||'');
+async function juntarDigitado(manualId,bancoId){
+  const{data,error}=await sb.rpc('fin_juntar_digitado',{p_manual:manualId,p_banco:bancoId});
+  if(erroSB(error))return;if(data&&data.ok===false){alert(data.motivo||'Não deu para juntar.');return;}
+  await recarregar();toast('Juntado: ficou a linha do banco, com a ligação e os anexos do digitado');
+}
 function saldoAte(contaIds,d){
   let s=0;
   contaIds.forEach(id=>{const c=contaDe(id);if(!c)return;s+=Number(c.saldo_inicial||0);});
@@ -340,14 +369,14 @@ function titulosAbertos(){
   // pagamentos a autorizar / autorizados do CRM
   F.pags.forEach(p=>{if(bx.has('pagamento|'+p.id))return;if(!p.vencimento||p.vencimento<ini)return;
     out.push({chave:'pagamento|'+p.id,auto:true,origem:'pagamento',ref:p.id,tipo:'pagar',descricao:p.descricao||p.favorecido,favorecido:p.favorecido,valor:Number(p.valor||0),vencimento:p.vencimento,
-      categoria:p.categoria||null,cliente_id:p.cliente_id,projeto_id:p.projeto_id,obs:p.situacao==='pendente'?'aguardando autorização':'autorizado'});});
+      categoria:p.categoria||null,cliente_id:p.cliente_id,projeto_id:p.projeto_id,comprovante:p.comprovante||null,obs:(p.situacao==='pendente'?'aguardando autorização':'autorizado')+(p.comprovante?' · comprovante anexado':'')});});
   // mensalidades (as do cartão de crédito entram pela fatura)
   F.mens.forEach(m=>{if(!m.proximo_vencimento||m.forma_pagamento==='cartao')return;const ref=m.id+'|'+m.proximo_vencimento;if(bx.has('mensalidade|'+ref))return;if(m.proximo_vencimento<ini)return;
     out.push({chave:'mensalidade|'+ref,auto:true,origem:'mensalidade',ref,mens_id:m.id,tipo:'pagar',descricao:m.descricao,favorecido:m.fornecedor||'',valor:Number(m.valor||0),vencimento:m.proximo_vencimento,categoria:'Software e assinaturas'});});
   // faturas dos cartões (soma das compras de Saídas e cartões)
   const dia=Number(F.cfg.dia_venc_fatura||10);
-  F.faturas.forEach(f=>{const venc=`${f.mes}-${String(Math.min(dia,28)).padStart(2,'0')}`;if(bx.has('fatura|'+f.mes))return;if(venc<ini||!(f.valor>0))return;
-    out.push({chave:'fatura|'+f.mes,auto:true,origem:'fatura',ref:f.mes,tipo:'pagar',descricao:`Fatura do cartão — ${nomeMes(f.mes+'-01')}`,favorecido:'Itaú Empresas',valor:f.valor,vencimento:venc,categoria:'Fatura do cartão',obs:'soma das compras em Saídas e cartões'});});
+  F.faturas.forEach(f=>{const venc=`${f.mes}-${String(Math.min(dia,28)).padStart(2,'0')}`;if(bx.has('fatura|'+f.mes)||bx.has('fatura|'+f.ref))return;if(venc<ini||!(f.valor>0))return;
+    out.push({chave:'fatura|'+f.ref,auto:true,origem:'fatura',ref:f.ref,tipo:'pagar',descricao:`Fatura do cartão${f.varios?' '+f.banco:''} — ${nomeMes(f.mes+'-01')}`,favorecido:f.banco,valor:f.valor,vencimento:venc,categoria:'Fatura do cartão',obs:'soma das compras em Saídas e cartões'+(f.varios?' deste banco':'')});});
   return out.sort((a,b)=>String(a.vencimento||'9999').localeCompare(String(b.vencimento||'9999')));
 }
 // previsão das mensalidades nos meses seguintes (só para o fluxo de caixa)
@@ -442,7 +471,7 @@ function etiquetaVenc(d){if(!d)return'';const n=diasAte(d);return`<span class="b
 function periodoCaixa(){const x=F.cx;if(x.mes)return[inicioMes(x.mes+'-01'),fimMes(x.mes+'-01')];return[x.de||'0000-01-01',x.ate||'9999-12-31'];}
 function movsCaixa(){
   const x=F.cx,[de,ate]=periodoCaixa(),b=semAc(x.busca);
-  return F.movs.filter(m=>(!x.conta||m.conta_id===x.conta)&&m.data>=de&&m.data<=ate
+  return F.movs.filter(m=>!m.substituido_por&&(!x.conta||m.conta_id===x.conta)&&m.data>=de&&m.data<=ate
     &&(!x.cat||(x.cat==='__sem'?!m.categoria:m.categoria===x.cat))
     &&(!x.sit||(x.sit==='a_conciliar'?!m.conciliado:x.sit==='conciliado'?m.conciliado:true))
     &&(!b||semAc([m.descricao,m.categoria,m.favorecido,m.documento,m.observacoes,rotCli(cliDe(m.cliente_id)),rotPj(pjDe(m.projeto_id))].join(' ')).includes(b)));
@@ -604,7 +633,7 @@ function telaConciliar(){
       ${lista.map(m=>{const s=sugestoes(m);return`<tr><td>${fmtD(m.data)}</td><td>${esc(nomeConta(m.conta_id))}</td>
         <td><a href="#" onclick="abrirLancamento('${m.id}');return false">${esc(m.descricao)}</a>${m.categoria?`<div class="mini">${esc(m.categoria)}</div>`:'<div class="mini"><span class="badge b-alerta">a classificar</span></div>'}</td>
         <td class="num">${RS(Number(m.valor))}</td>
-        <td><div class="sug">${s.map(x=>`<button onclick="ligar('${m.id}','${esc(x.t.chave)}')" title="${esc(ORIGEM_TIT[x.t.origem]||'')}">${esc(x.t.descricao.slice(0,60))} · ${fmtD(x.t.vencimento)} · ${R(x.t.valor)}${x.dv>=0.01?' (valor diferente)':''}</button>`).join('')||'<span class="mini">sem sugestão</span>'}</div></td>
+        <td><div class="sug">${m.origem!=='manual'?(d=>d?`<button style="border-color:var(--laranja,#e67e22)" onclick="juntarDigitado('${d.m.id}','${m.id}')" title="Já existe um lançamento digitado igual: junta os dois e fica a linha do banco">Igual ao digitado de ${fmtD(d.m.data)} (${esc(String(d.m.favorecido||d.m.descricao||'').slice(0,40))}) — juntar</button>`:'')(digitadoDaLinha(m.conta_id,Number(m.valor),m.data,m.descricao)):''}${s.map(x=>`<button onclick="ligar('${m.id}','${esc(x.t.chave)}')" title="${esc(ORIGEM_TIT[x.t.origem]||'')}">${esc(x.t.descricao.slice(0,60))} · ${fmtD(x.t.vencimento)} · ${R(x.t.valor)}${x.dv>=0.01?' (valor diferente)':''}</button>`).join('')||'<span class="mini">sem sugestão</span>'}</div></td>
         <td style="white-space:nowrap"><button class="btn" onclick="escolherTitulo('${m.id}')">Escolher…</button> <button class="btn" onclick="confirmarSemTitulo('${m.id}')" title="Não havia conta prevista: só confirma o lançamento">Confirmar</button></td></tr>`;}).join('')}
     </tbody></table></div>`:'<div class="aviso ok">Tudo conciliado.</div>'}`;
 }
@@ -678,6 +707,10 @@ function filtrarEscolha(){const b=semAc($('et-busca').value);document.querySelec
 async function confirmarSemTitulo(movId){
   const m=F.movs.find(x=>x.id===movId);if(!m)return;
   if(!m.categoria){abrirLancamento(movId,{pedirCategoria:true});return;}
+  // v125: pagamento de fatura confirmado com outra categoria conta duas vezes no DRE (as compras já entram por Saídas e cartões)
+  if(m.valor<0&&ehLinhaFatura(m)&&semAc(m.categoria)!==semAc('Fatura do cartão')){
+    if(!confirm(`"${m.descricao}" parece o pagamento da FATURA DO CARTÃO.\n\nAs compras do cartão já entram pelas Saídas e cartões. Confirmar com a categoria "${m.categoria}" faria o DRE contar duas vezes.\n\nOK = confirmar como "Fatura do cartão".\nCancelar = deixar como está.`))return;
+    m.categoria='Fatura do cartão';await sb.from('fin_movimentos').update({categoria:'Fatura do cartão'}).eq('id',movId);}
   const{error}=await sb.from('fin_movimentos').update({conciliado:true,conciliado_por:meuNome(),conciliado_em:new Date().toISOString(),atualizado_em:new Date().toISOString()}).eq('id',movId);
   if(erroSB(error))return;Object.assign(m,{conciliado:true});render();toast('Confirmado');
 }
@@ -699,6 +732,7 @@ async function baixar(t,op,silencioso){
   }else{
     const reg={tipo:t.tipo,origem:t.origem,ref:t.ref,descricao:t.descricao,favorecido:t.favorecido||null,valor:r2(t.valor),vencimento:t.vencimento||null,categoria:t.categoria||null,
       cliente_id:t.cliente_id||null,projeto_id:t.projeto_id||null,situacao:'pago',pago_em:pagoEm,valor_pago:valorPago,movimento_id:mov?mov.id:null,conta_id:mov?mov.conta_id:null,criado_por:meuNome()};
+    if(t.comprovante)reg.anexos=[t.comprovante]; // v125: comprovante do pagamento (WhatsApp) fica na baixa
     const{data,error}=await sb.from('fin_titulos').upsert(reg,{onConflict:'origem,ref'}).select().single();if(erroSB(error))return false;tituloId=data.id;
     // o que muda no CRM
     if(t.origem==='nota'){const{error:e2}=await sb.from('notas_fiscais').update({situacao:'recebida',data_recebimento:pagoEm,valor_recebido:valorPago,atualizado_em:agora}).eq('id',t.ref);if(e2&&!silencioso)alert('A baixa foi feita, mas não consegui marcar a nota como recebida no CRM: '+e2.message);}
@@ -706,7 +740,9 @@ async function baixar(t,op,silencioso){
       await sb.from('mensalidades').update({ultimo_pagamento:pagoEm,proximo_vencimento:prox,atualizado_em:agora}).eq('id',m.id);}}
   }
   if(mov){const upd={conciliado:true,conciliado_por:meuNome(),conciliado_em:agora,vinculo_tipo:t.origem==='manual'?'titulo':t.origem,vinculo_ref:t.origem==='manual'?t.id:t.ref,atualizado_em:agora};
-    if(!mov.categoria&&t.categoria)upd.categoria=t.categoria;if(!mov.cliente_id&&t.cliente_id)upd.cliente_id=t.cliente_id;if(!mov.projeto_id&&t.projeto_id)upd.projeto_id=t.projeto_id;if(!mov.favorecido&&t.favorecido)upd.favorecido=t.favorecido;
+    if(!mov.categoria&&t.categoria)upd.categoria=t.categoria;if(t.origem==='fatura')upd.categoria='Fatura do cartão'; // v125: a fatura nunca fica com outra categoria (DRE)
+    if(t.comprovante&&!(mov.anexos||[]).includes(t.comprovante))upd.anexos=(mov.anexos||[]).concat([t.comprovante]);
+    if(!mov.cliente_id&&t.cliente_id)upd.cliente_id=t.cliente_id;if(!mov.projeto_id&&t.projeto_id)upd.projeto_id=t.projeto_id;if(!mov.favorecido&&t.favorecido)upd.favorecido=t.favorecido;
     const{error}=await sb.from('fin_movimentos').update(upd).eq('id',mov.id);if(error&&!silencioso)alert('A baixa foi feita, mas o lançamento não ficou marcado como conciliado: '+error.message);}
   if(!silencioso){fecharDrawer();toast(t.tipo==='receber'?'Recebimento registrado':'Pagamento registrado');}
   return true;
@@ -721,7 +757,7 @@ function abrirBaixa(chave){
     <div class="aviso info">${esc(ORIGEM_TIT[t.origem]||'')} · vencimento ${fmtD(t.vencimento)||'sem data'} · <strong>${R(t.valor)}</strong>${t.favorecido?' · '+esc(t.favorecido):''}</div>
     <div class="opcoes-baixa">
       <label><input type="radio" name="bx-modo" value="extrato" ${cand.length?'checked':''} onchange="modoBaixa()"><div><strong>Já está no extrato</strong> (importado, do ASAAS ou digitado): escolher o lançamento<div class="mini">Não cria lançamento novo, só liga.</div></div></label>
-      <label><input type="radio" name="bx-modo" value="novo" ${cand.length?'':'checked'} onchange="modoBaixa()"><div><strong>Lançar no caixa agora</strong><div class="mini">Para conta sem extrato importado (ou que ainda vai ser importado: depois o importador avisa repetido).</div></div></label>
+      <label><input type="radio" name="bx-modo" value="novo" ${cand.length?'':'checked'} onchange="modoBaixa()"><div><strong>Lançar no caixa agora</strong><div class="mini">Quando a linha do banco chegar (OFX, ASAAS ou Inter), ela toma o lugar desta sozinha, com a ligação e os anexos — não duplica.</div></div></label>
       <label><input type="radio" name="bx-modo" value="sem" onchange="modoBaixa()"><div><strong>Foi pago antes do controle</strong>: só tirar da lista<div class="mini">Não mexe no saldo.</div></div></label>
     </div>
     <div id="bx-extrato">${cand.length?`<div class="caixa tabela-wrap" style="max-height:300px"><table class="t"><tbody>${cand.map(({m,dv})=>`<tr><td class="ck"><input type="radio" name="bx-mov" value="${m.id}" ${dv<0.01&&cand[0].m.id===m.id?'checked':''}></td><td>${fmtD(m.data)}</td><td>${esc(nomeConta(m.conta_id))}<div class="mini">${esc(m.descricao)}</div></td><td class="num">${RS(Number(m.valor))}${dv<0.01?' <span class="badge b-ok">mesmo valor</span>':''}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mini">Nenhum lançamento a conciliar com este sinal.</div>'}</div>
@@ -741,7 +777,10 @@ async function confirmarBaixa(chave){
     ok=await baixar(t,{movimento:m,data:m.data,valor:Math.abs(Number(m.valor))});}
   else if(modo==='novo'){const v=numBR($('bx-valor').value);if(!(v>0)){alert('Informe o valor.');return;}if(!val('bx-data')){alert('Informe a data.');return;}
     if(bloqueado(val('bx-data'))){alert(`Período fechado até ${fmtD(F.cfg.bloqueado_ate)}: escolha uma data depois.`);return;}
-    ok=await baixar(t,{conta:$('bx-conta').value,data:val('bx-data'),valor:v});}
+    // v125: a mesma saída já veio do banco? liga a ela em vez de digitar outra (não duplica)
+    const ja=linhaBancoIgual($('bx-conta').value,sinal(t)*v,val('bx-data'));
+    if(ja){if(confirm(`O extrato de ${nomeConta(ja.conta_id)} já tem ${RS(Number(ja.valor))} em ${fmtD(ja.data)} ("${ja.descricao}").\n\nOK = ligar a essa linha (não cria lançamento novo).\nCancelar = voltar e conferir.`))ok=await baixar(t,{movimento:ja,data:ja.data,valor:Math.abs(Number(ja.valor))});else return;}
+    else ok=await baixar(t,{conta:$('bx-conta').value,data:val('bx-data'),valor:v});}
   else{if(!confirm('Tirar da lista sem lançar no caixa?'))return;ok=await baixar(t,{semCaixa:true,data:hoje()});}
   if(ok)await recarregar();
 }
@@ -1074,14 +1113,17 @@ function previaImportacao(){
   const lin=F.imp.tipo==='ofx'?F.imp.linhas:linhasCSV();
   const existentes=F.movs.filter(m=>m.conta_id===conta);
   const ids=new Set(existentes.map(m=>m.id_externo).filter(Boolean));
-  const cont={};
+  const cont={},usados=new Set();
   F.imp.prev=lin.map(l=>{
     let ext;
     if(l.fitid)ext=`ofx:${l.fitid}:${l.data}:${l.valor.toFixed(2)}`;
     else{const k=`${l.data}|${l.valor.toFixed(2)}|${semAc(l.descricao).replace(/[^a-z0-9]/g,'').slice(0,40)}`;cont[k]=(cont[k]||0)+1;ext=`h:${k}|${cont[k]}`;}
     const ja=ids.has(ext);
-    const parecido=!ja&&existentes.some(m=>m.origem!=='ofx'&&m.origem!=='csv'&&m.data===l.data&&Math.abs(Number(m.valor)-l.valor)<0.01);
-    return Object.assign({},l,{ext,ja,parecido,marcado:!ja&&!parecido});
+    // v125: digitado igual → a linha do banco toma o lugar dele ao importar (o banco junta sozinho); outra linha de banco igual no mesmo dia → parece repetida
+    const dig=!ja?digitadoDaLinha(conta,l.valor,l.data,l.descricao,usados):null;if(dig&&dig.certo)usados.add(dig.m.id);
+    const repBanco=!ja&&existentes.some(m=>!m.substituido_por&&!['ofx','csv','manual','transferencia'].includes(m.origem)&&m.data===l.data&&Math.abs(Number(m.valor)-l.valor)<0.01);
+    const parecido=!ja&&(repBanco||(dig&&!dig.certo));
+    return Object.assign({},l,{ext,ja,parecido,junta:dig&&dig.certo&&!repBanco?dig.m:null,marcado:!ja&&!parecido});
   });
   const p=F.imp.prev,novos=p.filter(x=>!x.ja);
   const ent=r2(p.filter(x=>x.valor>0).reduce((s,x)=>s+x.valor,0)),sai=r2(p.filter(x=>x.valor<0).reduce((s,x)=>s+x.valor,0));
@@ -1089,7 +1131,7 @@ function previaImportacao(){
     <div class="aviso ${novos.length?'info':'ok'}" style="margin-top:12px">${esc(F.imp.nome)}: ${p.length} linha(s) de ${fmtD(p.map(x=>x.data).sort()[0])} a ${fmtD(p.map(x=>x.data).sort().slice(-1)[0])} · entradas ${R(ent)} · saídas ${R(-sai)} · <strong>${novos.length} nova(s)</strong>${p.length-novos.length?`, ${p.length-novos.length} já importada(s)`:''}${F.imp.saldo?` · saldo no banco ${R(F.imp.saldo.valor)}${F.imp.saldo.data?' em '+fmtD(F.imp.saldo.data):''}`:''}</div>
     <div class="caixa tabela-wrap" style="max-height:48vh"><table class="t"><thead><tr><th class="ck"><input type="checkbox" onchange="F.imp.prev.forEach(x=>{if(!x.ja)x.marcado=this.checked});previaMarcar()"></th><th>Data</th><th>Descrição</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>
       ${p.map((x,i)=>`<tr class="${x.ja?'fora':''}"><td class="ck"><input type="checkbox" data-i="${i}" ${x.marcado?'checked':''} ${x.ja?'disabled':''} onchange="F.imp.prev[${i}].marcado=this.checked;previaMarcar()"></td><td>${fmtD(x.data)}</td><td>${esc(x.descricao)}</td><td class="num">${RS(x.valor)}</td>
-        <td>${x.ja?'<span class="badge b-cinza">já importada</span>':x.parecido?'<span class="badge b-alerta">parece repetida de um lançamento digitado</span>':'<span class="badge b-ok">nova</span>'}</td></tr>`).join('')}
+        <td>${x.ja?'<span class="badge b-cinza">já importada</span>':x.parecido?'<span class="badge b-alerta">parece repetida (confira antes de marcar)</span>':x.junta?`<span class="badge b-ok" title="Fica a linha do banco, com a ligação e os anexos do digitado">substitui o digitado de ${fmtD(x.junta.data)}</span>`:'<span class="badge b-ok">nova</span>'}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="botoes"><span class="mini" id="im-cont"></span><button class="btn btn-p" onclick="gravarImportacao()">Importar marcadas</button></div>`:(F.imp.tipo==='csv'?'<div class="aviso alerta" style="margin-top:12px">Escolha as colunas de data, descrição e valor (ou crédito/débito).</div>':'<div class="aviso alerta" style="margin-top:12px">Não achei lançamentos neste arquivo.</div>');
   previaMarcar();
@@ -1118,11 +1160,12 @@ function itensDRE(){
   const add=(d,cat,valor,grupoForcado)=>{if(!d||!valor)return;let g=grupoForcado||grupoDe(cat);let c=cat||'Sem categoria';
     if(!g){g=valor>0?'receita_financeira':'despesa_operacional';c=c+' (fora do plano)';}
     out.push({mes:String(d).slice(0,7),cat:c,grupo:g,valor:Number(valor)});};
-  F.movs.forEach(m=>{if(ehTransf(m)||!movValido(m))return;if(semAc(m.categoria)===semAc('Fatura do cartão'))return; // a fatura entra pelas compras do cartão
+  F.movs.forEach(m=>{if(ehTransf(m)||!movValido(m))return;if(semAc(m.categoria)===semAc('Fatura do cartão')||m.vinculo_tipo==='fatura')return; // a fatura entra pelas compras do cartão (v125: também se a linha foi ligada à fatura com outra categoria)
     if(reg==='competencia'&&m.vinculo_tipo==='nota')return; // na competência a receita vem da nota fiscal
     add(reg==='competencia'?(m.competencia||m.data):m.data,m.categoria,m.valor);});
   // compras dos cartões (Saídas e cartões do CRM): caixa = mês da fatura; competência = data da compra
-  F.sdCartao.forEach(s=>add(reg==='competencia'?s.data:(s.fatura||s.data),s.categoria||'Sem categoria',-Number(s.valor||0)));
+  // v125: compra lançada à mão que ainda não juntou com a fatura não entra (senão conta duas vezes quando a fatura chegar)
+  F.sdCartao.forEach(s=>{if(s.origem==='manual'&&!s.conciliada&&!s.fatura)return;add(reg==='competencia'?s.data:(s.fatura||s.data),s.categoria||'Sem categoria',-Number(s.valor||0));});
   if(reg==='competencia'){
     F.notasTodas.forEach(n=>{const d=n.competencia||n.data_emissao;add(d,'Recebimento de cliente',Number(n.valor||0),'receita_bruta');
       const ret=n.valor_liquido!=null?r2(Number(n.valor)-Number(n.valor_liquido)):0;if(ret>0)add(d,'Impostos retidos nas notas',-ret,'impostos');});
@@ -1237,7 +1280,7 @@ function cartaoPre(p){
   const d=p.ia||{};
   return`<div class="caixa" style="padding:14px 16px;margin-bottom:12px;display:grid;grid-template-columns:120px 1fr auto;gap:16px;align-items:start">
     <div id="pre-img-${p.id}" style="width:120px;height:120px;border-radius:8px;background:#eef1f5;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer" onclick="abrirAnexo(anexoDoPre(preDe('${p.id}')))"><span class="mini">${/pdf/i.test(p.mime||p.nome_arquivo||'')?'PDF':'arquivo'}</span></div>
-    <div><div><strong>${esc(p.remetente||'Enviado aqui')}</strong> <span class="mini">${new Date(p.criado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})} · ${p.origem==='whatsapp'?'WhatsApp':'enviado no sistema'}</span></div>
+    <div><div><strong>${esc(p.remetente||'Enviado aqui')}</strong> <span class="mini">${new Date(p.criado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})} · ${p.origem==='whatsapp'?'WhatsApp':'enviado no sistema'}</span>${(o=>o?` <span class="badge b-alerta" title="Mesmo valor, mesma data e mesma pessoa de outro envio">parece repetido do envio de ${new Date(o.criado_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</span>`:'')(preRepetido(p))}</div>
       ${p.texto?`<div class="mini" style="font-size:13px">"${esc(p.texto)}"</div>`:''}
       <div style="margin-top:6px;font-size:13px">${p.ia?(p.ia.nao_e_documento?'<span class="badge b-alerta">a IA não reconheceu um documento financeiro</span>':
         `${esc(d.descricao||'')} · <strong>${d.valor?R(d.valor):'sem valor'}</strong>${d.vencimento?' · vence '+fmtD(d.vencimento):''}${d.data_pagamento?' · pago em '+fmtD(d.data_pagamento):''}${d.categoria?' · '+esc(d.categoria):''}${d.forma==='cartao'||d.cartao_final?' · <span class="badge b-cinza">cartão'+(d.cartao_final?' final '+esc(d.cartao_final):'')+'</span>':''}${d.favorecido?'<div class="mini">'+esc(d.favorecido)+'</div>':''}<span class="badge ${d.confianca==='alta'?'b-ok':d.confianca==='baixa'?'b-alerta':'b-cinza'}">IA: confiança ${esc(d.confianca||'')}</span>`)
@@ -1246,6 +1289,7 @@ function cartaoPre(p){
       <button class="btn btn-p" onclick="abrirTitulo(null,'${d.tipo==='receber'?'receber':'pagar'}',{pre:'${p.id}'})">Conta a ${d.tipo==='receber'?'receber':'pagar'}</button>
       <button class="btn" onclick="abrirLancamento(null,{pre:'${p.id}'})">Já pago: lançar no caixa</button>
       ${d.tipo!=='receber'&&!d.nao_e_documento?`<button class="btn" onclick="preParaCartao('${p.id}')" title="Compra feita no cartão da empresa: vai para Saídas e cartões (a fatura junta)">Compra no cartão</button>`:''}
+      ${d.tipo!=='receber'&&!d.nao_e_documento?`<button class="btn" onclick="preComprovante('${p.id}')" title="Comprovante de um pagamento que já está lançado (Pagamentos a autorizar ou Contas a pagar): só anexa, não lança de novo">Comprovante de pagamento já lançado</button>`:''}
       <button class="btn btn-x" onclick="recusarPre('${p.id}')">Recusar</button></div></div>`;
 }
 async function miniaturaPre(p){const a=partesAnexo(anexoDoPre(p));const{data}=await sb.storage.from(a.bucket).createSignedUrl(a.caminho,600);const e=$('pre-img-'+p.id);if(data&&e)e.innerHTML=`<img src="${esc(data.signedUrl)}" style="width:100%;height:100%;object-fit:cover">`;}
@@ -1254,7 +1298,9 @@ async function lerPreIA(id,forcar){
   try{const r=await lerIA(anexoDoPre(p),p.texto);const ia=r.nao_e_documento?{nao_e_documento:true}:r.dados;
     await sb.from('fin_prelancamentos').update({ia,ia_em:new Date().toISOString(),ia_erro:null}).eq('id',id);Object.assign(p,{ia,ia_erro:null});
     if(!ia.nao_e_documento){const{data:rc,error:ec}=await sb.rpc('bvek_fin_pre_cartao',{p_pre:id}); // v114: nota do dono do cartão
-      if(!ec&&rc&&rc.ok){Object.assign(p,{situacao:'aprovado',saida_id:rc.saida_id,decidido_por:'Automático (dono do cartão)'});toast(rc.juntou?`Nota de ${p.remetente||''} anexada à compra do cartão`:`Nota de ${p.remetente||''} lançada no cartão (a fatura junta)`);}}}
+      if(!ec&&rc&&rc.ok){Object.assign(p,{situacao:'aprovado',saida_id:rc.saida_id,decidido_por:'Automático (dono do cartão)'});toast(rc.juntou?`Nota de ${p.remetente||''} anexada à compra do cartão`:`Nota de ${p.remetente||''} lançada no cartão (a fatura junta)`);}
+      else{const{data:rp,error:ep}=await sb.rpc('bvek_fin_pre_pagamento',{p_pre:id}); // v125: comprovante de um pagamento já lançado (um só candidato)
+        if(!ep&&rp&&rp.ok){Object.assign(p,{situacao:'aprovado',decidido_por:'Automático (comprovante do pagamento)'});toast(`Comprovante de ${p.remetente||''} anexado a: ${rp.descricao||'pagamento'}`);}}}}
   catch(e){await sb.from('fin_prelancamentos').update({ia_erro:String(e.message).slice(0,300)}).eq('id',id);Object.assign(p,{ia_erro:e.message});}
   if(F.sec==='prelanc')telaPre();
 }
@@ -1266,6 +1312,25 @@ async function novosPre(files){
   await recarregar();toast('Arquivos enviados: a IA está lendo');
 }
 /* v114: pré-lançamento → compra no cartão (Saídas e cartões) */
+/* v125: outro envio com o mesmo valor, a mesma data e da mesma pessoa (foto mandada duas vezes) */
+function preRepetido(p){const d=p.ia||{},v=Number(d.valor),dt=d.data_pagamento||d.data_emissao;if(!(v>0)||!dt)return null;
+  return F.pre.find(o=>o.id!==p.id&&o.situacao!=='recusado'&&o.criado_em<p.criado_em&&(o.fone||o.remetente||'')===(p.fone||p.remetente||'')&&o.ia&&Math.abs(Number(o.ia.valor)-v)<0.01&&(o.ia.data_pagamento||o.ia.data_emissao)===dt)||null;}
+/* v125: comprovante de um pagamento que já está lançado → só anexa (não cria conta a pagar nem lançamento no caixa) */
+function preComprovante(id){
+  const p=preDe(id);if(!p)return;const d=p.ia||{},v=Number(d.valor)||0,dt=d.data_pagamento||d.data_emissao||String(p.criado_em).slice(0,10);
+  const dist=x=>x?Math.abs(Math.round((dataLocal(x)-dataLocal(dt))/864e5)):999;
+  const pags=F.pags.filter(x=>!v||Math.abs(Number(x.valor)-v)<0.01).map(x=>({tipo:'pag',id:x.id,data:x.vencimento,desc:x.descricao||x.favorecido,fav:x.favorecido,valor:x.valor,obs:(x.situacao==='pendente'?'aguardando autorização':'autorizado')+(x.comprovante?' · já tem comprovante':''),dd:dist(x.vencimento)}));
+  const tits=F.tits.filter(t=>t.tipo==='pagar'&&t.situacao!=='cancelado'&&t.origem!=='fatura'&&(!v||Math.abs(Number(t.valor_pago!=null?t.valor_pago:t.valor)-v)<0.01)).map(t=>({tipo:'tit',id:t.id,data:t.pago_em||t.vencimento,desc:t.descricao,fav:t.favorecido,valor:t.valor_pago!=null?t.valor_pago:t.valor,obs:(ORIGEM_TIT[t.origem]||'')+' · '+(t.situacao==='pago'?'pago':'em aberto')+((t.anexos||[]).length?' · já tem anexo':''),dd:dist(t.pago_em||t.vencimento)}));
+  const l=pags.concat(tits).sort((a,b)=>a.dd-b.dd).slice(0,40);
+  abrirDrawer('Comprovante de pagamento já lançado',`<div class="aviso info">${esc(p.remetente||'')} · ${v?'<strong>'+R(v)+'</strong>':'sem valor lido'} · ${fmtD(dt)}. Escolha de qual pagamento é este comprovante: ele fica anexado lá (e na saída do contrato). Nada é lançado de novo — o Pix do extrato continua ligando ao pagamento.</div>
+    ${l.length?`<div class="caixa tabela-wrap"><table class="t"><tbody>${l.map(x=>`<tr class="clic" onclick="preComprovanteLigar('${p.id}','${x.tipo}','${x.id}')"><td>${fmtD(x.data)}</td><td>${esc(x.desc||'')}<div class="mini">${esc(x.fav||'')} · ${esc(x.obs)}</div></td><td class="num">${R(x.valor)}</td></tr>`).join('')}</tbody></table></div>`
+      :'<div class="aviso alerta">Nenhum pagamento lançado com este valor. Se não foi lançado, use "Conta a pagar" ou "Já pago: lançar no caixa".</div>'}`);
+}
+async function preComprovanteLigar(pre,tipo,id){
+  const{data,error}=await sb.rpc('bvek_fin_pre_pagamento',tipo==='pag'?{p_pre:pre,p_pag:id}:{p_pre:pre,p_tit:id});
+  if(erroSB(error))return;if(!data||!data.ok){alert((data&&data.motivo)||'Não deu para anexar.');return;}
+  fecharDrawer();await recarregar();toast('Comprovante anexado ao pagamento');
+}
 async function preParaCartao(id){
   const p=preDe(id);if(!p)return;const d=p.ia||{};
   const{data:cs,error}=await sb.from('cartoes').select('id,nome,final,ativo').eq('ativo',true).order('nome');

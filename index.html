@@ -1963,7 +1963,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       <div class="legenda-perfis">
         <div><strong>Administrador</strong>Tudo: usuários, empresas, exclusões e todas as abas. É o único que vê o funil, as propostas, os valores e os contratos recorrentes.</div>
         <div><strong>Comercial</strong>Clientes, contatos, contratos, tarefas, cronograma e agenda do escritório. Documentos das empresas só consulta. Não vê funil, propostas, valores, contratos recorrentes nem RH.</div>
-        <div><strong>Administrativo</strong>Documentos e certidões, funcionários, RH (ficha, uniformes, contracheques, vales, adiantamentos, envio à contabilidade), currículos, contratos, tarefas, cronograma e agenda do escritório, fornecedores e materiais (cadastra e altera). Clientes só consulta. Não vê funil, propostas, valores nem contratos recorrentes.</div>
+        <div><strong>RH</strong> <span style="font-weight:400;color:#888">(antigo Administrativo)</span> Documentos e certidões, funcionários, RH (ficha, uniformes, contracheques, vales, adiantamentos, envio à contabilidade), currículos, contratos, tarefas, cronograma e agenda do escritório, fornecedores e materiais (cadastra e altera). Clientes só consulta. Não vê funil, propostas, valores nem contratos recorrentes. Não entra no Sistema Financeiro (/financeiro); no CRM continua com Pagamentos a autorizar, Saídas e cartões, Mensalidades e as saídas de dinheiro no calendário do RH.</div>
         <div><strong>Contabilidade</strong>Funcionários, benefícios, RH (salários, contracheques, vales e adiantamentos), documentos/certidões, cronograma e agenda do escritório. Não vê funil, propostas, clientes nem currículos.</div>
         <div><strong>Estagiário</strong>Painel próprio (tarefas atrasadas e pendentes, agenda, inventário e fornecedores; ela arruma as caixas), tarefas da equipe, cronograma e agenda do escritório (cria e altera, não apaga), inventário e fornecedores. Não vê o painel completo, funil, valores, clientes, contratos, financeiro, RH nem documentos.</div>
         <div><strong>Consultoria ISO</strong>Só a aba Gestão → Normas ISO 9001 / 14001: cadastra e altera requisitos e avalia as leis novas (não apaga, não muda as palavras da busca). Não vê Contas e acessos nem nada do resto do CRM.</div>
@@ -4539,7 +4539,7 @@ const CADENCIA_COBRANCA={enviada:3,cobranca1:4,cobranca2:7,negociacao:7};
 const ETAPAS_COBRANCA=Object.keys(CADENCIA_COBRANCA);
 const PROXIMA_ETAPA_COBRANCA={enviada:'cobranca1',cobranca1:'cobranca2'};
 // Perfis de acesso (as regras valem no banco; aqui só ajustam a tela)
-const PERFIS=[['administrador','Administrador'],['comercial','Comercial'],['administrativo','Administrativo'],['contabilidade','Contabilidade'],['estagiario','Estagiário (tarefas, cronograma, inventário e fornecedores)'],['consultoria_iso','Consultoria ISO (só as normas ISO 9001 / 14001)'],['cliente','Cliente (portal — crie pelo cadastro do cliente)'],['funcionario','Funcionário (contracheque e ponto)'],['funcionario_escritorio','Funcionário do escritório (contracheque, ponto e tarefas)'],['pendente','Aguardando liberação']];
+const PERFIS=[['administrador','Administrador'],['comercial','Comercial'],['administrativo','RH'],['contabilidade','Contabilidade'],['estagiario','Estagiário (tarefas, cronograma, inventário e fornecedores)'],['consultoria_iso','Consultoria ISO (só as normas ISO 9001 / 14001)'],['cliente','Cliente (portal — crie pelo cadastro do cliente)'],['funcionario','Funcionário (contracheque e ponto)'],['funcionario_escritorio','Funcionário do escritório (contracheque, ponto e tarefas)'],['pendente','Aguardando liberação']];
 // v17: login por CPF do perfil Funcionário → e-mail interno CPF@funcionario.bvek.com.br
 const DOMINIO_FUNC='funcionario.bvek.com.br';
 // v46: o perfil Consulta foi removido (quem era Consulta passou para Aguardando liberação)
@@ -9020,7 +9020,7 @@ function renderDiarios(){
   const vivos=todosDiarios.filter(d=>d.situacao!=='cancelado');
   const pend=vivos.filter(d=>d.situacao==='pendente'&&d.data<hoje).length,conf=vivos.filter(d=>d.situacao==='preenchido').length,div=vivos.filter(d=>d.divergencias).length;
   const semSP=PERM.diarioFechar?vivos.filter(d=>d.situacao==='fechado'&&('sp_pdf' in d)&&!(d.sp_pdf&&d.sp_pdf.url)).length:0;
-  $('dio-info').innerHTML=`Todo dia com equipe alocada num <strong>contrato</strong> na Agenda ganha um diário sozinho. Quem preenche é o escritório (o login por CPF dos funcionários não tem mais o diário — desde a v57 ele mostra só as <strong>Ordens de Serviço</strong> em que a pessoa está escalada); Administrador e Administrativo conferem e fecham. O <strong>Relatório para o cliente</strong> junta os dias num PDF sem valores.
+  $('dio-info').innerHTML=`Todo dia com equipe alocada num <strong>contrato</strong> na Agenda ganha um diário sozinho. Quem preenche é o escritório (o login por CPF dos funcionários não tem mais o diário — desde a v57 ele mostra só as <strong>Ordens de Serviço</strong> em que a pessoa está escalada); Administrador e RH conferem e fecham. O <strong>Relatório para o cliente</strong> junta os dias num PDF sem valores.
     ${pend?`<br><span class="badge badge-atraso">${pend} dia(s) já passados sem diário</span>`:''}${conf?` <span class="badge badge-hoje">${conf} para conferir e fechar</span>`:''}${div?` <span class="badge badge-atraso">${div} com divergência da OS</span>`:''}
     <br>Ao <strong>conferir e fechar</strong>, o diário do dia é salvo sozinho em PDF na pasta do contrato no SharePoint (DIARIO DE OBRA › DIARIOS › mês).${semSP?` <button type="button" class="btn-link" id="dio-sp-lote" onclick="salvarFechadosSharePoint()">Salvar no SharePoint os ${semSP} fechado(s) deste período que ainda não estão lá</button>`:''}`;
   $('dio-cont').textContent=`${l.length} diário(s)`;
@@ -9129,7 +9129,7 @@ async function abrirDiario(id){
   $('dio-m-sub').textContent=projetoRotulo(p)+(p&&p.local?' · '+p.local:'');
   const s=DIO_SIT[d.situacao]||[d.situacao,''];
   $('dio-m-status').style.display='block';
-  $('dio-m-status').innerHTML=`<span class="badge ${s[1]}">${esc(s[0])}</span> ${d.preenchido_por?`Preenchido por <strong>${esc(d.preenchido_por)}</strong>${d.preenchido_em?' em '+esc(fmtDataHora(d.preenchido_em)):''}. `:''}${d.fechado_por?`Fechado por <strong>${esc(d.fechado_por)}</strong> em ${esc(fmtDataHora(d.fechado_em))}.`:''}${d.situacao==='fechado'?' Diário fechado: só o Administrador ou o Administrativo reabrem.':''}<div id="dio-m-sp">${spDiarioStatusHTML(d)}</div>`;
+  $('dio-m-status').innerHTML=`<span class="badge ${s[1]}">${esc(s[0])}</span> ${d.preenchido_por?`Preenchido por <strong>${esc(d.preenchido_por)}</strong>${d.preenchido_em?' em '+esc(fmtDataHora(d.preenchido_em)):''}. `:''}${d.fechado_por?`Fechado por <strong>${esc(d.fechado_por)}</strong> em ${esc(fmtDataHora(d.fechado_em))}.`:''}${d.situacao==='fechado'?' Diário fechado: só o Administrador ou o RH reabrem.':''}<div id="dio-m-sp">${spDiarioStatusHTML(d)}</div>`;
   const equipe=[...new Set([...(d.equipe||[]),...(d.presentes||[])])].map(id=>({id,nome:(funcPorId(id)||{}).nome||'(funcionário)'}));
   const fechado=d.situacao==='fechado';
   $('dio-m-corpo').innerHTML=blocoOSHTML(os,!(d.registros||[]).length)+`<div class="secao">Relatos e fotos do dia (linha do tempo)</div>`+registrosHTML('dio',fechado)+
@@ -9167,7 +9167,7 @@ async function salvarDiario(fechar){
 }
 async function fecharDiario(fechar){
   if(!dioAtual||!PERM.diarioFechar)return;
-  if(fechar){if(!confirm('Conferiu o diário? Depois de fechado, só o Administrador ou o Administrativo podem reabrir.'))return;await salvarDiario(true);return;}
+  if(fechar){if(!confirm('Conferiu o diário? Depois de fechado, só o Administrador ou o RH podem reabrir.'))return;await salvarDiario(true);return;}
   const{error}=await sb.from('diarios_obra').update({situacao:'preenchido',fechado_por:null,fechado_em:null}).eq('id',dioAtual.d.id);
   if(erroSB(error))return;fecharModal('modal-diario');toast('Diário reaberto');abrirDiarios();
 }
@@ -9274,7 +9274,7 @@ async function renderFotosPrincipais(){
     <div class="dica" style="margin:2px 0;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(info(c).t||'')}">${esc([MOM[info(c).m],info(c).t].filter(Boolean).join(' · '))}</div>
     <div style="display:flex;justify-content:space-between;align-items:center"><strong>${i+1}º</strong>${pode?`<span>${bt('início',`moverFotoPara(${i},0)`,'levar para o início (foto de destaque)',i===0)}${bt('&#9664;',`moverFotoPara(${i},${i-1})`,'uma posição para trás',i===0)}${bt('&#9654;',`moverFotoPara(${i},${i+1})`,'uma posição para a frente',i===n-1)}</span>`:''}</div></div>`;
   box.innerHTML=`<div class="secao">Ordem das fotos no relatório</div>
-    <div class="dica">${auto?'Ordem automática do CRM (antes, depois, começo, meio e fim do dia primeiro; depois as outras pela hora).':'Ordem escolhida pelo escritório.'} Todas as ${n} foto(s) do dia podem ir para qualquer posição${pode?' (setas, "início" ou arrastar a foto)':''}. As <strong>primeiras</strong> saem no dia a dia do relatório para o cliente e no PDF salvo no SharePoint (3 por dia, se escolher 3; as de borda azul); a <strong>1ª é a de destaque</strong> (sai maior quando há 3 ou mais). O anexo traz sempre todas as fotos em ordem cronológica.${pode?'':' Diário fechado: só o Administrador ou o Administrativo mudam.'}</div>
+    <div class="dica">${auto?'Ordem automática do CRM (antes, depois, começo, meio e fim do dia primeiro; depois as outras pela hora).':'Ordem escolhida pelo escritório.'} Todas as ${n} foto(s) do dia podem ir para qualquer posição${pode?' (setas, "início" ou arrastar a foto)':''}. As <strong>primeiras</strong> saem no dia a dia do relatório para o cliente e no PDF salvo no SharePoint (3 por dia, se escolher 3; as de borda azul); a <strong>1ª é a de destaque</strong> (sai maior quando há 3 ou mais). O anexo traz sempre todas as fotos em ordem cronológica.${pode?'':' Diário fechado: só o Administrador ou o RH mudam.'}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">${lista.map(cartao).join('')}</div>
     ${pode&&!auto?`<div style="margin-top:4px">${bt('voltar à ordem automática','salvarFotosPrincipais(null)','o CRM volta a escolher sozinho')}</div>`:''}`;
 }
@@ -14820,7 +14820,7 @@ function atualizarBadgeFin(){
 }
 function renderFinanceiro(){
   // v110: contas bancárias, livro caixa e fluxo ficam no Sistema Financeiro (/financeiro), só administrador e administrativo
-  if($('fin-btn-sistema'))$('fin-btn-sistema').style.display=(meuPerfil&&['administrador','administrativo'].includes(meuPerfil.perfil))?'':'none';
+  if($('fin-btn-sistema'))$('fin-btn-sistema').style.display=(meuPerfil&&meuPerfil.perfil==='administrador')?'':'none'; // v125: o /financeiro é só do Administrador (o RH não entra)
   if(!PERM.pagamentos&&finSub==='pagamentos')finSub='saidas';
   if(!PERM.mensalidades&&finSub==='mensalidades')finSub='saidas';
   document.querySelectorAll('#fin-subabas .subaba').forEach(s=>s.classList.toggle('ativo',s.dataset.fin===finSub));
@@ -14855,6 +14855,7 @@ function renderPagamentos(){
       :p.situacao==='autorizado'?`<span class="badge badge-ok">autorizado</span><div class="dica" style="margin:0">${esc(fmtDataHora(p.autorizado_em))}${p.autorizado_por?' · '+esc(p.autorizado_por):''}</div>`:'<span class="badge badge-cinza">cancelado</span>';
     const acoes=[p.situacao==='pendente'&&PERM.autorizar?`<button class="btn-salvar" style="padding:6px 12px;font-size:13px" data-pg-ok="${esc(p.id)}">Autorizei</button>`:'',
       `<button class="btn-link" data-pg-ed="${esc(p.id)}">${p.situacao==='pendente'?'editar':'ver'}</button>`,
+      p.comprovante?`<button class="btn-link" data-pg-comp="${esc(p.id)}" title="Comprovante que chegou pelo WhatsApp (v125)">comprovante</button>`:'',
       p.situacao==='pendente'?`<button class="btn-link" style="color:var(--texto2)" data-pg-lemb="${esc(p.id)}">${p.lembrete_ativo?'pausar lembrete':'voltar a lembrar'}</button>`:''].filter(Boolean).join(' ');
     const pgPj=p.projeto_id?todosProjetos.find(x=>x.id===p.projeto_id):null;
     const pgDest=v80PagOk?(p.escritorio?'<div class="dica" style="margin:0">Escritório</div>':pgPj?`<div class="dica" style="margin:0"><span class="cod">${esc(pgPj.codigo)}</span> ${esc(pgPj.nome||'')}</div>`:'<div class="dica" style="margin:0;color:var(--laranja)">sem contrato</div>'):'';
@@ -14868,6 +14869,7 @@ function renderPagamentos(){
   const t=$('tabela-pagamentos');
   t.querySelectorAll('[data-pg-ok]').forEach(b=>b.onclick=()=>marcarAutorizado([b.dataset.pgOk]));
   t.querySelectorAll('[data-pg-ed]').forEach(b=>b.onclick=()=>abrirPagamento(b.dataset.pgEd));
+  t.querySelectorAll('[data-pg-comp]').forEach(b=>b.onclick=()=>abrirComprovantePagamento(b.dataset.pgComp));
   t.querySelectorAll('[data-pg-lemb]').forEach(b=>b.onclick=async()=>{const p=todosPagamentos.find(x=>x.id===b.dataset.pgLemb);if(!p)return;
     const{error}=await sb.from('pagamentos_autorizacao').update({lembrete_ativo:!p.lembrete_ativo}).eq('id',p.id);if(erroSB(error))return;await carregarFinanceiro();renderPagamentos();});
 }
@@ -15417,6 +15419,14 @@ function conferirSaidasVisiveis(){
   const ids=saidasFiltradas().filter(s=>s.situacao==='justificada').map(s=>s.id);
   if(ids.length&&confirm(`Marcar ${ids.length} saída(s) justificada(s) como conferidas?`))conferirSaidas(ids);
 }
+// v125: comprovante do Pix/boleto que chegou pelo WhatsApp e foi ligado ao pagamento
+async function abrirComprovantePagamento(id){
+  const p=todosPagamentos.find(x=>x.id===id);if(!p||!p.comprovante)return;
+  const w=window.open('','_blank'),wa=/^whatsapp:/.test(p.comprovante);
+  const{data,error}=await sb.storage.from(wa?'whatsapp':'financeiro').createSignedUrl(wa?p.comprovante.slice(9):p.comprovante.replace(/^financeiro:/,''),600);
+  if(error||!data){if(w)w.close();alert('Não foi possível abrir o comprovante.');return;}
+  if(w)w.location.href=data.signedUrl;else window.open(data.signedUrl,'_blank','noopener');
+}
 async function abrirNotaSaida(id){
   const s=todasSaidas.find(x=>x.id===id);if(!s||!s.nota_path)return;
   const w=window.open('','_blank');
@@ -15458,7 +15468,7 @@ async function juntarComFatura(manualId,extratoId){
     observacoes:[x.observacoes,m.observacoes,Math.abs(m.valor-x.valor)>=0.005?`Lançada à mão com R$ ${fmtMoeda(m.valor)} em ${fmtData(m.data)}`:''].filter(Boolean).join(' · ')||null};
   if(!('prelancamento_id' in x))delete dados.prelancamento_id;
   const{error}=await sb.from('saidas').update(dados).eq('id',x.id);if(erroSB(error))return;
-  if(m.prelancamento_id)await sb.from('fin_prelancamentos').update({saida_id:x.id}).eq('id',m.prelancamento_id);
+  if(m.prelancamento_id){const r=await sb.rpc('bvek_fin_pre_trocar_saida',{p_pre:m.prelancamento_id,p_saida:x.id});if(r.error)await sb.from('fin_prelancamentos').update({saida_id:x.id}).eq('id',m.prelancamento_id);} // v125: o RH não altera o /financeiro direto
   const{error:e2}=await sb.from('saidas').delete().eq('id',m.id);if(e2){console.error(e2);alert('A fatura recebeu a justificativa, mas não consegui tirar a compra lançada à mão: '+e2.message+'. Exclua-a manualmente.');}
   fecharModal('modal-sd-achar');await carregarSaidas();renderSaidas();toast('Juntada com a compra da fatura');
 }
@@ -15742,6 +15752,16 @@ function calcularPreviaImportacao(){
     l.existe=c?todasSaidas.find(s=>s.hash_extrato===l.hash):null;
     l.parecida=!l.existe&&c?todasSaidas.find(s=>s.origem==='extrato'&&s.cartao_id===c.id&&s.data===l.data&&Math.abs(Number(s.valor)-l.valor)<0.005&&((s.parcela||'')===(l.parcela||'')||norm((s.descricao_extrato||'')+(s.parcela||''))===norm(l.descricao+(l.parcela||'')))):null;
     l.juntar=!l.existe&&!l.parecida&&c&&l.valor>0?todasSaidas.find(s=>s.origem==='manual'&&!s.conciliada&&s.cartao_id===c.id&&Math.abs(Number(s.valor)-l.valor)<0.005&&Math.abs(new Date(s.data)-new Date(l.data))<=7*86400000&&!I.linhas.some(o=>o!==l&&o.juntar===s)):null;
+    // v125: compra parcelada — a nota lançada (valor total) junta com a parcela 01/NN da fatura (total ÷ NN, tolerância de 1 centavo por parcela)
+    l.juntarParc=null;
+    if(!l.juntar&&!l.existe&&!l.parecida&&c&&l.valor>0){const pp=parcelaPartes(l.parcela);
+      if(pp&&pp.k===1&&pp.n>1){l.juntar=todasSaidas.find(s=>s.origem==='manual'&&!s.conciliada&&s.cartao_id===c.id&&Math.abs(Number(s.valor)-l.valor*pp.n)<=0.01*pp.n&&Math.abs(new Date(s.data)-new Date(l.data))<=7*86400000&&!I.linhas.some(o=>o!==l&&o.juntar===s))||null;if(l.juntar)l.juntarParc=pp.n;}}
+    // v125: parcela 02/NN em diante herda a justificativa e a nota da parcela anterior (o recibo não se perde)
+    l.herda=null;
+    if(!l.juntar&&!l.existe&&!l.parecida&&c&&l.valor>0){const pp=parcelaPartes(l.parcela);
+      if(pp&&pp.k>1){const base=descSemParcela(l.descricao);
+        l.herda=todasSaidas.filter(s=>s.cartao_id===c.id&&s.origem==='extrato'&&Math.abs(Number(s.valor)-l.valor)<0.005&&descSemParcela(s.descricao_extrato)===base&&(q=>q&&q.n===pp.n&&q.k<pp.k)(parcelaPartes(s.parcela))&&(s.nota_path||s.situacao!=='pendente'))
+          .sort((a,b)=>parcelaPartes(b.parcela).k-parcelaPartes(a.parcela).k)[0]||null;}}
     if(l.incluir===undefined)l.incluir=!!c&&!l.existe&&!l.parecida&&!l.ignorar&&!l.conferir;
     if(!c||l.existe)l.incluir=false;
   });
@@ -15756,7 +15776,7 @@ function montarPreviaImportacao(){
   desenharPreviaImportacao(rolagem);
 }
 function stLinhaImportacao(l){
-  return l.existe?'<span class="badge badge-cinza">já importada</span>':l.parecida?'<span class="badge badge-hoje" title="Mesmo cartão, data e valor de uma linha já importada">parece repetida</span>':!l.cartao?'<span class="badge badge-atraso">cartão?</span>':l.ignorar?'<span class="badge badge-cinza">pagamento/saldo</span>':l.juntar?`<span class="badge badge-ok" title="Lançada à mão por ${esc(l.juntar.criado_por||'')}">junta com lançamento de ${esc(fmtData(l.juntar.data))}</span>`:l.conferir?'<span class="badge badge-atraso" title="A linha do PDF tem mais de um valor: confira o valor antes de marcar">conferir valor</span>':l.valor<0?'<span class="badge badge-hoje">estorno/crédito</span>':l.corrigida?'<span class="badge badge-ok" title="O total do cartão estava na mesma linha do PDF e foi separado">nova · total separado</span>':'<span class="badge badge-ok">nova</span>';
+  return l.existe?'<span class="badge badge-cinza">já importada</span>':l.parecida?'<span class="badge badge-hoje" title="Mesmo cartão, data e valor de uma linha já importada">parece repetida</span>':!l.cartao?'<span class="badge badge-atraso">cartão?</span>':l.ignorar?'<span class="badge badge-cinza">pagamento/saldo</span>':l.juntar?`<span class="badge badge-ok" title="Lançada à mão por ${esc(l.juntar.criado_por||'')}">junta com lançamento de ${esc(fmtData(l.juntar.data))}${l.juntarParc?` (compra parcelada em ${l.juntarParc}×)`:''}</span>`:l.herda?`<span class="badge badge-ok" title="Mesma compra parcelada: leva a justificativa e a nota da parcela ${esc(l.herda.parcela||'')}">nova · nota da parcela ${esc(l.herda.parcela||'')}</span>`:l.conferir?'<span class="badge badge-atraso" title="A linha do PDF tem mais de um valor: confira o valor antes de marcar">conferir valor</span>':l.valor<0?'<span class="badge badge-hoje">estorno/crédito</span>':l.corrigida?'<span class="badge badge-ok" title="O total do cartão estava na mesma linha do PDF e foi separado">nova · total separado</span>':'<span class="badge badge-ok">nova</span>';
 }
 function desenharPreviaImportacao(rolagem){
   const I=importacao,st=situacaoLinhaImportacao;
@@ -15824,6 +15844,9 @@ function resumoImportacao(){
   $('im-resumo').insertAdjacentHTML('beforeend',difs.length?`<div style="color:var(--vermelho);margin-top:6px"><strong>Atenção:</strong> ${difs.map(x=>`no cartão final ${esc(x.fin)} a soma lida (R$ ${esc(fmtMoeda(x.soma))}) não bate com o total da fatura (R$ ${esc(fmtMoeda(x.tot))}), diferença de R$ ${esc(fmtMoeda(x.soma-x.tot))}`).join('; ')}. Confira os valores antes de importar (ou baixe a fatura em OFX/Excel).</div>`:okTot?'<div style="color:var(--verde);margin-top:6px">Soma conferida com o total de cada cartão na fatura.</div>':'');
   $('im-aplicar').disabled=!sel.length;
 }
+// v125: "02/05" → {k:2,n:5}; descrição sem o número da parcela (para achar a mesma compra nas outras faturas)
+function parcelaPartes(t){const m=String(t||'').match(/^(\d{1,2})\/(\d{1,2})$/);return m?{k:Number(m[1]),n:Number(m[2])}:null;}
+function descSemParcela(t){return semAcento(String(t||'')).toUpperCase().replace(/(PARC(ELA)?\.?\s*)?\b\d{1,2}\s*(\/|DE)\s*\d{1,2}\b/g,' ').replace(/[^A-Z0-9]/g,'');}
 async function aplicarImportacao(){
   const I=importacao;if(!I||!PERM.saidasTodas)return;
   const sel=I.linhas.filter(l=>l.incluir&&l.cartao);if(!sel.length)return;
@@ -15831,12 +15854,18 @@ async function aplicarImportacao(){
   try{
     const novas=sel.filter(l=>!l.juntar).map(l=>({cartao_id:l.cartao.id,forma:'cartao',data:l.data,valor:Math.round(l.valor*100)/100,descricao_extrato:l.descricao,parcela:l.parcela,fatura:I.fatura,
       origem:'extrato',hash_extrato:l.hash,conciliada:true,observacoes:l.obs||null,empresa_id:l.cartao.empresa_id||null,comprador:l.cartao.titular||null,situacao:l.valor<0?'justificada':'pendente',categoria:l.valor<0?'Outros':null,descricao:l.valor<0?'Estorno / crédito na fatura':null,criado_por:quemSou()}));
+    // v125: parcelas seguintes levam a justificativa e a nota da parcela anterior
+    sel.filter(l=>!l.juntar).forEach((l,i)=>{const h=l.herda;if(!h)return;Object.assign(novas[i],{categoria:h.categoria||null,fornecedor:h.fornecedor||null,descricao:h.descricao||null,cliente_id:h.cliente_id||null,projeto_id:h.projeto_id||null,
+      escritorio:!!h.escritorio,comprador:h.comprador||novas[i].comprador,nota_path:h.nota_path||null,empresa_id:h.empresa_id||novas[i].empresa_id,situacao:h.situacao==='pendente'?'pendente':'justificada',
+      observacoes:[novas[i].observacoes,`Parcela ${l.parcela}: justificativa e nota da parcela ${h.parcela}`].filter(Boolean).join(' · ')});});
     for(let i=0;i<novas.length;i+=200){
       const{error}=await sb.from('saidas').upsert(novas.slice(i,i+200),{onConflict:'hash_extrato',ignoreDuplicates:true});
       if(error){console.error(error);erros++;}
     }
     for(const l of sel.filter(l=>l.juntar)){
-      const{error}=await sb.from('saidas').update({origem:'extrato',hash_extrato:l.hash,conciliada:true,descricao_extrato:l.descricao,parcela:l.parcela,fatura:I.fatura,data:l.data}).eq('id',l.juntar.id);
+      const upd={origem:'extrato',hash_extrato:l.hash,conciliada:true,descricao_extrato:l.descricao,parcela:l.parcela,fatura:I.fatura,data:l.data};
+      if(l.juntarParc)Object.assign(upd,{valor:Math.round(l.valor*100)/100,observacoes:[l.juntar.observacoes,`Compra parcelada: total R$ ${fmtMoeda(l.juntar.valor)} em ${l.juntarParc}× (vale o valor da parcela)`].filter(Boolean).join(' · ')}); // v125
+      const{error}=await sb.from('saidas').update(upd).eq('id',l.juntar.id);
       if(error){console.error(error);erros++;}
     }
     await carregarSaidas();fecharModal('modal-importar');$('sd-mes').value=I.fatura.slice(0,7);renderSaidas();
@@ -16497,7 +16526,7 @@ async function importarSinapi(mes,zipPronto){
 // ================= CATÁLOGO (tela cheia) =================
 let catAba='composicoes',catSel=null,catTimer=null,catLista=[];
 async function abrirCatalogo(){
-  if(!PERM.orcBase){alert('Os insumos e composições do orçamento são do Administrador e do Administrativo.');return;}
+  if(!PERM.orcBase){alert('Os insumos e composições do orçamento são do Administrador e do RH.');return;}
   if(v115Ok===false||!(await testarV115())){alert('Rode antes a migração v115 (supabase/migracao_crm_v115_orcamento_bases_sinapi.sql) no Supabase.');return;}
   abrirModal('modal-catalogo');
   document.querySelectorAll('#cat-subabas .subaba').forEach(s=>s.onclick=()=>{catAba=s.dataset.cat;document.querySelectorAll('#cat-subabas .subaba').forEach(x=>x.classList.toggle('ativo',x===s));
@@ -18132,7 +18161,7 @@ async function carregarComunicados(){
 }
 const SIT_COM={rascunho:['badge-cinza','rascunho'],enviado:['badge-ok','enviado'],parcial:['badge-hoje','enviado em parte'],erro:['badge-atraso','erro no envio']};
 function renderComunicados(){
-  if(!PERM.rhEditar){$('tabela-comunicados').innerHTML='';$('com-info').textContent='Só Administrador e Administrativo enviam comunicados.';return;}
+  if(!PERM.rhEditar){$('tabela-comunicados').innerHTML='';$('com-info').textContent='Só Administrador e RH enviam comunicados.';return;}
   if(!v30Ok){avisarMigracaoV30();$('tabela-comunicados').innerHTML='';return;}
   const comEmail=todosFuncionarios.filter(f=>f.ativo!==false&&String(f.email||'').includes('@')).length,ativos=todosFuncionarios.filter(f=>f.ativo!==false).length;
   $('com-info').innerHTML=`Escreva o comunicado e dispare: <strong>e-mail</strong> individual para cada funcionário (sai da caixa do RH no Microsoft 365) e <strong>WhatsApp</strong> com o texto pronto para colar no grupo. Os comunicados enviados também aparecem no login de cada funcionário (CPF), na aba <em>Avisos</em>.<br><strong>${comEmail} de ${ativos}</strong> funcionários ativos têm e-mail na ficha${comEmail<ativos?' — cadastre os que faltam em RH → Funcionários → Dados.':'.'}`;
@@ -19148,7 +19177,7 @@ const MS_FORMAS=[['debito_automatico','Débito automático'],['cartao','Cartão 
 let todasMensalidades=[],msEditId=null,msFinContas=[];
 async function carregarMensalidades(){
   if(!PERM.mensalidades)return;
-  try{const c=await sb.from('fin_contas').select('id,nome,ativo').order('ordem');msFinContas=c.error?[]:(c.data||[]).filter(x=>x.ativo!==false);}catch(e){msFinContas=[];} // v124
+  try{let c=await sb.rpc('bvek_fin_contas_lista');if(c.error)c=await sb.from('fin_contas').select('id,nome,ativo').order('ordem');msFinContas=c.error?[]:(c.data||[]).filter(x=>x.ativo!==false);}catch(e){msFinContas=[];} // v124 · v125: só os nomes das contas (o RH não lê o /financeiro)
   const{data,error}=await sb.from('mensalidades').select('*').order('proximo_vencimento',{ascending:true,nullsFirst:false});
   if(error){if(faltaV56(error))v56Ok=false;else console.warn(error);todasMensalidades=[];return;}
   todasMensalidades=data||[];atualizarBadgeMens();
@@ -20293,7 +20322,7 @@ async function carregarFinRH(mes){
       while(v&&v<=fim&&n<60){n++;if(v>=ini)add('m'+m.id+v,v,`${m.forma_pagamento==='debito_automatico'?'Débito automático':'Vence'}: ${m.descricao} — ${m.valor!=null?rsRH(m.valor):'valor não informado'}`,[m.fornecedor,m.conta_cartao].filter(Boolean).join(' · ')||null,'mensalidades');v=k?somarMeses(v,k):null;}});
     // fatura dos cartões (soma das compras em Saídas e cartões)
     const tot=(sd.data||[]).reduce((a,x)=>a+Number(x.valor||0),0),dia=Math.min(Number((cf.data&&cf.data.dia_venc_fatura)||10),28);
-    if(tot>0&&!bx.has('fatura|'+mes))add('f'+mes,`${mes}-${pad2(dia)}`,`Fatura dos cartões — ${rsRH(tot)}`,'Soma das compras em Saídas e cartões','pagar');
+    if(tot>0&&![...bx].some(k=>k==='fatura|'+mes||k.startsWith('fatura|'+mes+'|')))add('f'+mes,`${mes}-${pad2(dia)}`,`Fatura dos cartões — ${rsRH(tot)}`,'Soma das compras em Saídas e cartões','pagar');
   }catch(e){console.warn(e);}
   rhFinMes[mes]=out;rhFinCarregando[mes]=false;renderCalendarioRH();
 }
@@ -20368,7 +20397,7 @@ function renderDiaRH(l){
 function temAcaoRH(x){return x.tipo==='saida'||['documento','ferias','envio','adiantamento','folha','aniversario'].includes(x.tipo)||(x.tipo==='experiencia'&&x.funcionario_id)||(['manual','outlook'].includes(x.tipo)&&x.id&&PERM.rhEditar);}
 function irItemRHObj(x){
   if(!x)return;
-  if(x.tipo==='saida'){if(x.ir==='mensalidades'&&!MODO_RH){abrirTab('financeiro');setTimeout(()=>{const b=$('fin-sub-mensalidades');if(b)b.click();},150);return;}location.href='/financeiro?s='+(x.ir==='conciliar'?'conciliar':'pagar');return;} // v124
+  if(x.tipo==='saida'){if(x.ir==='mensalidades'&&!MODO_RH){abrirTab('financeiro');setTimeout(()=>{const b=$('fin-sub-mensalidades');if(b)b.click();},150);return;}if(!PERM.admin){toast('Os detalhes ficam no Sistema Financeiro, que é só do Administrador.');return;}location.href='/financeiro?s='+(x.ir==='conciliar'?'conciliar':'pagar');return;} // v124 · v125: /financeiro só Administrador
   if(x.tipo==='documento'){const p=String(x.chave||'').split(':');abrirTab('documentos');if(p[1]&&todosDocumentos.some(d=>d.id===p[1]))setTimeout(()=>abrirModalDocumento(p[1]),200);return;}
   if(x.tipo==='ferias'){navegarRH('ferias');return;}
   if(x.tipo==='envio'||x.tipo==='folha'){navegarRH('envio');return;}
