@@ -21177,14 +21177,19 @@ function alternarOcultarValores(){
   aplicarOcultarValores();toast(ocultarValores?'Valores escondidos na tela':'Valores visíveis');
 }
 // os valores são marcados sempre (assim o olhinho sabe onde aparecer); só embaçam com o olho fechado
-const obsValores=new MutationObserver(ms=>{for(const m of ms){
-  if(m.type==='childList')m.addedNodes.forEach(varrerValores);
+// v131: enquanto marca os valores o observador fica desligado — assim os <span> que ele mesmo cria não são
+// lidos de novo (antes cada tabela grande era varrida duas vezes); depois volta a observar
+const OBS_VALORES_CFG={childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style']};
+const obsValores=new MutationObserver(ms=>{obsValores.disconnect();
+  try{for(const m of ms){
+  if(m.type==='childList')m.addedNodes.forEach(n=>{if(n.isConnected)varrerValores(n);});
   else if(m.type==='characterData')marcarValorTexto(m.target);
-  else if(m.type==='attributes'&&m.target.querySelectorAll&&!m.target.classList.contains('vlr-oc'))m.target.querySelectorAll('input').forEach(marcarValorInput);}
+  else if(m.type==='attributes'&&m.target.querySelectorAll&&!m.target.classList.contains('vlr-oc'))m.target.querySelectorAll('input').forEach(marcarValorInput);}}
+  finally{obsValores.observe(document.body,OBS_VALORES_CFG);}
   agendarOlhos();});
 ['input','change','focusout'].forEach(ev=>document.addEventListener(ev,e=>{marcarValorInput(e.target);agendarOlhos();},true));
 varrerValores(document.body);
-obsValores.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','style']});
+obsValores.observe(document.body,OBS_VALORES_CFG);
 aplicarOcultarValores();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const abertos=[...document.querySelectorAll('.modal-overlay.aberto')];if(abertos.length)fecharModal(abertos[abertos.length-1].id);}});
 registrarApp();
