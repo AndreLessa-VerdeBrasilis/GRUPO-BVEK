@@ -1533,6 +1533,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
           <button class="btn-sec" onclick="exportarSaidas()">Excel</button>
         </div>
         <div class="info-box" id="sd-info" style="display:block;line-height:1.5"></div>
+        <div id="sd-aviso-mens"></div>
         <div class="kpis" id="sd-kpis"></div>
         <div id="sd-categorias"></div>
         <div class="tabela-wrap"><table class="tabela" id="tabela-saidas"></table></div>
@@ -1554,6 +1555,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
           <button class="btn-sec" onclick="exportarMensalidades()">Excel</button>
         </div>
         <div class="info-box" id="ms-info" style="display:block;line-height:1.5">Tudo o que a empresa paga todo mês ou todo ano: domínios, sistemas, internet, telefone, seguros, assinaturas e contas em <strong>débito automático</strong>. O CRM avisa antes do vencimento. Quando pagar ou renovar, clique em <strong>✔ Pago</strong> — o próximo vencimento anda sozinho.</div>
+        <div id="ms-aviso-cartao"></div>
         <div class="kpis" id="ms-kpis"></div>
         <div class="tabela-wrap"><table class="tabela" id="tabela-mensalidades"></table></div>
       </div>
@@ -15114,6 +15116,7 @@ function renderSaidas(){
     ['Conferidas',String(lista.filter(s=>s.situacao==='conferida').length),'pelo financeiro'],
   ].map(([r,v,s])=>`<div class="kpi"><div class="rot">${esc(r)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
   renderGraficosSaidas();
+  renderAvisoMensCartao(); // v128
   calcUltExtrato();
   const naoAchadas=filtraEmpresa(todasSaidas).filter(saidaNaoAchada).filter(s=>PERM.saidasTodas||meusCartoes().some(c=>c.id===s.cartao_id)||s.criado_por_id===(usuario&&usuario.id));
   $('sd-info').innerHTML=(naoAchadas.length?`<div style="background:#fff3cd;color:#664d03;border-radius:6px;padding:8px 12px;margin-bottom:8px"><strong>${naoAchadas.length} compra(s) lançada(s) no cartão não apareceram na fatura importada.</strong> Identifique se foi no cartão ou por Pix (tarja amarela na lista).${(v=>naoAchadas.some(s=>!v.has(s.id)))(new Set(lista.map(x=>x.id)))?` <button class="btn-link" onclick="verNaoAchadas()">mostrar todas</button>`:''}</div>`:'')+(PERM.saidasTodas
@@ -19237,13 +19240,14 @@ function renderMensalidades(){
     return`<tr class="${m.ativo?'':'inativo'}"><td><strong>${esc(m.descricao)}</strong><div class="dica" style="margin:0">${esc([rotuloDe(MS_CATS,m.categoria),m.fornecedor].filter(Boolean).join(' · '))}</div></td>
       <td>${e?esc(e.sigla):'Grupo'}</td><td class="num">${m.valor!=null?'R$ '+fmtMoeda(m.valor):'—'}<div class="dica" style="margin:0">${esc(rotuloDe(MS_PERIOD,m.periodicidade))}</div></td>
       <td>${m.proximo_vencimento?esc(fmtData(m.proximo_vencimento)):'—'} ${bad}</td>
-      <td>${esc(rotuloDe(MS_FORMAS,m.forma_pagamento))}${m.conta_cartao?`<div class="dica" style="margin:0">${esc(m.conta_cartao)}</div>`:''}${m.renovacao_automatica===false?'<div class="dica" style="margin:0;color:var(--vermelho)">renovar manualmente</div>':''}</td>
+      <td>${esc(rotuloDe(MS_FORMAS,m.forma_pagamento))}${badgeMensCartao(m)}${m.conta_cartao?`<div class="dica" style="margin:0">${esc(m.conta_cartao)}</div>`:''}${m.renovacao_automatica===false?'<div class="dica" style="margin:0;color:var(--vermelho)">renovar manualmente</div>':''}</td>
       <td>${esc(m.responsavel||'')}</td>
       <td style="white-space:nowrap">${m.ativo&&m.periodicidade!=='unica'?`<button class="btn-salvar" style="padding:5px 10px;font-size:12px" data-ms-pago="${esc(m.id)}" title="Pagou ou renovou: o próximo vencimento anda um período">✔ Pago</button> `:''}<button class="btn-link" data-ms-ed="${esc(m.id)}">editar</button>${m.site?` <a class="btn-link" href="${esc(m.site)}" target="_blank" rel="noopener">site</a>`:''}</td></tr>`;};
   $('tabela-mensalidades').innerHTML='<thead><tr><th>Descrição</th><th>Empresa</th><th class="num">Valor</th><th>Vencimento</th><th>Como paga</th><th>Responsável</th><th></th></tr></thead><tbody>'+
     (l.length?l.map(linha).join(''):'<tr><td colspan="7" class="vazio">Nada nesta lista.</td></tr>')+'</tbody>';
   $('tabela-mensalidades').querySelectorAll('[data-ms-ed]').forEach(b=>b.onclick=()=>abrirMensalidade(b.dataset.msEd));
   $('tabela-mensalidades').querySelectorAll('[data-ms-pago]').forEach(b=>b.onclick=()=>mensalidadePaga(b.dataset.msPago));
+  renderAvisoMensCartao(); // v128
 }
 function abrirMensalidade(id){
   if(!PERM.mensalidades)return;
@@ -20424,6 +20428,80 @@ function irItemRHObj(x){
 function novoCompromissoRHDia(){
   if(!MODO_RH){irSistemaRH('agenda');return;}
   abrirEventoRH(null);$('rhe-data').value=rhCalDia||hojeISO();
+}
+
+/* ================= v128: COMPRA DA FATURA × MENSALIDADE EM DÉBITO AUTOMÁTICO =================
+   Pedido do André (11/dez/2026): quando uma compra da fatura do cartão bater com uma mensalidade
+   cadastrada como débito automático, avisar. Se a forma estiver errada, o CRM dá baixa "a confirmar"
+   num débito que nunca sai da conta e a despesa aparece duas vezes (mensalidade + fatura).
+   Bate quando: (a) mesmo valor e o nome da mensalidade aparece na compra; ou (b) nome confere e o valor
+   difere até 10% (reajuste, IOF, dólar); ou (c) mesmo valor, perto do dia do vencimento e o mesmo valor
+   se repete na fatura em 2 meses ou mais (cara de assinatura). Olha os últimos 6 meses.
+   "Não é a mesma" guarda a loja daquele cartão em mensalidades.cartao_ignoradas (não avisa de novo). */
+const MSC_VAZIAS=new Set(['pagamento','pagto','transferencia','debito','credito','automatico','boleto','ltda','servico','servicos','para','conta','valor','referente','nota','fiscal','compra','compras','mensalidade','mensal','anual','assinatura','plano','pago','paga','cartao','brasil','internet','sistema','online','site','empresa','grupo','bvek','engekat','verde','brasilis','brasilimp']);
+function mscPalavras(t){return[...new Set(semAcento(String(t||'')).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!/^\d+$/.test(w)&&!MSC_VAZIAS.has(w)))];}
+function mscChave(s){return s.cartao_id+'|'+descSemParcela(s.descricao_extrato||s.fornecedor||'');}
+function mscDiaPerto(a,b){const d=Math.abs(Number(String(a).slice(8,10))-Number(String(b).slice(8,10)));return Math.min(d,31-d)<=4;}
+let mscCache=null,mscCacheKey='';
+function avisosMensCartao(){
+  if(!PERM.mensalidades||!PERM.saidasTodas||!todasMensalidades.length||!todasSaidas.length)return[];
+  const key=todasMensalidades.length+'|'+todasSaidas.length+'|'+todasMensalidades.map(m=>m.forma_pagamento+(m.cartao_ignoradas||[]).length+m.valor).join(',');
+  if(mscCache&&key===mscCacheKey)return mscCache;
+  const lim=new Date();lim.setMonth(lim.getMonth()-6);const limISO=isoLocal(lim);
+  const compras=todasSaidas.filter(s=>s.cartao_id&&Number(s.valor)>0&&String(s.data)>=limISO);
+  // quantos meses de fatura diferentes cada valor aparece no mesmo cartão
+  const meses={};compras.forEach(s=>{const k=s.cartao_id+'|'+Number(s.valor).toFixed(2);(meses[k]=meses[k]||new Set()).add(String(s.fatura||s.data).slice(0,7));});
+  const out=[];
+  todasMensalidades.filter(m=>m.ativo&&m.forma_pagamento==='debito_automatico'&&Number(m.valor)>0).forEach(m=>{
+    const vm=Number(m.valor),pal=mscPalavras([m.descricao,m.fornecedor].join(' ')),ign=new Set(m.cartao_ignoradas||[]);
+    const achadas=compras.filter(s=>{
+      if(ign.has(mscChave(s)))return false;
+      const vs=Number(s.valor),igual=Math.abs(vm-vs)<0.01,perto=Math.abs(vm-vs)<=Math.max(1,vm*0.10);
+      const txt=semAcento([s.descricao_extrato,s.fornecedor].join(' ')).toLowerCase();
+      const nome=pal.some(w=>txt.includes(w));
+      if(igual&&nome)return true;
+      if(nome&&perto)return true;
+      return igual&&m.proximo_vencimento&&mscDiaPerto(s.data,m.proximo_vencimento)&&(meses[s.cartao_id+'|'+vs.toFixed(2)]||new Set()).size>=2;
+    }).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+    if(achadas.length)out.push({m,saidas:achadas});
+  });
+  mscCache=out;mscCacheKey=key;return out;
+}
+function badgeMensCartao(m){
+  return avisosMensCartao().some(a=>a.m.id===m.id)?'<div><span class="badge badge-hoje" title="Uma compra da fatura do cartão bate com esta mensalidade: veja o aviso no alto">na fatura do cartão?</span></div>':'';
+}
+function renderAvisoMensCartao(){
+  const lst=avisosMensCartao();
+  const html=!lst.length?'':`<div style="background:#fff3cd;color:#664d03;border-radius:6px;padding:10px 12px;margin:0 0 10px;line-height:1.5">
+    <strong>${lst.length===1?'Uma mensalidade em débito automático parece estar sendo cobrada no cartão':lst.length+' mensalidades em débito automático parecem estar sendo cobradas no cartão'}.</strong>
+    Se for a mesma, ela precisa ficar como <em>Cartão de crédito</em>: senão o CRM dá baixa num débito que não sai da conta e a despesa aparece duas vezes (mensalidade e fatura).
+    ${lst.map(a=>{const m=a.m,s=a.saidas[0],c=cartaoPorId(s.cartao_id);
+      return`<div style="border-top:1px solid #f0dc9a;margin-top:8px;padding-top:8px">
+        <strong>${esc(m.descricao)}</strong> — débito automático, R$ ${esc(fmtMoeda(m.valor))}${m.proximo_vencimento?', vence em '+esc(fmtData(m.proximo_vencimento)):''}
+        <div>Na fatura: <strong>${esc(s.descricao_extrato||s.fornecedor||'compra')}</strong> · R$ ${esc(fmtMoeda(s.valor))} · ${esc(fmtData(s.data))}${c?' · '+esc(rotuloCartao(c)):''}${s.fatura?' (fatura de '+esc(nomeMes(String(s.fatura)))+')':''}${a.saidas.length>1?` <span class="dica" style="margin:0">e mais ${a.saidas.length-1} compra(s) parecida(s)</span>`:''}</div>
+        <div style="margin-top:6px"><button class="btn-salvar" style="padding:5px 10px;font-size:12px" onclick="mscPassarCartao('${esc(m.id)}','${esc(s.id)}')">É a mesma: passar para cartão</button>
+          <button class="btn-sec" style="padding:5px 10px;font-size:12px" onclick="mscNaoEMesma('${esc(m.id)}')">Não é a mesma</button>
+          <button class="btn-link" onclick="abrirSaida('${esc(s.id)}')">ver a compra</button></div></div>`;}).join('')}</div>`;
+  ['sd-aviso-mens','ms-aviso-cartao'].forEach(id=>{const el=$(id);if(el)el.innerHTML=html;});
+}
+async function mscPassarCartao(mid,sid){
+  const m=todasMensalidades.find(x=>x.id===mid);if(!m)return;
+  if(!confirm(`${m.descricao}: passar para "Cartão de crédito"?\n\n• A mensalidade passa a entrar só pela fatura do cartão (não terá mais baixa sozinha como débito).\n• As baixas "debitado — a confirmar" dela que nunca apareceram no extrato são canceladas (ficam marcadas, nada é apagado).\n• A compra continua em Saídas e cartões: justifique lá (categoria "Software e assinaturas", por exemplo).`))return;
+  const{data,error}=await sb.rpc('bvek_mens_para_cartao',{p_mens:mid,p_saida:sid});
+  if(error&&/bvek_mens_para_cartao|function/i.test(error.message||'')){alert('Rode antes a migração v128 (supabase/migracao_crm_v128_mensalidade_debito_na_fatura.sql) no Supabase.');return;}
+  if(erroSB(error))return;
+  if(data&&data.ok===false){alert(data.motivo||'Não foi possível.');return;}
+  await carregarMensalidades();renderMensalidades();if(typeof renderSaidas==='function'&&$('tabela-saidas'))renderSaidas();
+  toast(`${m.descricao} passou para cartão`+(data&&data.cancelados?` · ${data.cancelados} débito(s) a confirmar cancelado(s)`:'')+(data&&data.pulados?` · ${data.pulados} em período fechado (o administrador confere no /financeiro)`:''));
+}
+async function mscNaoEMesma(mid){
+  const a=avisosMensCartao().find(x=>x.m.id===mid);if(!a)return;
+  const novas=[...new Set([...(a.m.cartao_ignoradas||[]),...a.saidas.map(mscChave)])];
+  const{error}=await sb.from('mensalidades').update({cartao_ignoradas:novas,atualizado_em:new Date().toISOString()}).eq('id',mid);
+  if(error&&/cartao_ignoradas/.test(error.message||'')){alert('Rode antes a migração v128 (supabase/migracao_crm_v128_mensalidade_debito_na_fatura.sql) no Supabase.');return;}
+  if(erroSB(error))return;
+  await carregarMensalidades();renderMensalidades();if(typeof renderSaidas==='function'&&$('tabela-saidas'))renderSaidas();
+  toast('Certo: essa compra do cartão não vai mais avisar para esta mensalidade');
 }
 
 /* ================= INÍCIO ================= */
