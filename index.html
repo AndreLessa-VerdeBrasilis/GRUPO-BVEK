@@ -1522,6 +1522,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
             <option value="pendente">Sem justificativa</option>
             <option value="justificada">Justificadas (a conferir)</option>
             <option value="conferida">Conferidas</option>
+            <option value="semnota">Sem nota ou nota parcial</option>
           </select>
           <select id="sd-categoria" onchange="renderSaidas()"></select>
           <input type="search" id="sd-busca" placeholder="Buscar loja, cliente, descrição" oninput="renderSaidas()">
@@ -4226,7 +4227,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       <div class="campo"><label>Forma</label><select id="sd-m-forma" onchange="mudouFormaSaida()"></select></div>
       <div class="campo" id="sd-m-linha-cartao"><label>Cartão</label><select id="sd-m-cartao"></select></div>
       <div class="campo"><label>Data *</label><input type="date" id="sd-m-data"></div>
-      <div class="campo"><label>Valor (R$) *</label><input type="text" inputmode="numeric" id="sd-m-valor" oninput="mascaraMoeda(this)" placeholder="0,00"></div>
+      <div class="campo"><label>Valor (R$) *</label><input type="text" inputmode="numeric" id="sd-m-valor" oninput="mascaraMoeda(this);sdNotasResumo()" placeholder="0,00"></div>
       <div class="campo full" id="sd-m-linha-descext" style="display:none"><label>Descrição no extrato</label><input type="text" id="sd-m-descext"><div class="dica">Só o financeiro corrige: use quando a leitura da fatura veio errada (data, valor ou nome da loja).</div></div>
       <div class="campo"><label>Categoria *</label><select id="sd-m-categoria"></select></div>
       <div class="campo"><label>Fornecedor / loja</label><input type="text" id="sd-m-fornecedor" list="dl-fornecedores" placeholder="Ex.: Leroy Merlin"></div>
@@ -4235,7 +4236,10 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       <div class="campo"><label>Contrato *</label><select id="sd-m-projeto" onchange="mudouProjetoSaida()"></select></div>
       <div class="campo"><label>Empresa</label><select id="sd-m-empresa"></select></div>
       <div class="campo"><label>Quem comprou</label><input type="text" id="sd-m-comprador" list="dl-responsaveis"></div>
-      <div class="campo full"><label>Foto ou PDF da nota</label><input type="file" id="sd-m-arquivo" accept="image/*,application/pdf"><div class="dica" id="sd-m-nota-atual"></div></div>
+      <div class="campo full"><label>Notas fiscais (foto ou PDF) <span class="dica" style="font-weight:400">— pode anexar várias: uma por vendedor ou só a dos itens que têm nota</span></label>
+        <div id="sd-m-notas"></div>
+        <input type="file" id="sd-m-arquivo" accept="image/*,application/pdf" multiple onchange="sdNotasArquivos(this)">
+        <div class="dica" id="sd-m-nota-atual"></div></div>
       <div class="campo full"><label>Observações</label><textarea id="sd-m-obs" rows="2"></textarea></div>
       <div class="campo full" id="sd-m-base-box" style="display:none"><div class="caixa-pdf">
         <label style="font-size:13px;font-weight:600">Levar para a base de preços <span class="dica" style="font-weight:400">(opcional — quando a compra é de um material só)</span></label>
@@ -15081,7 +15085,8 @@ function saidasFiltradas(op={}){
     if(cart==='sem'&&s.cartao_id)return false;
     if(cart==='cartoes'&&!s.cartao_id)return false; // v101.3: só compras de cartão (sem Pix/boleto/dinheiro)
     if(cart&&cart!=='sem'&&cart!=='cartoes'&&s.cartao_id!==cart)return false;
-    if(sit&&s.situacao!==sit)return false;
+    if(sit==='semnota'){if(['completa'].includes(coberturaNotas(s).status)||Number(s.valor)<=0)return false;} // v129
+    else if(sit&&s.situacao!==sit)return false;
     if(cat&&(s.categoria||'')!==cat)return false;
     if(q){const c=clientePorId(s.cliente_id);const txt=norm([s.descricao_extrato,s.descricao,s.fornecedor,s.categoria,s.comprador,c&&rotuloCliente(c)].filter(Boolean).join(' '));if(!txt.includes(q))return false;}
     if(!op.semSel&&sdSel.grupo&&grupoSaida(s)!==sdSel.grupo)return false;
@@ -15108,11 +15113,11 @@ function renderSaidas(){
   const sg=$('sd-categoria'),vg=sg.value;preencherSelect(sg,CATEGORIAS_SAIDA.map(c=>[c,c]),'Todas as categorias');sg.value=vg;
   const lista=saidasFiltradas().sort((a,b)=>String(b.data).localeCompare(String(a.data)));
   const tot=lista.reduce((s,x)=>s+Number(x.valor||0),0),pend=lista.filter(s=>s.situacao==='pendente'),totPend=pend.reduce((s,x)=>s+Number(x.valor||0),0);
-  const semNota=lista.filter(s=>!s.nota_path&&Number(s.valor)>0).length;
+  const semNota=lista.filter(s=>coberturaNotas(s).status==='sem'&&Number(s.valor)>0).length,notaParcial=lista.filter(s=>['parcial','valor'].includes(coberturaNotas(s).status)&&Number(s.valor)>0).length; // v129
   $('sd-kpis').innerHTML=[
     ['Saídas no período',fmtCurto(tot),`${lista.length} lançamento(s)`],
     ['Sem justificativa',String(pend.length),pend.length?fmtCurto(totPend)+' para explicar':'tudo justificado '],
-    ['Sem nota anexada',String(semNota),semNota?'anexe a foto da nota':'—'],
+    ['Sem nota anexada',String(semNota),(semNota?'anexe a foto da nota':'—')+(notaParcial?` · ${notaParcial} com nota parcial`:'')],
     ['Conferidas',String(lista.filter(s=>s.situacao==='conferida').length),'pelo financeiro'],
   ].map(([r,v,s])=>`<div class="kpi"><div class="rot">${esc(r)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
   renderGraficosSaidas();
@@ -15133,7 +15138,7 @@ function renderSaidas(){
       <td class="num" style="white-space:nowrap"><strong class="${Number(s.valor)<0?'menos':''}">R$ ${esc(fmtMoeda(s.valor))}</strong></td>
       <td>${esc(s.categoria||'—')}</td>
       <td style="font-size:12px">${s.escritorio?'Escritório':cli?esc(rotuloCliente(cli)):''}${pj?`<div class="cod">${esc(pj.codigo)}</div>`:''}</td>
-      <td>${s.nota_path?`<button class="btn-link" data-sd-nota="${esc(s.id)}" title="Ver a nota">nota</button>`:'<span style="color:#bbb">—</span>'}</td>
+      <td>${celulaNotasSaida(s)}</td>
       <td>${sit}</td>
       <td style="white-space:nowrap">${pode?`<button class="btn-link" data-sd-ed="${esc(s.id)}">${s.situacao==='pendente'?'justificar':'editar'}</button>`:`<button class="btn-link" data-sd-ed="${esc(s.id)}">ver</button>`}
         ${PERM.saidasTodas&&s.situacao==='justificada'?` <button class="btn-link" data-sd-conf="${esc(s.id)}">✔️ conferir</button>`:''}</td></tr>${saidaNaoAchada(s)?`
@@ -15326,7 +15331,7 @@ function abrirSaida(id){
   $('sd-m-base-box').style.display=PERM.fornEditar&&v22Ok?'':'none';
   $('sd-m-base-mat').value=mBase?rotuloMaterial(mBase):'';$('sd-m-base-qtd').value=pBase&&pBase.quantidade!=null?String(pBase.quantidade).replace('.',','):'';$('sd-m-base-un').value=pBase?(pBase.unidade||''):'';
   previaBaseSaida();
-  $('sd-m-nota-atual').innerHTML=s&&s.nota_path?`Nota anexada · <button class="btn-link" onclick="abrirNotaSaida('${esc(s.id)}')">abrir</button> (escolha outro arquivo para trocar)`:'';
+  sdNotasIniciar(s); // v129: várias notas por compra
   // o que veio do extrato só o financeiro altera
   const travaExtrato=(doExtrato&&!PERM.saidasTodas)||doPag;
   $('sd-m-linha-descext').style.display=doExtrato&&PERM.saidasTodas?'':'none';$('sd-m-descext').value=doExtrato?(s.descricao_extrato||''):'';$('sd-m-descext').disabled=false;
@@ -15370,13 +15375,7 @@ async function salvarSaida(conferir){
     const faltaV38=e=>e&&/escritorio/i.test(e.message||'')&&(alert('Falta rodar no Supabase a migração supabase/migracao_crm_v38_redefinir_senha_escritorio.sql.'),true);
     if(id){const{error}=await sb.from('saidas').update(dados).eq('id',id);if(faltaV38(error)||erroSB(error))return;}
     else{const{data,error}=await sb.from('saidas').insert({...dados,origem:'manual',criado_por:quemSou()}).select().single();if(faltaV38(error)||erroSB(error))return;id=data.id;}
-    const f=$('sd-m-arquivo').files[0];
-    if(f){
-      const caminho=`saidas/${id}/${Date.now()}_${nomeArquivoSeguro(f.name)}`;
-      const{error:eu}=await sb.storage.from('financeiro').upload(caminho,f,{contentType:f.type||undefined,upsert:false});
-      if(eu){console.error(eu);alert('A saída foi salva, mas a nota não subiu: '+(eu.message||eu));}
-      else{const{error:e2}=await sb.from('saidas').update({nota_path:caminho}).eq('id',id);if(e2)console.error(e2);}
-    }
+    await sdNotasGravar(id); // v129: sobe as notas novas e grava a lista com os valores
     const okBase=await registrarSaidaNaBase(id,dados);
     fecharModal('modal-saida');await carregarSaidas();renderSaidas();
     if(okBase)toast('Salvo e preço levado para a base');else toast(dados.situacao==='conferida'?'Conferida':dados.situacao==='justificada'?'Compra justificada':'Salvo · falta a categoria e para que foi');
@@ -15410,7 +15409,7 @@ async function excluirSaida(){
   const s=todasSaidas.find(x=>x.id===saidaEditandoId);if(!s)return;
   if(!confirm(s.origem==='extrato'?'Excluir esta linha que veio do extrato? Se importar a mesma fatura de novo, ela volta.':'Excluir este lançamento?'))return;
   const{error}=await sb.from('saidas').delete().eq('id',s.id);if(erroSB(error))return;
-  if(s.nota_path&&!/^whatsapp:/.test(s.nota_path))await sb.storage.from('financeiro').remove([s.nota_path]);
+  const arqs=notasDe(s).map(n=>n.path).filter(x=>x&&!/^whatsapp:/.test(x));if(arqs.length)await sb.storage.from('financeiro').remove(arqs); // v129: todas as notas
   fecharModal('modal-saida');await carregarSaidas();renderSaidas();toast('Excluído');
 }
 async function conferirSaidas(ids){
@@ -15430,11 +15429,12 @@ async function abrirComprovantePagamento(id){
   if(error||!data){if(w)w.close();alert('Não foi possível abrir o comprovante.');return;}
   if(w)w.location.href=data.signedUrl;else window.open(data.signedUrl,'_blank','noopener');
 }
-async function abrirNotaSaida(id){
-  const s=todasSaidas.find(x=>x.id===id);if(!s||!s.nota_path)return;
+async function abrirNotaSaida(id,idx){
+  const s=todasSaidas.find(x=>x.id===id);if(!s)return;
+  const nt=notasDe(s),path=(nt[idx||0]||{}).path;if(!path)return; // v129: várias notas
   const w=window.open('','_blank');
-  const wa=/^whatsapp:/.test(s.nota_path); // v114: nota que veio pelo WhatsApp (fica na pasta do WhatsApp)
-  const{data,error}=await sb.storage.from(wa?'whatsapp':'financeiro').createSignedUrl(wa?s.nota_path.slice(9):s.nota_path,600);
+  const wa=/^whatsapp:/.test(path); // v114: nota que veio pelo WhatsApp (fica na pasta do WhatsApp)
+  const{data,error}=await sb.storage.from(wa?'whatsapp':'financeiro').createSignedUrl(wa?path.slice(9):path,600);
   if(error||!data){if(w)w.close();alert('Não foi possível abrir a nota.');return;}
   if(w)w.location.href=data.signedUrl;else window.open(data.signedUrl,'_blank','noopener');
 }
@@ -15470,6 +15470,7 @@ async function juntarComFatura(manualId,extratoId){
     situacao:x.situacao==='pendente'?m.situacao:x.situacao,prelancamento_id:m.prelancamento_id||null,
     observacoes:[x.observacoes,m.observacoes,Math.abs(m.valor-x.valor)>=0.005?`Lançada à mão com R$ ${fmtMoeda(m.valor)} em ${fmtData(m.data)}`:''].filter(Boolean).join(' · ')||null};
   if(!('prelancamento_id' in x))delete dados.prelancamento_id;
+  if('notas' in x){dados.notas=juntarListasNotas(x,m);delete dados.nota_path;} // v129: as notas das duas vão para a linha da fatura
   const{error}=await sb.from('saidas').update(dados).eq('id',x.id);if(erroSB(error))return;
   if(m.prelancamento_id){const r=await sb.rpc('bvek_fin_pre_trocar_saida',{p_pre:m.prelancamento_id,p_saida:x.id});if(r.error)await sb.from('fin_prelancamentos').update({saida_id:x.id}).eq('id',m.prelancamento_id);} // v125: o RH não altera o /financeiro direto
   const{error:e2}=await sb.from('saidas').delete().eq('id',m.id);if(e2){console.error(e2);alert('A fatura recebeu a justificativa, mas não consegui tirar a compra lançada à mão: '+e2.message+'. Exclua-a manualmente.');}
@@ -15875,7 +15876,7 @@ async function aplicarImportacao(){
     // v125: parcelas seguintes levam a justificativa e a nota da parcela anterior
     sel.filter(l=>!l.juntar).forEach((l,i)=>{const h=l.herda;if(!h)return;Object.assign(novas[i],{categoria:h.categoria||null,fornecedor:h.fornecedor||null,descricao:h.descricao||null,cliente_id:h.cliente_id||null,projeto_id:h.projeto_id||null,
       escritorio:!!h.escritorio,comprador:h.comprador||novas[i].comprador,nota_path:h.nota_path||null,empresa_id:h.empresa_id||novas[i].empresa_id,situacao:h.situacao==='pendente'?'pendente':'justificada',
-      observacoes:[novas[i].observacoes,`Parcela ${l.parcela}: justificativa e nota da parcela ${h.parcela}`].filter(Boolean).join(' · ')});});
+      observacoes:[novas[i].observacoes,`Parcela ${l.parcela}: justificativa e nota da parcela ${h.parcela}`].filter(Boolean).join(' · ')});if(Array.isArray(h.notas)&&h.notas.length)novas[i].notas=h.notas;});
     for(let i=0;i<novas.length;i+=200){
       const{error}=await sb.from('saidas').upsert(novas.slice(i,i+200),{onConflict:'hash_extrato',ignoreDuplicates:true});
       if(error){console.error(error);erros++;}
@@ -15896,7 +15897,7 @@ async function exportarSaidas(){
   if(!lista.length){alert('Nada para exportar com esses filtros.');return;}
   const linhas=[['Data','Fatura','Cartão / forma','Descrição no extrato','Parcela','Valor','Categoria','Fornecedor','Para que foi','Cliente','Contrato','Empresa','Comprador','Situação','Conferido por','Nota anexada','Observações']];
   lista.forEach(s=>{const c=cartaoPorId(s.cartao_id),cli=clientePorId(s.cliente_id),pj=todosProjetos.find(p=>p.id===s.projeto_id),e=empresaPorId(s.empresa_id);
-    linhas.push([fmtData(s.data),s.fatura?nomeMes(s.fatura):'',c?rotuloCartao(c):((FORMAS_SAIDA.find(f=>f[0]===s.forma)||[,''])[1]),s.descricao_extrato||'',s.parcela||'',Number(s.valor),s.categoria||'',s.fornecedor||'',s.descricao||'',cli?rotuloCliente(cli):'',pj?pj.codigo:'',e?e.sigla:'',s.comprador||'',SITUACAO_SAIDA[s.situacao]||s.situacao,s.conferido_por||'',s.nota_path?'sim':'não',s.observacoes||'']);});
+    linhas.push([fmtData(s.data),s.fatura?nomeMes(s.fatura):'',c?rotuloCartao(c):((FORMAS_SAIDA.find(f=>f[0]===s.forma)||[,''])[1]),s.descricao_extrato||'',s.parcela||'',Number(s.valor),s.categoria||'',s.fornecedor||'',s.descricao||'',cli?rotuloCliente(cli):'',pj?pj.codigo:'',e?e.sigla:'',s.comprador||'',SITUACAO_SAIDA[s.situacao]||s.situacao,s.conferido_por||'',textoNotasExcel(s),s.observacoes||'']);});
   const nome=`BVK-FIN-SAIDAS-${$('sd-mes').value||'TODAS'}`;
   try{const X=await carregarXLSX();const wb=X.utils.book_new(),ws=X.utils.aoa_to_sheet(linhas);ws['!cols']=[10,12,26,34,8,12,24,22,34,26,14,8,16,16,14,8,24].map(w=>({wch:w}));X.utils.book_append_sheet(wb,ws,'Saídas');X.writeFile(wb,nome+'.xlsx');}
   catch(e){const csv=v=>{const t=typeof v==='number'?String(v).replace('.',','):String(v??'');return/[;"\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;};baixarArquivo(nome+'.csv','﻿'+linhas.map(r=>r.map(csv).join(';')).join('\r\n'),'text/csv;charset=utf-8');}
@@ -20502,6 +20503,98 @@ async function mscNaoEMesma(mid){
   if(erroSB(error))return;
   await carregarMensalidades();renderMensalidades();if(typeof renderSaidas==='function'&&$('tabela-saidas'))renderSaidas();
   toast('Certo: essa compra do cartão não vai mais avisar para esta mensalidade');
+}
+
+/* ================= v129: VÁRIAS NOTAS POR COMPRA (Saídas e cartões) =================
+   Pedido do André (11/dez/2026): em 2027 cobrar nota de tudo. Mercado Livre: vários vendedores numa
+   compra (várias notas) ou nota de só parte dos itens. saidas.notas = [{path,valor,desc,em,por}];
+   valor vazio = nota da compra inteira (só quando é a única). nota_path = 1ª nota (o banco mantém).
+   Situação das notas: sem · completa (cobrem o valor) · parcial (falta valor) · valor (falta informar o valor de alguma). */
+let sdNotas=[],sdNotasNovas=[];
+function notasDe(s){
+  if(!s)return[];
+  if(Array.isArray(s.notas)&&s.notas.length)return s.notas.filter(n=>n&&n.path);
+  return s.nota_path?[{path:s.nota_path}]:[];
+}
+function numNota(v){return v===null||v===undefined||v===''?null:Number(v);}
+function coberturaNotas(s){
+  const nt=notasDe(s),total=Math.abs(Number(s.valor||0));
+  if(!nt.length)return{status:'sem',n:0,coberto:0,total,falta:total};
+  if(nt.length===1&&numNota(nt[0].valor)==null)return{status:'completa',n:1,coberto:total,total,falta:0};
+  const semValor=nt.filter(n=>numNota(n.valor)==null).length,coberto=nt.reduce((a,n)=>a+(numNota(n.valor)||0),0);
+  const falta=Math.max(0,Math.round((total-coberto)*100)/100);
+  return{status:semValor?'valor':falta>0.009?'parcial':'completa',n:nt.length,coberto,total,falta,semValor};
+}
+function celulaNotasSaida(s){
+  const c=coberturaNotas(s);if(!c.n)return'<span style="color:#bbb">—</span>';
+  const link=`<button class="btn-link" data-sd-nota="${esc(s.id)}" title="Ver a nota${c.n>1?' (a primeira; as outras na compra)':''}">${c.n>1?c.n+' notas':'nota'}</button>`;
+  if(c.status==='parcial')return link+`<div><span class="badge badge-hoje" title="As notas cobrem R$ ${esc(fmtMoeda(c.coberto))} de R$ ${esc(fmtMoeda(c.total))}">parcial · falta R$ ${esc(fmtMoeda(c.falta))}</span></div>`;
+  if(c.status==='valor')return link+'<div><span class="badge badge-hoje" title="Informe o valor de cada nota na compra">informe os valores</span></div>';
+  return link;
+}
+function textoNotasExcel(s){
+  const c=coberturaNotas(s);if(!c.n)return'não';
+  if(c.status==='completa')return c.n>1?`sim (${c.n} notas)`:'sim';
+  if(c.status==='valor')return`${c.n} notas (informar valores)`;
+  return`parcial: R$ ${fmtMoeda(c.coberto)} de R$ ${fmtMoeda(c.total)}`;
+}
+function juntarListasNotas(a,b){const out=[],vistos=new Set();[...notasDe(a),...notasDe(b)].forEach(n=>{if(!vistos.has(n.path)){vistos.add(n.path);out.push(n);}});return out;}
+function nomeNota(path){const p=String(path||'');if(/^whatsapp:/.test(p))return'Nota enviada pelo WhatsApp';return p.split('/').pop().replace(/^\d{10,}_/,'');}
+function sdNotasIniciar(s){
+  sdNotas=notasDe(s).map(n=>({...n}));sdNotasNovas=[];$('sd-m-arquivo').value='';sdNotasDesenhar();
+}
+function sdNotasArquivos(inp){
+  [...(inp.files||[])].forEach(f=>sdNotasNovas.push({arquivo:f,valor:null,desc:''}));inp.value='';sdNotasDesenhar();
+}
+function sdNotasDesenhar(){
+  const id=saidaEditandoId,todas=[...sdNotas.map((n,i)=>({...n,k:'v'+i})),...sdNotasNovas.map((n,i)=>({...n,k:'n'+i}))];
+  const umaSo=todas.length===1;
+  $('sd-m-notas').innerHTML=!todas.length?'':`<table class="tabela" style="margin:4px 0 6px"><thead><tr><th>Nota</th><th class="num" style="width:130px">Valor da nota (R$)</th><th>Itens / vendedor</th><th></th></tr></thead><tbody>${todas.map(n=>`<tr>
+      <td style="font-size:12px">${n.arquivo?esc(n.arquivo.name)+' <span class="badge badge-cinza">nova</span>':esc(nomeNota(n.path))}</td>
+      <td class="num"><input type="text" inputmode="numeric" value="${numNota(n.valor)!=null?esc(fmtMoeda(n.valor)):''}" placeholder="${umaSo?'compra inteira':'0,00'}" style="width:110px;text-align:right" oninput="mascaraMoeda(this);sdNotaCampo('${n.k}','valor',this.value)"></td>
+      <td><input type="text" value="${esc(n.desc||'')}" placeholder="Ex.: vendedor X — 2 itens" oninput="sdNotaCampo('${n.k}','desc',this.value)"></td>
+      <td style="white-space:nowrap">${!n.arquivo&&id?`<button class="btn-link" type="button" onclick="abrirNotaSaida('${esc(id)}',${notasDe(todasSaidas.find(x=>x.id===id)).findIndex(x=>x.path===n.path)})">abrir</button> `:''}<button class="btn-link" type="button" style="color:var(--vermelho)" onclick="sdNotaTirar('${n.k}')">tirar</button></td></tr>`).join('')}</tbody></table>`;
+  sdNotasResumo();
+}
+function sdNotaCampo(k,campo,v){
+  const l=k[0]==='v'?sdNotas:sdNotasNovas,n=l[Number(k.slice(1))];if(!n)return;
+  n[campo]=campo==='valor'?parseMoeda(v):v;sdNotasResumo();
+}
+function sdNotaTirar(k){
+  const l=k[0]==='v'?sdNotas:sdNotasNovas,i=Number(k.slice(1));
+  if(k[0]==='v'&&!confirm('Tirar esta nota da compra? (O arquivo continua guardado; só deixa de estar ligado a esta compra.)'))return;
+  l.splice(i,1);sdNotasDesenhar();
+}
+function sdNotasResumo(){
+  const el=$('sd-m-nota-atual');if(!el)return;
+  const valor=parseMoeda($('sd-m-valor').value)??Number((todasSaidas.find(x=>x.id===saidaEditandoId)||{}).valor||0);
+  const c=coberturaNotas({valor,notas:[...sdNotas,...sdNotasNovas.map(n=>({...n,path:'novo'}))]});
+  el.innerHTML=!c.n?'Nenhuma nota anexada. Escolha um ou mais arquivos.'
+    :c.status==='completa'?(c.n===1&&numNota((sdNotas[0]||sdNotasNovas[0]).valor)==null?'Nota da compra inteira. Se ela for só de parte dos itens, informe o valor da nota.':`As notas cobrem a compra inteira (R$ ${fmtMoeda(c.coberto)}).`)
+    :c.status==='valor'?'<span style="color:var(--vermelho)">Informe o valor de cada nota</span> para o CRM saber quanto da compra tem nota.'
+    :`<span style="color:var(--vermelho)">Nota parcial:</span> as notas cobrem R$ ${fmtMoeda(c.coberto)} de R$ ${fmtMoeda(c.total)} — <strong>falta nota de R$ ${fmtMoeda(c.falta)}</strong>. Anexe as que faltam ou explique nas observações.`;
+}
+async function sdNotasGravar(id){
+  const s=todasSaidas.find(x=>x.id===id)||{};
+  const lista=sdNotas.map(n=>({path:n.path,valor:numNota(n.valor),desc:n.desc||null,em:n.em||null,por:n.por||null}));
+  let falhou=0;
+  for(const n of sdNotasNovas){
+    const caminho=`saidas/${id}/${Date.now()}_${nomeArquivoSeguro(n.arquivo.name)}`;
+    const{error:eu}=await sb.storage.from('financeiro').upload(caminho,n.arquivo,{contentType:n.arquivo.type||undefined,upsert:false});
+    if(eu){console.error(eu);falhou++;continue;}
+    lista.push({path:caminho,valor:numNota(n.valor),desc:n.desc||null,em:new Date().toISOString(),por:quemSou()});
+  }
+  if(falhou)alert(`A compra foi salva, mas ${falhou} nota(s) não subiram. Tente anexar de novo.`);
+  if(JSON.stringify(lista.map(n=>({path:n.path,valor:n.valor,desc:n.desc})))===JSON.stringify(notasDe(s).map(n=>({path:n.path,valor:numNota(n.valor),desc:n.desc||null})))&&!sdNotasNovas.length)return;
+  const{error}=await sb.from('saidas').update({notas:lista}).eq('id',id);
+  if(error&&/notas/.test(error.message||'')){
+    // sem a migração v129: guarda só a primeira nota nova, como antes
+    const nova=lista.find(n=>!notasDe(s).some(o=>o.path===n.path));
+    if(nova)await sb.from('saidas').update({nota_path:nova.path}).eq('id',id);
+    alert('Para guardar várias notas e o valor de cada uma, rode antes a migração v129 (supabase/migracao_crm_v129_varias_notas_por_compra.sql) no Supabase.'+(nova?' Por enquanto ficou só a nota nova.':''));
+    return;
+  }
+  if(error){console.error(error);alert('A compra foi salva, mas as notas não: '+(error.message||error));}
 }
 
 /* ================= INÍCIO ================= */
