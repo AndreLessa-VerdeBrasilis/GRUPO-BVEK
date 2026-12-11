@@ -4296,7 +4296,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
     <p class="modal-sub">No Itaú Empresas, baixe a fatura do cartão (ou o extrato) em <strong>OFX</strong>, <strong>Excel/CSV</strong> ou <strong>PDF</strong> e escolha o arquivo aqui. Pode importar o mesmo arquivo mais de uma vez: o que já entrou é ignorado.</p>
     <div class="form-grid">
       <div class="campo"><label>Arquivo</label><input type="file" id="im-arquivo" accept=".ofx,.qfx,.csv,.txt,.xls,.xlsx,.pdf" onchange="lerArquivoImportacao()"></div>
-      <div class="campo"><label>Mês da fatura</label><input type="month" id="im-fatura" onchange="if(importacao)lerArquivoImportacao()"><div class="dica">Usado quando a fatura traz só dia/mês.</div></div>
+      <div class="campo"><label>Mês da fatura</label><input type="month" id="im-fatura" onchange="if(importacao)lerArquivoImportacao()"><div class="dica">Usado quando a fatura traz só dia/mês. No PDF com vencimento, o CRM usa o mês do vencimento sozinho.</div></div>
       <div class="campo full"><label>Cartão</label><select id="im-cartao" onchange="if(importacao)montarPreviaImportacao()"></select><div class="dica">Se a fatura tiver vários cartões, deixe em "Detectar" — o CRM usa o final de cada um.</div></div>
     </div>
     <div class="info-box" id="im-resumo" style="display:block;line-height:1.5"></div>
@@ -15612,10 +15612,23 @@ const PALAVRA_CABECALHO=/^(\(?\s*FINAL|LAN[CÇ]AMENTOS?:?|SUBTOTAL|TOTAL|CART[A�
 const MOEDA_ESTRANGEIRA=/US\$|USD|EUR|€|D[OÓ]LAR|COTA[CÇ][AÃ]O/i;
 const ABRE_SECAO_EXTRATO=/^lan[cç]amentos\s*:|^lan[cç]amentos\s+(internacionais|nacionais|produtos)/i;
 const FECHA_SECAO_EXTRATO=/compras\s+parceladas|pr[oó]ximas\s+faturas|limites?\s+de\s+cr[eé]dito|encargos\s+cobrados|resumo\s+da\s+fatura|total\s+dos\s+lan[cç]amentos/i;
+// v127: vencimento escrito no PDF ("vencimento: … 15/12/2026") — define o mês da fatura sozinho,
+// sem depender do mês aberto na tela (com novembro aberto, as compras de 01/12 viravam dez/2025)
+function vencimentoFaturaPdf(txt){
+  const m=txt.slice(0,60).join(' ').match(/vencimento\s*:?[\s\S]{0,120}?\b(\d{2})\/(\d{2})\/(\d{4})\b/i);
+  if(!m||+m[2]<1||+m[2]>12||+m[1]<1||+m[1]>31)return null;
+  return`${m[3]}-${m[2]}-${m[1]}`;
+}
 async function lerPdfExtrato(arquivo,faturaISO){
   // v101.2: fatura do Itaú no modelo novo (desde nov/2026: uma coluna, "NOME - FINAL 9849", valores com R$)
   const txtUma=await textoDoPdfColunas(arquivo,false);
-  if(ehFaturaItauNova(txtUma))return lerFaturaItauNova(txtUma,faturaISO);
+  const venc=vencimentoFaturaPdf(txtUma);
+  if(venc)faturaISO=venc.slice(0,7)+'-01';
+  const r=ehFaturaItauNova(txtUma)?lerFaturaItauNova(txtUma,faturaISO):await lerPdfExtratoColunas(arquivo,faturaISO);
+  if(venc)Object.assign(r,{vencimento:venc,fatura:faturaISO});
+  return r;
+}
+async function lerPdfExtratoColunas(arquivo,faturaISO){
   const txt=await textoDoPdfColunas(arquivo);
   const linhas=[],totais={};let final=null;
   // se a fatura tem títulos de seção, só lê dentro deles; senão (outro banco) lê tudo como antes
@@ -15734,6 +15747,8 @@ async function lerArquivoImportacao(){
     else r=await lerPlanilhaExtrato(f,fatura);
   }catch(e){console.error(e);$('im-resumo').innerHTML=`<span style="color:var(--vermelho)">Não consegui ler este arquivo (${esc(e.message||e)}). Tente baixar a fatura em outro formato (OFX ou Excel).</span>`;return;}
   if(!r.linhas.length){$('im-resumo').innerHTML='<span style="color:var(--vermelho)">Nenhum lançamento encontrado neste arquivo. Se for PDF escaneado (imagem), baixe a fatura em OFX ou Excel no Itaú Empresas.</span>';return;}
+  // v127: o PDF trouxe o vencimento — o mês da fatura passa a ser o dele
+  if(r.fatura){fatura=r.fatura;$('im-fatura').value=fatura.slice(0,7);r.tipo+=` · vencimento ${fmtData(r.vencimento)}`;}
   importacao={arquivo:f.name,fatura,tipo:r.tipo,totais:r.totais||{},linhas:r.linhas.map(l=>Object.assign(l,separarParcela(l.descricao),{descricao:separarParcela(l.descricao).desc}))};
   montarPreviaImportacao();
 }
