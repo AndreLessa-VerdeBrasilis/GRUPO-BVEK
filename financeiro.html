@@ -444,7 +444,8 @@ function telaPainel(){
     ${itr&&F.cfg.inter_ultimo_erro?`<div class="aviso erro"><strong>Inter:</strong> ${esc(F.cfg.inter_ultimo_erro)} <a href="#" onclick="ir('contas');return false">ver ligação</a></div>`:''}
     ${confAtr.length?`<div class="aviso alerta"><strong>${confAtr.length} débito(s) automático(s)</strong> venceram há mais de 5 dias e ainda não apareceram no extrato (${R(soma(confAtr))}). Importe o extrato ou confira em <a href="#" onclick="ir('conciliar');return false">Conciliação</a>: pode ter mudado o valor ou não ter sido debitado.</div>`:''}
     <div class="contas-g">${contas.map(c=>{const s=saldoHoje(c.id),nc=F.movs.filter(m=>m.conta_id===c.id&&!m.conciliado&&movValido(m)&&!suspeito(m)).length,ult=F.movs.filter(m=>m.conta_id===c.id).slice(-1)[0];
-      const dif=c.saldo_banco!=null?r2(Number(c.saldo_banco)-s):null;
+      const dSb=c.saldo_banco_em?new Date(c.saldo_banco_em).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}):null; // v133: compara na data do saldo do banco
+      const dif=c.saldo_banco!=null?r2(Number(c.saldo_banco)-(dSb?saldoAte([c.id],dSb):s)):null;
       return`<div class="caixa conta-c" style="border-left-color:${esc(c.cor||'#0C4982')}" onclick="F.cx.conta='${c.id}';ir('caixa')">
         <div class="nm"><span>${esc(c.nome)}</span>${INTEG_NOME[c.integracao]?'<span class="badge b-azul">automático</span>':''}</div>
         <div class="sd ${s<0?'sai':''}">${R(s)}</div>
@@ -1179,7 +1180,7 @@ function abrirImportar(){
 async function textoArquivo(f){const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if(t.includes('�'))t=new TextDecoder('windows-1252').decode(buf);return t;}
 async function lerArquivoExtrato(f){
   if(!f)return;const t=await textoArquivo(f);
-  if(/<OFX>|OFXHEADER|<STMTTRN>/i.test(t)){F.imp={tipo:'ofx',linhas:lerOFX(t),saldo:saldoOFX(t),nome:f.name};$('im-map').innerHTML='';previaImportacao();return;}
+  if(/<OFX>|OFXHEADER|<STMTTRN>/i.test(t)){F.imp={tipo:'ofx',linhas:lerOFX(t),saldo:saldoOFX(t),saldosDia:saldosDiaOFX(t),nome:f.name};$('im-map').innerHTML='';previaImportacao();return;}
   // CSV: o usuário confirma quais colunas são data, descrição e valor
   const sep=(t.split('\n').slice(0,5).join('\n').match(/;/g)||[]).length>=(t.split('\n').slice(0,5).join('\n').match(/,/g)||[]).length/2?';':',';
   const rows=lerCSV(t,sep).filter(r=>r.some(c=>String(c).trim()));
@@ -1205,6 +1206,13 @@ function lerOFX(t){
     out.push({data:d,valor:r2(v),descricao:desc.replace(/\s+/g,' '),fitid:tagOFX(b,'FITID'),tipo:tagOFX(b,'TRNTYPE'),doc:tagOFX(b,'CHECKNUM')});});
   return out;
 }
+// v133: o Itaú põe no OFX o saldo do fim de cada dia ("SALDO TOTAL DISPONÍVEL DIA"; "SALDO ANTERIOR" = fim do dia anterior ao período).
+// Eles batem centavo por centavo com a soma dos lançamentos e servem para achar o dia exato de uma diferença.
+// O saldo do fim do arquivo (LEDGERBAL) não serve para isso: no Itaú ele inclui valores que ainda não viraram lançamento (ex.: rendimento da aplicação automática).
+function saldosDiaOFX(t){const out=[];t.split(/<STMTTRN>/i).slice(1).forEach(b=>{b=b.split(/<\/STMTTRN>/i)[0];
+  const desc=semAc([tagOFX(b,'NAME'),tagOFX(b,'MEMO')].join(' '));if(!/saldo (total disponivel dia|anterior)/.test(desc))return;
+  const d=dataBR(tagOFX(b,'DTPOSTED')),v=numBR(tagOFX(b,'TRNAMT'));if(d&&!isNaN(v))out.push({data:d,valor:r2(v)});});
+  return out.sort((a,b)=>a.data.localeCompare(b.data));}
 function saldoOFX(t){const m=t.match(/<LEDGERBAL>([\s\S]*?)(<\/LEDGERBAL>|<AVAILBAL>|<\/STMTRS>)/i);if(!m)return null;const v=numBR(tagOFX(m[1],'BALAMT'));const d=dataBR(tagOFX(m[1],'DTASOF'));return isNaN(v)?null:{valor:r2(v),data:d};}
 function linhasCSV(){
   const m=F.imp.map;if(m.data<0||m.desc<0||(m.valor<0&&m.cred<0&&m.deb<0))return[];
@@ -1253,12 +1261,13 @@ function previaImportacao(){
 function previaMarcar(){const n=(F.imp.prev||[]).filter(x=>x.marcado).length;if($('im-cont'))$('im-cont').textContent=n+' marcada(s)';document.querySelectorAll('#im-previa input[data-i]').forEach(c=>{c.checked=!!F.imp.prev[c.dataset.i].marcado;});}
 async function gravarImportacao(){
   const conta=$('im-conta').value,c=contaDe(conta),lin=F.imp.prev.filter(x=>x.marcado&&!x.ja);
-  const arqNome=F.imp.nome,saldoArq=F.imp.saldo;
+  const arqNome=F.imp.nome,saldoArq=F.imp.saldo,saldosDia=F.imp.saldosDia||[];
   if(!lin.length){alert('Nenhuma linha marcada.');return;}
   const origem=F.imp.tipo;
   const regs=lin.map(x=>({conta_id:conta,data:x.data,valor:x.valor,descricao:x.descricao.slice(0,500),documento:x.doc||null,origem,id_externo:x.ext,tipo_banco:x.tipo||null,criado_por:meuNome(),dados:{arquivo:F.imp.nome}}));
   let n=0;for(let i=0;i<regs.length;i+=300){const{data,error}=await sb.from('fin_movimentos').upsert(regs.slice(i,i+300),{onConflict:'conta_id,id_externo',ignoreDuplicates:true}).select('id');if(erroSB(error))return;n+=(data||[]).length;}
-  if(F.imp.saldo&&c)await sb.from('fin_contas').update({saldo_banco:F.imp.saldo.valor,saldo_banco_em:(F.imp.saldo.data?F.imp.saldo.data+'T23:59:00':new Date().toISOString())}).eq('id',conta);
+  const sdFim=(F.imp.saldosDia||[]).slice(-1)[0]||F.imp.saldo; // v133: no Itaú vale o saldo do fim do último dia fechado
+  if(sdFim&&c)await sb.from('fin_contas').update({saldo_banco:sdFim.valor,saldo_banco_em:(sdFim.data?sdFim.data+'T23:59:00':new Date().toISOString())}).eq('id',conta);
   fecharDrawer();F.cx.conta=conta;await recarregar();
   const dmin=lin.map(x=>x.data).sort()[0];
   toast(`${n} lançamento(s) importados`);
@@ -1266,7 +1275,11 @@ async function gravarImportacao(){
   const desta=F.movs.filter(m=>m.conta_id===conta&&suspeito(m)&&(m.dados||{}).arquivo===arqNome);
   const avisos=[];
   if(desta.length)avisos.push(`ATENÇÃO: ${desta.length} linha(s) deste arquivo parecem repetidas de lançamentos que já estavam no livro caixa. Elas ficaram separadas na Conciliação, em "Possíveis lançamentos repetidos", para você decidir.`);
-  if(saldoArq&&saldoArq.data&&c&&c.data_saldo_inicial){const calc=r2(saldoAte([conta],saldoArq.data)),dif=r2(saldoArq.valor-calc);
+  if(saldosDia.length&&c&&c.data_saldo_inicial){ // v133: confere dia a dia e aponta o primeiro dia que não bate
+    const ruim=saldosDia.find(x=>x.data>=c.data_saldo_inicial&&Math.abs(r2(saldoAte([conta],x.data))-x.valor)>=0.01);
+    if(ruim){const calc=r2(saldoAte([conta],ruim.data)),dif=r2(ruim.valor-calc);
+      avisos.push(`O saldo de ${c.nome} deixa de bater com o banco no dia ${fmtD(ruim.data)}: banco R$ ${fmtMoeda(ruim.valor)}, calculado R$ ${fmtMoeda(calc)} (diferença de R$ ${fmtMoeda(dif)}). ${dif<0?'O calculado está MAIOR: confira os lançamentos desse dia (repetido ou entrada que não existe).':'O calculado está MENOR: falta lançamento nesse dia.'}`);}
+  }else if(saldoArq&&saldoArq.data&&c&&c.data_saldo_inicial){const calc=r2(saldoAte([conta],saldoArq.data)),dif=r2(saldoArq.valor-calc);
     if(Math.abs(dif)>=0.01)avisos.push(`O saldo de ${c.nome} calculado até ${fmtD(saldoArq.data)} (R$ ${fmtMoeda(calc)}) não bate com o saldo do arquivo (R$ ${fmtMoeda(saldoArq.valor)}): diferença de R$ ${fmtMoeda(dif)}. ${dif<0?'O calculado está MAIOR que o do banco: pode haver lançamento repetido ou entrada que não existe.':'O calculado está MENOR que o do banco: pode faltar lançamento.'}`);}
   if(avisos.length){alert(avisos.join('\n\n'));if(desta.length)ir('conciliar');}
   if(c&&!c.data_saldo_inicial)alert(`${c.nome} ainda não tem saldo inicial. Em Contas bancárias, informe o saldo do começo do dia ${fmtD(dmin)} (o saldo do dia anterior no extrato) para o saldo calculado bater com o banco.`);
