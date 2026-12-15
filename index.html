@@ -2466,6 +2466,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       <div class="campo full" id="mpj-pasta-box" style="display:none"><label>Pasta na rede</label><input type="text" id="mpj-pasta" readonly></div>
     </div>
     <div id="mpj-sp"></div>
+    <div id="mpj-sol"></div>
     <div class="modal-btns">
       <button class="btn-sec" id="mpj-resultado" style="display:none" onclick="fecharModal('modal-projeto');abrirResultadoContrato(projetoEditandoId)">Custos × recebido</button>
       <button class="btn-sec" id="mpj-fisfin" style="display:none" onclick="fecharModal('modal-projeto');abrirFisFin(projetoEditandoId)">Cronograma físico-financeiro</button>
@@ -3692,6 +3693,32 @@ body.modo-rh #rh-secao-cab:empty{display:none}
 </div>
 <!-- MODAL ALOCAÇÃO DO CRONOGRAMA (v41) -->
 <!-- v51: DETALHE DA EXECUÇÃO (sai só na Ordem de Serviço) -->
+<!-- v136: SOLICITAÇÃO DE SERVIÇO DO CONTRATO (sem proposta e sem valor) -->
+<div class="modal-overlay" id="modal-solic">
+  <div class="modal" style="max-width:760px">
+    <h2 id="sol-titulo-modal">Solicitação de serviço</h2>
+    <p class="modal-sub" id="sol-sub"></p>
+    <div class="form-grid">
+      <div class="campo full"><label>Serviço pedido *</label><input type="text" id="sol-titulo" placeholder="Ex.: poda de 3 árvores no pátio da unidade"></div>
+      <div class="campo full"><label>Descrição do pedido</label><textarea id="sol-escopo" rows="3" placeholder="O que o cliente pediu, onde e como. Sai na OS como escopo."></textarea></div>
+      <div class="campo"><label>Pedido por (no cliente)</label><input type="text" id="sol-solicitante" placeholder="Nome e cargo"></div>
+      <div class="campo"><label>Pedido em</label><input type="date" id="sol-data"></div>
+      <div class="campo"><label>Nº do chamado / pedido do cliente</label><input type="text" id="sol-ref" placeholder="Se o cliente tiver"></div>
+      <div class="campo"><label>Prazo pedido pelo cliente</label><input type="date" id="sol-prazo"></div>
+      <div class="campo"><label>Responsável</label><input type="text" id="sol-resp" list="dl-sol-resp"><datalist id="dl-sol-resp"></datalist></div>
+      <div class="campo"><label>Situação</label><select id="sol-sit"><option value="execucao">Em execução</option><option value="concluida">Concluída</option><option value="cancelada">Cancelada</option></select></div>
+      <div class="campo full"><label>Itens a executar (sem valor)</label><div id="sol-itens"></div>
+        <button class="btn-sec" type="button" onclick="solItemAdd()">+ Item</button></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancelar" onclick="fecharModal('modal-solic')">Fechar</button>
+      <button class="btn-sec" id="sol-btn-det" onclick="salvarSolicitacao('det')">Salvar e detalhar a OS</button>
+      <button class="btn-sec" id="sol-btn-os" onclick="salvarSolicitacao('os')">Salvar e gerar a OS</button>
+      <button class="btn-salvar" onclick="salvarSolicitacao()">Salvar</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-os-det">
   <div class="modal" style="max-width:860px">
     <h2>Detalhar a execução — Ordem de Serviço</h2>
@@ -3742,7 +3769,8 @@ body.modo-rh #rh-secao-cab:empty{display:none}
     <h2>Relatório dos serviços</h2>
     <p class="modal-sub">Junta os diários do período num PDF para o cliente, com a identidade da empresa executora: resumo em números, antes e depois, andamento de cada serviço em barras e o dia a dia com poucas fotos. Não mostra valores, horários nem quem registrou.</p>
     <div class="form-grid">
-      <div class="campo full"><label>Contrato *</label><select id="dio-r-proj"></select></div>
+      <div class="campo full"><label>Contrato *</label><select id="dio-r-proj" onchange="atualizarSolicRelDiario()"></select></div>
+      <div class="campo full" id="dio-r-sol-box" style="display:none"><label>Solicitação de serviço</label><select id="dio-r-sol"></select><div class="dica">Escolha uma solicitação para o relatório trazer só os dias dela, com a OS da solicitação.</div></div>
       <div class="campo"><label>De *</label><input type="date" id="dio-r-ini"></div>
       <div class="campo"><label>Até *</label><input type="date" id="dio-r-fim"></div>
       <div class="campo"><label>Fotos por dia</label><select id="dio-r-fotos"><option value="0">Nenhuma</option><option value="1">1</option><option value="3" selected>3 (recomendado)</option><option value="6">6</option><option value="999">Todas</option></select><div class="dica">O CRM escolhe sozinho: a foto marcada como "antes", a de "depois" e as do começo, meio e fim do dia.</div></div>
@@ -3907,6 +3935,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
     <div class="info-box" id="crg-status" style="display:none;line-height:1.5"></div>
     <div class="form-grid">
       <div class="campo full"><label>Contrato</label><select id="crg-projeto" onchange="mudouProjetoCrono()"></select></div>
+      <div class="campo full" id="crg-sol-box" style="display:none"><label>Solicitação de serviço</label><select id="crg-sol"></select><div class="dica">Serviço pedido pelo cliente dentro deste contrato. A equipe recebe a OS da solicitação e o diário do dia fica ligado a ela.</div></div>
       <div class="campo"><label>Cliente (se não houver contrato)</label><select id="crg-cliente"></select></div>
       <div class="campo"><label>Local</label><input type="text" id="crg-local" placeholder="Ex.: unidade Duque de Caxias"></div>
       <div class="campo full"><label>Serviço / título (opcional)</label><input type="text" id="crg-titulo" placeholder="Ex.: roçada da área norte"></div>
@@ -5292,7 +5321,7 @@ async function carregarTudo(){
   verificarAlertas();
   // 2ª etapa: o resto, sem segurar a tela
   fase2=(async()=>{
-    await Promise.all([carregarCurriculos,carregarSaidas,carregarPremiacoes,carregarFornecedores,carregarComunicados,carregarInventario,carregarPoliticasDenuncias,carregarMensalidades,carregarNFP,carregarDocsSP,concluirServicosVencidos].map(f=>Promise.resolve().then(f).catch(e=>console.error(e))));
+    await Promise.all([carregarSolicitacoes,carregarCurriculos,carregarSaidas,carregarPremiacoes,carregarFornecedores,carregarComunicados,carregarInventario,carregarPoliticasDenuncias,carregarMensalidades,carregarNFP,carregarDocsSP,concluirServicosVencidos].map(f=>Promise.resolve().then(f).catch(e=>console.error(e))));
     carregarDiariosBadge();
     fase2Pronta=true;
     atualizarBadgeRH();atualizarBadgeFin();atualizarBadgeDocs();
@@ -5388,7 +5417,7 @@ async function carregarCards(){
   if(!PERM.funilVer){todosCards=[];return;}
   const{data,error}=await lerCards();
   if(error){console.error(error);todosCards=[];return;}
-  todosCards=data||[];
+  todosCards=(data||[]).filter(c=>!c.solicitacao); // v136: solicitação de serviço do contrato não é proposta do funil
 }
 // v134: as abertas todas; as concluídas do começo do ano passado para cá. O histórico mais antigo de um cliente ou
 // proposta vem ao abrir a ficha (garantirHistAtiv); "ver todas as concluídas" nas Tarefas traz o resto
@@ -7061,6 +7090,7 @@ function abrirModalProjeto(id=null,cardId=null,clienteId=null){
   if($('mpj-fisfin'))$('mpj-fisfin').style.display=id&&PERM.verLucro?'':'none'; // v121
   if($('mpj-med'))$('mpj-med').style.display=id&&PERM.verLucro?'':'none';
   ['mpj-os','mpj-osdet'].forEach(b=>{if($(b))$(b).style.display=id&&PERM.osContrato?'':'none';}); // v135
+  renderSolicContrato(id); // v136
   $('mpj-nfp').style.display=id&&PERM.verLucro?'':'none';
   abrirModal('modal-projeto');
 }
@@ -8925,11 +8955,11 @@ async function montarOS(win,pre){
     @media print{.pagina{padding:14px}}${CSS_QUEBRA_PAGINA}
   </style></head><body><div class="pagina">
   <div class="topo"><div><img src="${urlLogo(T.sigla,'logo')}" alt="${esc(emp.nome||'')}"><div style="color:#5F6B7A">Emitida em ${esc(hoje)}</div></div>
-    <div class="os"><span class="tit">ORDEM DE SERVIÇO</span><strong>${esc(num)}</strong>Ref. proposta ${esc(numeroProposta(card))}${proj?`<br>Contrato ${esc(proj.codigo)}`:''}</div></div>
+    <div class="os"><span class="tit">ORDEM DE SERVIÇO</span><strong>${esc(num)}</strong>${card.solicitacao?`Solicitação do cliente${card.referencia_cliente?' nº '+esc(card.referencia_cliente):''}`:'Ref. proposta '+esc(numeroProposta(card))}${proj?`<br>Contrato ${esc(proj.codigo)}`:''}</div></div>
   <h2>Cliente e local</h2>
   <table class="dados">${linha('Cliente',esc(`${cli.codigo?cli.codigo+' — ':''}${nomeCliente}`))}${linha('CNPJ / CPF',esc(cli.documento||''))}${linha('Endereço / local',esc(cli.endereco||''))}
     ${linha('Contato no local',esc([quem.nome,quem.cargo].filter(Boolean).join(' — ')))}${linha('Telefone / e-mail',esc([quem.telefone,quem.email].filter(Boolean).join(' · ')))}
-    ${linha('Serviço',esc(card.titulo||''))}${linha('Responsável',esc(card.responsavel||''))}
+    ${linha('Serviço',esc(card.titulo||''))}${card.solicitacao?linha('Pedido por',esc([card.solicitante,card.solicitado_em&&'em '+fmtData(card.solicitado_em)].filter(Boolean).join(' '))):''}${card.solicitacao?linha('Prazo pedido',card.solicitacao_prazo?esc(fmtData(card.solicitacao_prazo)):''):''}${linha('Responsável',esc(card.responsavel||''))}
     ${linha('Prazo de execução',card.prazo_execucao_meses?esc('até '+textoPrazo(card.prazo_execucao_meses,card.prazo_execucao_unidade)):'')}${linha('Período e turno',esc(periodo))}</table>
   ${card.escopo?`<h2>Escopo dos serviços</h2><p>${br(card.escopo)}</p>`:''}
   ${sec.antes}
@@ -8955,7 +8985,7 @@ async function montarOS(win,pre){
   </div></body></html>`;
   win.document.open();win.document.write(html);win.document.close();
   imprimirQuandoCarregar(win);
-  toast('Ordem de serviço gerada a partir da proposta');
+  toast(pre?'Ordem de serviço gerada':'Ordem de serviço gerada a partir da proposta');
 }
 
 /* ================= v51: ORDEM DE SERVIÇO DETALHADA ================= */
@@ -9048,8 +9078,8 @@ async function salvarOSDetalhe(gerar){
 /* ---- v135: OS pelo contrato (perfil Comercial): imprime e detalha sem ver a proposta nem valores ---- */
 let osCtx=null; // {pid, os} quando a janela "Detalhar execução" foi aberta pelo contrato
 const MSG_V135='Rode antes a migração v135 (supabase/migracao_crm_v135_os_pelo_contrato_comercial.sql) no Supabase.';
-async function osDoContrato(pid){
-  const r=await sb.rpc('bvek_os_contrato',{p_projeto:pid});
+async function osDoContrato(pid,card){
+  const r=await sb.rpc('bvek_os_contrato',card?{p_projeto:pid,p_card:card}:{p_projeto:pid});
   if(r.error){if(/bvek_os_contrato|schema cache|Could not find|does not exist/i.test(r.error.message||'')){alert(MSG_V135);return null;}erroSB(r.error);return null;}
   if(!r.data||!r.data.card){alert('Este contrato ainda não tem proposta ligada, então não há de onde montar a ordem de serviço.\nPeça ao administrador para vincular a proposta ao contrato.');return null;}
   return r.data;
@@ -9058,19 +9088,19 @@ function preOSContrato(os){
   const c=Object.assign({},os.card,{composicao:os.composicao||null,empresas:empresaPorId(os.card.empresa_id)||{},clientes:clientePorId(os.card.cliente_id)||{}});
   return{card:c,itens:os.itens||[],contato:os.contato||null,inventario:os.inventario||[],detalhe:os.detalhe||{}};
 }
-async function gerarOSContrato(pid,winJa){
+async function gerarOSContrato(pid,winJa,card){
   if(!pid)return;
   const win=winJa||window.open('','_blank');
   if(!win){alert('O navegador bloqueou a janela da ordem de serviço. Permita pop-ups para este site.');return;}
   win.document.write('<p style="font-family:Arial;padding:30px">Gerando a ordem de serviço…</p>');
-  const os=await osDoContrato(pid);if(!os){win.close();return;}
+  const os=await osDoContrato(pid,card);if(!os){win.close();return;}
   try{await montarOS(win,preOSContrato(os));}
   catch(e){console.error(e);win.close();alert('Não foi possível gerar a ordem de serviço:\n'+(e&&e.message||e));}
 }
-async function abrirOSContrato(pid){
+async function abrirOSContrato(pid,card){
   if(!pid)return;
-  const os=await osDoContrato(pid);if(!os)return;
-  osCtx={pid,os};
+  const os=await osDoContrato(pid,card);if(!os)return;
+  osCtx={pid,card:card||null,os};
   osDetItens=os.itens||[];
   preencherOSDet(os.detalhe||{},os.card.responsavel);
   osdCp=os.composicao||null;
@@ -9078,18 +9108,137 @@ async function abrirOSContrato(pid){
   mostrarOSDet();
 }
 async function salvarOSDetContrato(gerar){
-  const pid=osCtx.pid;
+  const pid=osCtx.pid,card=osCtx.card;
   const win=gerar?window.open('','_blank'):null;
   const itens={};document.querySelectorAll('#osd-itens [data-osd]').forEach(t=>{if(t.value.trim())itens[t.dataset.osd]=t.value.trim();});
   const v=i=>$(i).value.trim()||null;
   const dados={condicoes_local:v('osd-condicoes'),incluido:v('osd-incluido'),nao_incluido:v('osd-nao'),resultado_final:v('osd-final'),
     pontos_parada:v('osd-parada'),seguranca:v('osd-seguranca'),responsavel_tecnico:v('osd-resp'),contato_responsavel:v('osd-contato'),
     itens,materiais_levar:osdMatLista()};
-  const{error}=await sb.rpc('bvek_os_contrato_salvar',{p_projeto:pid,p_dados:dados});
+  const{error}=await sb.rpc('bvek_os_contrato_salvar',card?{p_projeto:pid,p_dados:dados,p_card:card}:{p_projeto:pid,p_dados:dados});
   if(error){if(win)win.close();if(/bvek_os_contrato_salvar|schema cache|Could not find/i.test(error.message||'')){alert(MSG_V135);return;}erroSB(error);return;}
   fecharModal('modal-os-det');osCtx=null;toast('Detalhe da execução salvo — sai na Ordem de Serviço');
-  if(win)await gerarOSContrato(pid,win);
+  if(card)carregarSolicitacoes().then(()=>renderSolicContrato(projetoEditandoId));
+  if(win)await gerarOSContrato(pid,win,card);
 }
+/* ================= v136: SOLICITAÇÕES DE SERVIÇO DO CONTRATO ("contrato geral") =================
+   O cliente pede um serviço dentro do contrato, sem proposta e sem valor. A solicitação é uma proposta
+   simplificada (cards.solicitacao), só gravada por bvek_solicitacao_salvar (Administrador e Comercial), fora do funil.
+   Tem OS própria (bvek_os_contrato / bvek_os_do_projeto com p_card), entra na Agenda (cronograma.card_id)
+   e o diário do dia guarda as solicitações (diarios_obra.solicitacoes) para o relatório separado. */
+let todasSolic=[],solicOk=null,solicEditId=null,solicPid=null,solicItens=[];
+const MSG_V136='Rode antes a migração v136 (supabase/migracao_crm_v136_solicitacoes_servico_contrato.sql) no Supabase.';
+const SOLIC_SIT={fechada:['Em execução','badge-hoje'],concluida:['Concluída','badge-ok'],perdida:['Cancelada','badge-cinza']};
+async function carregarSolicitacoes(){
+  if(!(PERM.cronograma||PERM.osContrato)){todasSolic=[];return;}
+  const r=await sb.rpc('bvek_solicitacoes',{});
+  if(r.error){solicOk=false;todasSolic=[];if(!/bvek_solicitacoes|schema cache|Could not find|does not exist/i.test(r.error.message||''))console.warn(r.error);return;}
+  solicOk=true;todasSolic=r.data||[];
+}
+async function garantirSolic(){if(solicOk===null)await carregarSolicitacoes();}
+function solicPorId(id){return todasSolic.find(x=>x.id===id)||null;}
+function rotuloSolic(x){return[x.numero_os?x.numero_os.split('-').slice(-1)[0]:'',x.titulo].filter(Boolean).join(' — ');}
+async function renderSolicContrato(pid){
+  const box=$('mpj-sol');if(!box)return;box.innerHTML='';
+  if(!pid||!(PERM.osContrato||PERM.cronograma))return;
+  await garantirSolic();
+  if(!solicOk||projetoEditandoId!==pid)return;
+  const l=todasSolic.filter(x=>x.projeto_id===pid);
+  box.innerHTML=`<div class="secao">Solicitações de serviço do cliente</div>
+    <div class="dica" style="margin:-6px 0 8px">Serviços que o cliente pede dentro deste contrato, sem proposta e sem valor. Cada um tem OS própria, entra na Agenda e tem relatório separado.</div>
+    ${l.length?l.map(x=>{const st=SOLIC_SIT[x.etapa]||[x.etapa,'badge-cinza'];
+      return`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--borda);border-radius:8px;padding:7px 10px;margin-bottom:6px">
+        <div style="flex:1;min-width:220px"><strong>${esc(x.numero_os||'')}</strong> ${esc(x.titulo||'')} <span class="badge ${st[1]}">${esc(st[0])}</span>
+          <div class="dica" style="margin:0">${esc([x.solicitante&&'pedido por '+x.solicitante,x.solicitado_em&&'em '+fmtData(x.solicitado_em),x.referencia_cliente&&'nº '+x.referencia_cliente,x.solicitacao_prazo&&'prazo '+fmtData(x.solicitacao_prazo)].filter(Boolean).join(' · '))}${x.tem_detalhe?'':' · OS ainda sem detalhe da execução'}</div></div>
+        ${PERM.osContrato?`<button class="btn-sec" type="button" onclick="abrirSolicitacao('${esc(x.id)}')">Abrir</button>
+        <button class="btn-sec" type="button" onclick="abrirOSContrato('${esc(pid)}','${esc(x.id)}')">Detalhar OS</button>
+        <button class="btn-sec" type="button" onclick="gerarOSContrato('${esc(pid)}',null,'${esc(x.id)}')">OS</button>`:''}
+        ${PERM.diario?`<button class="btn-sec" type="button" onclick="abrirRelSolic('${esc(pid)}','${esc(x.id)}')" title="Relatório de execução só desta solicitação">Relatório</button>`:''}</div>`;}).join('')
+    :'<div class="dica" style="margin:0 0 6px">Nenhuma solicitação registrada neste contrato.</div>'}
+    ${PERM.osContrato?`<button class="btn-sec" type="button" onclick="abrirSolicitacao(null,'${esc(pid)}')">+ Solicitação de serviço</button>`:''}`;
+}
+async function abrirSolicitacao(id,pid){
+  await garantirSolic();
+  if(!solicOk){alert(MSG_V136);return;}
+  const x=id?solicPorId(id):null;if(id&&!x)return;
+  solicEditId=x?x.id:null;solicPid=x?x.projeto_id:pid;
+  const p=todosProjetos.find(q=>q.id===solicPid);
+  $('sol-titulo-modal').textContent=x?`Solicitação ${x.numero_os||''}`:'Nova solicitação de serviço';
+  $('sol-sub').textContent=`Contrato ${projetoRotulo(p)} — serviço pedido pelo cliente, sem proposta e sem valor. Recebe a própria OS ao salvar.`;
+  $('sol-titulo').value=x?x.titulo||'':'';$('sol-escopo').value=x?x.escopo||'':'';
+  $('sol-solicitante').value=x?x.solicitante||'':'';$('sol-data').value=x?x.solicitado_em||'':hojeISO();
+  $('sol-ref').value=x?x.referencia_cliente||'':'';$('sol-prazo').value=x?x.solicitacao_prazo||'':'';
+  $('sol-resp').value=x?x.responsavel||'':((meuPerfil&&meuPerfil.nome)||'');
+  $('sol-sit').value=x?({concluida:'concluida',perdida:'cancelada'}[x.etapa]||'execucao'):'execucao';
+  $('dl-sol-resp').innerHTML=[...new Set((todosPerfis||[]).filter(q=>typeof ehDoEscritorio!=='function'||ehDoEscritorio(q)).map(q=>q.nome).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
+  solicItens=(x?x.itens||[]:[]).map(i=>({descricao:i.descricao||'',unidade:i.unidade||'',quantidade:i.quantidade??''}));
+  solItensRender();
+  abrirModal('modal-solic');
+  setTimeout(()=>$('sol-titulo').focus(),50);
+}
+function solItensRender(){
+  const box=$('sol-itens');
+  box.innerHTML=solicItens.length?solicItens.map((m,i)=>`<div style="display:flex;gap:6px;margin-bottom:4px;flex-wrap:wrap;align-items:center">
+      <span class="dica" style="margin:0;width:22px">${i+1}.</span>
+      <input type="text" data-si="descricao" data-i="${i}" value="${esc(m.descricao)}" placeholder="Ex.: poda de galhos sobre o telhado" style="flex:1;min-width:200px">
+      <input type="text" data-si="unidade" data-i="${i}" value="${esc(m.unidade)}" placeholder="Und" style="width:64px">
+      <input type="number" data-si="quantidade" data-i="${i}" value="${esc(m.quantidade)}" min="0" step="any" placeholder="Qtd" style="width:80px">
+      <button class="btn-rm-item" type="button" title="Tirar" onclick="solItemRm(${i})">×</button></div>`).join('')
+    :'<div class="dica" style="margin:0 0 4px">Sem itens: a OS sai com a descrição do pedido. Acrescente itens se quiser o checklist "executado" item a item.</div>';
+  box.querySelectorAll('[data-si]').forEach(el=>el.oninput=()=>{const m=solicItens[+el.dataset.i];if(m)m[el.dataset.si]=el.value;});
+}
+function solItemAdd(){solicItens.push({descricao:'',unidade:'un',quantidade:1});solItensRender();const l=$('sol-itens').querySelectorAll('[data-si="descricao"]');if(l.length)l[l.length-1].focus();}
+function solItemRm(i){solicItens.splice(i,1);solItensRender();}
+async function salvarSolicitacao(depois){
+  const titulo=$('sol-titulo').value.trim();
+  if(!titulo){alert('Escreva o serviço pedido.');return;}
+  const win=depois==='os'?window.open('','_blank'):null;
+  const dados={titulo,escopo:$('sol-escopo').value.trim(),solicitante:$('sol-solicitante').value.trim(),solicitado_em:$('sol-data').value||'',
+    referencia_cliente:$('sol-ref').value.trim(),solicitacao_prazo:$('sol-prazo').value||'',responsavel:$('sol-resp').value.trim(),situacao:$('sol-sit').value,
+    itens:solicItens.map(m=>({descricao:String(m.descricao||'').trim(),unidade:String(m.unidade||'').trim(),quantidade:m.quantidade!==''&&m.quantidade!=null&&!isNaN(Number(m.quantidade))?String(Number(m.quantidade)):''})).filter(m=>m.descricao)};
+  const novo=!solicEditId;
+  const{data:id,error}=await sb.rpc('bvek_solicitacao_salvar',{p_id:solicEditId,p_projeto:solicPid,p_dados:dados});
+  if(error){if(win)win.close();if(/bvek_solicitacao_salvar|schema cache|Could not find/i.test(error.message||'')){alert(MSG_V136);return;}erroSB(error);return;}
+  await carregarSolicitacoes();
+  fecharModal('modal-solic');
+  const x=solicPorId(id);
+  toast(novo?`Solicitação registrada${x&&x.numero_os?': OS '+x.numero_os:''}`:'Solicitação salva');
+  renderSolicContrato(solicPid);
+  if(depois==='det')abrirOSContrato(solicPid,id);
+  else if(depois==='os')gerarOSContrato(solicPid,win,id);
+}
+// Agenda: escolher a solicitação do contrato na alocação
+function atualizarSolicCrono(sel){
+  const box=$('crg-sol-box');if(!box)return;
+  const pinta=()=>{
+    const pid=$('crg-projeto').value;
+    const l=solicOk&&pid?todasSolic.filter(x=>x.projeto_id===pid&&(x.etapa==='fechada'||x.id===sel)):[];
+    box.style.display=l.length?'':'none';
+    preencherSelect($('crg-sol'),l.map(x=>[x.id,rotuloSolic(x)]),'— o contrato todo (sem solicitação) —');
+    $('crg-sol').value=sel&&l.some(x=>x.id===sel)?sel:'';
+  };
+  pinta();if(solicOk===null)garantirSolic().then(pinta);
+}
+// Diário de obra
+function solicDoDiarioHTML(d){return(d.solicitacoes||[]).map(solicPorId).filter(Boolean).map(x=>`<div class="dica" style="margin:0">Solicitação ${esc(rotuloSolic(x))}</div>`).join('');}
+function solUnicaDias(dias){
+  const ids=new Set();(dias||[]).forEach(d=>(d.solicitacoes||[]).forEach(i=>ids.add(i)));
+  if(ids.size!==1)return null;const id=[...ids][0];
+  return(dias||[]).every(d=>(d.solicitacoes||[]).includes(id))?id:null;
+}
+function atualizarSolicRelDiario(sel){
+  const box=$('dio-r-sol-box');if(!box)return;
+  const pid=$('dio-r-proj').value,l=solicOk&&pid?todasSolic.filter(x=>x.projeto_id===pid):[];
+  box.style.display=l.length?'':'none';
+  preencherSelect($('dio-r-sol'),l.map(x=>[x.id,rotuloSolic(x)]),'— o contrato todo —');
+  $('dio-r-sol').value=sel||'';
+}
+function abrirRelSolic(pid,id){
+  abrirRelatorioDiario();
+  $('dio-r-proj').value=pid;atualizarSolicRelDiario(id);
+  const x=solicPorId(id);if(x&&x.solicitado_em&&x.solicitado_em<$('dio-r-ini').value)$('dio-r-ini').value=x.solicitado_em;
+}
+
 // seções novas da OS (montarOS chama)
 function secoesOSDetalhe(det,itens,br,temLevar){
   const nao='<span style="color:#b00020;font-weight:700">Não informado — confirmar com o responsável antes de começar.</span>';
@@ -9169,7 +9318,7 @@ function renderDiarios(){
   $('tabela-diarios').innerHTML=`<thead><tr><th>Data</th><th>Contrato</th><th>Equipe</th><th>Situação</th><th>O que foi feito</th><th></th></tr></thead><tbody>`+
     (l.length?l.map(d=>{const p=todosProjetos.find(x=>x.id===d.projeto_id),s=DIO_SIT[d.situacao]||[d.situacao,'badge-cinza'],eq=nomesEquipe(d.presentes||d.equipe);
       return`<tr class="clicavel" data-dio="${esc(d.id)}"><td style="white-space:nowrap"><strong>${esc(fmtData(d.data))}</strong> <span class="dica" style="display:inline">${diaSemana(d.data)}</span></td>
-      <td>${esc(projetoRotulo(p))}</td><td style="font-size:12px">${esc(eq.map(primeiroNome).join(', '))}</td>
+      <td>${esc(projetoRotulo(p))}${solicDoDiarioHTML(d)}</td><td style="font-size:12px">${esc(eq.map(primeiroNome).join(', '))}</td>
       <td><span class="badge ${s[1]}">${esc(s[0])}</span>${d.preenchido_por?`<div class="dica" style="margin:0">por ${esc(d.preenchido_por)}</div>`:''}</td>
       <td style="font-size:12px">${esc(String(d.atividades||'').slice(0,110))}${String(d.atividades||'').length>110?'…':''}${resumoRegistros(d)?`<div class="dica" style="margin:0">${esc(resumoRegistros(d))}${!d.atividades?' — falta o resumo escrito':''}</div>`:''}</td>
       <td style="white-space:nowrap">${docsAtivos(d).some(x=>x.tipo!=='outro')?'<span title="OS preenchida anexada" class="badge badge-ok">OS</span> ':''}${d.divergencias?'<span title="Divergência da OS registrada" class="badge badge-hoje">divergência</span>':''}${d.sp_pdf&&d.sp_pdf.url?' <span title="PDF do dia salvo na pasta do contrato no SharePoint" class="badge badge-ok">SharePoint</span>':''}${(d.fotos||[]).length?` ${d.fotos.length}`:''}</td></tr>`;}).join(''):
@@ -9260,15 +9409,15 @@ async function renderFotosDiario(px){
     <input type="text" value="${esc(f.legenda||'')}" placeholder="legenda" oninput="dioAtual.fotos[${i}].legenda=this.value" style="width:100%;margin-top:3px">
     ${dioAtual.travado?'':`<button type="button" class="btn-link" onclick="dioAtual.fotos.splice(${i},1);renderFotosDiario('${px}')">tirar</button>`}</div>`).join('');
 }
-async function osDoProjeto(pid){const r=await sb.rpc('bvek_os_do_projeto',{p_projeto:pid});if(r.error){console.warn(r.error);return null;}return r.data||null;}
+async function osDoProjeto(pid,card){const r=await sb.rpc('bvek_os_do_projeto',card?{p_projeto:pid,p_card:card}:{p_projeto:pid});if(r.error){console.warn(r.error);return null;}return r.data||null;}
 async function abrirDiario(id){
   const d=todosDiarios.find(x=>x.id===id);if(!d)return;
   const p=todosProjetos.find(x=>x.id===d.projeto_id);
-  const[os,ant]=await Promise.all([osDoProjeto(d.projeto_id),sb.from('diarios_obra').select('servicos,data').eq('projeto_id',d.projeto_id).lt('data',d.data).neq('situacao','cancelado').order('data',{ascending:false}).limit(1)]);
+  const[os,ant]=await Promise.all([osDoProjeto(d.projeto_id,solUnicaDias([d])),sb.from('diarios_obra').select('servicos,data').eq('projeto_id',d.projeto_id).lt('data',d.data).neq('situacao','cancelado').order('data',{ascending:false}).limit(1)]);
   const travado=d.situacao==='fechado'&&!PERM.diarioFechar;
   dioAtual={d,os,anterior:(ant.data||[])[0]||null,fotos:JSON.parse(JSON.stringify(d.fotos||[])),travado,px:'dio'};
   $('dio-m-titulo').textContent=`Diário de obra — ${fmtData(d.data)} (${diaSemana(d.data)})`;
-  $('dio-m-sub').textContent=projetoRotulo(p)+(p&&p.local?' · '+p.local:'');
+  $('dio-m-sub').textContent=projetoRotulo(p)+(p&&p.local?' · '+p.local:'')+((d.solicitacoes||[]).map(solicPorId).filter(Boolean).map(x=>' · Solicitação '+rotuloSolic(x)).join(''));
   const s=DIO_SIT[d.situacao]||[d.situacao,''];
   $('dio-m-status').style.display='block';
   $('dio-m-status').innerHTML=`<span class="badge ${s[1]}">${esc(s[0])}</span> ${d.preenchido_por?`Preenchido por <strong>${esc(d.preenchido_por)}</strong>${d.preenchido_em?' em '+esc(fmtDataHora(d.preenchido_em)):''}. `:''}${d.fechado_por?`Fechado por <strong>${esc(d.fechado_por)}</strong> em ${esc(fmtDataHora(d.fechado_em))}.`:''}${d.situacao==='fechado'?' Diário fechado: só o Administrador ou o RH reabrem.':''}<div id="dio-m-sp">${spDiarioStatusHTML(d)}</div>`;
@@ -9358,6 +9507,7 @@ function abrirRelatorioDiario(){
   const ids=[...new Set(todosDiarios.map(d=>d.projeto_id))];
   preencherSelect($('dio-r-proj'),todosProjetos.filter(p=>ids.includes(p.id)).concat(todosProjetos.filter(p=>!ids.includes(p.id))).map(p=>[p.id,projetoRotulo(p)]),'Selecione');
   if($('dio-projeto').value)$('dio-r-proj').value=$('dio-projeto').value;
+  atualizarSolicRelDiario();
   $('dio-r-ini').value=$('dio-ini').value||somarDias(hojeISO(),-14);try{$('dio-r-anexo').checked=localStorage.getItem('bvek_dio_anexo')!=='0';}catch(e){}$('dio-r-fim').value=$('dio-fim').value||hojeISO();
   abrirModal('modal-diario-rel');
 }
@@ -9369,8 +9519,8 @@ async function gerarRelatorioDiario(){
   try{
     const{data,error}=await sb.from('diarios_obra').select('*').eq('projeto_id',pid).gte('data',ini).lte('data',fim).neq('situacao','cancelado').order('data');
     if(error)throw error;
-    const so=$('dio-r-sofech').checked;
-    await montarRelatorioDiario(win,pid,(data||[]).filter(d=>so?d.situacao==='fechado':true),{ini,fim,fotos:Number($('dio-r-fotos').value),anexo:$('dio-r-anexo').checked});
+    const so=$('dio-r-sofech').checked,sol=($('dio-r-sol-box').style.display!=='none'&&$('dio-r-sol').value)||null; // v136
+    await montarRelatorioDiario(win,pid,(data||[]).filter(d=>(so?d.situacao==='fechado':true)&&(!sol||(d.solicitacoes||[]).includes(sol))),{ini,fim,fotos:Number($('dio-r-fotos').value),anexo:$('dio-r-anexo').checked,sol:sol||undefined});
     fecharModal('modal-diario-rel');
   }catch(e){console.error(e);win.close();alert('Não foi possível gerar o relatório:\n'+(e&&e.message||e));}
 }
@@ -9564,7 +9714,7 @@ function fotosAnexoDia(d,urls){
 }
 async function montarRelatorioDiario(win,pid,dias,o){
   const p=todosProjetos.find(x=>x.id===pid)||{},cli=clientePorId(p.cliente_id)||{},emp=empresaPorId(p.empresa_id)||{},T=temaEmpresa(emp.sigla);
-  const os=o.os!==undefined?o.os:await osDoProjeto(pid);
+  const os=o.os!==undefined?o.os:await osDoProjeto(pid,o.sol!==undefined?o.sol:solUnicaDias(dias)); // v136: OS da solicitação
   const br=s=>esc(s).replace(/\n/g,'<br>');
   const nFotos=o.fotos===true?3:o.fotos===false?0:Number(o.fotos)||0;
   const regs=dias.filter(d=>d.situacao!=='pendente');
@@ -9634,7 +9784,7 @@ async function montarRelatorioDiario(win,pid,dias,o){
     .rodape{margin-top:20px;font-size:9px;color:#999;text-align:center}
     @media print{.pagina{padding:14px}}${CSS_QUEBRA_PAGINA}.dia{break-inside:avoid;page-break-inside:avoid}</style></head><body><div class="pagina">
   <div class="topo"><div><img src="${urlLogo(T.sigla,'logo')}" alt="${esc(emp.nome||'')}"></div>
-    <div class="os"><span class="tit">${esc(titulo.toUpperCase())}</span><strong>${esc(p.nome||p.codigo||'')}</strong>${esc(p.codigo||'')}${os&&os.numero_os?' · OS '+esc(os.numero_os):''}<br>${esc(periodo)}</div></div>
+    <div class="os"><span class="tit">${esc(titulo.toUpperCase())}</span><strong>${esc(p.nome||p.codigo||'')}</strong>${esc(p.codigo||'')}${os&&os.numero_os?' · OS '+esc(os.numero_os):''}${os&&os.solicitacao&&os.servico?'<br>Solicitação: '+esc(os.servico):''}<br>${esc(periodo)}</div></div>
   <div class="ficha"><div><span>Cliente</span>${esc(cli.razao_social||cli.nome||'')}</div><div><span>Executora</span>${esc(emp.nome||'')}</div>
     ${p.local?`<div><span>Local</span>${esc(p.local)}</div>`:''}${os&&os.servico?`<div><span>Serviço</span>${esc(os.servico)}</div>`:''}</div>
   ${!umDia?`<div class="kpis"><div class="kpi"><b>${trabalhados}</b><span>dia(s) de trabalho</span></div>
@@ -14005,7 +14155,7 @@ function diasDaAlocacao(l,ini,fim){const r=[];const a=ini&&ini>l.data_inicio?ini
 function diasCronoFunc(fid,ini,fim){const s=new Set();cronoLinhas.filter(l=>l.situacao==='ativo'&&(l.funcionarios||[]).includes(fid)&&l.data_inicio<=fim&&l.data_fim>=ini).forEach(l=>diasDaAlocacao(l,ini,fim).forEach(d=>s.add(d)));return s;}
 function projDaAloc(l){return l.projeto_id?todosProjetos.find(p=>p.id===l.projeto_id):null;}
 function cliDaAloc(l){const p=projDaAloc(l);return clientePorId(l.cliente_id||(p&&p.cliente_id))||null;}
-function rotuloAloc(l){const p=projDaAloc(l),c=cliDaAloc(l);return[p?p.codigo:(c&&c.codigo)||'',l.titulo||(p&&p.nome)||(c&&c.nome)||'Alocação'].filter(Boolean).join(' · ');}
+function rotuloAloc(l){const p=projDaAloc(l),c=cliDaAloc(l),so=l.card_id&&solicPorId(l.card_id);return[p?p.codigo:(c&&c.codigo)||'',l.titulo||(so&&so.titulo)||(p&&p.nome)||(c&&c.nome)||'Alocação'].filter(Boolean).join(' · ');}
 function curtoAloc(l){const p=projDaAloc(l),c=cliDaAloc(l);if(p)return String(p.codigo).slice(-4);if(c&&c.codigo)return c.codigo;return(l.titulo||'•').slice(0,3).toUpperCase();}
 function corAloc(l){const k=String(l.projeto_id||l.cliente_id||l.titulo||l.id);let h=0;for(const ch of k)h=(h*31+ch.charCodeAt(0))>>>0;return CRONO_CORES[h%CRONO_CORES.length];}
 function statusOutlookAloc(l){
@@ -14189,6 +14339,7 @@ function abrirAlocacao(id=null,pre=null){
   preencherSelect($('crg-cliente'),todosClientes.filter(c=>c.ativo!==false||(l&&c.id===l.cliente_id)).map(c=>[c.id,rotuloCliente(c)]),'—');
   $('crg-titulo-modal').textContent=l?'Alocação':'Nova alocação';
   $('crg-projeto').value=l?(l.projeto_id||''):'';$('crg-cliente').value=l?(l.cliente_id||''):'';
+  atualizarSolicCrono(l?l.card_id:null); // v136
   $('crg-titulo').value=l?(l.titulo||''):'';$('crg-local').value=l?(l.local||''):'';
   // v42: clicou num dia vazio de um projeto/cliente → já vem preenchido
   if(!l&&pre&&pre.k){
@@ -14211,7 +14362,7 @@ function abrirAlocacao(id=null,pre=null){
   modoLeitura('modal-alocacao',!PERM.cronograma);
   abrirModal('modal-alocacao');
 }
-function mudouProjetoCrono(){const p=todosProjetos.find(x=>x.id===$('crg-projeto').value);if(!p)return;$('crg-cliente').value=p.cliente_id||'';if(!$('crg-local').value&&p.local)$('crg-local').value=p.local;}
+function mudouProjetoCrono(){atualizarSolicCrono(null);const p=todosProjetos.find(x=>x.id===$('crg-projeto').value);if(!p)return;$('crg-cliente').value=p.cliente_id||'';if(!$('crg-local').value&&p.local)$('crg-local').value=p.local;}
 function renderEquipeCrono(){
   const busca=norm($('crg-equipe-busca').value);
   const lista=todosFuncionarios.filter(f=>(f.ativo!==false||cronoEquipe.has(f.id))&&(!busca||norm(f.nome).includes(busca)))
@@ -14252,6 +14403,7 @@ async function salvarAlocacao(){
   const dados={projeto_id:proj,cliente_id:cli,titulo:$('crg-titulo').value.trim()||null,local:$('crg-local').value.trim()||null,
     data_inicio:ini,data_fim:fim,sabado:$('crg-sab').checked,domingo:$('crg-dom').checked,funcionarios:[...cronoEquipe],
     observacoes:$('crg-obs').value.trim()||null,situacao:'ativo',atualizado_em:new Date().toISOString()};
+  if(solicOk)dados.card_id=(proj&&$('crg-sol-box').style.display!=='none'&&$('crg-sol').value)||null; // v136
   // v47: horário (entrada/saída) — só grava se a migração v47 já criou as colunas
   const hi=$('crg-hini').value,hf=$('crg-hfim').value;
   if(hi&&hf&&hf<=hi){alert('O horário de saída precisa ser depois da entrada.');return;}
