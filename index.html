@@ -2469,6 +2469,8 @@ body.modo-rh #rh-secao-cab:empty{display:none}
     <div class="modal-btns">
       <button class="btn-sec" id="mpj-resultado" style="display:none" onclick="fecharModal('modal-projeto');abrirResultadoContrato(projetoEditandoId)">Custos × recebido</button>
       <button class="btn-sec" id="mpj-fisfin" style="display:none" onclick="fecharModal('modal-projeto');abrirFisFin(projetoEditandoId)">Cronograma físico-financeiro</button>
+      <button class="btn-sec" id="mpj-osdet" style="display:none" onclick="abrirOSContrato(projetoEditandoId)" title="O que a equipe precisa saber para executar: condições do local, incluído e não incluído, como deve ficar, materiais e ferramentas (só sai na OS, sem valores)">Detalhar execução (OS)</button>
+      <button class="btn-sec" id="mpj-os" style="display:none" onclick="gerarOSContrato(projetoEditandoId)" title="Ordem de serviço para a equipe, sem valores">Ordem de Serviço</button>
       <button class="btn-sec" id="mpj-med" style="display:none" onclick="fecharModal('modal-projeto');abrirMedicoes(projetoEditandoId)">Medições</button>
       <button class="btn-sec" id="mpj-nfp" style="display:none" onclick="fecharModal('modal-projeto');abrirNFP(null,projetoEditandoId)">Notas e pedidos</button>
       <button class="btn-sec" id="mpj-portal" style="display:none" onclick="abrirPortalContrato(projetoEditandoId)">Portal do cliente</button>
@@ -4590,6 +4592,8 @@ function calcularPermissoes(p){
     invEditar:adm||com||admv||est,
     // v34: o comercial não vê valores de propostas nem gera o PDF; custo/lucro (composição, ganhos × custos) só administrador
     verValores:adm,gerarPDF:adm,verLucro:adm,
+    // v135: ordem de serviço pelo contrato (imprime e detalha a execução sem ver a proposta nem valores)
+    osContrato:adm||com,
     // v36: contratos recorrentes no funil (Comercial e Administrativo preenchem; valores só para quem vê valores)
     contratosEditar:adm,
     // v41: cronograma de funcionários (liga ao Outlook e à folha do mês)
@@ -7056,6 +7060,7 @@ function abrirModalProjeto(id=null,cardId=null,clienteId=null){
   $('mpj-resultado').style.display=id&&PERM.verLucro?'':'none';
   if($('mpj-fisfin'))$('mpj-fisfin').style.display=id&&PERM.verLucro?'':'none'; // v121
   if($('mpj-med'))$('mpj-med').style.display=id&&PERM.verLucro?'':'none';
+  ['mpj-os','mpj-osdet'].forEach(b=>{if($(b))$(b).style.display=id&&PERM.osContrato?'':'none';}); // v135
   $('mpj-nfp').style.display=id&&PERM.verLucro?'':'none';
   abrirModal('modal-projeto');
 }
@@ -8863,12 +8868,16 @@ async function gerarOS(){
   try{await montarOS(win);}
   catch(e){console.error(e);win.close();alert('Não foi possível gerar a ordem de serviço:\n'+(e&&e.message||e));}
 }
-async function montarOS(win){
-  const{data:card,error}=await lerCard(cardEditandoId);
-  if(error||!card)throw new Error(error?error.message:'atendimento não encontrado');
-  const{data:itens}=await lerItens(cardEditandoId);
-  let contato=null;
-  if(card.contato_id){const r=await sb.from('contatos').select('*').eq('id',card.contato_id).maybeSingle();contato=r.data;}
+async function montarOS(win,pre){
+  // v135: pre = OS montada pelo contrato (bvek_os_contrato, sem valores) — perfil Comercial
+  let card,itens,contato=null;
+  if(pre){card=pre.card;itens=pre.itens;contato=pre.contato;}
+  else{
+    const{data:cd,error}=await lerCard(cardEditandoId);
+    if(error||!cd)throw new Error(error?error.message:'atendimento não encontrado');
+    card=cd;itens=(await lerItens(cardEditandoId)).data;
+    if(card.contato_id){const r=await sb.from('contatos').select('*').eq('id',card.contato_id).maybeSingle();contato=r.data;}
+  }
   const emp=card.empresas||{},cli=card.clientes||{},quem=contato||{},cp=card.composicao||null;
   const proj=card.projeto_id?todosProjetos.find(p=>p.id===card.projeto_id):null;
   const hoje=new Date().toLocaleDateString('pt-BR');
@@ -8887,10 +8896,10 @@ async function montarOS(win){
   const ters=cp?(cp.terceiros||[]).filter(x=>String(x.descricao||'').trim()).map(x=>[esc(x.descricao)]):[];
   const docs=cp?(cp.documentos||[]).map(d=>[esc(d.nome),esc(fmtNum(d.qtd)),'']):[];
   // v30: itens do inventário separados na proposta
-  const{data:invOS}=await sb.from('inventario_os').select('*,inventario_itens(*)').eq('card_id',cardEditandoId);
+  const invOS=pre?pre.inventario:(await sb.from('inventario_os').select('*,inventario_itens(*)').eq('card_id',cardEditandoId)).data;
   const inv=(invOS||[]).filter(x=>x.inventario_itens).map(x=>{const i=x.inventario_itens;return[esc(i.codigo||''),esc(i.nome)+(i.marca_modelo||i.numero_serie||textoUniforme(i)?`<br><small>${esc([textoUniforme(i),i.marca_modelo,i.numero_serie&&'série/CA '+i.numero_serie].filter(Boolean).join(' · '))}</small>`:''),esc(i.unidade||''),esc(fmtNum(x.quantidade)),esc(i.localizacao||''),'☐','☐',''];});
   // v51: detalhe da execução (condições do local, incluído / não incluído, como deve ficar, item a item)
-  const det=await lerOSDetalhe(card.id,card.card_pai_id);
+  const det=pre?(pre.detalhe||{}):await lerOSDetalhe(card.id,card.card_pai_id);
   // v122: materiais e ferramentas levados = inventário separado no card + lista livre da OS (tudo precisa voltar)
   const levar=inv.concat((det&&Array.isArray(det.materiais_levar)?det.materiais_levar:[]).filter(m=>String(m.descricao||'').trim())
     .map(m=>['',esc(m.descricao),esc(m.unidade||''),esc(fmtNum(m.qtd)),esc(m.obs||''),'☐','☐','']));
@@ -8965,26 +8974,34 @@ async function lerOSDetalhe(cardId,paiId){
 }
 async function abrirOSDetalhe(){
   if(!cardEditandoId)return;
+  osCtx=null;
   const d=await lerOSDetalhe(cardEditandoId,cardOriginal&&cardOriginal.card_pai_id);
   if(d.falta){alert(MSG_V51);return;}
   const{data:itens}=await lerItens(cardEditandoId);osDetItens=itens||[];
-  [['osd-condicoes','condicoes_local'],['osd-incluido','incluido'],['osd-nao','nao_incluido'],['osd-final','resultado_final'],['osd-parada','pontos_parada'],['osd-seguranca','seguranca'],['osd-resp','responsavel_tecnico'],['osd-contato','contato_responsavel']]
-    .forEach(([i,c])=>$(i).value=d[c]||'');
-  if(!$('osd-resp').value&&cardOriginal)$('osd-resp').value=cardOriginal.responsavel||'';
-  const como=d.itens||{};
-  $('osd-itens').innerHTML=osDetItens.length?osDetItens.map(i=>`<div style="border:1px solid var(--borda);border-radius:8px;padding:8px;margin-bottom:6px"><div><strong>${esc(i.item||'')}</strong> ${esc(i.descricao||'')} <span class="dica" style="display:inline">${esc([i.quantidade,i.unidade].filter(x=>x!=null&&x!=='').join(' '))}</span></div>
-    <textarea rows="2" data-osd="${esc(chaveItemOS(i.item,i.descricao))}" placeholder="Como executar e como deve ficar este item (ex.: demolir até a laje dos dois lados; não deixar alvenaria acima do forro)">${esc(como[chaveItemOS(i.item,i.descricao)]||'')}</textarea></div>`).join(''):'<p class="vazio">Salve os itens da proposta primeiro para detalhar item a item.</p>';
+  preencherOSDet(d,cardOriginal&&cardOriginal.responsavel);
   // v122: materiais e ferramentas levados (lista livre + o que já foi separado do inventário)
-  osdMat=(Array.isArray(d.materiais_levar)?d.materiais_levar:[]).map(m=>({descricao:m.descricao||'',unidade:m.unidade||'',qtd:m.qtd??'',obs:m.obs||''}));
   osdCp=null;osdInvTxt='';
   try{
     const[{data:cd},{data:inv}]=await Promise.all([lerCard(cardEditandoId),sb.from('inventario_os').select('quantidade,inventario_itens(codigo,nome,unidade)').eq('card_id',cardEditandoId)]);
     osdCp=cd&&cd.composicao||null;
-    osdInvTxt=(inv||[]).filter(x=>x.inventario_itens).map(x=>`${esc(x.inventario_itens.nome)} (${esc(fmtQtd(x.quantidade))} ${esc(x.inventario_itens.unidade||'')})`).join(' · ');
+    osdInvTxt=textoInvOSD(inv);
   }catch(e){console.warn(e);}
+  mostrarOSDet();
+}
+function textoInvOSD(inv){return(inv||[]).filter(x=>x.inventario_itens).map(x=>`${esc(x.inventario_itens.nome)} (${esc(fmtQtd(x.quantidade))} ${esc(x.inventario_itens.unidade||'')})`).join(' · ');}
+function mostrarOSDet(){
   $('osd-mat-cp').style.display=osdCp&&(osdCp.equipamentos||[]).some(x=>n0(x.qtd)>0)?'':'none';
   osdMatRender();
   abrirModal('modal-os-det');
+}
+function preencherOSDet(d,respPadrao){
+  [['osd-condicoes','condicoes_local'],['osd-incluido','incluido'],['osd-nao','nao_incluido'],['osd-final','resultado_final'],['osd-parada','pontos_parada'],['osd-seguranca','seguranca'],['osd-resp','responsavel_tecnico'],['osd-contato','contato_responsavel']]
+    .forEach(([i,c])=>$(i).value=d[c]||'');
+  if(!$('osd-resp').value)$('osd-resp').value=respPadrao||'';
+  const como=d.itens||{};
+  $('osd-itens').innerHTML=osDetItens.length?osDetItens.map(i=>`<div style="border:1px solid var(--borda);border-radius:8px;padding:8px;margin-bottom:6px"><div><strong>${esc(i.item||'')}</strong> ${esc(i.descricao||'')} <span class="dica" style="display:inline">${esc([i.quantidade,i.unidade].filter(x=>x!=null&&x!=='').join(' '))}</span></div>
+    <textarea rows="2" data-osd="${esc(chaveItemOS(i.item,i.descricao))}" placeholder="Como executar e como deve ficar este item (ex.: demolir até a laje dos dois lados; não deixar alvenaria acima do forro)">${esc(como[chaveItemOS(i.item,i.descricao)]||'')}</textarea></div>`).join(''):'<p class="vazio">Salve os itens da proposta primeiro para detalhar item a item.</p>';
+  osdMat=(Array.isArray(d.materiais_levar)?d.materiais_levar:[]).map(m=>({descricao:m.descricao||'',unidade:m.unidade||'',qtd:m.qtd??'',obs:m.obs||''}));
 }
 /* ---- v122: checklist de materiais e ferramentas levados (tudo precisa voltar) ---- */
 let osdMat=[],osdCp=null,osdInvTxt='';
@@ -9015,6 +9032,7 @@ function osdMatLista(){
     .filter(m=>m.descricao);
 }
 async function salvarOSDetalhe(gerar){
+  if(osCtx)return salvarOSDetContrato(gerar);
   if(!cardEditandoId)return;
   const win=gerar?window.open('','_blank'):null; // abre antes (o navegador bloqueia janela aberta depois de esperar)
   const itens={};document.querySelectorAll('#osd-itens [data-osd]').forEach(t=>{if(t.value.trim())itens[t.dataset.osd]=t.value.trim();});
@@ -9026,6 +9044,51 @@ async function salvarOSDetalhe(gerar){
   if(error){if(win)win.close();if(/materiais_levar/i.test(error.message||'')){alert(MSG_V122);return;}if(faltaV51(error)){alert(MSG_V51);return;}erroSB(error);return;}
   fecharModal('modal-os-det');toast('Detalhe da execução salvo — sai na Ordem de Serviço');
   if(win){win.document.write('<p style="font-family:Arial;padding:30px">Gerando a ordem de serviço…</p>');try{await montarOS(win);}catch(e){console.error(e);win.close();alert('Não foi possível gerar a ordem de serviço:\n'+(e&&e.message||e));}}
+}
+/* ---- v135: OS pelo contrato (perfil Comercial): imprime e detalha sem ver a proposta nem valores ---- */
+let osCtx=null; // {pid, os} quando a janela "Detalhar execução" foi aberta pelo contrato
+const MSG_V135='Rode antes a migração v135 (supabase/migracao_crm_v135_os_pelo_contrato_comercial.sql) no Supabase.';
+async function osDoContrato(pid){
+  const r=await sb.rpc('bvek_os_contrato',{p_projeto:pid});
+  if(r.error){if(/bvek_os_contrato|schema cache|Could not find|does not exist/i.test(r.error.message||'')){alert(MSG_V135);return null;}erroSB(r.error);return null;}
+  if(!r.data||!r.data.card){alert('Este contrato ainda não tem proposta ligada, então não há de onde montar a ordem de serviço.\nPeça ao administrador para vincular a proposta ao contrato.');return null;}
+  return r.data;
+}
+function preOSContrato(os){
+  const c=Object.assign({},os.card,{composicao:os.composicao||null,empresas:empresaPorId(os.card.empresa_id)||{},clientes:clientePorId(os.card.cliente_id)||{}});
+  return{card:c,itens:os.itens||[],contato:os.contato||null,inventario:os.inventario||[],detalhe:os.detalhe||{}};
+}
+async function gerarOSContrato(pid,winJa){
+  if(!pid)return;
+  const win=winJa||window.open('','_blank');
+  if(!win){alert('O navegador bloqueou a janela da ordem de serviço. Permita pop-ups para este site.');return;}
+  win.document.write('<p style="font-family:Arial;padding:30px">Gerando a ordem de serviço…</p>');
+  const os=await osDoContrato(pid);if(!os){win.close();return;}
+  try{await montarOS(win,preOSContrato(os));}
+  catch(e){console.error(e);win.close();alert('Não foi possível gerar a ordem de serviço:\n'+(e&&e.message||e));}
+}
+async function abrirOSContrato(pid){
+  if(!pid)return;
+  const os=await osDoContrato(pid);if(!os)return;
+  osCtx={pid,os};
+  osDetItens=os.itens||[];
+  preencherOSDet(os.detalhe||{},os.card.responsavel);
+  osdCp=os.composicao||null;
+  osdInvTxt=textoInvOSD(os.inventario);
+  mostrarOSDet();
+}
+async function salvarOSDetContrato(gerar){
+  const pid=osCtx.pid;
+  const win=gerar?window.open('','_blank'):null;
+  const itens={};document.querySelectorAll('#osd-itens [data-osd]').forEach(t=>{if(t.value.trim())itens[t.dataset.osd]=t.value.trim();});
+  const v=i=>$(i).value.trim()||null;
+  const dados={condicoes_local:v('osd-condicoes'),incluido:v('osd-incluido'),nao_incluido:v('osd-nao'),resultado_final:v('osd-final'),
+    pontos_parada:v('osd-parada'),seguranca:v('osd-seguranca'),responsavel_tecnico:v('osd-resp'),contato_responsavel:v('osd-contato'),
+    itens,materiais_levar:osdMatLista()};
+  const{error}=await sb.rpc('bvek_os_contrato_salvar',{p_projeto:pid,p_dados:dados});
+  if(error){if(win)win.close();if(/bvek_os_contrato_salvar|schema cache|Could not find/i.test(error.message||'')){alert(MSG_V135);return;}erroSB(error);return;}
+  fecharModal('modal-os-det');osCtx=null;toast('Detalhe da execução salvo — sai na Ordem de Serviço');
+  if(win)await gerarOSContrato(pid,win);
 }
 // seções novas da OS (montarOS chama)
 function secoesOSDetalhe(det,itens,br,temLevar){
