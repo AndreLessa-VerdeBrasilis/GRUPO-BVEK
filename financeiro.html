@@ -108,6 +108,19 @@ table.t th.ck,table.t td.ck{width:30px;padding-right:0}
 #drawer-fundo{position:fixed;inset:0;background:rgba(15,23,42,.28);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);z-index:80;display:none}
 #drawer{position:fixed;top:0;right:0;bottom:0;width:min(720px,100%);background:rgba(255,255,255,.98);z-index:90;box-shadow:-12px 0 40px rgba(0,0,0,.14);transform:translateX(102%);transition:transform .2s ease;display:flex;flex-direction:column}
 body.drawer-aberto #drawer{transform:none}
+/* v137: lançamentos em lote */
+#drawer.largo{width:min(1240px,100%)}
+.lote-wrap{overflow-x:auto}
+table.lote{width:100%;min-width:1000px;border-collapse:collapse;font-size:13px}
+table.lote th{text-align:left;font-size:12px;color:var(--texto2);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--borda)}
+table.lote td{padding:5px 4px;border-bottom:1px solid rgba(15,23,42,.06)}
+table.lote input,table.lote select{width:100%;padding:7px 8px;border:1px solid var(--borda);border-radius:8px;font-size:13.5px;background:#fff;outline:none}
+table.lote input:focus,table.lote select:focus{border-color:var(--verde)}
+table.lote tr.lt-erro input,table.lote tr.lt-erro select{border-color:var(--vermelho)}
+table.lote tr.lt-aviso input,table.lote tr.lt-aviso select{border-color:#d4a017;background:#fffbea}
+table.lote tr.lt-nota td{font-size:12px;color:var(--texto2);padding-top:0;border-bottom:1px solid rgba(15,23,42,.06)}
+table.lote .lt-x{text-decoration:none;font-size:18px;color:var(--texto2);background:none;border:0;cursor:pointer;padding:4px 8px}
+@media(max-width:700px){table.lote input,table.lote select{font-size:16px}}
 body.drawer-aberto #drawer-fundo{display:block}
 .dr-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 22px 12px;border-bottom:1px solid rgba(15,23,42,.07)}
 .dr-cab h3{font-size:17px;font-weight:600;line-height:1.35}
@@ -437,7 +450,7 @@ function telaPainel(){
   const prox=ab.filter(t=>t.vencimento&&t.vencimento<=somaDias(h,15)).slice(0,25);
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>Visão geral</h2><div class="sub">Saldo de cada conta da Verde Brasilis, o que entra e sai nos próximos dias e o que falta conciliar. ${esc(nomeMes(h))}.</div></div>
-      <div class="acoes"><button class="btn" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirImportar()">Importar extrato</button>${asa?`<button class="btn" onclick="sincronizarAsaas()">Buscar no ASAAS agora</button>`:''}${itr?`<button class="btn" onclick="sincronizarInter()">Buscar no Inter agora</button>`:''}</div></div>
+      <div class="acoes"><button class="btn" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirLote()">Lançar em lote</button><button class="btn" onclick="abrirImportar()">Importar extrato</button>${asa?`<button class="btn" onclick="sincronizarAsaas()">Buscar no ASAAS agora</button>`:''}${itr?`<button class="btn" onclick="sincronizarInter()">Buscar no Inter agora</button>`:''}</div></div>
     ${semSaldo.length?`<div class="aviso alerta">Falta o <strong>saldo inicial</strong> de: ${semSaldo.map(c=>`<a href="#" onclick="abrirConta('${c.id}');return false">${esc(c.nome)}</a>`).join(', ')}. Sem ele o saldo calculado não bate com o banco: informe o saldo do começo de um dia e, a partir desse dia, importe/lance o extrato.</div>`:''}
     ${suspeitos().length?`<div class="aviso erro"><strong>${suspeitos().length} possível(is) lançamento(s) repetido(s)</strong> esperando a sua decisão. Enquanto isso eles contam no saldo e não podem ser conciliados. <a href="#" onclick="ir('conciliar');return false">Resolver na Conciliação</a></div>`:''}
     ${F.cfg.asaas_ultimo_erro?`<div class="aviso erro"><strong>ASAAS:</strong> ${esc(F.cfg.asaas_ultimo_erro)} <a href="#" onclick="ir('contas');return false">ver ligação</a></div>`:''}
@@ -503,7 +516,7 @@ function telaCaixa(){
   const meses=[];for(let i=-24;i<=2;i++)meses.push(somaMeses(inicioMes(hoje()),i).slice(0,7));
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>Livro caixa</h2><div class="sub">Todas as entradas e saídas em ordem de data, com o saldo dia a dia. Escolha uma conta para ver o saldo dela; em "Todas as contas" o saldo é o do grupo (as transferências entre contas se anulam).</div></div>
-      <div class="acoes"><button class="btn btn-p" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirTransferencia()">+ Transferência</button><button class="btn" onclick="abrirImportar()">Importar extrato</button><button class="btn" onclick="excelCaixa()">Excel</button></div></div>
+      <div class="acoes"><button class="btn btn-p" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirLote()">Lançar em lote</button><button class="btn" onclick="abrirTransferencia()">+ Transferência</button><button class="btn" onclick="abrirImportar()">Importar extrato</button><button class="btn" onclick="excelCaixa()">Excel</button></div></div>
     <div class="filtros">
       <select onchange="F.cx.conta=this.value;telaCaixa()">${opts(contas.map(c=>[c.id,c.nome]),x.conta,'Todas as contas')}</select>
       <select onchange="F.cx.mes=this.value;telaCaixa()">${opts([['','Período livre'],...meses.reverse().map(m=>[m,nomeMes(m+'-01')])],x.mes)}</select>
@@ -858,7 +871,7 @@ async function desfazerLigacao(movId){
 }
 
 /* ---------- Drawer ---------- */
-function abrirDrawer(tit,corpo){$('dr-tit').innerHTML=tit;$('dr-corpo').innerHTML=corpo;$('dr-corpo').scrollTop=0;document.body.classList.add('drawer-aberto');$('drawer').setAttribute('aria-hidden','false');}
+function abrirDrawer(tit,corpo,largo){$('drawer').classList.toggle('largo',!!largo);$('dr-tit').innerHTML=tit;$('dr-corpo').innerHTML=corpo;$('dr-corpo').scrollTop=0;document.body.classList.add('drawer-aberto');$('drawer').setAttribute('aria-hidden','false');}
 function fecharDrawer(){document.body.classList.remove('drawer-aberto');$('drawer').setAttribute('aria-hidden','true');}
 function camposCliContrato(cli,pj,pre){
   return`<div class="campo"><label>Cliente</label><select id="${pre}-cli" onchange="filtrarContratos('${pre}')">${opts(F.clientes.map(c=>[c.id,rotCli(c)]),cli,'—')}</select></div>
@@ -1167,6 +1180,87 @@ async function excluirTitulo(id){const t=F.tits.find(x=>x.id===id);if(!t)return;
   if(t.situacao==='pago'&&t.movimento_id){alert('Esta conta já foi paga e está ligada a um lançamento. Desfaça a ligação no lançamento antes.');return;}
   if(!confirm(`Excluir "${t.descricao}"?`+(t.origem!=='manual'?'\n\nÉ a baixa de algo do CRM: excluindo, volta a aparecer em aberto.':'')))return;
   const{error}=await sb.from('fin_titulos').delete().eq('id',id);if(erroSB(error))return;fecharDrawer();await recarregar();}
+
+/* ---------- v137: lançamentos em lote no livro caixa ----------
+   Pedido do André (16/dez/2026): várias entradas e saídas digitadas de uma vez, numa tabela tipo planilha.
+   Cada linha nova copia a data, o tipo, a categoria e a conta da anterior. Grava como lançamento digitado (origem manual),
+   igual ao "+ Lançamento": quando o extrato chegar, a linha do banco junta sozinha com o digitado (v125). */
+function abrirLote(){
+  const contas=contasAtivas();
+  const conta=F.cx.conta||(contas.find(c=>(c.integracao||'manual')==='manual')||contas[0]||{}).id||'';
+  F.lote=[0,1,2].map(()=>({data:hoje(),tipo:'saida',desc:'',valor:'',cat:'',fav:'',conta}));
+  abrirDrawer('Lançar em lote',`
+    <div class="sub" style="margin-bottom:10px">Lance várias entradas e saídas de uma vez: use o <strong>+ Adicionar linha</strong> para quantas precisar. Cada linha nova copia a data, o tipo, a categoria e a conta da anterior. Linha em branco é ignorada.</div>
+    ${F.cfg.bloqueado_ate?`<div class="aviso info">Período fechado até ${fmtD(F.cfg.bloqueado_ate)}: datas até esse dia não podem ser lançadas.</div>`:''}
+    <div class="lote-wrap"><table class="lote"><thead><tr><th style="width:140px">Data</th><th style="width:105px">Tipo</th><th>Descrição</th><th style="width:115px">Valor</th><th style="width:170px">Categoria</th><th style="width:150px">Favorecido / pagador</th><th style="width:150px">Conta</th><th style="width:30px"></th></tr></thead><tbody id="lt-corpo"></tbody></table></div>
+    <div id="lt-msg"></div>
+    <div class="botoes" style="justify-content:space-between"><div><button class="btn" onclick="loteAdd()">+ Adicionar linha</button> <span class="mini" id="lt-tot"></span></div>
+      <div><button class="btn" onclick="fecharDrawer()">Cancelar</button> <button class="btn btn-p" id="lt-gravar" onclick="gravarLote()">Registrar todos</button></div></div>`,true);
+  desenharLote();
+}
+function desenharLote(foco){
+  const contas=contasAtivas().map(c=>[c.id,c.nome]),cats=nomesCategorias();
+  $('lt-corpo').innerHTML=F.lote.map((l,i)=>{
+    const cs=l.cat&&!cats.includes(l.cat)?[...cats,l.cat]:cats;
+    return`<tr data-i="${i}" class="${l.erro?'lt-erro':l.aviso?'lt-aviso':''}">
+    <td><input type="date" value="${esc(l.data)}" oninput="loteSet(${i},'data',this.value)"></td>
+    <td><select onchange="loteSet(${i},'tipo',this.value)">${opts([['saida','Saída'],['entrada','Entrada']],l.tipo)}</select></td>
+    <td><input type="text" value="${esc(l.desc)}" placeholder="ex.: Farmácia" oninput="loteSet(${i},'desc',this.value)"></td>
+    <td><input type="text" inputmode="decimal" value="${esc(l.valor)}" placeholder="0,00" oninput="loteSet(${i},'valor',this.value)" onblur="const v=numBR(this.value);if(v>0){this.value=fmtMoeda(v);loteSet(${i},'valor',this.value)}"></td>
+    <td><select onchange="loteSet(${i},'cat',this.value)">${opts(cs.map(c=>[c,c]),l.cat,'—')}</select></td>
+    <td><input type="text" value="${esc(l.fav)}" oninput="loteSet(${i},'fav',this.value)"></td>
+    <td><select onchange="loteSet(${i},'conta',this.value)">${opts(contas,l.conta)}</select></td>
+    <td><button class="btn-link lt-x" title="Tirar a linha" onclick="loteTirar(${i})">×</button></td></tr>
+    ${l.erro||l.aviso?`<tr class="lt-nota"><td colspan="8">${esc(l.erro||l.aviso)}</td></tr>`:''}`;}).join('');
+  totLote();
+  if(foco!=null){const tr=$('lt-corpo').querySelector(`tr[data-i="${foco}"]`);if(tr){const e=tr.querySelectorAll('input')[1];if(e)e.focus();}}
+}
+function loteSet(i,k,v){const l=F.lote[i];if(!l)return;l[k]=v;if(l.erro||l.aviso){l.erro=l.aviso=null;l.confirmado=false;}if(k==='valor'||k==='tipo')totLote();}
+function loteAdd(){const a=F.lote[F.lote.length-1]||{data:hoje(),tipo:'saida',cat:'',conta:(contasAtivas()[0]||{}).id||''};
+  F.lote.push({data:a.data,tipo:a.tipo,desc:'',valor:'',cat:a.cat,fav:'',conta:a.conta});desenharLote(F.lote.length-1);}
+function loteTirar(i){F.lote.splice(i,1);if(!F.lote.length){loteAdd();return;}desenharLote();}
+const loteVazia=l=>!String(l.desc||'').trim()&&!String(l.valor||'').trim()&&!String(l.fav||'').trim();
+function totLote(){
+  const ls=F.lote.filter(l=>!loteVazia(l)),v=l=>{const n=numBR(l.valor);return n>0?n:0;};
+  const ent=r2(ls.filter(l=>l.tipo==='entrada').reduce((s,l)=>s+v(l),0)),sai=r2(ls.filter(l=>l.tipo==='saida').reduce((s,l)=>s+v(l),0));
+  if($('lt-tot'))$('lt-tot').innerHTML=`${ls.length} linha(s) · entradas ${R(ent)} · saídas ${R(sai)}`;
+}
+async function gravarLote(){
+  const ls=F.lote.filter(l=>!loteVazia(l));
+  if(!ls.length){alert('Preencha pelo menos uma linha.');return;}
+  let erros=0,avisos=0;
+  ls.forEach(l=>{
+    l.erro=l.aviso=null;const v=numBR(l.valor);
+    if(!l.data)l.erro='Falta a data.';
+    else if(bloqueado(l.data))l.erro=`Período fechado até ${fmtD(F.cfg.bloqueado_ate)}: não dá para lançar nessa data.`;
+    else if(!String(l.desc||'').trim())l.erro='Falta a descrição.';
+    else if(!(v>0))l.erro='Valor inválido (sem sinal: escolha Entrada ou Saída).';
+    else if(!l.conta)l.erro='Escolha a conta.';
+    if(l.erro){erros++;return;}
+    // já existe no livro caixa? mesma conta e valor, até 3 dias (digitado ou do banco)
+    const vs=r2(l.tipo==='entrada'?v:-v),dt=new Date(l.data+'T12:00:00');
+    const igual=F.movs.find(m=>m.conta_id===l.conta&&movValido(m)&&Math.abs(Number(m.valor)-vs)<0.005&&Math.abs((new Date(m.data+'T12:00:00')-dt)/864e5)<=3);
+    // repetida dentro do próprio lote
+    const rep=ls.find(o=>o!==l&&ls.indexOf(o)<ls.indexOf(l)&&o.conta===l.conta&&o.data===l.data&&o.tipo===l.tipo&&Math.abs(numBR(o.valor)-v)<0.005);
+    if(igual&&!l.confirmado){l.aviso=`Já existe no livro caixa: ${fmtD(igual.data)} · ${igual.descricao} · R$ ${fmtMoeda(Math.abs(igual.valor))} (${ORIGEM_MOV[igual.origem]||igual.origem}). Clique em "Registrar todos" de novo para lançar mesmo assim, ou tire a linha.`;avisos++;}
+    else if(rep&&!l.confirmado){l.aviso='Igual a outra linha deste lote (mesma conta, data e valor). Clique em "Registrar todos" de novo para lançar as duas, ou tire uma.';avisos++;}
+  });
+  if(erros||avisos){
+    ls.forEach(l=>{if(l.aviso)l.confirmado=true;});
+    desenharLote();
+    $('lt-msg').innerHTML=`<div class="aviso ${erros?'erro':'alerta'}" style="margin-top:10px">${erros?`<strong>${erros} linha(s) com erro</strong> (em vermelho): corrija para registrar. `:''}${avisos?`<strong>${avisos} linha(s) parecem já lançadas</strong> (em amarelo): confira. `:''}Nada foi gravado ainda.</div>`;
+    return;
+  }
+  if(!confirm(`Registrar ${ls.length} lançamento(s) no livro caixa?`))return;
+  const agora=new Date().toISOString(),quem=meuNome();
+  const regs=ls.map(l=>{const v=numBR(l.valor);return{conta_id:l.conta,data:l.data,valor:r2(l.tipo==='entrada'?v:-v),descricao:String(l.desc).trim(),
+    categoria:l.cat||null,favorecido:String(l.fav||'').trim()||null,origem:'manual',criado_por:quem,conciliado:false,atualizado_em:agora};});
+  $('lt-gravar').disabled=true;
+  const{error}=await sb.from('fin_movimentos').insert(regs);
+  $('lt-gravar').disabled=false;
+  if(erroSB(error))return;
+  fecharDrawer();await recarregar();toast(`${regs.length} lançamento(s) registrados`);
+}
 
 /* ---------- Importar extrato (OFX ou CSV) ---------- */
 function abrirImportar(){
