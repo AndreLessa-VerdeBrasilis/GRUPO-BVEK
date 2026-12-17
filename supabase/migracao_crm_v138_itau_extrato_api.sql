@@ -183,7 +183,7 @@ begin
   return new;
 end $$;
 
--- 6) agendamento: extrato do Itaú a cada 3 horas (minuto 47, para não bater com o Inter)
+-- 6) agendamento (rodar de novo esta migração atualiza o endereço): extrato do Itaú a cada 3 horas (minuto 47, para não bater com o Inter)
 do $$
 begin
   if exists (select 1 from cron.job where jobname = 'bvek-itau-extrato') then
@@ -191,7 +191,8 @@ begin
   end if;
   perform cron.schedule('bvek-itau-extrato', '47 */3 * * *', $job$
     select net.http_post(
-      url     := 'https://smusenaszgkqkjjwblyi.supabase.co/functions/v1/itau',
+      -- v138.1: região de São Paulo (o Itaú recusa servidores fora do Brasil)
+      url     := 'https://smusenaszgkqkjjwblyi.supabase.co/functions/v1/itau?forceFunctionRegion=sa-east-1',
       headers := jsonb_build_object(
         'Content-Type', 'application/json',
         -- chave pública (a mesma do index.html); a permissão real é o token abaixo

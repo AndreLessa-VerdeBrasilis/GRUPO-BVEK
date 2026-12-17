@@ -109,7 +109,9 @@ async function chamar(url: string): Promise<Linha> {
   const d = lerJson(t);
   if (!r.ok) {
     let msg = String(d.message || d.mensagem || d.error || t.slice(0, 300) || r.statusText);
-    if (r.status === 401 || r.status === 403) msg = `o Itaú ainda não liberou a consulta do extrato para esta credencial (${r.status}). A liberação dos escopos leva até 2 dias úteis depois de gerar o certificado. Detalhe: ${msg}`;
+    const regiao = Deno.env.get("SB_REGION") || "?";
+    if (r.status === 403) msg = `o Itaú recusou o pedido do extrato (403). Se o mesmo pedido funciona no Git Bash, o motivo é o servidor estar fora do Brasil: a função precisa rodar na região de São Paulo (sa-east-1; agora rodou em ${regiao}). Se for em sa-east-1 e continuar, confira com o Itaú se os escopos do extrato já foram liberados. Detalhe: ${msg}`;
+    else if (r.status === 401) msg = `o Itaú não aceitou o token no extrato (401). Confira se ITAU_CLIENT_ID é o mesmo Client ID do certificado. Detalhe: ${msg}`;
     const e = new Error(`Itaú respondeu ${r.status}: ${msg}`) as Error & { status?: number };
     e.status = r.status;
     throw e;
@@ -366,7 +368,7 @@ Deno.serve(async (req) => {
     if (p.acao === "testar") {
       const h = hojeBR();
       const r = lerResposta(await extratoDias(somaDias(h, -7), h));
-      return json({ ok: true, lancamentos_7_dias: r.eventos.length, conta_final: CONTA.slice(-4) });
+      return json({ ok: true, lancamentos_7_dias: r.eventos.length, conta_final: CONTA.slice(-4), regiao: Deno.env.get("SB_REGION") || null });
     }
     return json(await sincronizar(adm, p));
   } catch (e) {

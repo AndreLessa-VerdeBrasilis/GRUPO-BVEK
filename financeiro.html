@@ -906,7 +906,8 @@ async function anexarArquivos(files,comIA){
   renderAnexos();if(comIA&&F.anx.length)await lerAnexoIA(F.anx.length-1);
 }
 async function chamarFuncao(nome,body){
-  const{data,error}=await sb.functions.invoke(nome,{body});
+  // v138.1: o Itaú recusa (403) pedidos de servidores fora do Brasil — a função do Itaú roda na região de São Paulo
+  const{data,error}=await sb.functions.invoke(nome,nome==='itau'?{body,region:'sa-east-1'}:{body});
   if(error){let msg=error.message;try{const j=await error.context.json();if(j&&j.erro)msg=j.erro;}catch(e){}
     if(/Failed to send|not found|404/i.test(msg))msg=`A função "${nome}" ainda não foi publicada no Supabase (Edge Functions). `+msg;throw new Error(msg);}
   if(data&&data.erro)throw new Error(data.erro);return data;
@@ -1723,7 +1724,8 @@ async function salvarConta(id){
   if(erroSB(error))return;fecharDrawer();await recarregar();toast('Conta salva');
 }
 async function chamarFuncao(nome,body){
-  const{data,error}=await sb.functions.invoke(nome,{body});
+  // v138.1: o Itaú recusa (403) pedidos de servidores fora do Brasil — a função do Itaú roda na região de São Paulo
+  const{data,error}=await sb.functions.invoke(nome,nome==='itau'?{body,region:'sa-east-1'}:{body});
   if(error){let msg=error.message;try{const j=await error.context.json();if(j&&j.erro)msg=j.erro;}catch(e){}
     if(/Failed to send|not found|404/i.test(msg))msg=`A função "${nome}" ainda não foi publicada no Supabase (Edge Functions). `+msg;throw new Error(msg);}
   if(data&&data.erro)throw new Error(data.erro);return data;
@@ -1735,7 +1737,7 @@ async function sincronizarInter(de,ate){
   try{const r=await chamarFuncao('inter',{acao:'sincronizar',inicio:de||undefined,fim:ate||undefined});await recarregar();alert('Inter: '+r.resumo);}
   catch(e){await recarregar();alert('Inter: '+e.message);}
 }
-async function testarItau(){try{const r=await chamarFuncao('itau',{acao:'testar'});alert(`A ligação com o Itaú funciona (conta final ${r.conta_final}). Lançamentos nos últimos 7 dias: ${r.lancamentos_7_dias}.`);}catch(e){await recarregar();alert('Itaú: '+e.message);}}
+async function testarItau(){try{const r=await chamarFuncao('itau',{acao:'testar'});alert(`A ligação com o Itaú funciona (conta final ${r.conta_final}). Lançamentos nos últimos 7 dias: ${r.lancamentos_7_dias}.${r.regiao?' Servidor: '+r.regiao+'.':''}`);}catch(e){await recarregar();alert('Itaú: '+e.message);}}
 async function sincronizarItau(de,ate){
   toast('Buscando no Itaú…');
   try{const r=await chamarFuncao('itau',{acao:'sincronizar',inicio:de||undefined,fim:ate||undefined});await recarregar();alert('Itaú: '+r.resumo);}
