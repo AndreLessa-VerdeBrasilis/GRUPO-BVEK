@@ -194,6 +194,13 @@ function lerResposta(paginas: Linha[]) {
   return { eventos, saldos, lotes };
 }
 
+// v138.8: nome do lançamento para juntar grupos: as 2 primeiras palavras, sem acento e sem "(N pagamentos)"
+function grupoDesc(t: unknown): string {
+  const s = String(t || "").replace(/\(\d+ pagamentos?\)/i, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase().replace(/[^A-Z ]+/g, " ").trim().split(/\s+/).filter(Boolean);
+  return s.slice(0, 2).join(" ");
+}
+
 // categoria sugerida (o resto entra "a classificar")
 function categoria(texto: string, valor: number): string | null {
   if (/tarifa|\btar\b|anuidade|cesta|pacote de servi|iof\b/i.test(texto)) return "Tarifas bancárias";
@@ -253,6 +260,7 @@ async function sincronizar(adm: any, p: Linha) {
   const porId = new Map<string, Linha>();
   const contaChave: Record<string, number> = {};
   const vistosId = new Set<string>();
+  let aplicAut = 0;
   for (const x of eventos) {
     const data = dia(x.date?.accounting) || dia(x.date?.event);
     const valor = Math.round(num(x.amount?.value) * 100) / 100;
@@ -270,8 +278,11 @@ async function sincronizar(adm: any, p: Linha) {
       contaChave[k] = (contaChave[k] || 0) + 1;
       id = `${k}#${contaChave[k]}`;
     }
+    // v138.8: aplicação automática (RES/APL APLIC AUT) não vem no OFX e o saldo "disponível" do Itaú
+    // já conta o dinheiro aplicado; entrar com essas linhas deixaria o livro caixa diferente do extrato.
+    if (/\b(RES|APL)\b.*APLIC.*AUT/i.test(desc)) { aplicAut++; continue; }
     const fav = x.counterpart?.name ? String(x.counterpart.name).trim() : null;
-    porId.set(id, { id, data, valor, desc: x.number_events != null ? `${desc} (${x.number_events} pagamentos)` : desc, favorecido: fav, x });
+    porId.set(id, { id, data, valor, desc: x.number_events != null ? `${desc} (${x.number_events} pagamentos)` : desc, gk: grupoDesc(desc), favorecido: fav, x });
   }
   const linhas = [...porId.values()].sort((a, b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
 
@@ -283,37 +294,65 @@ async function sincronizar(adm: any, p: Linha) {
     const a = await adm.from("fin_movimentos").select("id_externo").eq("conta_id", conta.id).in("id_externo", pedaco);
     (a.data || []).forEach((x: Linha) => jaTem.add(x.id_externo));
     const b = await adm.from("fin_movimentos").select("conferido_api_id").eq("conta_id", conta.id).in("conferido_api_id", pedaco);
-    (b.data || []).forEach((x: Linha) => jaTem.add(x.conferido_api_id));
+    (b.data || []).forEach((x: Linha) => jaTem.add(String(x.conferido_api_id).split("|")[0]));
   }
-  const faltam = linhas.filter((l) => !jaTem.has(l.id));
+  // grupos já conferidos (lote do Itaú × várias linhas do OFX, ou o contrário)
+  const gruposDatas = [...new Set(linhas.map((l) => l.data))];
+  if (gruposDatas.length) {
+    const g = await adm.from("fin_movimentos").select("conferido_api_id").eq("conta_id", conta.id)
+      .like("conferido_api_id", "itau:grp:%").gte("data", gruposDatas[0]).lte("data", gruposDatas[gruposDatas.length - 1]).limit(5000);
+    (g.data || []).forEach((x: Linha) => jaTem.add(String(x.conferido_api_id).split("|")[0]));
+  }
+  const chaveGrupo = (l: Linha) => `itau:grp:${l.data}:${l.gk}`;
+  const faltam = linhas.filter((l) => !jaTem.has(l.id) && !jaTem.has(chaveGrupo(l)));
 
-  // linhas de OFX/CSV ainda não conferidas no período: casam por dia + valor (o OFX do Itaú troca o código a cada download)
-  const livres = new Map<string, string[]>();
+  // linhas de OFX/CSV ainda não conferidas no período (o OFX do Itaú troca o código a cada download)
+  type Livre = { id: string; data: string; valor: number; gk: string; usado: boolean };
+  let livres: Livre[] = [];
   if (faltam.length) {
-    const { data: arq } = await adm.from("fin_movimentos").select("id,data,valor")
+    const { data: arq } = await adm.from("fin_movimentos").select("id,data,valor,descricao")
       .eq("conta_id", conta.id).in("origem", ["ofx", "csv"]).is("conferido_api_id", null).is("substituido_por", null)
       .gte("data", faltam[0].data).lte("data", faltam[faltam.length - 1].data).order("criado_em").limit(5000);
-    (arq || []).forEach((m: Linha) => {
-      const k = `${m.data}|${Number(m.valor).toFixed(2)}`;
-      if (!livres.has(k)) livres.set(k, []);
-      livres.get(k)!.push(m.id);
-    });
+    livres = (arq || []).map((m: Linha) => ({ id: m.id, data: m.data, valor: Math.round(Number(m.valor) * 100) / 100, gk: grupoDesc(m.descricao), usado: false }));
   }
+  const marca = async (idMov: string, idApi: string) => {
+    const { error } = await adm.from("fin_movimentos")
+      .update({ conferido_api_id: idApi, conferido_api_em: new Date().toISOString() }).eq("id", idMov);
+    if (error) throw new Error("Não consegui marcar a linha do OFX como conferida: " + error.message);
+  };
   let conferidos = 0;
-  const novos: Linha[] = [];
   const diasComArquivo = new Set<string>();
+  const sobra: Linha[] = [];
+  // 1º: mesmo dia e valor (de preferência com o mesmo nome)
   for (const l of faltam) {
-    const k = `${l.data}|${l.valor.toFixed(2)}`;
-    const lista = livres.get(k);
-    if (lista && lista.length) {
-      const idMov = lista.shift()!;
-      const { error } = await adm.from("fin_movimentos")
-        .update({ conferido_api_id: l.id, conferido_api_em: new Date().toISOString() }).eq("id", idMov);
-      if (error) throw new Error("Não consegui marcar a linha do OFX como conferida: " + error.message);
-      conferidos++;
-      diasComArquivo.add(l.data);
-      continue;
-    }
+    const c = livres.find((m) => !m.usado && m.data === l.data && m.valor === l.valor && m.gk === l.gk)
+      || livres.find((m) => !m.usado && m.data === l.data && m.valor === l.valor);
+    if (c) { c.usado = true; await marca(c.id, l.id); conferidos++; diasComArquivo.add(l.data); }
+    else sobra.push(l);
+  }
+  // 2º (v138.8): o Itaú e o OFX agrupam diferente os pagamentos do SISPAG — a API manda os salários
+  // num lote só e as transferências uma a uma; o OFX faz o contrário. Mesmo dia + mesmo nome + mesma soma = o mesmo.
+  const novosApi: Linha[] = [];
+  const grupos = new Map<string, Linha[]>();
+  for (const l of sobra) {
+    const k = `${l.data}|${l.gk}`;
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k)!.push(l);
+  }
+  const c2 = (v: number) => Math.round(v * 100);
+  for (const [k, ls] of grupos) {
+    const [d, gk] = [k.slice(0, 10), k.slice(11)];
+    const ofx = gk ? livres.filter((m) => !m.usado && m.data === d && m.gk === gk) : [];
+    const somaApi = ls.reduce((t, l) => t + c2(l.valor), 0), somaOfx = ofx.reduce((t, m) => t + c2(m.valor), 0);
+    if (ofx.length && somaApi === somaOfx) {
+      const chave = chaveGrupo(ls[0]);
+      let n = 0;
+      for (const m of ofx) { m.usado = true; await marca(m.id, n ? `${chave}|${n + 1}` : chave); n++; }
+      conferidos += ls.length; diasComArquivo.add(d);
+    } else novosApi.push(...ls);
+  }
+  const novos: Linha[] = [];
+  for (const l of novosApi) {
     novos.push({
       conta_id: conta.id,
       data: l.data,
@@ -361,14 +400,15 @@ async function sincronizar(adm: any, p: Linha) {
     await adm.from("fin_contas").update({ saldo_banco: saldo, saldo_banco_em: saldoDia + "T23:59:00-03:00" }).eq("id", conta.id);
   }
 
-  const resumo = `${inicio} a ${fim}: ${linhas.length} lançamento(s) no Itaú · ${jaTem.size + conferidos} já estavam no livro caixa` +
+  const resumo = `${inicio} a ${fim}: ${linhas.length} lançamento(s) no Itaú · ${linhas.length - faltam.length + conferidos} já estavam no livro caixa` +
     (conferidos ? ` (${conferidos} conferido(s) com o OFX agora)` : "") + ` · ${gravados} incluído(s)` +
     (novosEmDiaDeOfx ? ` — ${novosEmDiaDeOfx} em dia(s) que já tinham OFX: confira` : "") +
     (saldo != null ? ` · saldo R$ ${saldo.toFixed(2).replace(".", ",")} em ${saldoDia!.split("-").reverse().join("/")}` : "") +
-    (lotes ? ` · ${lotes} pagamento(s) em lote (ex.: SISPAG) como uma linha cada` : "") +
+    (lotes ? ` · ${lotes} pagamento(s) em lote (ex.: SISPAG)` : "") +
+    (aplicAut ? ` · ${aplicAut} movimento(s) da aplicação automática ignorado(s) (não vêm no OFX)` : "") +
     (recusadoAte ? ` · o Itaú não entrega extrato de ${recusadoAte.split("-").reverse().join("/")} para trás (vale o OFX)` : "");
   await adm.from("fin_config").update({ itau_ultima_sync: new Date().toISOString(), itau_ultimo_erro: null, itau_ultimo_resumo: resumo, atualizado_em: new Date().toISOString() }).eq("id", 1);
-  return { ok: true, inicio, fim, recusado_ate: recusadoAte, lidos: linhas.length, ja_estavam: jaTem.size, conferidos, novos: gravados, novos_em_dia_de_ofx: novosEmDiaDeOfx, saldo, saldo_dia: saldoDia, tipos_saldo: [...tiposSaldo], resumo };
+  return { ok: true, inicio, fim, recusado_ate: recusadoAte, lidos: linhas.length, ja_estavam: linhas.length - faltam.length, aplic_aut: aplicAut, conferidos, novos: gravados, novos_em_dia_de_ofx: novosEmDiaDeOfx, saldo, saldo_dia: saldoDia, tipos_saldo: [...tiposSaldo], resumo };
 }
 
 Deno.serve(async (req) => {
