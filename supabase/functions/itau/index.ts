@@ -107,7 +107,18 @@ async function pegarToken(): Promise<string> {
   return token;
 }
 
+// v138.4: o Itaú recusa (403) o 1º pedido logo depois de gerar o token e aceita os seguintes —
+// no 403, espera e tenta de novo (até 3 vezes) antes de dar erro
 async function chamar(url: string): Promise<Linha> {
+  for (let i = 0; ; i++) {
+    try { return await chamar1(url); }
+    catch (e) {
+      if ((e as { status?: number }).status !== 403 || i >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+    }
+  }
+}
+async function chamar1(url: string): Promise<Linha> {
   const h: Record<string, string> = {
     Authorization: "Bearer " + (await pegarToken()),
     "x-itau-apikey": CLIENT_ID,
