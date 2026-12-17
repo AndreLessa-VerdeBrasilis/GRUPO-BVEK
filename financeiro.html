@@ -207,8 +207,8 @@ const CAT_SAIDA=['Material de obra','Material de limpeza','Ferramentas e equipam
   'Fatura do cartão','Folha de pagamento','Pró-labore / retirada de sócio','Benefícios (VA, VT, saúde)','Impostos sobre notas','Encargos (FGTS, INSS)','Aluguel e condomínio','Água, luz, telefone e internet','Tarifas bancárias','Pagamento de empréstimo','Outros'];
 const CAT_TRANSF='Transferência entre contas';
 const TIPOS_CONTA=[['corrente','Conta corrente'],['pagamentos','Conta de pagamentos'],['aplicacao','Aplicação'],['caixa','Caixa (dinheiro)']];
-const ORIGEM_MOV={manual:'Digitado',ofx:'Extrato OFX',csv:'Extrato CSV',asaas:'ASAAS',inter:'Inter',transferencia:'Transferência'};
-const INTEG_NOME={asaas:'ASAAS',inter:'Inter'};
+const ORIGEM_MOV={manual:'Digitado',ofx:'Extrato OFX',csv:'Extrato CSV',asaas:'ASAAS',inter:'Inter',itau:'Itaú (API)',transferencia:'Transferência'};
+const INTEG_NOME={asaas:'ASAAS',inter:'Inter',itau:'Itaú'};
 const ORIGEM_TIT={manual:'Lançada aqui',nota:'Nota fiscal (CRM)',pagamento:'Pagamento autorizado (CRM)',mensalidade:'Mensalidade (CRM)',fatura:'Fatura do cartão (CRM)'};
 const PERIOD_MESES={mensal:1,bimestral:2,trimestral:3,semestral:6,anual:12,bienal:24,unica:0};
 
@@ -445,15 +445,16 @@ function telaPainel(){
   const ent=r2(doMes.filter(m=>m.valor>0).reduce((s,m)=>s+Number(m.valor),0)),sai=r2(doMes.filter(m=>m.valor<0).reduce((s,m)=>s+Number(m.valor),0));
   const naoConc=F.movs.filter(m=>!m.conciliado&&movValido(m)&&!suspeito(m)).length;
   const semSaldo=contas.filter(c=>!c.data_saldo_inicial);
-  const asa=contas.find(c=>c.integracao==='asaas'),itr=contas.find(c=>c.integracao==='inter');
+  const asa=contas.find(c=>c.integracao==='asaas'),itr=contas.find(c=>c.integracao==='inter'),ita=contas.find(c=>c.integracao==='itau');
   const conf=debitosConferir(),confAtr=conf.filter(t=>atrasoDebito(t));
   const prox=ab.filter(t=>t.vencimento&&t.vencimento<=somaDias(h,15)).slice(0,25);
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>Visão geral</h2><div class="sub">Saldo de cada conta da Verde Brasilis, o que entra e sai nos próximos dias e o que falta conciliar. ${esc(nomeMes(h))}.</div></div>
-      <div class="acoes"><button class="btn" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirLote()">Lançar em lote</button><button class="btn" onclick="abrirImportar()">Importar extrato</button>${asa?`<button class="btn" onclick="sincronizarAsaas()">Buscar no ASAAS agora</button>`:''}${itr?`<button class="btn" onclick="sincronizarInter()">Buscar no Inter agora</button>`:''}</div></div>
+      <div class="acoes"><button class="btn" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirLote()">Lançar em lote</button><button class="btn" onclick="abrirImportar()">Importar extrato</button>${asa?`<button class="btn" onclick="sincronizarAsaas()">Buscar no ASAAS agora</button>`:''}${itr?`<button class="btn" onclick="sincronizarInter()">Buscar no Inter agora</button>`:''}${ita?`<button class="btn" onclick="sincronizarItau()">Buscar no Itaú agora</button>`:''}</div></div>
     ${semSaldo.length?`<div class="aviso alerta">Falta o <strong>saldo inicial</strong> de: ${semSaldo.map(c=>`<a href="#" onclick="abrirConta('${c.id}');return false">${esc(c.nome)}</a>`).join(', ')}. Sem ele o saldo calculado não bate com o banco: informe o saldo do começo de um dia e, a partir desse dia, importe/lance o extrato.</div>`:''}
     ${suspeitos().length?`<div class="aviso erro"><strong>${suspeitos().length} possível(is) lançamento(s) repetido(s)</strong> esperando a sua decisão. Enquanto isso eles contam no saldo e não podem ser conciliados. <a href="#" onclick="ir('conciliar');return false">Resolver na Conciliação</a></div>`:''}
     ${F.cfg.asaas_ultimo_erro?`<div class="aviso erro"><strong>ASAAS:</strong> ${esc(F.cfg.asaas_ultimo_erro)} <a href="#" onclick="ir('contas');return false">ver ligação</a></div>`:''}
+    ${ita&&F.cfg.itau_ultimo_erro?`<div class="aviso erro"><strong>Itaú:</strong> ${esc(F.cfg.itau_ultimo_erro)} <a href="#" onclick="ir('contas');return false">ver ligação</a></div>`:''}
     ${itr&&F.cfg.inter_ultimo_erro?`<div class="aviso erro"><strong>Inter:</strong> ${esc(F.cfg.inter_ultimo_erro)} <a href="#" onclick="ir('contas');return false">ver ligação</a></div>`:''}
     ${confAtr.length?`<div class="aviso alerta"><strong>${confAtr.length} débito(s) automático(s)</strong> venceram há mais de 5 dias e ainda não apareceram no extrato (${R(soma(confAtr))}). Importe o extrato ou confira em <a href="#" onclick="ir('conciliar');return false">Conciliação</a>: pode ter mudado o valor ou não ter sido debitado.</div>`:''}
     <div class="contas-g">${contas.map(c=>{const s=saldoHoje(c.id),nc=F.movs.filter(m=>m.conta_id===c.id&&!m.conciliado&&movValido(m)&&!suspeito(m)).length,ult=F.movs.filter(m=>m.conta_id===c.id).slice(-1)[0];
@@ -482,6 +483,7 @@ function telaPainel(){
     </div>
     ${asa?`<div class="mini">ASAAS: ${F.cfg.asaas_ultima_sync?'última busca '+new Date(F.cfg.asaas_ultima_sync).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+(F.cfg.asaas_ultimo_resumo?' — '+esc(F.cfg.asaas_ultimo_resumo):''):'ainda não buscou'}. A busca automática roda a cada 3 horas.</div>`:''}
     ${itr?`<div class="mini">Inter: ${F.cfg.inter_ultima_sync?'última busca '+new Date(F.cfg.inter_ultima_sync).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+(F.cfg.inter_ultimo_resumo?' — '+esc(F.cfg.inter_ultimo_resumo):''):'ainda não buscou'}. A busca automática roda a cada 3 horas.</div>`:''}
+    ${ita?`<div class="mini">Itaú: ${F.cfg.itau_ultima_sync?'última busca '+new Date(F.cfg.itau_ultima_sync).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+(F.cfg.itau_ultimo_resumo?' — '+esc(F.cfg.itau_ultimo_resumo):''):'ainda não buscou'}. A busca automática roda a cada 3 horas.</div>`:''}
     <div class="mini">Débito automático: no dia do vencimento o CRM dá baixa sozinho como "a confirmar" e liga com o extrato quando a linha chegar (mesmo valor, data até 10 dias depois).</div>`;
 }
 function etiquetaVenc(d){if(!d)return'';const n=diasAte(d);return`<span class="badge ${n<0?'b-vencido':n<=3?'b-alerta':'b-cinza'}">${n<0?'venceu há '+(-n)+' dia(s)':n===0?'hoje':'em '+n+' dia(s)'}</span>`;}
@@ -512,7 +514,7 @@ function telaCaixa(){
       <td>${m.categoria?esc(m.categoria):'<span class="badge b-alerta">a classificar</span>'}${m.transferencia_id?' <span class="badge b-azul">transferência</span>':''}</td>
       <td class="num ent">${m.valor>0?R(m.valor):''}</td><td class="num sai">${m.valor<0?R(-m.valor):''}</td>
       <td class="num">${filtrado?'':RS(saldo)}</td>
-      <td>${m.conciliado?'<span class="badge b-ok" title="Conferido com o extrato / ligado à conta prevista">ok</span>':'<span class="badge b-cinza">conciliar</span>'} <span class="mini">${esc(ORIGEM_MOV[m.origem]||'')}</span></td></tr>`;}).join('');
+      <td>${m.conciliado?'<span class="badge b-ok" title="Conferido com o extrato / ligado à conta prevista">ok</span>':'<span class="badge b-cinza">conciliar</span>'} <span class="mini">${esc(ORIGEM_MOV[m.origem]||'')}</span>${m.conferido_api_id?' <span class="badge b-ok" title="Linha do extrato confirmada pela API do Itaú">API</span>':''}</td></tr>`;}).join('');
   const meses=[];for(let i=-24;i<=2;i++)meses.push(somaMeses(inicioMes(hoje()),i).slice(0,7));
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>Livro caixa</h2><div class="sub">Todas as entradas e saídas em ordem de data, com o saldo dia a dia. Escolha uma conta para ver o saldo dela; em "Todas as contas" o saldo é o do grupo (as transferências entre contas se anulam).</div></div>
@@ -1078,7 +1080,7 @@ async function ligarTransferencia(movId,outroId){
   if(!outroId){ // v131: lançar a outra ponta numa conta que já tem extrato duplica a transferência
     const destino=$('mt-conta').value,cd=contaDe(destino)||{};
     const ja=F.movs.filter(x=>x.conta_id===destino&&!x.transferencia_id&&Math.abs(Number(x.valor)+Number(m.valor))<0.01&&Math.abs(Math.round((dataLocal(x.data)-dataLocal(m.data))/864e5))<=5);
-    const temExtrato=(cd.integracao&&cd.integracao!=='manual')||F.movs.some(x=>x.conta_id===destino&&['ofx','csv','asaas','inter'].includes(x.origem));
+    const temExtrato=(cd.integracao&&cd.integracao!=='manual')||F.movs.some(x=>x.conta_id===destino&&['ofx','csv','asaas','inter','itau'].includes(x.origem));
     if(ja.length&&!confirm(`${nomeConta(destino)} já tem ${ja.length===1?'uma linha':ja.length+' linhas'} de R$ ${fmtMoeda(Math.abs(Number(m.valor)))} perto dessa data. Lançar a outra ponta à mão vai duplicar a transferência.\n\nCancele e clique na linha da lista "A outra ponta já está no extrato". Lançar mesmo assim?`))return;
     if(!ja.length&&temExtrato&&!confirm(`${nomeConta(destino)} tem extrato importado ou automático. Se a outra ponta ainda não chegou, espere o extrato e ligue as duas depois, para não duplicar.\n\nLançar a outra ponta à mão mesmo assim?`))return;
   }
@@ -1617,7 +1619,7 @@ async function fecharPeriodo(ate){
 
 /* ---------- Contas bancárias e ligação com o ASAAS ---------- */
 function telaContas(){
-  const cfg=F.cfg,asa=F.contas.find(c=>c.integracao==='asaas'),itr=F.contas.find(c=>c.integracao==='inter');
+  const cfg=F.cfg,asa=F.contas.find(c=>c.integracao==='asaas'),itr=F.contas.find(c=>c.integracao==='inter'),ita=F.contas.find(c=>c.integracao==='itau');
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>Contas bancárias</h2><div class="sub">Contas da Verde Brasilis. O saldo calculado = saldo inicial (no começo do dia informado) + tudo o que foi lançado/importado daquele dia em diante. Para bater com o banco, o saldo inicial precisa ser o do mesmo dia em que começam os lançamentos.</div></div>
       <div class="acoes"><button class="btn btn-p" onclick="abrirConta(null)">+ Conta</button></div></div>
@@ -1663,6 +1665,24 @@ function telaContas(){
             <li>Aqui: confira o saldo inicial da conta Inter, clique em <strong>Testar a ligação</strong> e depois <strong>Buscar agora</strong>.</li>
           </ol></details>`:'<div class="aviso alerta">Nenhuma conta com ligação Inter. Abra a conta do Inter e escolha "Automático (Inter)" em Extrato.</div>'}
     </div>
+    <div class="caixa" style="padding:16px 18px;margin-bottom:18px">
+      <div class="sec" style="margin-top:0">Ligação com o Itaú</div>
+      ${ita?`<p class="mini" style="font-size:13px;line-height:1.55">A cada 3 horas o sistema busca no Itaú (API de Extrato Conta Corrente) o extrato da conta <strong>${esc(ita.nome)}</strong> e lança no livro caixa. Nada é lançado duas vezes: o que já entrou por OFX é reconhecido pelo dia e pelo valor e só ganha o selo <span class="badge b-ok">API</span>; só entra o que faltava. Pagamentos em lote (ex.: SISPAG SALÁRIOS) entram como uma linha, igual no extrato.<br>
+        Última busca: <strong>${cfg.itau_ultima_sync?new Date(cfg.itau_ultima_sync).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'ainda não buscou'}</strong>${cfg.itau_ultimo_resumo?' — '+esc(cfg.itau_ultimo_resumo):''}</p>
+        ${cfg.itau_ultimo_erro?`<div class="aviso erro" style="margin-top:10px">${esc(cfg.itau_ultimo_erro)}</div>`:''}
+        <div class="filtros" style="margin-top:10px"><label class="checkline"><input type="checkbox" ${cfg.itau_ativo!==false?'checked':''} onchange="salvarConfig({itau_ativo:this.checked})"> Busca automática ligada</label>
+          <label>de <input type="date" id="iu-de"></label><label>até <input type="date" id="iu-ate"></label>
+          <button class="btn" onclick="testarItau()">Testar a ligação</button><button class="btn btn-p" onclick="sincronizarItau(val('iu-de'),val('iu-ate'))">Buscar agora</button>
+          <button class="btn" onclick="conferirItauDesdeInicio()" title="Busca mês a mês desde o saldo inicial da conta e confere com o que já está no livro caixa">Conferir desde o início</button></div>
+        <div class="mini">Sem datas, busca desde 5 dias antes do último lançamento do Itaú (na primeira vez, os últimos 30 dias). "Conferir desde o início" passa mês a mês desde ${ita.data_saldo_inicial?fmtD(ita.data_saldo_inicial):'o saldo inicial da conta'} e mostra quantas linhas já estavam e quantas faltavam.</div>
+        <details style="margin-top:10px;font-size:13px;line-height:1.6"><summary style="cursor:pointer;color:var(--verde);font-weight:600">Como ligar (uma vez só)</summary>
+          <ol style="margin:8px 0 0 20px">
+            <li>Com os arquivos da pasta Itaú (certificado dinâmico gerado no Git Bash): no Supabase, <strong>Edge Functions → Secrets</strong>, crie <code>ITAU_CLIENT_ID</code>, <code>ITAU_CLIENT_SECRET</code>, <code>ITAU_CERT</code> (texto inteiro do <code>certificado.crt</code>, aberto no Bloco de Notas), <code>ITAU_KEY</code> (texto inteiro do arquivo <code>.key</code>) e <code>ITAU_CONTA</code> (agência 4 + 00 + conta 5 + dígito = 12 números). Ficam só lá.</li>
+            <li>Publique a função <code>itau</code> (pasta <code>supabase/functions/itau</code> do repositório).</li>
+            <li>Aqui: clique em <strong>Testar a ligação</strong>, depois em <strong>Conferir desde o início</strong>.</li>
+            <li>O certificado vale 1 ano: gere outro uns 30 dias antes de vencer e troque <code>ITAU_CERT</code>, <code>ITAU_KEY</code> e <code>ITAU_CLIENT_SECRET</code>.</li>
+          </ol></details>`:'<div class="aviso alerta">Nenhuma conta com ligação Itaú. Abra a conta do Itaú e escolha "Automático (Itaú)" em Extrato.</div>'}
+    </div>
     <div class="caixa" style="padding:16px 18px">
       <div class="sec" style="margin-top:0">Configuração</div>
       <div class="form" style="max-width:640px">
@@ -1682,7 +1702,7 @@ function abrirConta(id){
       <div class="campo"><label>Agência</label><input type="text" id="cb-ag" value="${esc(c?c.agencia||'':'')}"></div>
       <div class="campo"><label>Conta</label><input type="text" id="cb-num" value="${esc(c?c.numero||'':'')}"></div>
       <div class="campo"><label>Tipo</label><select id="cb-tipo">${opts(TIPOS_CONTA,c?c.tipo:'corrente')}</select></div>
-      <div class="campo"><label>Extrato</label><select id="cb-integ">${opts([['manual','Importar OFX/CSV ou digitar'],['asaas','Automático (ASAAS)'],['inter','Automático (Inter)']],c?c.integracao:'manual')}</select></div>
+      <div class="campo"><label>Extrato</label><select id="cb-integ">${opts([['manual','Importar OFX/CSV ou digitar'],['asaas','Automático (ASAAS)'],['inter','Automático (Inter)'],['itau','Automático (Itaú)']],c?c.integracao:'manual')}</select></div>
       <div class="campo"><label>Saldo inicial</label><input type="text" id="cb-saldo" value="${c?fmtMoeda(c.saldo_inicial):'0,00'}"><div class="dica">Use − para saldo negativo.</div></div>
       <div class="campo"><label>No começo do dia</label><input type="date" id="cb-dsaldo" value="${esc(c?c.data_saldo_inicial||'':'')}"><div class="dica">= saldo final do dia anterior no extrato. Lançamentos de antes deste dia não contam.</div></div>
       <div class="campo"><label>Cor</label><input type="color" id="cb-cor" value="${esc(c&&c.cor||'#0C4982')}" style="height:38px;padding:3px"></div>
@@ -1714,6 +1734,31 @@ async function sincronizarInter(de,ate){
   toast('Buscando no Inter…');
   try{const r=await chamarFuncao('inter',{acao:'sincronizar',inicio:de||undefined,fim:ate||undefined});await recarregar();alert('Inter: '+r.resumo);}
   catch(e){await recarregar();alert('Inter: '+e.message);}
+}
+async function testarItau(){try{const r=await chamarFuncao('itau',{acao:'testar'});alert(`A ligação com o Itaú funciona (conta final ${r.conta_final}). Lançamentos nos últimos 7 dias: ${r.lancamentos_7_dias}.`);}catch(e){await recarregar();alert('Itaú: '+e.message);}}
+async function sincronizarItau(de,ate){
+  toast('Buscando no Itaú…');
+  try{const r=await chamarFuncao('itau',{acao:'sincronizar',inicio:de||undefined,fim:ate||undefined});await recarregar();alert('Itaú: '+r.resumo);}
+  catch(e){await recarregar();alert('Itaú: '+e.message);}
+}
+// v138: confere mês a mês desde o saldo inicial (cada chamada fica dentro do tempo da função)
+async function conferirItauDesdeInicio(){
+  const c=F.contas.find(x=>x.integracao==='itau');if(!c)return;
+  const ini=c.data_saldo_inicial||(F.cfg.inicio_controle||'');if(!ini){alert('Informe antes o saldo inicial da conta do Itaú (Contas bancárias).');return;}
+  if(!confirm(`Buscar no Itaú, mês a mês, de ${fmtD(ini)} até hoje e conferir com o livro caixa?\n\nO que já entrou por OFX não é lançado de novo: só ganha o selo "API". Só entra o que faltava.`))return;
+  const tot={lidos:0,ja:0,conf:0,novos:0,diaOfx:0},erros=[];let de=ini;const h=hoje();
+  while(de<=h){
+    let ate=fimMes(de);if(ate>h)ate=h;
+    toast(`Conferindo o Itaú: ${nomeMes(de)}…`);
+    try{const r=await chamarFuncao('itau',{acao:'sincronizar',inicio:de,fim:ate});
+      tot.lidos+=r.lidos||0;tot.ja+=(r.ja_estavam||0);tot.conf+=(r.conferidos||0);tot.novos+=(r.novos||0);tot.diaOfx+=(r.novos_em_dia_de_ofx||0);}
+    catch(e){erros.push(nomeMes(de)+': '+e.message);if(/escopo|liberou|credenciais|certificado|Falta ligar/i.test(e.message))break;}
+    de=somaDias(ate,1);
+  }
+  await recarregar();
+  alert(`Conferência do Itaú (${fmtD(ini)} a ${fmtD(h)}):\n\n• ${tot.lidos} lançamento(s) no Itaú\n• ${tot.ja+tot.conf} já estavam no livro caixa (${tot.conf} conferido(s) com o OFX agora)\n• ${tot.novos} faltava(m) e foram incluído(s)`+
+    (tot.diaOfx?`\n\nAtenção: ${tot.diaOfx} dos incluídos são de dias que já tinham OFX. Confira no Livro caixa (origem "Itaú (API)") e na Conciliação se não são o mesmo lançamento com outro valor ou data.`:'')+
+    (erros.length?`\n\nNão deu para buscar:\n${erros.join('\n')}`:''));
 }
 async function testarAsaas(){try{const r=await chamarAsaas({acao:'testar'});alert(`A chave funciona (${r.ambiente}). Saldo no ASAAS: R$ ${fmtMoeda(r.saldo)}.`);}catch(e){alert('ASAAS: '+e.message);}}
 async function sincronizarAsaas(de,ate){
