@@ -1770,18 +1770,23 @@ async function conferirItauDesdeInicio(){
   const c=F.contas.find(x=>x.integracao==='itau');if(!c)return;
   const ini=c.data_saldo_inicial||(F.cfg.inicio_controle||'');if(!ini){alert('Informe antes o saldo inicial da conta do Itaú (Contas bancárias).');return;}
   if(!confirm(`Buscar no Itaú, mês a mês, de ${fmtD(ini)} até hoje e conferir com o livro caixa?\n\nO que já entrou por OFX não é lançado de novo: só ganha o selo "API". Só entra o que faltava.`))return;
-  const tot={lidos:0,ja:0,conf:0,novos:0,diaOfx:0},erros=[];let de=ini;const h=hoje();
+  const tot={lidos:0,ja:0,conf:0,novos:0,diaOfx:0},erros=[],recusados=[];let de=ini;const h=hoje();
   while(de<=h){
     let ate=fimMes(de);if(ate>h)ate=h;
     toast(`Conferindo o Itaú: ${nomeMes(de)}…`);
     try{const r=await chamarFuncao('itau',{acao:'sincronizar',inicio:de,fim:ate});
       tot.lidos+=r.lidos||0;tot.ja+=(r.ja_estavam||0);tot.conf+=(r.conferidos||0);tot.novos+=(r.novos||0);tot.diaOfx+=(r.novos_em_dia_de_ofx||0);}
-    catch(e){erros.push(nomeMes(de)+': '+e.message);if(/escopo|liberou|credenciais|certificado|Falta ligar/i.test(e.message))break;}
+    catch(e){
+      // v138.5: 403 num mês antigo = o Itaú não entrega extrato tão antigo por esta API; segue para os meses seguintes
+      if(/respondeu 403/.test(e.message)){recusados.push(nomeMes(de));}
+      else{erros.push(nomeMes(de)+': '+e.message);if(/credenciais|certificado|Falta ligar|não foi publicada|ITAU_CONTA/i.test(e.message))break;}
+    }
     de=somaDias(ate,1);
   }
   await recarregar();
   alert(`Conferência do Itaú (${fmtD(ini)} a ${fmtD(h)}):\n\n• ${tot.lidos} lançamento(s) no Itaú\n• ${tot.ja+tot.conf} já estavam no livro caixa (${tot.conf} conferido(s) com o OFX agora)\n• ${tot.novos} faltava(m) e foram incluído(s)`+
     (tot.diaOfx?`\n\nAtenção: ${tot.diaOfx} dos incluídos são de dias que já tinham OFX. Confira no Livro caixa (origem "Itaú (API)") e na Conciliação se não são o mesmo lançamento com outro valor ou data.`:'')+
+    (recusados.length?`\n\nO Itaú não entregou estes meses (a API não libera extrato tão antigo): ${recusados.join(', ')}. Eles continuam valendo pelo OFX que já foi importado.`:'')+
     (erros.length?`\n\nNão deu para buscar:\n${erros.join('\n')}`:''));
 }
 async function testarAsaas(){try{const r=await chamarAsaas({acao:'testar'});alert(`A chave funciona (${r.ambiente}). Saldo no ASAAS: R$ ${fmtMoeda(r.saldo)}.`);}catch(e){alert('ASAAS: '+e.message);}}
