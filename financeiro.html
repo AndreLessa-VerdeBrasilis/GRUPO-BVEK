@@ -1775,7 +1775,7 @@ async function conferirItauDesdeInicio(){
     let ate=fimMes(de);if(ate>h)ate=h;
     toast(`Conferindo o Itaú: ${nomeMes(de)}…`);
     try{const r=await chamarFuncao('itau',{acao:'sincronizar',inicio:de,fim:ate});
-      tot.lidos+=r.lidos||0;tot.ja+=(r.ja_estavam||0);tot.conf+=(r.conferidos||0);tot.novos+=(r.novos||0);tot.diaOfx+=(r.novos_em_dia_de_ofx||0);}
+      if(r.recusado_ate)recusados.push(nomeMes(de)+' (até '+fmtD(r.recusado_ate)+')');tot.lidos+=r.lidos||0;tot.ja+=(r.ja_estavam||0);tot.conf+=(r.conferidos||0);tot.novos+=(r.novos||0);tot.diaOfx+=(r.novos_em_dia_de_ofx||0);}
     catch(e){
       // v138.5: 403 num mês antigo = o Itaú não entrega extrato tão antigo por esta API; segue para os meses seguintes
       if(/respondeu 403/.test(e.message)){recusados.push(nomeMes(de));}

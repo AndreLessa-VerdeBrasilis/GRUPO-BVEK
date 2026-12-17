@@ -109,11 +109,14 @@ async function pegarToken(): Promise<string> {
 
 // v138.4: o Itaú recusa (403) o 1º pedido logo depois de gerar o token e aceita os seguintes —
 // no 403, espera e tenta de novo (até 3 vezes) antes de dar erro
+let primeiroPedido = true;   // v138.6: só o 1º pedido depois do token é tentado de novo (é ele que o Itaú recusa)
 async function chamar(url: string): Promise<Linha> {
+  const tentarDeNovo = primeiroPedido;
+  primeiroPedido = false;
   for (let i = 0; ; i++) {
     try { return await chamar1(url); }
     catch (e) {
-      if ((e as { status?: number }).status !== 403 || i >= 3) throw e;
+      if ((e as { status?: number }).status !== 403 || !tentarDeNovo || i >= 3) throw e;
       await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
     }
   }
@@ -159,9 +162,8 @@ async function extratoDias(de: string, ate: string): Promise<Linha[]> {
     const falta = total > 0 && (atual - p0 + 1) < total;
     const prox = pg.links && pg.links.next ? String(pg.links.next) : "";
     if (!falta) break;
-    if (prox && /^https?:\/\//i.test(prox)) url = prox;
-    else if (prox && prox.startsWith("/")) url = new URL(prox, URL_EXTRATO).toString();
-    else if (prox && prox.startsWith("?")) url = URL_EXTRATO + CONTA + prox;
+    // endereço completo do Itaú (com as datas) ou, senão, o mesmo pedido com a página seguinte
+    if (prox && /^https?:\/\//i.test(prox) && /start_date=/.test(prox)) url = prox;
     else url = `${base}&page=${atual + 1}`;
   }
   return paginas;
@@ -225,10 +227,25 @@ async function sincronizar(adm: any, p: Linha) {
   // busca de 30 em 30 dias
   const eventos: Linha[] = [], saldos: Linha[] = [];
   let lotes = 0;
-  for (let de = inicio; de <= fim; de = somaDias(de, 30)) {
-    const ate = somaDias(de, 29) < fim ? somaDias(de, 29) : fim;
+  // v138.6: de 7 em 7 dias, do mais novo para o mais antigo. Bloco recusado (403) → dia a dia;
+  // o 1º dia recusado marca o limite do que o Itaú entrega: dali para trás não busca mais.
+  let recusadoAte: string | null = null;
+  const pega = async (de: string, ate: string) => {
     const r = lerResposta(await extratoDias(de, ate));
     eventos.push(...r.eventos); saldos.push(...r.saldos); lotes += r.lotes;
+  };
+  const e403 = (e: unknown) => (e as { status?: number }).status === 403;
+  for (let ate = fim; ate >= inicio && !recusadoAte; ate = somaDias(ate, -7)) {
+    const de = somaDias(ate, -6) > inicio ? somaDias(ate, -6) : inicio;
+    try { await pega(de, ate); continue; }
+    catch (e) { if (!e403(e)) throw e; }
+    for (let d = ate; d >= de; d = somaDias(d, -1)) {
+      try { await pega(d, d); }
+      catch (e) { if (!e403(e)) throw e; recusadoAte = d; break; }
+    }
+  }
+  if (recusadoAte && recusadoAte === fim) {
+    throw Object.assign(new Error(`Itaú respondeu 403: o Itaú recusou o extrato de ${fim.split("-").reverse().join("/")} (403 Forbidden).`), { status: 403 });
   }
 
   // monta as linhas (o mesmo id pode vir em duas buscas que se encostam).
@@ -348,9 +365,10 @@ async function sincronizar(adm: any, p: Linha) {
     (conferidos ? ` (${conferidos} conferido(s) com o OFX agora)` : "") + ` · ${gravados} incluído(s)` +
     (novosEmDiaDeOfx ? ` — ${novosEmDiaDeOfx} em dia(s) que já tinham OFX: confira` : "") +
     (saldo != null ? ` · saldo R$ ${saldo.toFixed(2).replace(".", ",")} em ${saldoDia!.split("-").reverse().join("/")}` : "") +
-    (lotes ? ` · ${lotes} pagamento(s) em lote (ex.: SISPAG) como uma linha cada` : "");
+    (lotes ? ` · ${lotes} pagamento(s) em lote (ex.: SISPAG) como uma linha cada` : "") +
+    (recusadoAte ? ` · o Itaú não entrega extrato de ${recusadoAte.split("-").reverse().join("/")} para trás (vale o OFX)` : "");
   await adm.from("fin_config").update({ itau_ultima_sync: new Date().toISOString(), itau_ultimo_erro: null, itau_ultimo_resumo: resumo, atualizado_em: new Date().toISOString() }).eq("id", 1);
-  return { ok: true, inicio, fim, lidos: linhas.length, ja_estavam: jaTem.size, conferidos, novos: gravados, novos_em_dia_de_ofx: novosEmDiaDeOfx, saldo, saldo_dia: saldoDia, tipos_saldo: [...tiposSaldo], resumo };
+  return { ok: true, inicio, fim, recusado_ate: recusadoAte, lidos: linhas.length, ja_estavam: jaTem.size, conferidos, novos: gravados, novos_em_dia_de_ofx: novosEmDiaDeOfx, saldo, saldo_dia: saldoDia, tipos_saldo: [...tiposSaldo], resumo };
 }
 
 Deno.serve(async (req) => {
@@ -424,6 +442,7 @@ Deno.serve(async (req) => {
         });
       }
       const r = lerResposta(await extratoDias(somaDias(h, -7), h));
+      await adm.from("fin_config").update({ itau_ultimo_erro: null }).eq("id", 1);
       return json({ ok: true, lancamentos_7_dias: r.eventos.length, conta_final: CONTA.slice(-4), regiao: Deno.env.get("SB_REGION") || null });
     }
     return json(await sincronizar(adm, p));
