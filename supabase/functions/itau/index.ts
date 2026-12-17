@@ -304,7 +304,9 @@ async function sincronizar(adm: any, p: Linha) {
     (g.data || []).forEach((x: Linha) => jaTem.add(String(x.conferido_api_id).split("|")[0]));
   }
   const chaveGrupo = (l: Linha) => `itau:grp:${l.data}:${l.gk}`;
-  const faltam = linhas.filter((l) => !jaTem.has(l.id) && !jaTem.has(chaveGrupo(l)));
+  const p1 = (g: string) => String(g || "").split(" ")[0];   // 1ª palavra (ex.: "DA" = débito automático)
+  const chaveGrupo1 = (l: Linha) => `itau:grp:${l.data}:${p1(l.gk)}`;
+  const faltam = linhas.filter((l) => !jaTem.has(l.id) && !jaTem.has(chaveGrupo(l)) && !jaTem.has(chaveGrupo1(l)));
 
   // linhas de OFX/CSV ainda não conferidas no período (o OFX do Itaú troca o código a cada download)
   type Livre = { id: string; data: string; valor: number; gk: string; usado: boolean };
@@ -351,8 +353,28 @@ async function sincronizar(adm: any, p: Linha) {
       conferidos += ls.length; diasComArquivo.add(d);
     } else novosApi.push(...ls);
   }
-  const novos: Linha[] = [];
+  // 3º (v139.1): mesmo dia + mesma 1ª palavra + mesma soma. Ex.: o OFX junta os débitos automáticos
+  // do dia numa linha "DA" (R$ 785,65) e a API manda "DA TIM" + "DA LIGHT" separados.
+  const restoApi: Linha[] = [];
+  const grupos1 = new Map<string, Linha[]>();
   for (const l of novosApi) {
+    const k = `${l.data}|${p1(l.gk)}`;
+    if (!grupos1.has(k)) grupos1.set(k, []);
+    grupos1.get(k)!.push(l);
+  }
+  for (const [k, ls] of grupos1) {
+    const [d, w] = [k.slice(0, 10), k.slice(11)];
+    const ofx = w ? livres.filter((m) => !m.usado && m.data === d && p1(m.gk) === w) : [];
+    const somaApi = ls.reduce((t, l) => t + c2(l.valor), 0), somaOfx = ofx.reduce((t, m) => t + c2(m.valor), 0);
+    if (ofx.length && somaApi === somaOfx) {
+      const chave = chaveGrupo1(ls[0]);
+      let n = 0;
+      for (const m of ofx) { m.usado = true; await marca(m.id, n ? `${chave}|${n + 1}` : chave); n++; }
+      conferidos += ls.length; diasComArquivo.add(d);
+    } else restoApi.push(...ls);
+  }
+  const novos: Linha[] = [];
+  for (const l of restoApi) {
     novos.push({
       conta_id: conta.id,
       data: l.data,
