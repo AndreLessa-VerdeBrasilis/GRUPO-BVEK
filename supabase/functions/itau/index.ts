@@ -71,6 +71,17 @@ function conexao() {
   cliente = D.createHttpClient({ cert: CERT, key: KEY, certChain: CERT, privateKey: KEY });
   return cliente;
 }
+// conexão só em HTTP/1.1 (como o curl do Git Bash) — usada no diagnóstico e, se funcionar, guardada
+// deno-lint-ignore no-explicit-any
+let clienteH1: any = null;
+function conexaoH1() {
+  if (clienteH1) return clienteH1;
+  // deno-lint-ignore no-explicit-any
+  const D = Deno as any;
+  clienteH1 = D.createHttpClient({ cert: CERT, key: KEY, certChain: CERT, privateKey: KEY, http2: false, http1: true });
+  return clienteH1;
+}
+const usarH1 = (Deno.env.get("ITAU_HTTP1") || "1") !== "0";   // padrão: HTTP/1.1, como o curl que funcionou
 const lerJson = (t: string): Linha => { try { return JSON.parse(t); } catch { return {}; } };
 
 let token = "";
@@ -104,7 +115,7 @@ async function chamar(url: string): Promise<Linha> {
     accept: "application/json",
   };
   // deno-lint-ignore no-explicit-any
-  const r = await fetch(url, { method: "GET", headers: h, client: conexao() } as any);
+  const r = await fetch(url, { method: "GET", headers: h, client: usarH1 ? conexaoH1() : conexao() } as any);
   const t = await r.text();
   const d = lerJson(t);
   if (!r.ok) {
@@ -367,6 +378,40 @@ Deno.serve(async (req) => {
     }
     if (p.acao === "testar") {
       const h = hojeBR();
+      try {
+        await extratoDias(somaDias(h, -7), h);
+      } catch (e) {
+        if ((e as { status?: number }).status !== 403) throw e;
+        // 403: tenta as diferenças em relação ao teste do Git Bash e diz qual funciona
+        const tentativas: Linha[] = [];
+        const tenta = async (nome: string, h1: boolean, de: string, ate: string, semAccept = false) => {
+          const url = `${URL_EXTRATO}${CONTA}?type=current_account&start_date=${de}&end_date=${ate}`;
+          const hd: Record<string, string> = { Authorization: "Bearer " + (await pegarToken()), "x-itau-apikey": CLIENT_ID, "x-itau-correlationID": crypto.randomUUID() };
+          if (!semAccept) hd.accept = "application/json";
+          try {
+            // deno-lint-ignore no-explicit-any
+            const r = await fetch(url, { method: "GET", headers: hd, client: h1 ? conexaoH1() : conexao() } as any);
+            const t = await r.text();
+            tentativas.push({ nome, status: r.status, detalhe: r.ok ? "ok" : t.slice(0, 120) });
+            return r.ok;
+          } catch (x) { tentativas.push({ nome, status: 0, detalhe: String((x as Error).message).slice(0, 120) }); return false; }
+        };
+        const ontem = somaDias(h, -1);
+        const h1ok = await tenta("HTTP/1.1, últimos 7 dias", true, somaDias(h, -7), h);
+        const datasOk = await tenta("HTTP/1.1, até ontem", true, somaDias(h, -8), ontem);
+        await tenta("HTTP/2, até ontem, sem accept", false, somaDias(h, -8), ontem, true);
+        const certo = tentativas.find((x) => x.status === 200);
+        return json({
+          ok: !!certo,
+          diagnostico: true,
+          conta_final: CONTA.slice(-4),
+          conta_digitos: CONTA.length,
+          regiao: Deno.env.get("SB_REGION") || null,
+          tentativas,
+          conclusao: certo ? `Funcionou com: ${certo.nome}.` + (h1ok ? "" : datasOk ? " O Itaú não aceita a data de hoje no fim do período: avise o suporte do CRM para ajustar." : " Avise o suporte do CRM qual forma funcionou.")
+            : `O Itaú recusou todas as formas. Confira se o segredo ITAU_CONTA (termina em ${CONTA.slice(-4)}) é exatamente o mesmo número de 12 dígitos que deu certo no Git Bash e se ITAU_CLIENT_ID é o da mesma credencial.`,
+        });
+      }
       const r = lerResposta(await extratoDias(somaDias(h, -7), h));
       return json({ ok: true, lancamentos_7_dias: r.eventos.length, conta_final: CONTA.slice(-4), regiao: Deno.env.get("SB_REGION") || null });
     }
