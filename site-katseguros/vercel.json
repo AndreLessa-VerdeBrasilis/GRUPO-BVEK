@@ -2,18 +2,71 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
-    { "source": "/:path*", "has": [{ "type": "host", "value": "katseguros.com.br" }], "destination": "https://www.katseguros.com.br/:path*", "permanent": true },
-    { "source": "/:path*", "has": [{ "type": "host", "value": "(.*)katcorretora.com.br" }], "destination": "https://www.katseguros.com.br/", "permanent": true },
-    { "source": "/index", "destination": "/", "permanent": true },
-    { "source": "/seguros", "destination": "/seguros-empresariais", "permanent": true },
-    { "source": "/garantia", "destination": "/seguro-garantia", "permanent": true },
-    { "source": "/sobre", "destination": "/a-corretora", "permanent": true },
-    { "source": "/quem-somos", "destination": "/a-corretora", "permanent": true },
-    { "source": "/contato.php", "destination": "/contato", "permanent": true },
-    { "source": "/index.php", "destination": "/", "permanent": true }
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "katseguros.com.br"
+        }
+      ],
+      "destination": "https://www.katseguros.com.br/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "(.*)katcorretora.com.br"
+        }
+      ],
+      "destination": "https://www.katseguros.com.br/",
+      "permanent": true
+    },
+    {
+      "source": "/seguro-garantia",
+      "destination": "/seguros/garantias",
+      "permanent": true
+    },
+    {
+      "source": "/seguros-empresariais",
+      "destination": "/seguros/operacao",
+      "permanent": true
+    },
+    {
+      "source": "/beneficios",
+      "destination": "/seguros/pessoas-e-beneficios",
+      "permanent": true
+    },
+    {
+      "source": "/como-trabalhamos",
+      "destination": "/a-corretora",
+      "permanent": true
+    },
+    {
+      "source": "/setores/industria-oleo-e-gas",
+      "destination": "/setores/industria-oleo-gas-e-quimica",
+      "permanent": true
+    }
   ],
-  "headers": [{ "source": "/(.*)", "headers": [
-    { "key": "X-Content-Type-Options", "value": "nosniff" },
-    { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-    { "key": "X-Frame-Options", "value": "SAMEORIGIN" }]}]
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        }
+      ]
+    }
+  ]
 }
