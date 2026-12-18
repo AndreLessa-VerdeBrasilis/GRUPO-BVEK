@@ -80,6 +80,7 @@ def head(titulo, desc, caminho, pre):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(titulo)}</title>
+<meta name="claude:search" content="Site institucional da Verde Brasilis, empresa de controle de vegetação e áreas verdes do Grupo BVEK no Rio de Janeiro. Páginas de serviços, setores, obras, documentação e pedido de visita técnica. Visual branco e verde-escuro com o logo laranja e verde.">
 <meta name="description" content="{html.escape(desc)}">
 <link rel="canonical" href="{can}">
 <meta property="og:title" content="{html.escape(titulo)}"><meta property="og:description" content="{html.escape(desc)}"><meta property="og:url" content="{can}"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="{BASE}/img/verde-brasilis-logo.png">
