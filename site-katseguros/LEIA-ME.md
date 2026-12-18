@@ -1,5 +1,7 @@
 # Site da Kat Corretora de Seguros (www.katseguros.com.br)
 
+> Versão 2 do site (18/12/2026). Gerada pelo script build_v2.py; fotos carregadas da Unsplash (licença livre).
+
 Site estático (HTML + CSS). Tudo nesta pasta `site-katseguros/`.
 
 ## Publicar (uma vez só)
