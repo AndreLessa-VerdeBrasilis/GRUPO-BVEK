@@ -1,0 +1,57 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "verdebrasilis.com.br"
+        }
+      ],
+      "destination": "https://www.verdebrasilis.com.br/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/index.php",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/pintura/:path*",
+      "destination": "https://www.engekat.com.br/",
+      "permanent": true
+    },
+    {
+      "source": "/drywall/:path*",
+      "destination": "https://www.engekat.com.br/",
+      "permanent": true
+    },
+    {
+      "source": "/steel-frame/:path*",
+      "destination": "https://www.engekat.com.br/",
+      "permanent": true
+    },
+    {
+      "source": "/intranet/:path*",
+      "destination": "https://grupo-bvek.vercel.app/",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
+}

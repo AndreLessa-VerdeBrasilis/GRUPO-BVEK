@@ -1,0 +1,57 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "brasilimp.com.br"
+        }
+      ],
+      "destination": "https://www.brasilimp.com.br/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/limpeza-em-grande-escala",
+      "destination": "/limpeza-industrial",
+      "permanent": true
+    },
+    {
+      "source": "/index.php",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/certidoes.php",
+      "destination": "/empresa",
+      "permanent": true
+    },
+    {
+      "source": "/services.php",
+      "destination": "/servicos",
+      "permanent": true
+    },
+    {
+      "source": "/galeria.php",
+      "destination": "/clientes",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
+}

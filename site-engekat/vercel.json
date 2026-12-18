@@ -1,0 +1,91 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "engekat.com.br"
+        }
+      ],
+      "destination": "https://www.engekat.com.br/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "engekatengenharia.com.br"
+        }
+      ],
+      "destination": "https://www.engekat.com.br/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.engekatengenharia.com.br"
+        }
+      ],
+      "destination": "https://www.engekat.com.br/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "engekatconstrucoes.com.br"
+        }
+      ],
+      "destination": "https://www.engekat.com.br/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.engekatconstrucoes.com.br"
+        }
+      ],
+      "destination": "https://www.engekat.com.br/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/drywall/:path*",
+      "destination": "/servicos/obras-civis-e-manutencao-predial",
+      "permanent": true
+    },
+    {
+      "source": "/steel-frame/:path*",
+      "destination": "/servicos/obras-civis-e-manutencao-predial",
+      "permanent": true
+    },
+    {
+      "source": "/pintura/:path*",
+      "destination": "/servicos/pintura-industrial-e-tanques",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
+}

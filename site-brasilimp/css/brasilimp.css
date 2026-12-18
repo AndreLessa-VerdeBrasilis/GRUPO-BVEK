@@ -1,0 +1,170 @@
+/* BrasiLimp — identidade derivada do logo Curva.
+   A "passada": a curva que separa o canto limpo (água) do resto.
+   Ela aparece no fim das faixas, no canto das fotos e nos marcadores. */
+@font-face{font-family:Jost;font-weight:500;font-display:swap;src:url(../fonts/jost-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Jost;font-weight:600;font-display:swap;src:url(../fonts/jost-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Jost;font-weight:700;font-display:swap;src:url(../fonts/jost-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:400;font-display:swap;src:url(../fonts/figtree-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:500;font-display:swap;src:url(../fonts/figtree-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(../fonts/figtree-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:700;font-display:swap;src:url(../fonts/figtree-latin-700-normal.woff2) format('woff2')}
+
+:root{color-scheme:light;
+  --tinta:#0F2D52;--azul:#1B5FAD;--agua:#3BB0E6;--agua-cl:#E3F3FB;--nevoa:#F3F8FB;
+  --texto:#263A52;--suave:#5A6E85;--borda:#D7E3EC;--branco:#fff;
+  --r:22px;--w:1200px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:90px}
+body{margin:0;background:#fff;color:var(--texto);font:17px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+img,svg{max-width:100%;display:block}
+a{color:var(--azul)}
+h1,h2,h3,h4{font-family:Jost,Figtree,sans-serif;color:var(--tinta);line-height:1.08;margin:0 0 .5em;font-weight:700;letter-spacing:-.01em}
+h1{font-size:clamp(34px,5vw,56px)}
+h2{font-size:clamp(28px,3.4vw,40px)}
+h3{font-size:22px;line-height:1.2}
+p{margin:0 0 1em}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+.lead{font-size:clamp(18px,1.6vw,20px);color:var(--suave);max-width:62ch}
+mark.conf{background:#FFF2B8;color:#3D3200;padding:0 .2em;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* botões */
+.bt{display:inline-flex;align-items:center;gap:.5em;min-height:48px;padding:12px 24px;border-radius:999px;font:600 16px/1 Figtree,sans-serif;text-decoration:none;border:2px solid transparent;cursor:pointer}
+.bt-pri{background:var(--azul);color:#fff}
+.bt-pri:hover{background:var(--tinta)}
+.bt-lin{border-color:var(--borda);color:var(--tinta);background:#fff}
+.bt-lin:hover{border-color:var(--azul)}
+.bt-cl{background:#fff;color:var(--tinta)}
+.bt-cl:hover{background:var(--agua-cl)}
+:focus-visible{outline:3px solid var(--agua);outline-offset:2px}
+.acoes{display:flex;flex-wrap:wrap;gap:12px}
+
+/* cabeçalho */
+.topo{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--borda)}
+.topo .wrap{display:flex;align-items:center;gap:24px;min-height:78px}
+.topo .marca img{height:50px;width:auto}
+.menu{display:flex;gap:4px;margin-left:auto;align-items:center}
+.menu a{color:var(--tinta);text-decoration:none;font-weight:500;padding:10px 14px;border-radius:999px}
+.menu a:hover,.menu a[aria-current]{background:var(--agua-cl)}
+.menu a.bt{margin-left:8px;color:#fff;padding:12px 22px}
+.menu a.bt:hover{background:var(--tinta)}
+.abre{display:none;margin-left:auto;background:none;border:1px solid var(--borda);border-radius:12px;width:48px;height:48px;color:var(--tinta);font-size:22px}
+@media(max-width:920px){
+  .abre{display:block}
+  .menu{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;align-items:stretch;background:#fff;border-bottom:1px solid var(--borda);padding:12px 16px 20px}
+  .menu.aberto{display:flex}
+  .menu a.bt{margin:8px 0 0;justify-content:center}
+  .topo .marca img{height:42px}
+}
+
+/* a passada: curva no fim das faixas */
+.passada{display:block;width:100%;height:clamp(36px,6vw,80px)}
+.faixa-escura{background:var(--tinta);color:#D5E2EE}
+.faixa-escura h2,.faixa-escura h3{color:#fff}
+.faixa-nevoa{background:var(--nevoa)}
+.secao{padding:clamp(56px,8vw,104px) 0}
+
+/* canto limpo: o símbolo do logo aplicado a fotos e cartões */
+.canto{position:relative;overflow:hidden;border-radius:var(--r)}
+.canto::after{content:"";position:absolute;top:0;right:0;width:min(24%,112px);aspect-ratio:1;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M-12,-4 Q4,94 104,108 L104,-4 Z' fill='%23fff'/%3E%3Cpath d='M2,-4 Q14,80 104,92 L104,-4 Z' fill='%233BB0E6'/%3E%3C/svg%3E") no-repeat top right/100% 100%;pointer-events:none}
+
+/* espaço de foto (até chegarem as fotos reais) */
+.foto{background:linear-gradient(160deg,#DCEAF3,#C5D9E7);display:flex;align-items:flex-end;min-height:220px}
+.foto img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.foto .leg{position:relative;margin:14px;background:rgba(255,255,255,.92);color:var(--tinta);font-size:13px;line-height:1.35;padding:8px 12px;border-radius:12px;max-width:85%}
+.foto .leg b{display:block;font-size:12px;color:var(--azul)}
+
+/* grades */
+.g2,.g3,.g4{display:grid;gap:clamp(16px,2.4vw,28px)}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+
+/* cartão de serviço */
+.serv{display:flex;flex-direction:column;background:#fff;border:1px solid var(--borda);text-decoration:none;color:inherit;transition:border-color .2s,transform .2s}
+.serv:hover{border-color:var(--agua);transform:translateY(-3px)}
+.serv .foto{min-height:190px;border-radius:0}
+.serv .corpo{padding:22px 24px 26px;display:flex;flex-direction:column;flex:1}
+.serv h3{margin-bottom:.35em}
+.serv p{color:var(--suave);font-size:16px}
+.serv .mais{margin-top:auto;font-weight:600;color:var(--azul)}
+
+/* lista com marcador em curva */
+.lista{list-style:none;padding:0;margin:0 0 1em}
+.lista li{position:relative;padding-left:30px;margin-bottom:.6em}
+.lista li::before{content:"";position:absolute;left:0;top:.38em;width:16px;height:16px;border-radius:5px;
+  background:var(--azul) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M44,-6 Q50,50 106,58 L106,-6 Z' fill='%233BB0E6' stroke='%23fff' stroke-width='9'/%3E%3C/svg%3E") no-repeat center/100% 100%}
+.faixa-escura .lista li::before{background-color:#fff}
+
+/* passos */
+.passos{counter-reset:p;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.passo{background:#fff;border-radius:var(--r);padding:22px;border:1px solid var(--borda)}
+.passo::before{counter-increment:p;content:counter(p);display:grid;place-items:center;width:40px;height:40px;border-radius:12px 12px 12px 4px;background:var(--agua-cl);color:var(--azul);font:700 18px Jost,sans-serif;margin-bottom:14px}
+.passo h3{font-size:19px}
+.passo p{font-size:15px;color:var(--suave);margin:0}
+
+/* diferenciais em números/textos curtos */
+.fatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0;border-top:1px solid rgba(255,255,255,.18)}
+.fatos div{padding:24px 24px 24px 0;border-bottom:1px solid rgba(255,255,255,.18)}
+.fatos b{display:block;font:700 22px/1.2 Jost,sans-serif;color:#fff;margin-bottom:6px}
+.fatos span{font-size:15px}
+
+/* cabeçalho de página interna */
+.cab{background:var(--nevoa);padding:clamp(40px,6vw,72px) 0 0}
+.trilha{font-size:14px;color:var(--suave);margin-bottom:14px}
+.trilha a{color:var(--suave)}
+.cab-g{display:grid;gap:32px;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:end}
+.cab-g .foto{min-height:300px;border-radius:var(--r) var(--r) 0 0}
+@media(max-width:820px){.cab-g{grid-template-columns:1fr}}
+
+/* página de serviço: conteúdo + lateral */
+.duas{display:grid;gap:clamp(32px,5vw,64px);grid-template-columns:minmax(0,1fr) 320px;align-items:start}
+.lado{position:sticky;top:100px;display:grid;gap:16px}
+.caixa{background:var(--nevoa);border-radius:var(--r);padding:24px}
+.caixa h4{font-size:17px;margin-bottom:.8em}
+.caixa a.out{display:block;padding:8px 0;border-bottom:1px solid var(--borda);color:var(--tinta);text-decoration:none;font-weight:500}
+.caixa a.out:last-child{border:0}
+.caixa a.out[aria-current]{color:var(--azul)}
+@media(max-width:900px){.duas{grid-template-columns:1fr}.lado{position:static}}
+.texto h2{font-size:clamp(24px,2.6vw,30px);margin-top:1.6em}
+.texto h2:first-child{margin-top:0}
+details{border-bottom:1px solid var(--borda);padding:16px 0}
+summary{cursor:pointer;font-weight:600;color:var(--tinta);list-style-position:outside}
+details p{margin:.6em 0 0;color:var(--suave)}
+
+/* antes e depois */
+.ad{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ad .foto{min-height:240px;border-radius:0}
+.ad .foto:first-child{border-radius:var(--r) 0 0 var(--r)}
+
+/* chamada final */
+.chamada{background:var(--azul);color:#E4F1FB;border-radius:var(--r);padding:clamp(32px,5vw,56px);display:grid;gap:24px;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.chamada h2{color:#fff;margin-bottom:.3em}
+.chamada p{margin:0}
+.chamada.canto::after{width:84px}
+.chamada{padding-right:clamp(32px,9vw,120px)}
+.cab-g>.canto:only-child,.hero-il.canto::after{width:min(22%,120px)}
+@media(max-width:760px){.chamada{grid-template-columns:1fr}}
+
+/* formulário */
+form{display:grid;gap:16px}
+label{display:grid;gap:6px;font-weight:600;color:var(--tinta);font-size:15px}
+input,select,textarea{font:16px Figtree,sans-serif;padding:13px 14px;border:1px solid var(--borda);border-radius:12px;background:#fff;color:var(--texto);width:100%}
+textarea{min-height:130px;resize:vertical}
+.par{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.peq{font-size:13px;color:var(--suave)}
+
+/* rodapé */
+.rodape{background:var(--tinta);color:#B9CADB;font-size:15px}
+.rodape a{color:#E4EEF7;text-decoration:none}
+.rodape a:hover{text-decoration:underline}
+.rod-g{display:grid;gap:32px;grid-template-columns:1.3fr 1fr 1fr 1fr;padding:56px 0 40px}
+.rod-g h4{color:#fff;font-size:16px}
+.rod-g ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.rod-g .marca img{height:56px;width:auto;margin-bottom:16px}
+@media(max-width:860px){.rod-g{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.rod-g{grid-template-columns:1fr}}
+.grupo{border-top:1px solid rgba(255,255,255,.14);padding:24px 0;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
+.grupo b{color:#fff;font:600 15px Jost,sans-serif}
+.legal{border-top:1px solid rgba(255,255,255,.14);padding:18px 0 28px;font-size:13px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
