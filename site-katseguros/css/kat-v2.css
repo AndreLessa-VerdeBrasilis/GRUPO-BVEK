@@ -89,8 +89,8 @@ p{margin:0 0 1em}
 .lk:hover{text-decoration:underline}
 /* hero */
 .hero{position:relative;background:var(--escuro) var(--foto) center/cover no-repeat;color:#dbe6e3;padding:clamp(56px,8vw,112px) 0 clamp(48px,6vw,88px);isolation:isolate}
-.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,43,40,.78) 0%,rgba(11,43,40,.55) 45%,rgba(11,43,40,.12) 100%)}
-.hero h1,.hero .lead,.pg.com-foto h1,.pg.com-foto .lead{text-shadow:0 1px 14px rgba(0,0,0,.45)}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,43,40,.62) 0%,rgba(11,43,40,.4) 45%,rgba(11,43,40,.05) 100%)}
+.hero h1,.hero .lead,.pg.com-foto h1,.pg.com-foto .lead{text-shadow:0 1px 3px rgba(0,0,0,.35),0 2px 18px rgba(0,0,0,.5)}
 .hero h1{color:#fff}
 .hero .lead{color:#dbe6e3}
 .hero .rotulo{color:#f3d9a8}
@@ -193,12 +193,12 @@ p{margin:0 0 1em}
 /* página interna */
 .pg{background:var(--creme);border-bottom:1px solid var(--linha);padding:clamp(40px,6vw,72px) 0 clamp(36px,5vw,56px)}
 .pg.com-foto{position:relative;background:var(--escuro) var(--foto) center/cover no-repeat;border-bottom:0;padding:clamp(56px,8vw,104px) 0 clamp(48px,6vw,80px);isolation:isolate}
-.pg.com-foto::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,43,40,.78) 0%,rgba(11,43,40,.55) 50%,rgba(11,43,40,.12) 100%)}
+.pg.com-foto::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,43,40,.62) 0%,rgba(11,43,40,.4) 50%,rgba(11,43,40,.05) 100%)}
 .pg.com-foto h1{color:#fff}
 .pg.com-foto .lead{color:#dbe6e3}
 .pg.com-foto .rotulo{color:#f3d9a8}
 .pg.com-foto .trilha,.pg.com-foto .trilha a{color:#c4d3d0}
-@media (max-width:700px){.hero,.pg.com-foto{background-image:var(--foto-m)}.hero::before,.pg.com-foto::before{background:linear-gradient(180deg,rgba(11,43,40,.72) 0%,rgba(11,43,40,.58) 55%,rgba(11,43,40,.4) 100%)}}
+@media (max-width:700px){.hero,.pg.com-foto{background-image:var(--foto-m)}.hero::before,.pg.com-foto::before{background:linear-gradient(180deg,rgba(11,43,40,.6) 0%,rgba(11,43,40,.45) 55%,rgba(11,43,40,.3) 100%)}}
 .trilha{font-size:.85rem;color:var(--texto2);margin-bottom:22px}
 .trilha a{color:var(--texto2)}
 .pg h1{max-width:20ch}
