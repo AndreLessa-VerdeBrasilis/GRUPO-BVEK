@@ -179,7 +179,7 @@ body.ocultar .v{filter:blur(6px);user-select:none}
     <div class="esp"></div>
     <button class="btn-olho" id="btn-olho" type="button" onclick="alternarOlho()" aria-pressed="false" title="Esconder os valores (quando tem alguém olhando)"></button>
     <span id="user-nome"></span>
-    <a class="btn-topo" href="/">Voltar ao CRM</a>
+    <a class="btn-topo" id="btn-voltar" href="/">Voltar ao CRM</a>
     <button class="btn-topo" onclick="sair()">Sair</button>
   </div>
   <div class="layout">
@@ -286,10 +286,12 @@ async function iniciar(){
   $('tela-login').style.display='none';$('app').style.display='block';
   $('user-nome').textContent=(p&&p.nome)||user.email;
   let olho=false;try{olho=localStorage.getItem('bvek_ocultar_valores')==='1';}catch(e){}aplicarOlho(olho);
-  if(!p||p.ativo===false||p.perfil!=='administrador'){ // v125: só o Administrador (o RH — antigo Administrativo — não entra)
+  F.soVer=!!p&&p.ativo!==false&&p.perfil==='contabilidade_fin'; // v141: contabilidade só consulta
+  if(!p||p.ativo===false||(p.perfil!=='administrador'&&!F.soVer)){ // v125: só o Administrador (o RH — antigo Administrativo — não entra)
     $('menu').innerHTML='';$('conteudo').innerHTML=`<div class="aviso alerta">O Sistema Financeiro é só para o perfil Administrador. <a href="/">Voltar ao CRM</a>.</div>`;return;
   }
   const s=new URLSearchParams(location.search).get('s');if(s)F.sec=s;
+  if(F.soVer)prepararSoVer();
   F.cx.mes=hoje().slice(0,7);
   await carregar();render();
 }
@@ -302,6 +304,7 @@ async function lerTudo(tab,sel='*',filtro){
   return{data:out,error:null};
 }
 async function carregar(){
+  if(F.soVer)return carregarSoVer(); // v141
   // v124: baixa os débitos automáticos que venceram e liga os que já estão no extrato (o agendamento também faz, às 6h)
   try{await sb.rpc('fin_baixar_debitos_automaticos');}catch(e){}
   const[ct,mv,ti,cf]=await Promise.all([
@@ -412,8 +415,11 @@ const atrasoDebito=t=>diasAte(t.vencimento||t.pago_em)<-5; // passou 5 dias e n�
 const SECOES=[
   ['painel','Visão geral'],['prelanc','Pré-lançamentos'],['caixa','Livro caixa'],['fluxo','Fluxo de caixa'],['dre','Resultados (DRE)'],
   ['pagar','Contas a pagar'],['receber','Contas a receber'],['conciliar','Conciliação'],
-  ['contas','Contas bancárias'],['plano','Plano de contas']];
+  ['pix','Pix por pessoa'],['contas','Contas bancárias'],['plano','Plano de contas']];
+// v141: o que o login só de consulta da contabilidade vê
+const SECOES_SOVER=[['caixa','Livro caixa'],['cartoes','Faturas dos cartões'],['pix','Pix por pessoa'],['dre','Resultados (DRE)'],['plano','Plano de contas']];
 function renderMenu(){
+  if(F.soVer){$('menu').innerHTML='<div class="grupo">Consulta</div>'+SECOES_SOVER.map(([k,n])=>`<button class="${F.sec===k?'ativo':''}" onclick="ir('${k}')">${esc(n)}</button>`).join('');return;} // v141
   const ab=titulosAbertos(),h=hoje();
   const venc=t=>ab.filter(x=>x.tipo===t&&x.vencimento&&x.vencimento<h).length;
   const naoConc=F.movs.filter(m=>!m.conciliado&&movValido(m)&&!suspeito(m)).length;
@@ -429,7 +435,7 @@ function ir(s){F.sec=s;history.replaceState(null,'','?s='+s);render();window.scr
 function render(){
   renderMenu();
   if(!F.ok){$('conteudo').innerHTML=`<div class="aviso erro">As tabelas do Sistema Financeiro ainda não existem no banco. Rode a migração <strong>migracao_crm_v110_sistema_financeiro_contas_asaas.sql</strong> no SQL Editor do Supabase e recarregue esta página.</div>`;return;}
-  ({painel:telaPainel,caixa:telaCaixa,fluxo:telaFluxo,pagar:()=>telaTitulos('pagar'),receber:()=>telaTitulos('receber'),conciliar:telaConciliar,contas:telaContas,dre:telaDRE,plano:telaPlano,prelanc:telaPre}[F.sec]||telaPainel)();
+  ({painel:telaPainel,caixa:telaCaixa,fluxo:telaFluxo,pagar:()=>telaTitulos('pagar'),receber:()=>telaTitulos('receber'),conciliar:telaConciliar,contas:telaContas,dre:telaDRE,plano:telaPlano,prelanc:telaPre,pix:telaPix,cartoes:telaCartoes}[F.sec]||telaPainel)();
 }
 async function recarregar(){await carregar();render();}
 
@@ -518,7 +524,7 @@ function telaCaixa(){
   const meses=[];for(let i=-24;i<=2;i++)meses.push(somaMeses(inicioMes(hoje()),i).slice(0,7));
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>Livro caixa</h2><div class="sub">Todas as entradas e saídas em ordem de data, com o saldo dia a dia. Escolha uma conta para ver o saldo dela; em "Todas as contas" o saldo é o do grupo (as transferências entre contas se anulam).</div></div>
-      <div class="acoes"><button class="btn btn-p" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirLote()">Lançar em lote</button><button class="btn" onclick="abrirTransferencia()">+ Transferência</button><button class="btn" onclick="abrirImportar()">Importar extrato</button><button class="btn" onclick="excelCaixa()">Excel</button></div></div>
+      <div class="acoes">${F.soVer?'':`<button class="btn btn-p" onclick="abrirLancamento()">+ Lançamento</button><button class="btn" onclick="abrirLote()">Lançar em lote</button><button class="btn" onclick="abrirTransferencia()">+ Transferência</button><button class="btn" onclick="abrirImportar()">Importar extrato</button>`}<button class="btn" onclick="excelCaixa()">Excel</button></div></div>
     <div class="filtros">
       <select onchange="F.cx.conta=this.value;telaCaixa()">${opts(contas.map(c=>[c.id,c.nome]),x.conta,'Todas as contas')}</select>
       <select onchange="F.cx.mes=this.value;telaCaixa()">${opts([['','Período livre'],...meses.reverse().map(m=>[m,nomeMes(m+'-01')])],x.mes)}</select>
@@ -959,6 +965,7 @@ const anexoDoPre=p=>p&&p.arquivo?(p.bucket==='whatsapp'?'whatsapp:'+p.arquivo:p.
 
 /* ---------- Lançamento (livro caixa) ---------- */
 function abrirLancamento(id,op={}){
+  if(F.soVer){verLancamento(id);return;} // v141
   const m=id?F.movs.find(x=>x.id===id):null,contas=contasAtivas(),pre=op.pre?preDe(op.pre):null,ia=(pre&&pre.ia)||{};
   const trav=m&&m.origem!=='manual'&&m.origem!=='transferencia';   // o que veio do banco: data, valor e conta não mudam
   const fechado=m&&bloqueado(m.data);
@@ -1436,9 +1443,9 @@ function telaDRE(){
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>Resultados (DRE)</h2><div class="sub">Demonstrativo de resultados mês a mês, montado pelo plano de contas. <strong>Regime de caixa</strong>: o que entrou e saiu das contas (compras do cartão no mês da fatura). <strong>Regime de competência</strong>: receita pelas notas fiscais emitidas (com as retenções em impostos) e despesas pelo mês de competência (compras do cartão na data da compra). Transferências e a "Fatura do cartão" não entram: as compras do cartão vêm de Saídas e cartões.</div></div>
       <div class="acoes"><select class="btn" onchange="F.dre.ano=this.value;telaDRE()">${opts(anos,ano)}</select>
-        <div class="seg"><button class="${F.dre.regime==='caixa'?'ativo':''}" onclick="F.dre.regime='caixa';telaDRE()">Caixa</button><button class="${F.dre.regime==='competencia'?'ativo':''}" onclick="F.dre.regime='competencia';telaDRE()">Competência</button></div>
+        <div class="seg"${F.soVer?' style="display:none"':''}><button class="${F.dre.regime==='caixa'?'ativo':''}" onclick="F.dre.regime='caixa';telaDRE()">Caixa</button><button class="${F.dre.regime==='competencia'?'ativo':''}" onclick="F.dre.regime='competencia';telaDRE()">Competência</button></div>
         <button class="btn" onclick="excelDRE()">Excel</button><button class="btn" onclick="window.print()">Imprimir</button></div></div>
-    ${fora.length?`<div class="aviso alerta">Categorias usadas que não estão no plano de contas (entram como despesa operacional ou receita financeira): ${fora.map(esc).join(', ')}. <a href="#" onclick="ir('plano');return false">Arrumar no plano de contas</a></div>`:''}
+    ${fora.length?`<div class="aviso alerta">Categorias usadas que não estão no plano de contas (entram como despesa operacional ou receita financeira): ${fora.map(esc).join(', ')}. ${F.soVer?'':`<a href="#" onclick="ir('plano');return false">Arrumar no plano de contas</a>`}</div>`:''}
     ${F.dre.regime==='competencia'&&!ehAdmin()?'<div class="aviso info">As notas fiscais só aparecem para o administrador: no seu login a receita por competência fica sem elas.</div>':''}
     <div class="caixa tabela-wrap"><table class="t fluxo"><thead><tr><th>Plano de contas</th>${meses.map(m=>`<th class="num">${esc(nomeMesCurto(m+'-01'))}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>
       ${linhaGrupo('receita_bruta','Receita operacional bruta','rb')}
@@ -1462,6 +1469,149 @@ function excelDRE(){
   const ws=XLSX.utils.json_to_sheet(linhas),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'DRE');XLSX.writeFile(wb,`DRE ${F.dre.ano} ${F.dre.regime==='caixa'?'CAIXA':'COMPETENCIA'}.xlsx`);
 }
 
+/* ================= v141: LOGIN SÓ DE CONSULTA (CONTABILIDADE) E PIX POR PESSOA ================= */
+/* Perfil contabilidade_fin: quem impede a gravação é o banco (migração v141); aqui a tela só não oferece os botões. */
+function prepararSoVer(){
+  if(!SECOES_SOVER.some(x=>x[0]===F.sec))F.sec='caixa';
+  F.dre.regime='caixa';
+  const v=$('btn-voltar');v.textContent='Trocar senha';v.href='#';v.onclick=()=>{abrirSenha();return false;};
+}
+async function carregarSoVer(){
+  const[ct,mv,cg,sd,pe,cr]=await Promise.all([
+    lerTudo('fin_contas','*',q=>q.order('ordem')),lerTudo('fin_movimentos','*',q=>q.order('data').order('criado_em').order('id')),
+    lerTudo('fin_categorias','*',q=>q.order('ordem')),lerTudo('saidas','*',q=>q.not('cartao_id','is',null).order('data').order('id')),
+    sb.rpc('bvek_fin_pessoas'),sb.rpc('bvek_fin_cartoes')]);
+  F.ok=!ct.error&&!mv.error;F.contas=ct.data;F.movs=mv.data;F.cats=cg.data;F.sdCartao=sd.data;F.v111=!cg.error;
+  F.pessoas=pe.error?null:(pe.data||[]);F.cartoes=cr.data||[];
+}
+function abrirSenha(){abrirDrawer('Trocar senha',`<div class="form"><div class="campo full"><label>Nova senha (8 caracteres ou mais)</label><input type="password" id="sv-s1" autocomplete="new-password"></div>
+  <div class="campo full"><label>Repita a senha</label><input type="password" id="sv-s2" autocomplete="new-password"></div></div>
+  <div class="botoes"><button class="btn" onclick="fecharDrawer()">Cancelar</button><button class="btn btn-p" onclick="salvarSenha()">Salvar</button></div>`);}
+async function salvarSenha(){const a=$('sv-s1').value,b=$('sv-s2').value;if(a.length<8){alert('A senha precisa ter pelo menos 8 caracteres.');return;}if(a!==b){alert('As duas senhas não são iguais.');return;}
+  const{error}=await sb.auth.updateUser({password:a});if(error){alert('Não foi possível trocar a senha: '+error.message);return;}
+  await sb.rpc('bvek_primeiro_acesso_concluido',{p_termo_versao:null});fecharDrawer();toast('Senha trocada');}
+const linhaVer=(n,v)=>v?`<tr><td class="mini" style="width:170px">${esc(n)}</td><td>${v}</td></tr>`:'';
+function htmlVerAnexos(l){return l&&l.length?`<div class="sec">Comprovantes e notas</div>${l.map(a=>`<div style="margin-bottom:4px"><button class="btn-link" onclick="abrirAnexo('${esc(String(a).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')">${esc(nomeAnexo(a))}</button></div>`).join('')}`:'';}
+function verLancamento(id){
+  const m=F.movs.find(x=>x.id===id);if(!m)return;const px=dadosPix(m);
+  abrirDrawer('Lançamento',`<div class="caixa tabela-wrap"><table class="t"><tbody>
+    ${linhaVer('Conta',esc(nomeConta(m.conta_id)))}${linhaVer('Data',fmtD(m.data))}${linhaVer(m.valor<0?'Saída':'Entrada',RS(m.valor))}${linhaVer('Descrição no banco',esc(m.descricao))}
+    ${linhaVer('Categoria',esc(m.categoria||'a classificar'))}${linhaVer('Favorecido / pagador',esc(m.favorecido||(px&&px.nome)||''))}${linhaVer('CPF / CNPJ',esc(px?fmtDoc(px.doc):''))}
+    ${linhaVer('Competência',fmtD(m.competencia))}${linhaVer('Documento',esc(m.documento||''))}${linhaVer('Transferência entre contas',m.transferencia_id?'sim':'')}
+    ${linhaVer('Situação',m.conciliado?'conciliado':'a conciliar')}${linhaVer('Origem',esc(ORIGEM_MOV[m.origem]||''))}${linhaVer('Observações',esc(m.observacoes||''))}</tbody></table></div>${htmlVerAnexos(m.anexos)}
+    <div class="botoes"><button class="btn" onclick="fecharDrawer()">Fechar</button></div>`);
+}
+
+/* ---------- Faturas dos cartões (consulta) ---------- */
+const rotCartao=id=>{const c=(F.cartoes||[]).find(x=>x.id===id);return c?`${c.nome||''}${c.final&&!String(c.nome||'').includes(c.final)?' · final '+c.final:''}${c.final?' ('+c.final+')':''}`.replace(/ · final \S+/,''):'';};
+function comprasCartao(){const x=F.ct2,b=semAc(x.busca);return F.sdCartao.filter(s=>(!x.ano||String(s.fatura||s.data).startsWith(x.ano))&&(!x.mes||String(s.fatura||'').slice(5,7)===x.mes)&&(!x.cartao||s.cartao_id===x.cartao)&&(!x.cat||(s.categoria||'')===(x.cat==='__sem'?'':x.cat))
+  &&(!b||semAc([s.descricao_extrato,s.descricao,s.fornecedor,s.categoria,s.comprador].join(' ')).includes(b)));}
+F.ct2={ano:String(new Date().getFullYear()),mes:'',cartao:'',cat:'',busca:''};
+const notasDaCompra=s=>{const l=(Array.isArray(s.notas)?s.notas:[]).map(n=>n&&n.path).filter(Boolean);return l.length?l:(s.nota_path?[s.nota_path]:[]);};
+function telaCartoes(){
+  const x=F.ct2,l=comprasCartao(),anos=[...new Set(F.sdCartao.map(s=>String(s.fatura||s.data).slice(0,4)))].sort().reverse(),cats=[...new Set(F.sdCartao.map(s=>s.categoria).filter(Boolean))].sort();
+  const porCat={};l.forEach(s=>{const k=s.categoria||'Sem categoria';porCat[k]=r2((porCat[k]||0)+Number(s.valor||0));});const tot=r2(l.reduce((t,s)=>t+Number(s.valor||0),0));
+  const set=k=>`onchange="F.ct2.${k}=this.value;telaCartoes()"`;
+  $('conteudo').innerHTML=`<div class="cab"><div><h2>Faturas dos cartões</h2><div class="sub">Compra por compra de cada fatura, com a categoria. No livro caixa a fatura aparece só como o pagamento ao banco; o detalhe é este.</div></div><div class="acoes"><button class="btn" onclick="excelCartoes()">Excel</button></div></div>
+    <div class="filtros"><select ${set('ano')}>${opts(anos.map(a=>[a,'Faturas de '+a]),x.ano,'Todos os anos')}</select><select ${set('mes')}>${opts([...Array(12)].map((_,i)=>{const m=String(i+1).padStart(2,'0');return[m,nomeMes('2025-'+m+'-01').split(' ')[0]];}),x.mes,'Todos os meses')}</select>
+      <select ${set('cartao')}>${opts((F.cartoes||[]).map(c=>[c.id,rotCartao(c.id)]),x.cartao,'Todos os cartões')}</select><select ${set('cat')}>${opts([['__sem','Sem categoria'],...cats.map(c=>[c,c])],x.cat,'Todas as categorias')}</select>
+      <input type="search" placeholder="Buscar loja, descrição…" value="${esc(x.busca)}" onchange="F.ct2.busca=this.value;telaCartoes()"></div>
+    <div class="caixa tabela-wrap" style="margin-bottom:14px"><table class="t"><thead><tr><th>Categoria</th><th class="num">Total</th></tr></thead><tbody>${Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<tr><td>${esc(c)}</td><td class="num">${R(v)}</td></tr>`).join('')||'<tr><td colspan="2" class="vazio">Nenhuma compra.</td></tr>'}<tr class="total"><td>Total (${l.length} compra(s))</td><td class="num">${R(tot)}</td></tr></tbody></table></div>
+    <div class="caixa tabela-wrap rolagem"><table class="t"><thead><tr><th>Data</th><th>Fatura</th><th>Cartão</th><th>Compra</th><th>Categoria</th><th class="num">Valor</th><th>Nota</th></tr></thead><tbody>${l.map(s=>`<tr class="clic" onclick="verCompra('${s.id}')"><td>${fmtD(s.data)}</td><td>${s.fatura?esc(nomeMesCurto(s.fatura)):''}</td><td class="mini">${esc(rotCartao(s.cartao_id))}</td><td>${esc(s.descricao_extrato||s.descricao||'')}${s.parcela?` <span class="mini">${esc(s.parcela)}</span>`:''}${s.fornecedor?`<div class="mini">${esc(s.fornecedor)}</div>`:''}</td><td>${esc(s.categoria||'sem categoria')}</td><td class="num">${R(s.valor)}</td><td>${notasDaCompra(s).length?'<span class="badge b-ok">nota</span>':''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function verCompra(id){const s=F.sdCartao.find(x=>x.id===id);if(!s)return;abrirDrawer('Compra no cartão',`<div class="caixa tabela-wrap"><table class="t"><tbody>${linhaVer('Data da compra',fmtD(s.data))}${linhaVer('Fatura',s.fatura?esc(nomeMes(s.fatura)):'')}${linhaVer('Cartão',esc(rotCartao(s.cartao_id)))}${linhaVer('Valor',R(s.valor))}${linhaVer('Descrição na fatura',esc(s.descricao_extrato||''))}${linhaVer('Parcela',esc(s.parcela||''))}${linhaVer('Fornecedor',esc(s.fornecedor||''))}${linhaVer('Categoria',esc(s.categoria||'sem categoria'))}${linhaVer('Justificativa',esc(s.descricao||''))}${linhaVer('Comprador',esc(s.comprador||''))}${linhaVer('Observações',esc(s.observacoes||''))}</tbody></table></div>${htmlVerAnexos(notasDaCompra(s))}<div class="botoes"><button class="btn" onclick="fecharDrawer()">Fechar</button></div>`);}
+function excelCartoes(){const l=comprasCartao().map(s=>({Data:fmtD(s.data),Fatura:s.fatura?String(s.fatura).slice(0,7):'',Cartão:rotCartao(s.cartao_id),'Descrição na fatura':s.descricao_extrato||'',Parcela:s.parcela||'',Fornecedor:s.fornecedor||'',Categoria:s.categoria||'',Justificativa:s.descricao||'',Comprador:s.comprador||'',Valor:Number(s.valor||0),'Tem nota':notasDaCompra(s).length?'sim':'não'}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(l),'Cartões');XLSX.writeFile(wb,`FATURAS DOS CARTOES ${F.ct2.ano||'TODAS'}${F.ct2.mes?'-'+F.ct2.mes:''}.xlsx`);}
+
+/* ---------- Pix por pessoa ---------- */
+/*PIX-INI*/
+const soDig=t=>String(t||'').replace(/\D/g,'');
+const fmtDoc=d=>!d?'':/\*/.test(d)?d:d.length===11?d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'):d.length===14?d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,'$1.$2.$3/$4-$5'):d;
+const nomeNorm=t=>semAc(t).replace(/[^a-z0-9]+/g,' ').trim();
+const RE_EMPRESA=/\b(ltda|eireli|epp|me|sa|s a|comercio|servicos?|industria|materia(l|is)|construc\w*|pagamentos?|instituicao|banco|distribuidora|supermercados?|advocacia|associacao|conselho|receita federal|tribunal|cef|caixa economica|restaurante|marmoraria|vidracaria|tecnologia|engenharia|arquitetura|clube|bazar|tintas|ferragens|aguas do rio|prefeito|prefeitura)\b/;
+// nome e documento de quem recebeu, do jeito que cada banco escreve (null = não é Pix enviado)
+function dadosPix(m){
+  if(!(Number(m.valor)<0))return null;
+  const d=String(m.descricao||''),x=m.dados||{},cp=x.counterpart||{},det=x.detalhes||{};
+  const ehPix=/\bpix\b/i.test(d)||/^pix$/i.test((x.origin||{}).type||'')||/pix/i.test(x.tipoTransacao||'');
+  if(!ehPix||/^\s*(tar|tarifa)\b/i.test(d))return null;
+  const ac=re=>{const k=Object.keys(det).find(k=>re.test(k)&&!/empresa|banco/i.test(k)&&det[k]);return k?String(det[k]):'';};
+  let nome=ac(/^nome.*(receb|favorec|destin)/i)||cp.name||'',doc=ac(/(cpf|cnpj|doc).*(receb|favorec|destin)/i)||cp.document||'';
+  let r=d;
+  const md=r.match(/(\d{3}\.\d{3}\.\d{3}-\d{2}|\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}|\*{3}\.\d{3}\.\d{3}-\*{2})/);
+  if(md){if(!doc)doc=md[1];r=r.replace(md[1],' ');}
+  if(!nome){
+    const mi=r.match(/^(.*?)\s+—\s+pix enviado/i),mc=r.match(/cp\s*:\s*\d{8}-([^"]+)/i),mb=r.match(/"?0{3}19\s+\d+\s+([^"]+)/),ma=r.match(/via pix.*?\bpara\s+(.+)$/i);
+    if(mi&&mi[1].trim())nome=mi[1];else if(mc)nome=mc[1];else if(mb)nome=mb[1];else if(ma)nome=ma[1];
+    else nome=r.split(' — ')[0].replace(/^(\s*(pagamentos?|sispag|pix|enviado|qr-?code|deb|chave|transf\w*))+\b/i,'');
+  }
+  nome=String(nome).replace(/["]/g,'').replace(/\s+/g,' ').trim()||String(m.favorecido||'').trim();
+  doc=/\*/.test(doc)?doc:soDig(doc);
+  // MEI: o nome vem com a raiz do CNPJ na frente
+  const mei=nome.match(/^(\d{8}|\d{2} \d{3} \d{3}) (\S.*)$/);if(mei)nome=mei[2];
+  return{nome,doc,mei:!!mei};
+}
+// nome igual, ou abreviado do mesmo jeito (WELLINGTON FELLIPE G L MARTINS), ou só com sobrenomes a menos
+function comparaNomes(a,b){
+  const A=nomeNorm(a).split(' ').filter(w=>!/^(de|da|do|dos|das|e)$/.test(w)),B=nomeNorm(b).split(' ').filter(w=>!/^(de|da|do|dos|das|e)$/.test(w));
+  if(A.length<2||B.length<2)return 0;if(A.join(' ')===B.join(' '))return 2;
+  if(A[0]!==B[0]||A[A.length-1]!==B[B.length-1])return 0;
+  if(A.length===B.length)return A.every((w,i)=>w===B[i]||(w.length===1&&B[i][0]===w)||(B[i].length===1&&w[0]===B[i]))?1:0;
+  const[c,l]=A.length<B.length?[A,B]:[B,A];let i=0;l.forEach(w=>{if(i<c.length&&(w===c[i]||(c[i].length===1&&w[0]===c[i])))i++;});return i===c.length?1:0;
+}
+function identificarPix(movs,pessoas){
+  const L=movs.map(m=>{const p=dadosPix(m);return p?Object.assign({m},p,{nn:nomeNorm(p.nome)}):null;}).filter(Boolean);
+  // o Inter (OFX) não traz o documento: usa o de outro Pix com exatamente o mesmo nome, se for um só
+  const docs={};L.forEach(x=>{if(x.doc&&!/\*/.test(x.doc)&&x.nn)(docs[x.nn]=docs[x.nn]||new Set()).add(x.doc);});
+  L.forEach(x=>{if(!x.doc&&!x.mei&&docs[x.nn]&&docs[x.nn].size===1){x.doc=[...docs[x.nn]][0];x.docOutro=true;}});
+  const P=(pessoas||[]).map(p=>Object.assign({},p,{cpf:soDig(p.cpf)}));
+  L.forEach(x=>{
+    let f=null,como='';
+    if(x.doc.length===11&&!/\*/.test(x.doc)){f=P.find(p=>p.cpf===x.doc);if(f)como=x.docOutro?'CPF (de outro Pix da mesma pessoa)':'CPF';}
+    if(!f&&x.doc.length!==14&&!x.mei){
+      const cs=P.map(p=>({p,n:comparaNomes(x.nome,p.nome)})).filter(c=>c.n&&!(x.doc&&!/\*/.test(x.doc)&&c.p.cpf)   // CPF diferente = outra pessoa com nome parecido
+        &&!(/\*/.test(x.doc)&&c.p.cpf&&soDig(x.doc)!==c.p.cpf.slice(3,9)));
+      const m2=cs.filter(c=>c.n===2),esc1=m2.length?m2:cs;
+      if(esc1.length===1){f=esc1[0].p;como=/\*/.test(x.doc)&&f.cpf?'CPF parcial + nome':m2.length?'nome igual':'nome parecido (conferir)';}
+      else if(esc1.length>1)como='mais de um nome possível';
+      // o Itaú às vezes corta o nome ("BIANCA POSSI"): vale se só uma pessoa do cadastro começa assim
+      else if(!x.doc&&x.nn.length>=9&&x.nn.length<=13&&x.nn.includes(' ')){const ps=P.filter(p=>nomeNorm(p.nome).startsWith(x.nn));if(ps.length===1){f=ps[0];como='nome cortado no extrato (conferir)';}}
+    }
+    x.pessoa=f;x.como=como;
+    x.grupo=f?(f.tipo_contrato==='socio'?'socio':'funcionario'):(x.doc.length===14||x.mei||RE_EMPRESA.test(x.nn))?'empresa':(x.doc.length===11||/\*/.test(x.doc))?'pessoa':'sem_doc';
+    if(!f||f.tipo_contrato==='socio')x.epoca='';
+    else if(!f.data_admissao)x.epoca='ficha sem data de admissão';
+    else if(x.m.data<f.data_admissao)x.epoca='antes da admissão';
+    else if(f.data_desligamento&&x.m.data>f.data_desligamento)x.epoca='depois do desligamento';
+    else x.epoca='durante o contrato';
+  });
+  return L;
+}
+/*PIX-FIM*/
+const PIX_GRUPOS=[['funcionario','Equipe do cadastro'],['socio','Sócios'],['pessoa','Outras pessoas físicas'],['sem_doc','Sem CPF/CNPJ no extrato'],['empresa','Empresas']];
+const TIPO_CONTRATO={clt:'CLT',intermitente:'Intermitente',socio:'Sócio',pj:'PJ',freela:'Freela',estagio:'Estágio'};
+F.px={ano:'',conta:'',grupo:'funcionario',busca:'',aberto:{}};
+function pixFiltrados(){const x=F.px,b=semAc(x.busca);
+  return identificarPix(F.movs.filter(m=>!m.substituido_por),F.pessoas).filter(l=>!ehTransf(l.m)&&(!x.ano||l.m.data.startsWith(x.ano))&&(!x.conta||l.m.conta_id===x.conta)&&(!b||semAc([l.nome,l.pessoa&&l.pessoa.nome,l.m.categoria].join(' ')).includes(b)||(soDig(x.busca).length>3&&l.doc.includes(soDig(x.busca)))));}
+async function telaPix(){
+  if(F.pessoas===undefined){$('conteudo').innerHTML='<div class="carregando">Carregando…</div>';const r=await sb.rpc('bvek_fin_pessoas');F.pessoas=r.error?null:(r.data||[]);if(F.sec!=='pix')return;}
+  const x=F.px,todos=pixFiltrados(),l=todos.filter(p=>!x.grupo||p.grupo===x.grupo),anos=[...new Set(F.movs.map(m=>m.data.slice(0,4)))].sort().reverse();
+  const g=new Map();l.forEach(p=>{const k=p.pessoa?'f|'+p.pessoa.nome:p.doc?'d|'+p.doc:'n|'+p.nn;if(!g.has(k))g.set(k,{k,nome:p.pessoa?p.pessoa.nome:(p.nome||'(sem nome no extrato)'),doc:(p.pessoa&&p.pessoa.cpf)||p.doc,pessoa:p.pessoa,itens:[],total:0});const o=g.get(k);o.itens.push(p);o.total=r2(o.total-Number(p.m.valor));});
+  const G=[...g.values()].sort((a,b)=>b.total-a.total),lotes=F.movs.filter(m=>m.valor<0&&!m.substituido_por&&/sispag (salarios|transf)/i.test(m.descricao||'')&&(!x.ano||m.data.startsWith(x.ano))&&(!x.conta||m.conta_id===x.conta));
+  F.px.ordem=G.map(o=>o.k);
+  $('conteudo').innerHTML=`<div class="cab"><div><h2>Pix por pessoa</h2><div class="sub">Quem recebeu cada Pix enviado, com CPF/CNPJ quando o banco informa, ligado aos funcionários do cadastro pelo CPF e, sem ele, pelo nome.</div></div><div class="acoes"><button class="btn" onclick="excelPix()">Excel</button></div></div>
+    ${F.pessoas===null?'<div class="aviso alerta">Falta rodar a migração v141 no Supabase: sem ela os Pix aparecem, mas não são ligados aos funcionários.</div>':''}
+    <div class="filtros"><select onchange="F.px.ano=this.value;telaPix()">${opts(anos.map(a=>[a,a]),x.ano,'Todos os anos')}</select><select onchange="F.px.conta=this.value;telaPix()">${opts(contasAtivas().map(c=>[c.id,c.nome]),x.conta,'Todas as contas')}</select>
+      <input type="search" placeholder="Buscar nome ou CPF…" value="${esc(x.busca)}" onchange="F.px.busca=this.value;telaPix()"></div>
+    <div class="filtros"><div class="seg">${[...PIX_GRUPOS,['','Todos']].map(([k,n])=>{const s=todos.filter(p=>!k||p.grupo===k);return`<button class="${x.grupo===k?'ativo':''}" onclick="F.px.grupo='${k}';telaPix()">${n} (${s.length})</button>`;}).join('')}</div></div>
+    ${lotes.length?`<div class="aviso info">Além dos Pix, há ${lotes.length} pagamento(s) SISPAG de salários/transferências no Itaú, no total de ${R(-lotes.reduce((s,m)=>s+Number(m.valor),0))}: o extrato não informa quem recebeu.</div>`:''}
+    <div class="caixa tabela-wrap"><table class="t"><thead><tr><th>Recebedor</th><th>CPF / CNPJ</th><th>Cadastro</th><th class="num">Pix</th><th class="num">Total</th></tr></thead><tbody>${G.map((o,i)=>`<tr class="clic" onclick="F.px.aberto[F.px.ordem[${i}]]=!F.px.aberto[F.px.ordem[${i}]];telaPix()"><td>${x.aberto[o.k]?'▾':'▸'} ${esc(o.nome)}</td><td>${esc(fmtDoc(o.doc))}</td><td class="mini">${o.pessoa?esc([o.pessoa.cargo,TIPO_CONTRATO[o.pessoa.tipo_contrato]||'',o.pessoa.data_admissao?'desde '+fmtD(o.pessoa.data_admissao):'',o.pessoa.data_desligamento?'saiu em '+fmtD(o.pessoa.data_desligamento):''].filter(Boolean).join(' · ')):''}</td><td class="num">${o.itens.length}</td><td class="num">${R(o.total)}</td></tr>`+
+      (x.aberto[o.k]?o.itens.map(p=>`<tr class="clic" onclick="abrirLancamento('${p.m.id}')"><td style="padding-left:28px" class="mini">${fmtD(p.m.data)} · ${esc(nomeConta(p.m.conta_id))}</td><td class="mini">${esc(p.como?'por '+p.como:'')}</td><td class="mini">${esc([p.m.categoria||'a classificar',p.epoca].filter(Boolean).join(' · '))}</td><td></td><td class="num mini">${R(-p.m.valor)}</td></tr>`).join(''):'')).join('')||'<tr><td colspan="5" class="vazio">Nenhum Pix com esses filtros.</td></tr>'}
+      <tr class="total"><td colspan="3">Total (${G.length} recebedor(es))</td><td class="num">${l.length}</td><td class="num">${R(G.reduce((s,o)=>s+o.total,0))}</td></tr></tbody></table></div>`;
+}
+function excelPix(){const nomes=Object.fromEntries(PIX_GRUPOS),l=pixFiltrados().filter(p=>!F.px.grupo||p.grupo===F.px.grupo).map(p=>({Data:fmtD(p.m.data),Banco:nomeConta(p.m.conta_id),'Nome no extrato':p.nome,'CPF/CNPJ':fmtDoc(p.doc),Valor:-Number(p.m.valor),Grupo:nomes[p.grupo],'Funcionário / sócio':p.pessoa?p.pessoa.nome:'','Identificado por':p.como,Cargo:p.pessoa?p.pessoa.cargo||'':'',Contrato:p.pessoa?TIPO_CONTRATO[p.pessoa.tipo_contrato]||'':'','Na data do Pix':p.epoca,'Categoria no sistema':p.m.categoria||'','Descrição no banco':p.m.descricao}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(l),'Pix');XLSX.writeFile(wb,`PIX POR PESSOA ${F.px.ano||'TODOS'}.xlsx`);}
+
 /* ---------- Plano de contas — v111 ---------- */
 function telaPlano(){
   if(!F.v111){$('conteudo').innerHTML=avisoV111();return;}
@@ -1469,9 +1619,9 @@ function telaPlano(){
   const fora=[...usadas.keys()].filter(c=>!grupoDe(c)).sort();
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>Plano de contas</h2><div class="sub">Cada categoria pertence a um grupo do DRE. As categorias das Saídas e cartões do CRM entram com o mesmo nome. Mudar o grupo muda o DRE inteiro (inclusive os meses passados).</div></div>
-      <div class="acoes"><button class="btn btn-p" onclick="abrirCategoria(null)">+ Categoria</button></div></div>
-    ${fora.length?`<div class="aviso alerta"><strong>Usadas e fora do plano:</strong> ${fora.map(c=>`<button class="btn-link" onclick="abrirCategoria(null,'${esc(c).replace(/'/g,"\\'")}')">${esc(c)}</button> (${usadas.get(c)})`).join(' · ')}<br>Clique para incluir no plano escolhendo o grupo.</div>`:''}
-    ${GRUPOS_DRE.map(([g,n])=>{const l=F.cats.filter(c=>c.grupo===g).sort((a,b)=>(a.ordem||0)-(b.ordem||0)||a.nome.localeCompare(b.nome));return`<div class="sec">${esc(n)}</div><div class="caixa tabela-wrap"><table class="t"><tbody>${l.map(c=>`<tr class="clic ${c.ativo===false?'fora':''}" onclick="abrirCategoria('${c.id}')"><td>${esc(c.nome)}${c.ativo===false?' <span class="badge b-cinza">inativa</span>':''}</td><td class="num mini">${usadas.get(c.nome)||0} uso(s)</td></tr>`).join('')||'<tr><td class="vazio">Nenhuma categoria.</td></tr>'}</tbody></table></div>`;}).join('')}`;
+      <div class="acoes">${F.soVer?'':'<button class="btn btn-p" onclick="abrirCategoria(null)">+ Categoria</button>'}</div></div>
+    ${fora.length&&!F.soVer?`<div class="aviso alerta"><strong>Usadas e fora do plano:</strong> ${fora.map(c=>`<button class="btn-link" onclick="abrirCategoria(null,'${esc(c).replace(/'/g,"\\'")}')">${esc(c)}</button> (${usadas.get(c)})`).join(' · ')}<br>Clique para incluir no plano escolhendo o grupo.</div>`:''}
+    ${GRUPOS_DRE.map(([g,n])=>{const l=F.cats.filter(c=>c.grupo===g).sort((a,b)=>(a.ordem||0)-(b.ordem||0)||a.nome.localeCompare(b.nome));return`<div class="sec">${esc(n)}</div><div class="caixa tabela-wrap"><table class="t"><tbody>${l.map(c=>`<tr class="${F.soVer?'':'clic'} ${c.ativo===false?'fora':''}"${F.soVer?'':` onclick="abrirCategoria('${c.id}')"`}><td>${esc(c.nome)}${c.ativo===false?' <span class="badge b-cinza">inativa</span>':''}</td><td class="num mini">${usadas.get(c.nome)||0} uso(s)</td></tr>`).join('')||'<tr><td class="vazio">Nenhuma categoria.</td></tr>'}</tbody></table></div>`;}).join('')}`;
 }
 function abrirCategoria(id,nomeNovo){
   const c=id?F.cats.find(x=>x.id===id):null;

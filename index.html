@@ -1968,6 +1968,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
         <div><strong>Comercial</strong>Clientes, contatos, contratos, tarefas, cronograma e agenda do escritório. Documentos das empresas só consulta. Não vê funil, propostas, valores, contratos recorrentes nem RH.</div>
         <div><strong>RH</strong> <span style="font-weight:400;color:#888">(antigo Administrativo)</span> Documentos e certidões, funcionários, RH (ficha, uniformes, contracheques, vales, adiantamentos, envio à contabilidade), currículos, contratos, tarefas, cronograma e agenda do escritório, fornecedores e materiais (cadastra e altera). Clientes só consulta. Não vê funil, propostas, valores nem contratos recorrentes. Não entra no Sistema Financeiro (/financeiro); no CRM continua com Pagamentos a autorizar, Saídas e cartões, Mensalidades e as saídas de dinheiro no calendário do RH.</div>
         <div><strong>Contabilidade</strong>Funcionários, benefícios, RH (salários, contracheques, vales e adiantamentos), documentos/certidões, cronograma e agenda do escritório. Não vê funil, propostas, clientes nem currículos.</div>
+        <div><strong>Contabilidade — só consulta do Financeiro</strong>Entra direto no Sistema Financeiro e só olha: livro caixa, faturas dos cartões, Pix por pessoa, resultados e plano de contas, com filtros e Excel. Não altera nada e não vê RH, clientes, contratos, propostas nem o resto do CRM.</div>
         <div><strong>Estagiário</strong>Painel próprio (tarefas atrasadas e pendentes, agenda, inventário e fornecedores; ela arruma as caixas), tarefas da equipe, cronograma e agenda do escritório (cria e altera, não apaga), inventário e fornecedores. Não vê o painel completo, funil, valores, clientes, contratos, financeiro, RH nem documentos.</div>
         <div><strong>Consultoria ISO</strong>Só a aba Gestão → Normas ISO 9001 / 14001: cadastra e altera requisitos e avalia as leis novas (não apaga, não muda as palavras da busca). Não vê Contas e acessos nem nada do resto do CRM.</div>
         <div><strong>Cliente (portal)</strong>Login de um contato do cliente, criado em Clientes → abrir o cliente → Portal do cliente. Vê os dados do próprio cadastro e só os contratos liberados, com o que foi marcado em cada um (Contratos → abrir o contrato → Portal do cliente). Não vê nada mais do CRM.</div>
@@ -4576,7 +4577,7 @@ const CADENCIA_COBRANCA={enviada:3,cobranca1:4,cobranca2:7,negociacao:7};
 const ETAPAS_COBRANCA=Object.keys(CADENCIA_COBRANCA);
 const PROXIMA_ETAPA_COBRANCA={enviada:'cobranca1',cobranca1:'cobranca2'};
 // Perfis de acesso (as regras valem no banco; aqui só ajustam a tela)
-const PERFIS=[['administrador','Administrador'],['comercial','Comercial'],['administrativo','RH'],['contabilidade','Contabilidade'],['estagiario','Estagiário (tarefas, cronograma, inventário e fornecedores)'],['consultoria_iso','Consultoria ISO (só as normas ISO 9001 / 14001)'],['cliente','Cliente (portal — crie pelo cadastro do cliente)'],['funcionario','Funcionário (contracheque e ponto)'],['funcionario_escritorio','Funcionário do escritório (contracheque, ponto e tarefas)'],['pendente','Aguardando liberação']];
+const PERFIS=[['administrador','Administrador'],['comercial','Comercial'],['administrativo','RH'],['contabilidade','Contabilidade'],['contabilidade_fin','Contabilidade — só consulta do Financeiro'],['estagiario','Estagiário (tarefas, cronograma, inventário e fornecedores)'],['consultoria_iso','Consultoria ISO (só as normas ISO 9001 / 14001)'],['cliente','Cliente (portal — crie pelo cadastro do cliente)'],['funcionario','Funcionário (contracheque e ponto)'],['funcionario_escritorio','Funcionário do escritório (contracheque, ponto e tarefas)'],['pendente','Aguardando liberação']];
 // v17: login por CPF do perfil Funcionário → e-mail interno CPF@funcionario.bvek.com.br
 const DOMINIO_FUNC='funcionario.bvek.com.br';
 // v46: o perfil Consulta foi removido (quem era Consulta passou para Aguardando liberação)
@@ -4772,6 +4773,7 @@ async function iniciarApp(){
   }
   if(meuPerfil.perfil==='funcionario'){iniciarContracheques();setTimeout(()=>verificarMeuAniversario(),1500);return;} // v121: parabéns
   if(meuPerfil.perfil==='cliente'){iniciarPortal();return;}
+  if(meuPerfil.perfil==='contabilidade_fin'){location.replace('/financeiro');return;} // v141: só consulta o Sistema Financeiro
   PERM=calcularPermissoes(meuPerfil.perfil);
   $('tela-login').style.display='none';$('app').style.display='block';
   $('user-nome').innerHTML=`${esc(meuPerfil.nome||user.email)}<span class="perfil-tag">${esc(PERFIL_LABEL[meuPerfil.perfil]||meuPerfil.perfil)}</span>`;
