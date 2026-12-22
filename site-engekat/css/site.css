@@ -166,3 +166,21 @@ form.orc small{grid-column:1/-1;color:#8FA2B8;font-size:13px}
 .nomes-clientes{margin:14px 0 0;font-weight:700;font-size:19px;line-height:1.9;color:#33424F}
 .nomes-clientes span{color:#9AA7B4;font-weight:400;margin:0 6px}
 .clientes .nomes-clientes{margin:0}
+/* fotos de campo (22/12/2026) */
+.hero .ph{flex:0 1 480px}.hero .ph img{height:auto;object-position:60% 40%}
+.grade a{display:flex;flex-direction:column}
+.grade a img{order:-1;width:calc(100% + 48px);max-width:none;height:auto;aspect-ratio:16/10;object-fit:cover;margin:-24px -24px 20px}
+figure{margin:0}
+.fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 18px;margin-top:28px}
+.fotos.n1{grid-template-columns:minmax(0,560px)}.fotos.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fotos img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:50% 40%}
+.fotos figcaption,.capa figcaption{margin-top:10px;font-size:15px;color:var(--sub)}
+.capa{margin-bottom:48px}.capa img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:50% 40%}
+.sumario ol{list-style:none;margin:0;padding:0}.sumario li a{display:block;padding:8px 12px;font-size:15px;line-height:1.35}.sumario li a:hover{background:var(--cinza)}
+.etica h2 .n{color:var(--azul2);margin-right:12px}.etica h3,.etica h4{font-size:18px;margin:26px 0 0;color:var(--escuro)}
+.etica li{font-size:17px;line-height:1.6;margin:8px 0}.etica .alfa{list-style:lower-alpha}
+.etica section{scroll-margin-top:120px}.etica .valores{display:grid;grid-template-columns:1fr 1fr;gap:0 36px}
+.etica .assina{font-weight:700}.etica .destaque{background:var(--cinza);border-left:4px solid var(--azul2);padding:6px 24px 20px;margin-top:20px}.etica .btn{margin-top:14px;color:#fff}
+@media (max-width:700px){.fotos,.fotos.n2,.etica .valores{grid-template-columns:1fr}}
+.grade:has(img) a:not(:has(img)){background:var(--azul);justify-content:flex-end}
+.grade:has(img) a:not(:has(img)) b{color:#fff}.grade:has(img) a:not(:has(img)) .m,.grade:has(img) a:not(:has(img)) span{color:#C8D3E0}
