@@ -10,7 +10,7 @@ WA = 'https://wa.me/552130403700?text=Ol%C3%A1%2C%20vim%20pelo%20site%20da%20Ver
 CNPJ = '27.400.958/0001-26'
 NRS = 'NR-01, NR-06, NR-10, NR-12, NR-18, NR-33 e NR-35'
 P = lambda t: f'<mark class="pend">[{t}]</mark>'
-CLIENTES = ['Sesc', 'Vibra']
+CLIENTES = ['Vibra', 'Sesc', 'Infraero', 'Hospital Copa D’Or', 'Casa França-Brasil']
 import glob as _g
 def F(pre, nome, alt, prop):
     """Foto real (WebP 640/1200) no lugar da caixa cinza."""
@@ -24,17 +24,17 @@ def F(pre, nome, alt, prop):
             f'sizes="(max-width:900px) 100vw, 600px" alt="{html.escape(alt)}" loading="lazy" decoding="async"></div>')  # só nomes, sem logos; os demais aguardam confirmação
 
 SERVICOS = [
- dict(slug='controle-de-vegetacao-com-manta', n='01', t='Controle de vegetação com manta', curto='Controle com manta', ancora=True,
-  resumo='Manta antiervas sob dutovias, cercas, pátios e subestações.',
-  lead='Instalamos manta antiervas (ground cover) onde o mato não pode crescer: sob dutovias, em cercas, subestações e pátios. Uma instalação substitui anos de roçada.',
-  foto=('manta-detalhe','Manta ground cover instalada sob os racks de tubulação de uma fábrica de lubrificantes'),
+ dict(slug='controle-de-vegetacao-com-manta', n='01', t='Controle de vegetação com ground cover', curto='Controle com ground cover', ancora=True,
+  resumo='Ground cover sob dutovias, cercas, pátios e subestações.',
+  lead='Instalamos ground cover onde o mato não pode crescer: sob dutovias, em cercas, subestações e pátios. Uma instalação substitui anos de roçada.',
+  foto=('manta-detalhe','Ground cover instalado sob os racks de tubulação de uma fábrica de lubrificantes'),
   prob_t='Roçar a mesma área todo mês não resolve.',
   prob=[('Inspeção prejudicada','A vegetação cobre suportes, juntas e pontos de vazamento.'),('Animais peçonhentos','Mato alto sob tubulação é abrigo para cobras e escorpiões.'),('Risco de incêndio','Massa seca acumulada junto a áreas com produto inflamável.'),('Custo que não para','Equipe, equipamento e permissão de trabalho a cada nova roçada.')],
   onde=['Dutovias e racks de tubulação','Cercas e alambrados','Subestações','Pátios e aceiros','Bases de tanques'],
-  passos=[('Visita técnica','Agrônomo mede a área e define a solução.'),('Preparo do solo','Roçada, retirada de raízes e nivelamento.'),('Instalação','Manta com sobreposição e fixação ao solo.'),('Acabamento','Bordas, recortes em suportes e brita onde houver.'),('Entrega','Relatório com fotos, metragem e ART.')],
-  ficha=[('Material',P('tipo de manta — confirmar')),('Gramatura',P('000')+' g/m²'),('Proteção UV',P('sim / tratamento')),('Vida útil (fabricante)',P('00')+' anos'),('Drenagem','Permeável à água'),('Responsável técnico','Eng. agrônomo · ART')],
+  passos=[('Visita técnica','Agrônomo mede a área e define a solução.'),('Preparo do solo','Roçada, retirada de raízes e nivelamento.'),('Lançamento','Ground cover passado sob a tubulação, com sobreposição nas emendas.'),('Fixação','Grampeamento das emendas, ancoragem das bordas e recortes nos suportes.'),('Inspeção','Vistorias periódicas, relatório com fotos e reposição programada.')],
+  ficha=[('Material','Tecido de polipropileno (ráfia de solo)'),('Gramatura','90 g/m²'),('Proteção UV','Sim'),('Drenagem','Permeável: a chuva infiltra pela trama'),('Fixação','Grampeamento das emendas e ancoragem das bordas'),('Garantia','24 meses, com reposição programada'),('Responsável técnico','Eng. agrônomo · ART')],
   comp=True,
-  faq=[('A manta deixa a água passar?','Sim. A manta é permeável: a chuva infiltra no solo e não empoça sobre a área.'),('Precisa de herbicida depois?','Não. A manta bloqueia a luz e impede a germinação; a manutenção se resume a inspeções e à limpeza das bordas.'),('Dá para instalar com a planta em operação?','Sim. A instalação é programada por trecho, com permissão de trabalho e sem interferir na tubulação.')]),
+  faq=[('O ground cover deixa a água passar?','Sim. O ground cover é permeável: a chuva infiltra no solo e não empoça sobre a área.'),('Precisa de herbicida depois?','Não. O ground cover bloqueia a luz e impede a germinação; a manutenção se resume a inspeções e à limpeza das bordas.'),('Dá para instalar com a planta em operação?','Sim. A instalação é programada por trecho, com permissão de trabalho e sem interferir na tubulação.')]),
  dict(slug='rocada-mecanizada', n='02', t='Roçada mecanizada', curto='Roçada mecanizada',
   resumo='Roçadeiras e robô roçador de controle remoto para taludes e grandes áreas.',
   lead='Roçada de grandes áreas, taludes, aceiros e faixas de dutos com roçadeiras e robô roçador de controle remoto, que trabalha cerca de quatro vezes mais rápido e espalha menos material.',
@@ -56,7 +56,7 @@ SERVICOS = [
  dict(slug='corte-poda-e-destoca', n='04', t='Corte, poda e destoca', curto='Corte, poda e destoca',
   resumo='Motosserras licenciadas no IBAMA, destoca mecânica e trituração de galhos.',
   lead='Corte e poda de árvores com motosserras licenciadas no IBAMA, destoca mecânica com destocador e trituração dos galhos, com segurança e responsável técnico.',
-  foto=('https://images.unsplash.com/photo-1754527914275-dd96e98a65b7','Profissional com capacete com viseira, protetor auricular, luvas, calça de proteção e colete refletivo cortando tronco com motosserra'), credito='Foto ilustrativa: Unsplash',
+  foto=('triturador-galhos','Equipe Verde Brasilis com uniforme e luvas operando o triturador de galhos'),
   prob_t='Árvore no lugar errado é risco.',
   prob=[('Queda de galhos','Galhos secos ou mal podados caem sobre pessoas, veículos e redes.'),('Raízes e tocos','Tocos atrapalham obras, roçadas e a circulação.'),('Conflito com a rede','Copas encostando em redes elétricas e estruturas.'),('Documentação','Corte sem autorização gera multa para o dono da área.')],
   onde=['Áreas industriais','Pátios e estacionamentos','Áreas de obra','Margens de vias','Unidades institucionais'],
@@ -174,34 +174,34 @@ def cards(pre):
     return f'<div class="servs">{out}</div>'
 
 SETORES = '''<div class="setores">
-<div class="setor"><h3 class="d">Indústria, terminais e óleo e gás</h3><p>Menos intervenção nas áreas operacionais, segurança e documentação em dia.</p><div class="s">Manta · Roçada · Destoca</div></div>
+<div class="setor"><h3 class="d">Indústria, terminais e óleo e gás</h3><p>Menos intervenção nas áreas operacionais, segurança e documentação em dia.</p><div class="s">Ground cover · Roçada · Destoca</div></div>
 <div class="setor"><h3 class="d">Instituições e órgãos públicos</h3><p>Documentação completa para licitação, medição mensal e cuidado ambiental.</p><div class="s">Manutenção · Hortas · Irrigação</div></div>
 <div class="setor"><h3 class="d">Grandes empresas</h3><p>Áreas verdes sempre apresentáveis, com um contrato e um responsável.</p><div class="s">Manutenção · Irrigação · Roçada</div></div>
 </div>'''
 
 def nomes():
-    return '<p class="nomes-clientes">' + ' <span aria-hidden="true">·</span> '.join(CLIENTES) + f' <span aria-hidden="true">·</span> {P("demais clientes autorizados — confirmar")}</p>'
+    return '<p class="nomes-clientes">' + ' <span aria-hidden="true">·</span> '.join(CLIENTES) + f'</p>'
 
 # ---------------- início
 pagina('index.html', 'Verde Brasilis — Controle de vegetação e áreas verdes no Rio de Janeiro',
- 'Controle de vegetação com manta, roçada mecanizada, manutenção de áreas verdes, corte e destoca para indústrias e instituições no RJ.', 'inicio', lambda pre: f'''
+ 'Controle de vegetação com ground cover, roçada mecanizada, manutenção de áreas verdes, corte e destoca para indústrias e instituições no RJ.', 'inicio', lambda pre: f'''
 <section class="hero-full"><picture><source media="(max-width:700px)" srcset="{pre}img/fotos/hero-talude-1200.webp"><img src="{pre}img/fotos/hero-talude-2000.webp" alt="Talude gramado e racks de tubulação em área industrial mantida pela Verde Brasilis" fetchpriority="high"></picture>
 <div class="w"><div class="hero-txt"><div class="e">Controle de vegetação · Áreas verdes · Rio de Janeiro</div>
 <h1>Vegetação sob controle em áreas industriais.</h1>
-<p class="lead">Manta ground cover, roçada mecanizada e manutenção de áreas verdes para indústrias e instituições, com engenheiro agrônomo responsável e equipe própria.</p>
+<p class="lead">Ground cover, roçada mecanizada e manutenção de áreas verdes para indústrias e instituições, com engenheiro agrônomo responsável e equipe própria.</p>
 <div class="acoes"><a class="btn" href="contato.html">Solicitar visita técnica</a><a class="btn-b" href="trabalhos.html">Ver trabalhos realizados</a></div></div></div></section>
 <section class="selos"><div class="w"><div><b>CREA-RJ</b>2017200613</div><div><b>IBAMA · CTF</b>6849001</div><div><b>CRA-RJ</b>90-11101</div><div><b>Equipe treinada</b>NR-01 · 06 · 10 · 12 · 18 · 33 · 35</div><div><b>Motosserras</b>licenciadas no IBAMA</div></div></section>
 <section class="sec"><div class="w"><div class="cab-sec"><div><div class="e">Serviços</div><h2 class="d">Seis frentes, uma equipe técnica.</h2></div><a href="servicos/index.html" class="mais">Todos os serviços →</a></div>
 {cards(pre)}</div></section>
 <section class="sec cz"><div class="w ad">
-<div class="ad-fotos"><figure>{F(pre,'antes-dutovia','Vegetação crescendo sob os racks de tubulação','4/5')}<figcaption>Antes · mato sob os dutos</figcaption></figure><figure>{F(pre,'depois-dutovia','Dutos com manta ground cover instalada por baixo','4/5')}<figcaption class="ok">Depois · manta instalada</figcaption></figure></div>
-<div><div class="e">Serviço-âncora</div><h2 class="d">Uma instalação no lugar de anos de roçada.</h2><p class="lead">A manta ground cover bloqueia a luz e impede o mato de nascer sob dutovias, racks, cercas e subestações. A chuva infiltra normalmente e a área fica livre para inspeção.</p>
+<div class="ad-fotos"><figure>{F(pre,'antes-dutovia','Vegetação crescendo sob os racks de tubulação','4/5')}<figcaption>Antes · mato sob os dutos</figcaption></figure><figure>{F(pre,'depois-dutovia','Dutos com ground cover instalado por baixo','4/5')}<figcaption class="ok">Depois · ground cover instalado</figcaption></figure></div>
+<div><div class="e">Serviço-âncora</div><h2 class="d">Uma instalação no lugar de anos de roçada.</h2><p class="lead">A ground cover bloqueia a luz e impede o mato de nascer sob dutovias, racks, cercas e subestações. A chuva infiltra normalmente e a área fica livre para inspeção.</p>
 <ul class="lista ck"><li>Menos permissões de trabalho em área operacional</li><li>Sem abrigo para cobras e escorpiões sob a tubulação</li><li>Sem herbicida</li></ul>
 <a class="btn" href="servicos/controle-de-vegetacao-com-manta.html" style="margin-top:20px">Conhecer o serviço</a></div>
 </div></section>
 <section class="sec"><div class="w"><div class="cab-sec"><div><div class="e">Trabalhos realizados</div><h2 class="d">Quem já trabalha com a gente.</h2></div><a href="trabalhos.html" class="mais">Ver todos →</a></div>
 <div class="trabs">
-<a class="trab" href="{pre}trabalhos.html#vibra-manta">{F(pre,'obra-vibra-manta','Racks de tubulação com manta ground cover na fábrica da Vibra','4/3')}<span class="cli">Vibra · fábrica de lubrificantes</span><span class="tt">Manta ground cover sob a dutovia</span><span>O mato deixou de crescer sob os racks de tubulação, no lugar da roçada periódica.</span></a>
+<a class="trab" href="{pre}trabalhos.html#vibra-manta">{F(pre,'obra-vibra-manta','Racks de tubulação com ground cover na fábrica da Vibra','4/3')}<span class="cli">Vibra · fábrica de lubrificantes</span><span class="tt">Ground cover sob a dutovia</span><span>O mato deixou de crescer sob os racks de tubulação, no lugar da roçada periódica.</span></a>
 <a class="trab" href="{pre}trabalhos.html#vibra-taludes">{F(pre,'obra-vibra-talude','Talude gramado ao lado dos racks de tubulação na Vibra','4/3')}<span class="cli">Vibra · fábrica de lubrificantes</span><span class="tt">Roçada de taludes e faixas</span><span>Taludes e faixas ao longo da dutovia mantidos com equipe própria.</span></a>
 <a class="trab" href="{pre}trabalhos.html#sesc-fazendinha">{F(pre,'obra-sesc-hortas','Canteiros da horta do Sesc Fazendinha','4/3')}<span class="cli">Sesc Fazendinha · Penha, RJ</span><span class="tt">Hortas e áreas verdes</span><span>Contrato contínuo com equipe no posto cuidando das hortas e das áreas verdes.</span></a>
 </div>
@@ -211,7 +211,7 @@ pagina('index.html', 'Verde Brasilis — Controle de vegetação e áreas verdes
 ''')
 
 # ---------------- serviços (índice)
-pagina('servicos/index.html', 'Serviços — Verde Brasilis', 'Controle de vegetação com manta, roçada mecanizada, manutenção de áreas verdes, corte, poda e destoca, irrigação e hortas.', 'servicos', lambda pre: f'''
+pagina('servicos/index.html', 'Serviços — Verde Brasilis', 'Controle de vegetação com ground cover, roçada mecanizada, manutenção de áreas verdes, corte, poda e destoca, irrigação e hortas.', 'servicos', lambda pre: f'''
 <section class="cab"><div class="w"><div class="trilha"><a href="{pre}index.html">Início</a> / Serviços</div>
 <h1 class="d" style="font-size:clamp(36px,4.4vw,50px);margin-top:24px">Serviços</h1><p class="lead" style="font-size:19px;max-width:640px;margin:20px 0 0">Seis frentes de controle de vegetação e áreas verdes, com engenheiro agrônomo responsável e equipe própria.</p></div></section>
 <section class="sec" style="padding-top:24px"><div class="w">{cards(pre)}
@@ -231,12 +231,12 @@ for s in SERVICOS:
             linhas = ''.join(f'<div class="k">{a}</div><div>{b}</div>' for a,b in s['ficha'])
             comp = ''
             if s.get('comp'):
-                comp = f'''<div><div class="e">Comparativo</div><h2 class="d" style="font-size:38px;margin-top:12px">Roçada × manta</h2>
-<div class="ficha tres"><div></div><div class="k">Roçada</div><div class="m">Manta</div>
-<div class="k">Intervenções por ano</div><div>{P("00")}</div><div class="m">{P("0")}</div>
+                comp = f'''<div><div class="e">Comparativo</div><h2 class="d" style="font-size:38px;margin-top:12px">Roçada × ground cover</h2>
+<div class="ficha tres"><div></div><div class="k">Roçada</div><div class="m">Ground cover</div>
 <div class="k">Permissões de trabalho</div><div>A cada roçada</div><div class="m">Só na instalação</div>
 <div class="k">Herbicida</div><div>Pode exigir</div><div class="m">Não usa</div>
-<div class="k">Custo em 5 anos</div><div>{P("R$")}</div><div class="m">{P("R$")}</div></div></div>'''
+<div class="k">Equipe na área operacional</div><div>Toda vez que o mato volta</div><div class="m">Só nas vistorias</div>
+<div class="k">Água da chuva</div><div>Infiltra</div><div class="m">Infiltra pela trama</div></div></div>'''
             ficha = f'''<section class="sec" id="ficha"><div class="w duas"><div><div class="e">Ficha técnica</div><h2 class="d" style="font-size:38px;margin-top:12px">Material e serviço</h2><div class="ficha">{linhas}</div></div>{comp}</div></section>'''
         outros = '<br>'.join(f'<a href="{x["slug"]}.html">{x["t"]}</a>' for x in SERVICOS if x is not s)
         return f'''
@@ -268,7 +268,7 @@ pagina('setores.html', 'Setores atendidos — Verde Brasilis', 'Indústrias, ter
 pagina('trabalhos.html', 'Trabalhos realizados — Verde Brasilis', 'Trabalhos da Verde Brasilis em controle de vegetação e áreas verdes para indústrias e instituições no Rio de Janeiro.', 'obras', lambda pre: f'''
 <section class="cab"><div class="w"><div class="trilha"><a href="index.html">Início</a> / Trabalhos realizados</div><h1 class="d" style="margin-top:24px">Trabalhos realizados</h1><p class="lead">Controle de vegetação e áreas verdes para indústrias e instituições no Rio de Janeiro.</p></div></section>
 <section class="sec"><div class="w"><div class="e">Clientes</div>{nomes()}
-<div class="caso" id="vibra-manta"><div>{F(pre,'obra-vibra-manta','Racks de tubulação com manta ground cover na fábrica da Vibra','3/2')}</div><div><div class="cli">Vibra · fábrica de lubrificantes</div><h2 class="d">Manta ground cover sob a dutovia</h2><p>A área sob os racks de tubulação recebeu manta ground cover. O mato deixou de crescer entre os dutos e a inspeção ficou livre, sem a roçada periódica em área operacional.</p></div></div>
+<div class="caso" id="vibra-manta"><div>{F(pre,'obra-vibra-manta','Racks de tubulação com ground cover na fábrica da Vibra','3/2')}</div><div><div class="cli">Vibra · fábrica de lubrificantes</div><h2 class="d">Ground cover sob a dutovia</h2><p>Um trecho de 800 m sob os racks de tubulação recebeu ground cover de polipropileno 90 g/m² com proteção UV. O mato deixou de crescer entre os dutos e a inspeção ficou livre, sem a roçada periódica em área operacional.</p></div></div>
 <div class="caso" id="vibra-taludes"><div>{F(pre,'obra-vibra-talude','Talude gramado ao lado dos racks de tubulação na Vibra','3/2')}</div><div><div class="cli">Vibra · fábrica de lubrificantes</div><h2 class="d">Roçada de taludes e faixas</h2><p>Roçada dos taludes e das faixas ao longo da dutovia, com equipe própria e equipamentos de proteção.</p></div></div>
 <div class="caso" id="sesc-fazendinha"><div>{F(pre,'obra-sesc-hortas','Canteiros da horta do Sesc Fazendinha','3/2')}</div><div><div class="cli">Sesc Fazendinha · Penha, Rio de Janeiro</div><h2 class="d">Hortas e áreas verdes</h2><p>Contrato contínuo com equipe no posto cuidando das hortas e das áreas verdes da unidade. A horta apareceu no Globo Rural.</p></div></div>
 </div></section>
