@@ -293,7 +293,7 @@ pagina('index.html', 'Verde Brasilis: controle de vegetação e áreas verdes in
 <div class="acoes"><a class="btn" href="contato.html">Pedir visita técnica</a><a class="btn-linha" href="servicos/index.html">Ver os serviços</a></div>
 <p class="ab-grupo">Uma empresa <a href="https://www.bvek.com.br/" target="_blank" rel="noopener">Grupo BVEK</a>. Uma empresa, todos os serviços.</p>
 </div>
-<figure class="ab-foto">{IMG(pre,'abertura-vistoria','Técnico da Verde Brasilis de capacete e uniforme avaliando árvores e talude ao lado do responsável do cliente, com tanques industriais ao fundo',None,'(max-width:900px) 100vw, 50vw',True)}<figcaption>Visita técnica na Vibra: árvores, talude e áreas verdes avaliados antes da proposta.</figcaption><span class="canto" aria-hidden="true"></span></figure>
+<figure class="ab-foto">{IMG(pre,'abertura-equipe','Equipe da Verde Brasilis uniformizada fazendo a limpeza manual de vegetação densa em uma encosta',None,'(max-width:900px) 100vw, 50vw',True)}<figcaption>Equipe própria da Verde Brasilis em limpeza de vegetação de encosta.</figcaption><span class="canto" aria-hidden="true"></span></figure>
 </div></section>
 <section class="pilares"><div class="w"><ul>{''.join(f'<li><h3>{a}</h3><p>{b}</p></li>' for a,b in PILARES)}</ul></div></section>
 <section class="sec"><div class="w">
