@@ -242,6 +242,17 @@ def catalogo(pre):
         col += f'<div class="cat-grupo"><h3>{g}</h3><ul class="ck cat">{li}</ul></div>'
     return f'<div class="catalogo">{col}</div>'
 
+CAMPO = [
+ ('campo-poda-escalada', 'Arborista ancorado na árvore com cinto, cordas, capacete e viseira, cortando com motosserra', 'Poda técnica de alto risco por escalada'),
+ ('campo-plataforma', 'Plataforma elevatória posicionada junto à copa de uma árvore durante a poda', 'Poda com plataforma elevatória'),
+ ('campo-transplantio', 'Palmeira de grande porte com torrão sendo carregada no caminhão com apoio de retroescavadeira', 'Transplantio de palmeiras de grande porte'),
+ ('campo-rocada-talude', 'Operador com capacete, viseira e roçadeira trabalhando em talude inclinado', 'Roçada em talude e área inclinada'),
+ ('campo-rocada-nr35', 'Operador de roçadeira preso por corda de segurança em talude íngreme', 'Roçadeira com NR-35 em áreas altas'),
+ ('campo-equipe', 'Equipe com cintos de segurança e capacetes preparando o trabalho em encosta', 'Equipe própria, treinada e com EPI'),
+]
+def galeria(pre):
+    return '<div class="galeria">' + ''.join(f'<figure>{IMG(pre,n,a,"4/5","(max-width:700px) 50vw, 33vw")}<figcaption>{c}</figcaption></figure>' for n,a,c in CAMPO) + '</div>'
+
 def cards_serv(pre, excluir=None):
     out = ''
     for s in SERVICOS:
@@ -293,7 +304,7 @@ pagina('index.html', 'Verde Brasilis: controle de vegetação e áreas verdes in
 <div class="acoes"><a class="btn" href="contato.html">Pedir visita técnica</a><a class="btn-linha" href="servicos/index.html">Ver os serviços</a></div>
 <p class="ab-grupo">Uma empresa <a href="https://www.bvek.com.br/" target="_blank" rel="noopener">Grupo BVEK</a>. Uma empresa, todos os serviços.</p>
 </div>
-<figure class="ab-foto">{IMG(pre,'abertura-equipe','Equipe da Verde Brasilis uniformizada fazendo a limpeza manual de vegetação densa em uma encosta',None,'(max-width:900px) 100vw, 50vw',True)}<figcaption>Equipe própria da Verde Brasilis em limpeza de vegetação de encosta.</figcaption><span class="canto" aria-hidden="true"></span></figure>
+<figure class="ab-foto">{IMG(pre,'abertura-arborismo','Profissional da Verde Brasilis com cinto de segurança, talabarte, capacete com abafador e uniforme refletivo, diante de uma árvore de grande porte e do caminhão com guindaste',None,'(max-width:900px) 100vw, 50vw',True)}<figcaption>Arborismo com cinto, talabarte, capacete e abafador, e caminhão com guindaste.</figcaption><span class="canto" aria-hidden="true"></span></figure>
 </div></section>
 <section class="pilares"><div class="w"><ul>{''.join(f'<li><h3>{a}</h3><p>{b}</p></li>' for a,b in PILARES)}</ul></div></section>
 <section class="sec"><div class="w">
@@ -301,23 +312,27 @@ pagina('index.html', 'Verde Brasilis: controle de vegetação e áreas verdes in
 {cards_serv(pre)}
 <div class="todos"><h3 class="todos-tit">E muito mais: tudo o que a Verde Brasilis faz</h3>{catalogo(pre)}</div>
 </div></section>
-<section class="sec claro"><div class="w duas centro">
+<section class="sec claro"><div class="w">
+<div class="sec-cab"><h2>Em campo</h2><p>Trabalho em altura, máquinas pesadas e áreas inclinadas, sempre com EPI, ancoragem e equipe treinada.</p></div>
+{galeria(pre)}
+</div></section>
+<section class="sec"><div class="w duas centro">
 <div><h2>Ground cover: uma instalação no lugar da roçada de todo mês.</h2>
 <p>O ground cover cobre o solo sob dutovias, racks, cercas e subestações. Sem luz, o mato não nasce. A chuva continua infiltrando e a área fica livre para inspeção.</p>
 {lista_ck(['Polipropileno 90 g/m², com proteção UV','Permeável: a água da chuva infiltra pela trama','Emendas grampeadas e bordas ancoradas','Garantia de 24 meses, com reposição programada'])}
 <a class="btn-linha" href="servicos/controle-de-vegetacao-com-manta.html">Conhecer o ground cover</a></div>
 {foto_canto(pre,'ground-cover-dutos','Ground cover preto cobrindo o solo entre as tubulações, sem mato','4/3')}
 </div></section>
-<section class="sec"><div class="w">
+<section class="sec claro"><div class="w">
 <div class="sec-cab"><h2>Antes e depois sob a dutovia</h2><p>Na Vibra, o mato crescia entre os suportes dos dutos. Com o ground cover, a faixa ficou limpa.</p></div>
 <div class="ad"><figure>{foto_canto(pre,'antes-dutovia','Vegetação alta crescendo sob os racks de tubulação','4/3')}<figcaption>Antes</figcaption></figure><figure>{foto_canto(pre,'depois-dutovia','Dutos com ground cover preto instalado por baixo','4/3')}<figcaption>Depois</figcaption></figure></div>
 </div></section>
-<section class="sec claro"><div class="w">
+<section class="sec"><div class="w">
 <div class="sec-cab"><h2>Trabalhos realizados</h2><p><a class="mais" href="trabalhos.html">Ver todos os trabalhos</a></p></div>
 {cards_trab(pre)}
 <div class="quem"><h3>Quem já contratou</h3>{CLIENTES_HTML}</div>
 </div></section>
-<section class="sec"><div class="w">
+<section class="sec claro"><div class="w">
 <div class="sec-cab"><h2>Onde trabalhamos</h2></div>
 <ul class="setores">{''.join(f'<li><h3>{a}</h3><p>{b}</p></li>' for a,b in SETORES_LISTA)}</ul>
 </div></section>
