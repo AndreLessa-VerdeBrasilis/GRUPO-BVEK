@@ -168,3 +168,5 @@ textarea{min-height:130px;resize:vertical}
 .grupo{border-top:1px solid rgba(255,255,255,.14);padding:24px 0;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center}
 .grupo b{color:#fff;font:600 15px Jost,sans-serif}
 .legal{border-top:1px solid rgba(255,255,255,.14);padding:18px 0 28px;font-size:13px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+
+.foto{position:relative;overflow:hidden}.foto .leg.ilus{position:absolute;right:0;bottom:0;margin:10px;font-size:11px;padding:4px 9px;background:rgba(0,0,0,.45);color:#fff}
