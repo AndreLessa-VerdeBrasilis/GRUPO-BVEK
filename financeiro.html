@@ -308,8 +308,8 @@ async function carregar(){
   // v124: baixa os débitos automáticos que venceram e liga os que já estão no extrato (o agendamento também faz, às 6h)
   try{await sb.rpc('fin_baixar_debitos_automaticos');}catch(e){}
   const[ct,mv,ti,cf]=await Promise.all([
-    lerTudo('fin_contas','*',q=>q.order('ordem')),lerTudo('fin_movimentos','*',q=>q.order('data').order('criado_em')),
-    lerTudo('fin_titulos','*',q=>q.order('vencimento')),sb.from('fin_config').select('*').eq('id',1).maybeSingle()]);
+    lerTudo('fin_contas','*',q=>q.order('ordem')),lerTudo('fin_movimentos','*',q=>q.order('data').order('criado_em').order('id')), // v142: com o id a ordem não muda entre as partes de 1000 (senão some ou repete linha)
+    lerTudo('fin_titulos','*',q=>q.order('vencimento').order('id')),sb.from('fin_config').select('*').eq('id',1).maybeSingle()]);
   F.ok=!ct.error&&!mv.error&&!ti.error;
   F.contas=ct.data;F.movs=mv.data;F.tits=ti.data;F.cfg=cf.data||{};
   // v111: plano de contas e pré-lançamentos (sem a migração v111 as telas novas avisam)
@@ -326,7 +326,7 @@ async function carregarCRM(){
     sb.from('notas_fiscais').select('id,numero,valor,valor_liquido,data_emissao,competencia,prazo_dias,vencimento,situacao,cliente_id,projeto_id,tomador_nome,descricao').neq('situacao','cancelada'),
     sb.from('pagamentos_autorizacao').select('*').in('situacao',['pendente','autorizado']),
     sb.from('mensalidades').select('*').eq('ativo',true),
-    lerTudo('saidas','id,cartao_id,valor,fatura,data,categoria,origem,conciliada',q=>q.not('cartao_id','is',null).gte('data',`${Number(hoje().slice(0,4))-2}-01-01`))]);
+    lerTudo('saidas','id,cartao_id,valor,fatura,data,categoria,origem,conciliada',q=>q.order('id').not('cartao_id','is',null).gte('data',`${Number(hoje().slice(0,4))-2}-01-01`))]);
   const ct=await sb.from('cartoes').select('id,banco');const bancoCartao={};(ct.data||[]).forEach(c=>{bancoCartao[c.id]=(c.banco||'Itaú Empresas').trim();});
   F.notasTodas=nf.data||[];F.notas=F.notasTodas.filter(n=>n.situacao==='emitida');F.sdCartao=sd.data||[];F.pags=pg.data||[];F.mens=ms.data||[];
   // v125: uma fatura por banco do cartão (cada banco debita a sua). Com um banco só no mês, a referência continua "AAAA-MM" (como antes).
@@ -469,7 +469,7 @@ function telaPainel(){
       return`<div class="caixa conta-c" style="border-left-color:${esc(c.cor||'#0C4982')}" onclick="F.cx.conta='${c.id}';ir('caixa')">
         <div class="nm"><span>${esc(c.nome)}</span>${INTEG_NOME[c.integracao]?'<span class="badge b-azul">automático</span>':''}</div>
         <div class="sd ${s<0?'sai':''}">${R(s)}</div>
-        <div class="mini">${c.saldo_banco!=null?`No banco: ${R(c.saldo_banco)}${c.saldo_banco_em?' em '+new Date(c.saldo_banco_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}${dif?` <span class="badge b-alerta">diferença ${R(dif)}</span>`:' <span class="badge b-ok">bate</span>'}<br>`:''}
+        <div class="mini">${c.saldo_banco!=null?`No banco: ${R(c.saldo_banco)}${c.saldo_banco_em?' em '+new Date(c.saldo_banco_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''}${dif&&c.integracao==='itau'&&dSb===hoje()?` <span class="badge b-cinza" title="O dia ainda não fechou no Itaú: o saldo já conta o rendimento e outros valores que só viram lançamento depois. A conferência vale a partir de amanhã.">dia em aberto: ${R(dif)} ainda não lançado</span>`:dif?` <span class="badge b-alerta">diferença ${R(dif)}</span>`:' <span class="badge b-ok">bate</span>'}<br>`:''}
         ${ult?'Último lançamento: '+fmtD(ult.data):'Nenhum lançamento ainda'}${nc?` · <span class="badge b-cinza">${nc} a conciliar</span>`:''}</div></div>`;}).join('')}</div>
     <div class="kpis">
       <div class="caixa kpi"><span>Saldo de todas as contas</span><b class="${total<0?'sai':''}">${R(total)}</b></div>
