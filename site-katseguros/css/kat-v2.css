@@ -254,3 +254,32 @@ p{margin:0 0 1em}
 .wa:hover{background:#17643e}
 .wa svg{width:20px;height:20px}
 @media (max-width:600px){.wa span{display:none}.wa{padding:14px}}
+/* ajustes de 22/12/2026: texto no céu da foto, seguradoras alinhadas, serifa só nos títulos grandes */
+h3,.fases b,.fases i,.setores b,.numeros strong,.nomes,.passos li::before{font-family:"IBM Plex Sans",system-ui,sans-serif;letter-spacing:0}
+.numeros strong{font-weight:500}
+.hero{background-color:#a9c6e6;background-size:auto 172%;background-size:max(169%,1500px) auto;background-position:82% 58%;color:var(--escuro);padding:0}
+.hero::before{display:none}
+.hero-g{display:block;min-height:min(660px,74vh);padding:clamp(48px,6vw,84px) 0}
+.hero .hero-g>div{max-width:min(540px,43vw)}
+.hero h1{color:var(--escuro);font-size:clamp(2.2rem,3.7vw,3.2rem);max-width:none}
+.hero .lead{color:#12302D}.hero .rotulo{color:var(--escuro)}
+.hero h1,.hero .lead{text-shadow:none}
+.hero .bt-linha{color:var(--escuro);border-color:var(--escuro)}.hero .bt-linha:hover{background:var(--escuro);color:#fff}
+.faixa-fases{background:var(--azul);border-top:4px solid var(--ambar)}
+.faixa-fases .fases{background:none;border:0;box-shadow:none;padding:30px 0 34px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 28px}
+.faixa-fases .rotulo{grid-column:1/-1;margin-bottom:18px}
+.faixa-fases .fases a{display:block;border-top:1px solid rgba(255,255,255,.3);padding:16px 0 0}
+.faixa-fases .fases i,.faixa-fases .fases .seta{display:none}
+.faixa-fases .fases b{font-size:1.06rem;line-height:1.3;margin-bottom:4px}.faixa-fases .fases span{display:block;font-size:.92rem;line-height:1.45}
+.nomes,.nomes.menor{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 24px;font-size:1.08rem;font-weight:500;line-height:1.35;margin-bottom:44px}
+.nomes.menor{font-size:1rem;font-weight:400;margin-bottom:28px}
+.nomes li{display:block;white-space:normal}.nomes li:not(:last-child)::after{content:none}
+.mercado h3{margin-bottom:18px}
+@media (max-width:1100px){.faixa-fases .fases{grid-template-columns:1fr 1fr}.faixa-fases .fases a{padding:16px 0 18px}}
+@media (max-width:1100px){
+ .hero{background:var(--creme)}
+ .hero::before{display:block;position:static;height:clamp(230px,44vw,360px);background:var(--foto-m) 100% 40%/cover no-repeat}
+ .hero-g{min-height:0;padding:32px 0 40px}
+ .hero .hero-g>div{max-width:none}
+}
+@media (max-width:560px){.nomes,.nomes.menor{grid-template-columns:1fr 1fr}.faixa-fases .fases{grid-template-columns:1fr}}
