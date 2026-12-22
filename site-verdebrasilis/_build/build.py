@@ -15,8 +15,8 @@ import glob as _g
 def F(pre, nome, alt, prop):
     """Foto real (WebP 640/1200) no lugar da caixa cinza."""
     if nome.startswith('http'):
-        src = ', '.join(f'{nome}?w={t}&q=72&fm=webp&fit=crop&ar={prop.replace("/",":")} {t}w' for t in (640,1200))
-        return (f'<div class="foto com-img" style="aspect-ratio:{prop}"><img src="{nome}?w=1200&q=72&fm=webp&fit=crop&ar={prop.replace("/",":")}" srcset="{src}" '
+        src = ', '.join(f'{nome}?w={t}&q=72&fm=webp&fit=crop&crop=top&ar={prop.replace("/",":")} {t}w' for t in (640,1200))
+        return (f'<div class="foto com-img" style="aspect-ratio:{prop}"><img src="{nome}?w=1200&q=72&fm=webp&fit=crop&crop=top&ar={prop.replace("/",":")}" srcset="{src}" '
                 f'sizes="(max-width:900px) 100vw, 600px" alt="{html.escape(alt)}" loading="lazy" decoding="async"></div>')
     tam = sorted(int(x.rsplit('-',1)[1][:-5]) for x in _g.glob(f'{os.path.dirname(os.path.abspath(__file__))}/../img/fotos/{nome}-*.webp'))
     src = ', '.join(f'{pre}img/fotos/{nome}-{t}.webp {t}w' for t in tam)
