@@ -104,3 +104,5 @@ form.orc small{grid-column:1/-1;color:#D5E6D2;font-size:13px}form.orc small a{co
 .rod-base .grupo{font-weight:700;color:#fff}
 .rod-base .marcas{display:flex;gap:20px;flex-wrap:wrap}
 .legal{margin-top:16px;font-size:13px;color:#A9C4A6}
+
+.foto.com-img{padding:0;border:0;overflow:hidden;background:#DDE3DA}.foto.com-img img{width:100%;height:100%;object-fit:cover;display:block}
