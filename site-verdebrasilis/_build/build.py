@@ -1,4 +1,4 @@
-# Gera o site estático da Verde Brasilis (visual aprovado em 16/12/2026).
+# Gera o site estático da Verde Brasilis (v3, redesenho de 22/12/2026).
 # Uso: python3 build.py  → escreve em ./site
 import json, os, html
 
@@ -82,78 +82,107 @@ SERVICOS = [
   faq=[('Cuidam de hortas já existentes?','Sim. Assumimos a gestão e reorganizamos o calendário de plantio.'),('Atendem projetos pedagógicos?','Sim. A horta é mantida pronta para visitas e atividades com o público.'),('Usam agrotóxico?','O manejo é definido com o cliente e com o agrônomo responsável, conforme o uso da horta.')]),
 ]
 
+# =====================================================================
+# v3 (22/12/2026): redesenho completo. Mata + papel, Bricolage Grotesque
+# nos títulos, Source Sans 3 no texto, fotos reais com legenda de campo.
+# =====================================================================
+FOTOS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'img', 'fotos')
+
+def IMG(pre, nome, alt, prop=None, sizes='(max-width:900px) 100vw, 50vw', eager=False):
+    tam = sorted(int(x.rsplit('-', 1)[1][:-5]) for x in _g.glob(f'{FOTOS_DIR}/{nome}-*.webp'))
+    src = ', '.join(f'{pre}img/fotos/{nome}-{t}.webp {t}w' for t in tam)
+    est = f' style="aspect-ratio:{prop}"' if prop else ''
+    carga = 'fetchpriority="high"' if eager else 'loading="lazy"'
+    return (f'<img class="ft"{est} src="{pre}img/fotos/{nome}-{tam[-1]}.webp" srcset="{src}" sizes="{sizes}" '
+            f'alt="{html.escape(alt)}" {carga} decoding="async">')
+
+def FIG(pre, nome, alt, legenda, prop='3/2', onde='', sizes='(max-width:900px) 100vw, 50vw'):
+    o = f'<span class="onde">{onde}</span>' if onde else ''
+    return f'<figure class="campo">{IMG(pre, nome, alt, prop, sizes)}<figcaption>{o}{legenda}</figcaption></figure>'
+
+# fotos e legendas de cada serviço
+FOTO_SERV = {
+ 'controle-de-vegetacao-com-manta': ('manta-detalhe', 'Ground cover instalado sob os racks de tubulação', 'Ground cover sob os racks de tubulação', 'Vibra, fábrica de lubrificantes'),
+ 'rocada-mecanizada': ('robo-talude', 'Robô roçador de controle remoto em talude gramado', 'Robô roçador em talude', 'Roçada mecanizada'),
+ 'manutencao-de-areas-verdes': ('area-verde-sesc', 'Canteiros e área verde mantidos pela equipe no posto', 'Canteiros mantidos pela equipe no posto', 'Sesc Fazendinha, Penha'),
+ 'corte-poda-e-destoca': ('triturador-galhos', 'Funcionário uniformizado operando o triturador de galhos', 'Trituração dos galhos no local', 'Equipe Verde Brasilis'),
+ 'irrigacao-automatizada': ('irrigacao-aspersao', 'Aspersores irrigando canteiros de horta', 'Irrigação por aspersão nos canteiros', 'Sesc Fazendinha, Penha'),
+ 'hortas-viveiros-e-mudas': ('horta-sesc', 'Canteiros da horta institucional', 'Horta institucional', 'Sesc Fazendinha, Penha'),
+}
+
 def head(titulo, desc, caminho, pre):
     can = BASE + ('/' + caminho if caminho else '/')
-    ld = {"@context":"https://schema.org","@type":"LocalBusiness","name":"Verde Brasilis","legalName":"Verde Brasilis Engenharia e Agronomia Ltda.","taxID":CNPJ,"url":BASE+"/","logo":BASE+"/img/verde-brasilis-logo.png","telephone":"+55-21-3040-3700","email":EMAIL,"areaServed":"Rio de Janeiro","address":{"@type":"PostalAddress","addressLocality":"Rio de Janeiro","addressRegion":"RJ","addressCountry":"BR"},"parentOrganization":{"@type":"Organization","name":"Grupo BVEK","url":"https://www.bvek.com.br/"}}
+    ld = {"@context":"https://schema.org","@type":"LocalBusiness","name":"Verde Brasilis","legalName":"Verde Brasilis Engenharia e Agronomia Ltda.","taxID":CNPJ,"url":BASE+"/","logo":BASE+"/img/verde-brasilis-logo.png","image":BASE+"/img/fotos/og-verde-brasilis.jpg","telephone":"+55-21-3040-3700","email":EMAIL,"areaServed":"Rio de Janeiro","address":{"@type":"PostalAddress","addressLocality":"Rio de Janeiro","addressRegion":"RJ","addressCountry":"BR"},"parentOrganization":{"@type":"Organization","name":"Grupo BVEK","url":"https://www.bvek.com.br/"}}
     return f'''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(titulo)}</title>
-<meta name="claude:search" content="Site institucional da Verde Brasilis, empresa de controle de vegetação e áreas verdes do Grupo BVEK no Rio de Janeiro. Páginas de serviços, setores, obras, documentação e pedido de visita técnica. Visual branco e verde-escuro com o logo laranja e verde.">
 <meta name="description" content="{html.escape(desc)}">
 <link rel="canonical" href="{can}">
 <meta property="og:title" content="{html.escape(titulo)}"><meta property="og:description" content="{html.escape(desc)}"><meta property="og:url" content="{can}"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="{BASE}/img/fotos/og-verde-brasilis.jpg">
+<meta name="theme-color" content="#0E3A1B">
 <link rel="icon" href="{pre}img/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Raleway:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Source+Sans+3:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="{pre}css/vb.css">
 <script>(function(w,d,s,l,i){{w[l]=w[l]||[];w[l].push({{'gtm.start':new Date().getTime(),event:'gtm.js'}});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);}})(window,document,'script','dataLayer','{GTM}');</script>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
 <body>
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={GTM}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
 '''
 
 def topo(pre, atual):
-    itens = [('servicos/index.html','Serviços','servicos'),('setores.html','Setores','setores'),('trabalhos.html','Trabalhos realizados','obras'),('sobre.html','Sobre','sobre'),('documentacao.html','Documentação','docs'),('contato.html','Contato','contato')]
+    itens = [('servicos/index.html','Serviços','servicos'),('trabalhos.html','Trabalhos realizados','obras'),('setores.html','Setores','setores'),('sobre.html','A empresa','sobre'),('documentacao.html','Documentação','docs')]
     nav = ''.join(f'<a href="{pre}{h}"{" aria-current=page" if k==atual else ""}>{t}</a>' for h,t,k in itens)
-    return f'''<div class="faixa-topo"><div class="w"><span>Uma empresa <a href="https://www.bvek.com.br/" target="_blank" rel="noopener">Grupo BVEK</a></span><span><a href="tel:+552130403700">{TEL}</a> · <a href="{WA}" target="_blank" rel="noopener">WhatsApp</a> · <a href="mailto:{EMAIL}">{EMAIL}</a></span></div></div>
-<header class="topo"><div class="w">
-<a class="marca" href="{pre}index.html" aria-label="Verde Brasilis, página inicial"><img src="{pre}img/verde-brasilis-logo.png" alt="Verde Brasilis — Engenharia, Serviços &amp; Áreas Verdes" width="98" height="60"></a>
-<button class="abre" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu">☰</button>
-<nav class="menu" id="menu" aria-label="Principal">{nav}</nav>
-<a class="btn cta" href="{pre}contato.html">Solicitar visita técnica</a>
+    return f'''<header class="topo"><div class="w">
+<a class="marca" href="{pre}index.html" aria-label="Verde Brasilis, página inicial"><img src="{pre}img/verde-brasilis-logo.png" alt="Verde Brasilis" width="98" height="60"></a>
+<nav class="menu" id="menu" aria-label="Principal">{nav}<a class="menu-tel" href="tel:+552130403700">{TEL}</a></nav>
+<a class="btn pedir" href="{pre}contato.html">Pedir visita técnica</a>
+<button class="abre" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
 </div></header>
-<main>
+<main id="conteudo">
 '''
 
 def rodape(pre):
-    serv = '<br>'.join(f'<a href="{pre}servicos/{s["slug"]}.html">{s["curto"]}</a>' for s in SERVICOS)
+    serv = ''.join(f'<li><a href="{pre}servicos/{s["slug"]}.html">{s["t"]}</a></li>' for s in SERVICOS)
     return f'''</main>
 <footer class="rodape"><div class="w">
-<div class="rod-g">
-<div><div class="rod-marca"><svg width="38" height="38" viewBox="0 0 46 46" aria-hidden="true"><circle cx="21" cy="25" r="17" fill="none" stroke="#F68734" stroke-width="5"/><path d="M11 24l9 9L41 6" fill="none" stroke="#3CC23C" stroke-width="7"/></svg>Verde Brasilis</div><p style="line-height:1.6;margin:14px 0 0">Controle de vegetação e manutenção de áreas verdes para indústrias e instituições no Rio de Janeiro.</p></div>
-<div><b>Serviços</b>{serv}</div>
-<div><b>Empresa</b><a href="{pre}sobre.html">Sobre</a><br><a href="{pre}setores.html">Setores atendidos</a><br><a href="{pre}trabalhos.html">Trabalhos realizados</a><br><a href="{pre}documentacao.html">Documentação</a><br><a href="{pre}privacidade.html">Política de privacidade</a></div>
-<div><b>Contato</b><a href="tel:+552130403700">{TEL}</a><br><a href="{WA}" target="_blank" rel="noopener">WhatsApp {TEL}</a><br><a href="mailto:{EMAIL}">{EMAIL}</a><br>Rio de Janeiro · RJ</div>
+<div class="rod-topo">
+<div class="rod-id"><img src="{pre}img/verde-brasilis-logo.png" alt="Verde Brasilis" width="98" height="60" class="rod-logo"><p>Controle de vegetação e áreas verdes para indústrias e instituições no Rio de Janeiro.</p>
+<p class="rod-ct"><a href="tel:+552130403700">{TEL}</a><br><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a><br><a href="mailto:{EMAIL}">{EMAIL}</a></p></div>
+<div><h2>Serviços</h2><ul>{serv}</ul></div>
+<div><h2>A empresa</h2><ul><li><a href="{pre}trabalhos.html">Trabalhos realizados</a></li><li><a href="{pre}setores.html">Setores atendidos</a></li><li><a href="{pre}sobre.html">Quem somos</a></li><li><a href="{pre}documentacao.html">Documentação para fornecedor</a></li><li><a href="{pre}privacidade.html">Política de privacidade</a></li></ul></div>
+<div><h2>Registros</h2><dl class="rod-reg"><dt>CREA-RJ</dt><dd>2017200613</dd><dt>IBAMA, CTF</dt><dd>6849001</dd><dt>CRA-RJ</dt><dd>90-11101</dd></dl></div>
 </div>
-<div class="rod-base"><span class="grupo">Uma empresa Grupo BVEK — Uma empresa, todos os serviços.</span>
-<span class="marcas"><a href="https://www.bvek.com.br/" target="_blank" rel="noopener">Grupo BVEK</a><a href="https://www.engekat.com.br/" target="_blank" rel="noopener">Engekat</a><a href="https://www.brasilimp.com.br/" target="_blank" rel="noopener">BrasiLimp</a><a href="https://www.katseguros.com.br/" target="_blank" rel="noopener">Kat Seguros</a></span></div>
-<div class="legal">Verde Brasilis Engenharia e Agronomia Ltda. · CNPJ {CNPJ} · © 2026 Verde Brasilis</div>
+<div class="rod-grupo"><p>A Verde Brasilis é uma empresa do <a href="https://www.bvek.com.br/" target="_blank" rel="noopener">Grupo BVEK</a>. Uma empresa, todos os serviços.</p>
+<ul><li><a href="https://www.engekat.com.br/" target="_blank" rel="noopener">Engekat</a></li><li><a href="https://www.brasilimp.com.br/" target="_blank" rel="noopener">BrasiLimp</a></li><li><a href="https://www.katseguros.com.br/" target="_blank" rel="noopener">Kat Seguros</a></li></ul></div>
+<p class="legal">Verde Brasilis Engenharia e Agronomia Ltda., CNPJ {CNPJ}. © 2026.</p>
 </div></footer>
-<script>{{const b=document.querySelector('.abre'),m=document.getElementById('menu');b.addEventListener('click',()=>{{const a=m.classList.toggle('aberto');b.setAttribute('aria-expanded',a)}})}}</script>
+<script>{{const b=document.querySelector('.abre'),m=document.getElementById('menu');b.addEventListener('click',()=>{{const a=document.body.classList.toggle('menu-aberto');b.setAttribute('aria-expanded',a)}})}}</script>
 <script src="{pre}js/orcamento.js" defer></script>
 </body>
 </html>
 '''
 
-def form(pre, titulo='Mande a área. <span>A gente mede.</span>', servico=''):
+def form(pre, titulo='Mande o endereço da área.', servico=''):
     opts = ''.join(f'<option value="{s["n"]} {s["t"]}"{" selected" if s["slug"]==servico else ""}>{s["t"]}</option>' for s in SERVICOS)
-    return f'''<section class="orc-sec" id="orcamento"><div class="w">
-<div><h2>{titulo}</h2><p>Resposta em até 1 dia útil. A proposta sai com metragem, prazo e responsável técnico.</p>
-<div class="ct"><a href="tel:+552130403700">{TEL}</a><br><a href="{WA}" target="_blank" rel="noopener">WhatsApp {TEL}</a><br><a href="mailto:{EMAIL}">{EMAIL}</a></div></div>
+    return f'''<section class="pedido" id="orcamento"><div class="w">
+<div class="pedido-txt"><h2>{titulo}</h2><p>O engenheiro agrônomo agenda a visita, mede a área e manda a proposta com metragem, prazo e responsável técnico. Respondemos em até 1 dia útil.</p>
+<p class="pedido-ct">Prefere falar agora?<br><a href="tel:+552130403700">{TEL}</a> ou <a href="{WA}" target="_blank" rel="noopener">WhatsApp</a></p></div>
 <form class="orc" data-orcamento data-marca="verdebrasilis" data-to="{EMAIL}" data-ok="{pre}obrigado.html" novalidate>
 <label>Empresa<input name="empresa" required autocomplete="organization"></label>
 <label>Nome e cargo<input name="nome" required autocomplete="name"></label>
 <label>E-mail<input type="email" name="email" required autocomplete="email"></label>
 <label>Telefone<input type="tel" name="telefone" autocomplete="tel"></label>
-<label>Serviço<select name="servico"><option value="">Selecione</option>{opts}<option value="Outro">Outro / mais de um</option></select></label>
+<label>Serviço<select name="servico"><option value="">Escolha</option>{opts}<option value="Outro">Outro ou mais de um</option></select></label>
 <label>Município<input name="local"></label>
-<label class="full">Área aproximada e o que precisa ser feito<textarea name="mensagem"></textarea></label>
-<button type="submit">Solicitar visita técnica</button>
-<small>Ao enviar, você concorda com a <a href="{pre}privacidade.html">política de privacidade</a>. Usamos seus dados só para responder a esta solicitação.</small>
+<label class="full">Tamanho aproximado da área e o que precisa ser feito<textarea name="mensagem" rows="4"></textarea></label>
+<button type="submit" class="btn">Pedir visita técnica</button>
+<small>Ao enviar, você concorda com a <a href="{pre}privacidade.html">política de privacidade</a>. Usamos seus dados só para responder a este pedido.</small>
 </form></div></section>
 '''
 
@@ -164,158 +193,177 @@ def pagina(caminho, titulo, desc, atual, corpo):
     os.makedirs(os.path.dirname('site/' + caminho) or 'site', exist_ok=True)
     open('site/' + caminho, 'w', encoding='utf-8').write(s)
 
-def cards(pre):
+def lista_serv(pre, excluir=None):
     out = ''
     for s in SERVICOS:
-        cls = 'serv ancora' if s.get('ancora') else 'serv'
-        tag = '<span class="tag">Serviço-âncora</span>' if s.get('ancora') else ''
-        img = F(pre, *s["foto"], '3/2') if s.get("foto") else ''
-        out += f'<a class="{cls}" href="{pre}servicos/{s["slug"]}.html">{img}<span class="corpo"><span class="num">{s["n"]}</span>{tag}<span class="t">{s["t"]}</span><span>{s["resumo"]}</span><span class="v">Ver serviço →</span></span></a>'
-    return f'<div class="servs">{out}</div>'
+        if s['slug'] == excluir: continue
+        nome, alt, _, _ = FOTO_SERV[s['slug']]
+        out += f'''<li><a href="{pre}servicos/{s["slug"]}.html"><span class="ls-img">{IMG(pre, nome, alt, '4/3', '160px')}</span><span class="ls-t">{s["t"]}</span><span class="ls-d">{s["resumo"]}</span><span class="ls-v">Ver serviço</span></a></li>'''
+    return f'<ul class="lista-serv">{out}</ul>'
 
-SETORES = '''<div class="setores">
-<div class="setor"><h3 class="d">Indústria, terminais e óleo e gás</h3><p>Menos intervenção nas áreas operacionais, segurança e documentação em dia.</p><div class="s">Ground cover · Roçada · Destoca</div></div>
-<div class="setor"><h3 class="d">Instituições e órgãos públicos</h3><p>Documentação completa para licitação, medição mensal e cuidado ambiental.</p><div class="s">Manutenção · Hortas · Irrigação</div></div>
-<div class="setor"><h3 class="d">Grandes empresas</h3><p>Áreas verdes sempre apresentáveis, com um contrato e um responsável.</p><div class="s">Manutenção · Irrigação · Roçada</div></div>
-</div>'''
+def cab(pre, trilha, titulo, lead):
+    return f'''<section class="cab"><div class="w"><nav class="trilha" aria-label="Você está em"><a href="{pre}index.html">Início</a> <span aria-hidden="true">/</span> {trilha}</nav><h1>{titulo}</h1><p class="lead">{lead}</p></div></section>'''
 
-def nomes():
-    return '<p class="nomes-clientes">' + ' <span aria-hidden="true">·</span> '.join(CLIENTES) + f'</p>'
+CLIENTES_HTML = '<ul class="clientes">' + ''.join(f'<li>{c}</li>' for c in CLIENTES) + '</ul>'
+
+TRABALHOS = [
+ ('vibra-manta', 'obra-vibra-manta', 'Racks de tubulação com ground cover por baixo, sem mato entre os dutos', 'Vibra, fábrica de lubrificantes', 'Ground cover sob 800 m de dutovia',
+  'Um trecho de 800 m sob os racks de tubulação recebeu ground cover de polipropileno 90 g/m² com proteção UV. O mato parou de crescer entre os dutos e a inspeção ficou livre, sem roçada periódica em área operacional.'),
+ ('vibra-taludes', 'obra-vibra-talude', 'Talude gramado ao lado dos racks de tubulação', 'Vibra, fábrica de lubrificantes', 'Roçada de taludes e faixas',
+  'Roçada dos taludes e das faixas ao longo da dutovia, com equipe própria e equipamentos de proteção.'),
+ ('sesc-fazendinha', 'obra-sesc-hortas', 'Canteiros da horta do Sesc Fazendinha', 'Sesc Fazendinha, Penha', 'Hortas e áreas verdes com equipe no posto',
+  'Contrato contínuo: a equipe fica no posto e cuida das hortas e das áreas verdes da unidade. A horta já apareceu no Globo Rural.'),
+]
 
 # ---------------- início
-pagina('index.html', 'Verde Brasilis — Controle de vegetação e áreas verdes no Rio de Janeiro',
- 'Controle de vegetação com ground cover, roçada mecanizada, manutenção de áreas verdes, corte e destoca para indústrias e instituições no RJ.', 'inicio', lambda pre: f'''
-<section class="hero-full"><picture><source media="(max-width:700px)" srcset="{pre}img/fotos/hero-talude-1200.webp"><img src="{pre}img/fotos/hero-talude-2000.webp" alt="Talude gramado e racks de tubulação em área industrial mantida pela Verde Brasilis" fetchpriority="high"></picture>
-<div class="w"><div class="hero-txt"><div class="e">Controle de vegetação · Áreas verdes · Rio de Janeiro</div>
+pagina('index.html', 'Verde Brasilis: controle de vegetação e áreas verdes industriais no RJ',
+ 'Ground cover sob dutovias, roçada mecanizada, manutenção de áreas verdes, corte e destoca para indústrias e instituições no Rio de Janeiro.', 'inicio', lambda pre: f'''
+<section class="abertura">
+<div class="ab-txt"><div class="ab-inner">
 <h1>Vegetação sob controle em áreas industriais.</h1>
-<p class="lead">Ground cover, roçada mecanizada e manutenção de áreas verdes para indústrias e instituições, com engenheiro agrônomo responsável e equipe própria.</p>
-<div class="acoes"><a class="btn" href="contato.html">Solicitar visita técnica</a><a class="btn-b" href="trabalhos.html">Ver trabalhos realizados</a></div></div></div></section>
-<section class="selos"><div class="w"><div><b>CREA-RJ</b>2017200613</div><div><b>IBAMA · CTF</b>6849001</div><div><b>CRA-RJ</b>90-11101</div><div><b>Equipe treinada</b>NR-01 · 06 · 10 · 12 · 18 · 33 · 35</div><div><b>Motosserras</b>licenciadas no IBAMA</div></div></section>
-<section class="sec"><div class="w"><div class="cab-sec"><div><div class="e">Serviços</div><h2 class="d">Seis frentes, uma equipe técnica.</h2></div><a href="servicos/index.html" class="mais">Todos os serviços →</a></div>
-{cards(pre)}</div></section>
-<section class="sec cz"><div class="w ad">
-<div class="ad-fotos"><figure>{F(pre,'antes-dutovia','Vegetação crescendo sob os racks de tubulação','4/5')}<figcaption>Antes · mato sob os dutos</figcaption></figure><figure>{F(pre,'depois-dutovia','Dutos com ground cover instalado por baixo','4/5')}<figcaption class="ok">Depois · ground cover instalado</figcaption></figure></div>
-<div><div class="e">Serviço-âncora</div><h2 class="d">Uma instalação no lugar de anos de roçada.</h2><p class="lead">A ground cover bloqueia a luz e impede o mato de nascer sob dutovias, racks, cercas e subestações. A chuva infiltra normalmente e a área fica livre para inspeção.</p>
-<ul class="lista ck"><li>Menos permissões de trabalho em área operacional</li><li>Sem abrigo para cobras e escorpiões sob a tubulação</li><li>Sem herbicida</li></ul>
-<a class="btn" href="servicos/controle-de-vegetacao-com-manta.html" style="margin-top:20px">Conhecer o serviço</a></div>
+<p class="lead">Ground cover sob dutovias, roçada mecanizada e manutenção de áreas verdes, com engenheiro agrônomo responsável e equipe própria uniformizada.</p>
+<div class="acoes"><a class="btn" href="contato.html">Pedir visita técnica</a><a class="btn-claro" href="trabalhos.html">Ver trabalhos realizados</a></div>
+</div></div>
+<figure class="ab-foto">{IMG(pre,'hero-talude','Talude gramado e racks de tubulação numa fábrica de lubrificantes','', '(max-width:900px) 100vw, 60vw', True)}<figcaption><span class="onde">Vibra, fábrica de lubrificantes</span>Talude e faixa da dutovia mantidos pela Verde Brasilis</figcaption></figure>
+</section>
+<section class="registros"><div class="w">
+<dl><div><dt>CREA-RJ</dt><dd>2017200613</dd></div><div><dt>IBAMA, cadastro técnico federal</dt><dd>6849001</dd></div><div><dt>CRA-RJ</dt><dd>90-11101</dd></div><div><dt>Equipe treinada</dt><dd>NR-01, 06, 10, 12, 18, 33 e 35</dd></div><div><dt>Motosserras</dt><dd>Licenciadas no IBAMA</dd></div></dl>
 </div></section>
-<section class="sec"><div class="w"><div class="cab-sec"><div><div class="e">Trabalhos realizados</div><h2 class="d">Quem já trabalha com a gente.</h2></div><a href="trabalhos.html" class="mais">Ver todos →</a></div>
-<div class="trabs">
-<a class="trab" href="{pre}trabalhos.html#vibra-manta">{F(pre,'obra-vibra-manta','Racks de tubulação com ground cover na fábrica da Vibra','4/3')}<span class="cli">Vibra · fábrica de lubrificantes</span><span class="tt">Ground cover sob a dutovia</span><span>O mato deixou de crescer sob os racks de tubulação, no lugar da roçada periódica.</span></a>
-<a class="trab" href="{pre}trabalhos.html#vibra-taludes">{F(pre,'obra-vibra-talude','Talude gramado ao lado dos racks de tubulação na Vibra','4/3')}<span class="cli">Vibra · fábrica de lubrificantes</span><span class="tt">Roçada de taludes e faixas</span><span>Taludes e faixas ao longo da dutovia mantidos com equipe própria.</span></a>
-<a class="trab" href="{pre}trabalhos.html#sesc-fazendinha">{F(pre,'obra-sesc-hortas','Canteiros da horta do Sesc Fazendinha','4/3')}<span class="cli">Sesc Fazendinha · Penha, RJ</span><span class="tt">Hortas e áreas verdes</span><span>Contrato contínuo com equipe no posto cuidando das hortas e das áreas verdes.</span></a>
+<section class="destaque"><div class="w dest-g">
+{FIG(pre,'manta-dutovia','Ground cover preto sob tubulações, com grama aparada nas bordas','Ground cover instalado sob os dutos', '5/4', 'Vibra, fábrica de lubrificantes')}
+<div class="dest-txt">
+<h2>Ground cover: uma instalação no lugar da roçada de todo mês.</h2>
+<p>O ground cover cobre o solo sob dutovias, racks, cercas e subestações. Sem luz, o mato não nasce. A chuva continua infiltrando, a área fica livre para inspeção e a equipe deixa de entrar na área operacional a cada roçada.</p>
+<table class="spec"><caption>Especificação usada</caption><tbody>
+<tr><th scope="row">Material</th><td>Tecido de polipropileno</td></tr>
+<tr><th scope="row">Gramatura</th><td>90 g/m², com proteção UV</td></tr>
+<tr><th scope="row">Água da chuva</th><td>Infiltra pela trama</td></tr>
+<tr><th scope="row">Garantia</th><td>24 meses, com reposição programada</td></tr>
+</tbody></table>
+<a class="btn" href="servicos/controle-de-vegetacao-com-manta.html">Conhecer o ground cover</a>
+</div></div></section>
+<section class="sec"><div class="w">
+<div class="sec-cab"><h2>Serviços</h2><p>Seis frentes de controle de vegetação e áreas verdes, todas com responsável técnico.</p></div>
+{lista_serv(pre)}
+</div></section>
+<section class="sec papel"><div class="w">
+<div class="sec-cab"><h2>Antes e depois sob a dutovia</h2><p>O mato cresce entre os suportes, esconde vazamentos e abriga cobras e escorpiões. Com o ground cover, a faixa fica limpa.</p></div>
+<div class="ad">
+{FIG(pre,'antes-dutovia','Vegetação alta crescendo sob os racks de tubulação','Antes: mato sob os dutos','4/5')}
+{FIG(pre,'depois-dutovia','Dutos com ground cover preto instalado por baixo','Depois: ground cover instalado','4/5')}
 </div>
-<p class="globo">A Verde Brasilis também apareceu no Globo Rural, cuidando da horta do Sesc.</p></div></section>
-<section class="sec escura"><div class="w"><div class="e">Setores atendidos</div><h2 style="font-size:40px;font-weight:800;margin:12px 0 0">Para quem trabalhamos.</h2>{SETORES}</div></section>
-<section class="chamada"><div class="w"><div style="flex:1 1 520px"><h2 class="d">Quanto mato tem na sua planta hoje?</h2><p style="font-size:18px;margin:16px 0 0;max-width:560px">Agende uma visita técnica. Nosso agrônomo avalia a área e envia a proposta com metragem e prazo.</p></div><a class="btn" style="background:var(--vd)" href="contato.html">Solicitar visita técnica</a></div></section>
-''')
+</div></section>
+<section class="sec"><div class="w">
+<div class="sec-cab"><h2>Trabalhos realizados</h2><p><a href="trabalhos.html" class="link-forte">Ver todos os trabalhos</a></p></div>
+<div class="trabs">{''.join(f'<a class="trab" href="trabalhos.html#{a}">{FIG(pre,img,alt,tit,"4/3",onde,"(max-width:900px) 100vw, 33vw")}</a>' for a,img,alt,onde,tit,_ in TRABALHOS)}</div>
+<div class="quem"><h3>Quem já contratou</h3>{CLIENTES_HTML}</div>
+</div></section>
+{form(pre)}''')
 
 # ---------------- serviços (índice)
-pagina('servicos/index.html', 'Serviços — Verde Brasilis', 'Controle de vegetação com ground cover, roçada mecanizada, manutenção de áreas verdes, corte, poda e destoca, irrigação e hortas.', 'servicos', lambda pre: f'''
-<section class="cab"><div class="w"><div class="trilha"><a href="{pre}index.html">Início</a> / Serviços</div>
-<h1 class="d" style="font-size:clamp(36px,4.4vw,50px);margin-top:24px">Serviços</h1><p class="lead" style="font-size:19px;max-width:640px;margin:20px 0 0">Seis frentes de controle de vegetação e áreas verdes, com engenheiro agrônomo responsável e equipe própria.</p></div></section>
-<section class="sec" style="padding-top:24px"><div class="w">{cards(pre)}
-<p style="margin-top:40px;font-size:15px">Limpeza fica com a <a href="https://www.brasilimp.com.br/" target="_blank" rel="noopener">BrasiLimp</a>; obras, pintura e fachadas, com a <a href="https://www.engekat.com.br/" target="_blank" rel="noopener">Engekat</a>, empresas do mesmo grupo.</p></div></section>
+pagina('servicos/index.html', 'Serviços: Verde Brasilis', 'Ground cover, roçada mecanizada, manutenção de áreas verdes, corte, poda e destoca, irrigação e hortas no Rio de Janeiro.', 'servicos', lambda pre: f'''
+{cab(pre,'Serviços','Serviços','Controle de vegetação e áreas verdes para indústrias e instituições, com engenheiro agrônomo responsável e equipe própria.')}
+<section class="sec" style="padding-top:8px"><div class="w">{lista_serv(pre)}
+<p class="nota">Limpeza técnica fica com a <a href="https://www.brasilimp.com.br/" target="_blank" rel="noopener">BrasiLimp</a>. Obras, pintura e fachadas, com a <a href="https://www.engekat.com.br/" target="_blank" rel="noopener">Engekat</a>. As duas são empresas do Grupo BVEK.</p></div></section>
 {form(pre)}''')
 
 # ---------------- cada serviço
 for s in SERVICOS:
     def corpo(pre, s=s):
-        tag = '<span class="e" style="color:#B5560E">Serviço-âncora</span>' if s.get('ancora') else ''
-        prob = ''.join(f'<div><h3 class="d">{a}</h3><p>{b}</p></div>' for a,b in s['prob'])
-        onde = ''.join(f'<span>{o}</span>' for o in s['onde'])
-        passos = ''.join(f'<div><span class="num">{i+1:02d}</span><h3 class="d">{a}</h3><p>{b}</p></div>' for i,(a,b) in enumerate(s['passos']))
+        nome, alt, leg, onde = FOTO_SERV[s['slug']]
+        prob = ''.join(f'<li><h3>{a}</h3><p>{b}</p></li>' for a,b in s['prob'])
+        onde_ap = ''.join(f'<li>{o}</li>' for o in s['onde'])
+        passos = ''.join(f'<li><h3>{a}</h3><p>{b}</p></li>' for a,b in s['passos'])
         faq = ''.join(f'<details><summary>{q}</summary><p>{r}</p></details>' for q,r in s['faq'])
         ficha = ''
         if s.get('ficha'):
-            linhas = ''.join(f'<div class="k">{a}</div><div>{b}</div>' for a,b in s['ficha'])
+            linhas = ''.join(f'<tr><th scope="row">{a}</th><td>{b}</td></tr>' for a,b in s['ficha'])
             comp = ''
             if s.get('comp'):
-                comp = f'''<div><div class="e">Comparativo</div><h2 class="d" style="font-size:38px;margin-top:12px">Roçada × ground cover</h2>
-<div class="ficha tres"><div></div><div class="k">Roçada</div><div class="m">Ground cover</div>
-<div class="k">Permissões de trabalho</div><div>A cada roçada</div><div class="m">Só na instalação</div>
-<div class="k">Herbicida</div><div>Pode exigir</div><div class="m">Não usa</div>
-<div class="k">Equipe na área operacional</div><div>Toda vez que o mato volta</div><div class="m">Só nas vistorias</div>
-<div class="k">Água da chuva</div><div>Infiltra</div><div class="m">Infiltra pela trama</div></div></div>'''
-            ficha = f'''<section class="sec" id="ficha"><div class="w duas"><div><div class="e">Ficha técnica</div><h2 class="d" style="font-size:38px;margin-top:12px">Material e serviço</h2><div class="ficha">{linhas}</div></div>{comp}</div></section>'''
-        outros = '<br>'.join(f'<a href="{x["slug"]}.html">{x["t"]}</a>' for x in SERVICOS if x is not s)
+                comp = '''<div><h2>Roçada ou ground cover</h2><table class="spec comp"><thead><tr><th></th><th scope="col">Roçada</th><th scope="col">Ground cover</th></tr></thead><tbody>
+<tr><th scope="row">Permissões de trabalho</th><td>A cada roçada</td><td>Só na instalação</td></tr>
+<tr><th scope="row">Equipe na área operacional</th><td>Toda vez que o mato volta</td><td>Só nas vistorias</td></tr>
+<tr><th scope="row">Herbicida</th><td>Pode exigir</td><td>Não usa</td></tr>
+<tr><th scope="row">Água da chuva</th><td>Infiltra</td><td>Infiltra pela trama</td></tr></tbody></table></div>'''
+            ficha = f'''<section class="sec" id="ficha"><div class="w duas"><div><h2>Ficha técnica</h2><table class="spec"><tbody>{linhas}</tbody></table></div>{comp}</div></section>'''
         return f'''
-<section class="cab"><div class="w"><div class="trilha"><a href="{pre}index.html">Início</a> / <a href="index.html">Serviços</a> / {s["curto"]}</div>
-<div class="cab-g"><div style="flex:1 1 520px"><div style="display:flex;align-items:center;gap:18px"><span class="num">{s["n"]}</span>{tag}</div>
-<h1 class="d">{s["t"]}</h1><p class="lead">{s["lead"]}</p>
-<div class="acoes"><a class="btn" href="#orcamento">Solicitar visita técnica</a>{'<a class="btn-l" href="#ficha">Ver ficha técnica</a>' if s.get('ficha') else ''}</div></div>
-{f'<div style="flex:1 1 480px">'+F(pre,*s["foto"],'4/3')+(f'<div class="credito">{s["credito"]}</div>' if s.get("credito") else '')+'</div>' if s["foto"] else ''}</div></div></section>
-<section class="sec"><div class="w duas"><div style="flex:1 1 360px"><div class="e">O problema</div><h2 class="d" style="font-size:38px;margin-top:12px">{s["prob_t"]}</h2></div><div style="flex:2 1 560px" class="problemas">{prob}</div></div></section>
-<section class="sec escura"><div class="w"><div class="e">Onde aplicamos</div><div class="tags">{onde}</div>
-<div class="e" style="margin-top:64px">Como fazemos</div><div class="passos">{passos}</div></div></section>
+<section class="serv-ab"><div class="w serv-g">
+<div><nav class="trilha" aria-label="Você está em"><a href="{pre}index.html">Início</a> <span aria-hidden="true">/</span> <a href="index.html">Serviços</a></nav>
+<h1>{s["t"]}</h1><p class="lead">{s["lead"]}</p>
+<div class="acoes"><a class="btn" href="#orcamento">Pedir visita técnica</a>{'<a class="btn-linha" href="#ficha">Ver ficha técnica</a>' if s.get('ficha') else ''}</div></div>
+{FIG(pre,nome,alt,leg,'4/3',onde)}
+</div></section>
+<section class="sec"><div class="w duas"><h2>{s["prob_t"]}</h2><ul class="probs">{prob}</ul></div></section>
+<section class="sec papel"><div class="w">
+<h2>Como fazemos</h2><ol class="passos">{passos}</ol>
+<h3 class="sub">Onde aplicamos</h3><ul class="tags">{onde_ap}</ul>
+</div></section>
 {ficha}
-<section class="sec cz"><div class="w duas"><div class="faq"><div class="e">Perguntas frequentes</div><h2 class="d" style="font-size:34px;margin:12px 0 16px">Dúvidas comuns</h2>{faq}</div>
-<div><div class="e">Outros serviços</div><p style="line-height:2.1;font-weight:700;margin-top:16px">{outros}</p></div></div></section>
+<section class="sec"><div class="w duas"><div><h2>Perguntas frequentes</h2><div class="faq">{faq}</div></div><div><h2>Outros serviços</h2>{lista_serv(pre, s["slug"]).replace('class="lista-serv"','class="lista-serv curta"')}</div></div></section>
 {form(pre, servico=s["slug"])}'''
-    pagina(f'servicos/{s["slug"]}.html', f'{s["t"]} no Rio de Janeiro — Verde Brasilis', s['lead'], 'servicos', corpo)
+    pagina(f'servicos/{s["slug"]}.html', f'{s["t"]} no Rio de Janeiro: Verde Brasilis', s['lead'], 'servicos', corpo)
 
 # ---------------- setores
-pagina('setores.html', 'Setores atendidos — Verde Brasilis', 'Indústrias, terminais e óleo e gás, instituições e órgãos públicos e grandes empresas no Rio de Janeiro.', 'setores', lambda pre: f'''
-<section class="cab"><div class="w"><div class="trilha"><a href="index.html">Início</a> / Setores</div><h1 class="d" style="margin-top:24px">Setores atendidos</h1><p class="lead">Cada setor tem a sua exigência de segurança, documentação e rotina. O plano de trabalho parte dela.</p></div></section>
-<section class="sec escura"><div class="w"><div class="e">Para quem trabalhamos</div>{SETORES}</div></section>
-<section class="sec"><div class="w duas">
-<div><h2 class="d" style="font-size:30px">Indústria, terminais e óleo e gás</h2><ul class="lista"><li>Controle de vegetação sob dutovias, racks e bases de tanques</li><li>Roçada de aceiros e faixas com permissão de trabalho</li><li>Integração de segurança e documentação para cadastro de fornecedor</li></ul></div>
-<div><h2 class="d" style="font-size:30px">Instituições e órgãos públicos</h2><ul class="lista"><li>Manutenção contínua com equipe no posto e medição mensal</li><li>Hortas institucionais e pedagógicas</li><li>Documentação para licitação e contratação</li></ul></div>
+pagina('setores.html', 'Setores atendidos: Verde Brasilis', 'Indústrias, terminais e óleo e gás, instituições e órgãos públicos e grandes empresas no Rio de Janeiro.', 'setores', lambda pre: f'''
+{cab(pre,'Setores','Setores atendidos','Cada setor tem as suas exigências de segurança, documentação e rotina. O plano de trabalho parte delas.')}
+<section class="sec"><div class="w setores">
+<article><h2>Indústrias, terminais e óleo e gás</h2><p>Menos gente na área operacional e documentação de segurança em dia.</p><ul class="lista"><li>Ground cover sob dutovias, racks e bases de tanques</li><li>Roçada de taludes, aceiros e faixas com permissão de trabalho</li><li>Integração de segurança e documentos para cadastro de fornecedor</li></ul></article>
+<article><h2>Instituições e órgãos públicos</h2><p>Contratos contínuos com medição mensal e documentação para licitação.</p><ul class="lista"><li>Manutenção de áreas verdes com equipe no posto</li><li>Hortas institucionais e pedagógicas</li><li>Irrigação e viveiro de mudas</li></ul></article>
+<article><h2>Grandes empresas</h2><p>Áreas verdes apresentáveis o ano todo, com um contrato e um responsável.</p><ul class="lista"><li>Manutenção de jardins e gramados</li><li>Irrigação automatizada</li><li>Corte, poda e destoca</li></ul></article>
 </div></section>
 {form(pre)}''')
 
 # ---------------- trabalhos realizados
-pagina('trabalhos.html', 'Trabalhos realizados — Verde Brasilis', 'Trabalhos da Verde Brasilis em controle de vegetação e áreas verdes para indústrias e instituições no Rio de Janeiro.', 'obras', lambda pre: f'''
-<section class="cab"><div class="w"><div class="trilha"><a href="index.html">Início</a> / Trabalhos realizados</div><h1 class="d" style="margin-top:24px">Trabalhos realizados</h1><p class="lead">Controle de vegetação e áreas verdes para indústrias e instituições no Rio de Janeiro.</p></div></section>
-<section class="sec"><div class="w"><div class="e">Clientes</div>{nomes()}
-<div class="caso" id="vibra-manta"><div>{F(pre,'obra-vibra-manta','Racks de tubulação com ground cover na fábrica da Vibra','3/2')}</div><div><div class="cli">Vibra · fábrica de lubrificantes</div><h2 class="d">Ground cover sob a dutovia</h2><p>Um trecho de 800 m sob os racks de tubulação recebeu ground cover de polipropileno 90 g/m² com proteção UV. O mato deixou de crescer entre os dutos e a inspeção ficou livre, sem a roçada periódica em área operacional.</p></div></div>
-<div class="caso" id="vibra-taludes"><div>{F(pre,'obra-vibra-talude','Talude gramado ao lado dos racks de tubulação na Vibra','3/2')}</div><div><div class="cli">Vibra · fábrica de lubrificantes</div><h2 class="d">Roçada de taludes e faixas</h2><p>Roçada dos taludes e das faixas ao longo da dutovia, com equipe própria e equipamentos de proteção.</p></div></div>
-<div class="caso" id="sesc-fazendinha"><div>{F(pre,'obra-sesc-hortas','Canteiros da horta do Sesc Fazendinha','3/2')}</div><div><div class="cli">Sesc Fazendinha · Penha, Rio de Janeiro</div><h2 class="d">Hortas e áreas verdes</h2><p>Contrato contínuo com equipe no posto cuidando das hortas e das áreas verdes da unidade. A horta apareceu no Globo Rural.</p></div></div>
+pagina('trabalhos.html', 'Trabalhos realizados: Verde Brasilis', 'Trabalhos da Verde Brasilis em controle de vegetação e áreas verdes para indústrias e instituições no Rio de Janeiro.', 'obras', lambda pre: f'''
+{cab(pre,'Trabalhos realizados','Trabalhos realizados','Controle de vegetação e áreas verdes para indústrias e instituições no Rio de Janeiro.')}
+<section class="sec" style="padding-top:8px"><div class="w">
+{''.join(f'<article class="caso" id="{a}">{FIG(pre,img,alt,tit,"3/2",onde,"(max-width:900px) 100vw, 58vw")}<div><p class="caso-onde">{onde}</p><h2>{tit}</h2><p>{txt}</p></div></article>' for a,img,alt,onde,tit,txt in TRABALHOS)}
+<div class="quem"><h3>Quem já contratou a Verde Brasilis</h3>{CLIENTES_HTML}</div>
 </div></section>
-<section class="chamada"><div class="w"><h2 class="d">Tem uma área parecida na sua planta?</h2><a class="btn" href="contato.html">Falar com a Verde Brasilis</a></div></section>''')
+{form(pre, 'Tem uma área parecida na sua planta?')}''')
 
 # ---------------- sobre
-pagina('sobre.html', 'Sobre a Verde Brasilis', 'Verde Brasilis Engenharia e Agronomia: controle de vegetação e áreas verdes com equipe própria e engenheiro agrônomo responsável. Uma empresa Grupo BVEK.', 'sobre', lambda pre: f'''
-<section class="cab"><div class="w"><div class="trilha"><a href="index.html">Início</a> / Sobre</div><h1 class="d" style="margin-top:24px">Sobre a Verde Brasilis</h1><p class="lead">Engenharia e agronomia aplicadas ao controle de vegetação e às áreas verdes de indústrias e instituições.</p></div></section>
-<section class="sec"><div class="w duas">
-<div><h2 class="d" style="font-size:32px">Quem somos</h2><p>A Verde Brasilis Engenharia e Agronomia trabalha no Rio de Janeiro com controle de vegetação, manutenção de áreas verdes, corte e destoca, irrigação e hortas. Cada contrato tem engenheiro agrônomo responsável, equipe própria e rotina registrada.</p>
-<h2 class="d" style="font-size:32px;margin-top:40px">Como trabalhamos</h2><ul class="lista"><li>Visita técnica e medição antes de toda proposta</li><li>Equipe própria, uniformizada e com EPI</li><li>Equipe treinada nas normas regulamentadoras {NRS}</li><li>Motosserras licenciadas no IBAMA</li><li>Relatório com fotos e metragem ao fim de cada serviço ou mês</li></ul></div>
-<div id="grupo"><h2 class="d" style="font-size:32px">Uma empresa Grupo BVEK</h2><p>A Verde Brasilis faz parte do Grupo BVEK, que reúne empresas independentes de engenharia e serviços. Cada uma tem a sua especialidade:</p>
-<ul class="lista"><li><a href="https://www.engekat.com.br/" target="_blank" rel="noopener">Engekat Construções</a>: obras, pintura industrial e manutenção</li><li><a href="https://www.brasilimp.com.br/" target="_blank" rel="noopener">BrasiLimp</a>: limpeza técnica e conservação</li><li><a href="https://www.katseguros.com.br/" target="_blank" rel="noopener">Kat Seguros</a>: seguros e garantias</li></ul>
-<p><a href="https://www.bvek.com.br/" target="_blank" rel="noopener">Conheça o Grupo BVEK →</a></p></div>
+pagina('sobre.html', 'A empresa: Verde Brasilis', 'Verde Brasilis Engenharia e Agronomia: controle de vegetação e áreas verdes com equipe própria e engenheiro agrônomo responsável. Uma empresa do Grupo BVEK.', 'sobre', lambda pre: f'''
+{cab(pre,'A empresa','Engenharia e agronomia aplicadas às áreas verdes','A Verde Brasilis cuida da vegetação de indústrias e instituições no Rio de Janeiro desde 2011.')}
+<section class="sec" style="padding-top:8px"><div class="w duas">
+<div><h2>Como trabalhamos</h2><ul class="lista"><li>Visita técnica e medição antes de toda proposta</li><li>Engenheiro agrônomo responsável em cada contrato</li><li>Equipe própria, uniformizada e com EPI</li><li>Treinamento nas normas {NRS}</li><li>Motosserras licenciadas no IBAMA</li><li>Relatório com fotos e metragem ao fim de cada serviço ou mês</li></ul></div>
+{FIG(pre,'triturador-galhos','Funcionário uniformizado operando o triturador de galhos','Trituração dos galhos no local','4/3','Equipe Verde Brasilis')}
 </div></section>
+<section class="sec papel" id="grupo"><div class="w duas"><div><h2>Uma empresa do Grupo BVEK</h2><p>O Grupo BVEK reúne empresas independentes de engenharia e serviços. Cada uma tem a sua especialidade e o seu time.</p></div>
+<ul class="grupo-lista"><li><a href="https://www.engekat.com.br/" target="_blank" rel="noopener"><b>Engekat Construções</b>Obras, pintura industrial e manutenção</a></li><li><a href="https://www.brasilimp.com.br/" target="_blank" rel="noopener"><b>BrasiLimp</b>Limpeza técnica e conservação</a></li><li><a href="https://www.katseguros.com.br/" target="_blank" rel="noopener"><b>Kat Seguros</b>Seguros e garantias</a></li><li><a href="https://www.bvek.com.br/" target="_blank" rel="noopener"><b>Grupo BVEK</b>Conheça o grupo</a></li></ul></div></section>
 {form(pre)}''')
 
 # ---------------- documentação
-pagina('documentacao.html', 'Documentação para fornecedor — Verde Brasilis', 'Dados cadastrais, registros e documentação de segurança da Verde Brasilis para cadastro de fornecedor.', 'docs', lambda pre: f'''
-<section class="cab"><div class="w"><div class="trilha"><a href="index.html">Início</a> / Documentação</div><h1 class="d" style="margin-top:24px">Documentação para fornecedor</h1><p class="lead">Os dados para o seu cadastro de fornecedor. Certidões atualizadas são enviadas por e-mail, mediante solicitação.</p></div></section>
-<section class="sec"><div class="w"><div class="docs">
-<div class="doc"><div class="r">Razão social</div><div class="v">Verde Brasilis Engenharia e Agronomia Ltda.</div></div>
-<div class="doc"><div class="r">CNPJ</div><div class="v">{CNPJ}</div></div>
-<div class="doc"><div class="r">CREA-RJ</div><div class="v">2017200613</div></div>
-<div class="doc"><div class="r">IBAMA · CTF</div><div class="v">6849001</div></div><div class="doc"><div class="r">CRA-RJ</div><div class="v">90-11101</div></div>
-<div class="doc"><div class="r">Motosserras</div><div class="v">Licenciadas no IBAMA</div></div>
-<div class="doc"><div class="r">Treinamentos da equipe</div><div class="v">NR-01, 06, 10, 12, 18, 33 e 35</div></div>
-</div>
-<p style="margin-top:40px">Certidões fiscais e trabalhistas, ART e documentação de segurança do trabalho são enviadas para o cadastro e a integração. Peça pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div></section>''')
+pagina('documentacao.html', 'Documentação para fornecedor: Verde Brasilis', 'Dados cadastrais, registros e documentação de segurança da Verde Brasilis para cadastro de fornecedor.', 'docs', lambda pre: f'''
+{cab(pre,'Documentação','Documentação para fornecedor','Os dados para o seu cadastro. Certidões atualizadas seguem por e-mail, quando solicitadas.')}
+<section class="sec" style="padding-top:8px"><div class="w">
+<table class="spec larga"><tbody>
+<tr><th scope="row">Razão social</th><td>Verde Brasilis Engenharia e Agronomia Ltda.</td></tr>
+<tr><th scope="row">CNPJ</th><td>{CNPJ}</td></tr>
+<tr><th scope="row">CREA-RJ</th><td>2017200613</td></tr>
+<tr><th scope="row">IBAMA, cadastro técnico federal</th><td>6849001</td></tr>
+<tr><th scope="row">CRA-RJ</th><td>90-11101</td></tr>
+<tr><th scope="row">Motosserras</th><td>Licenciadas no IBAMA</td></tr>
+<tr><th scope="row">Treinamentos da equipe</th><td>{NRS}</td></tr>
+</tbody></table>
+<p class="nota">Certidões fiscais e trabalhistas, ART e documentação de segurança do trabalho são enviadas para o cadastro e a integração. Peça pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div></section>''')
 
 # ---------------- contato
-pagina('contato.html', 'Contato e visita técnica — Verde Brasilis', f'Peça uma visita técnica à Verde Brasilis: {TEL}, WhatsApp ou {EMAIL}.', 'contato', lambda pre: f'''
-<section class="cab" style="padding-bottom:48px"><div class="w"><div class="trilha"><a href="index.html">Início</a> / Contato</div><h1 class="d" style="margin-top:24px">Solicitar visita técnica</h1><p class="lead">Conte onde é a área e o que precisa ser feito. O agrônomo agenda a visita e envia a proposta.</p></div></section>
+pagina('contato.html', 'Pedir visita técnica: Verde Brasilis', f'Peça uma visita técnica à Verde Brasilis: {TEL}, WhatsApp ou {EMAIL}.', 'contato', lambda pre: f'''
+{cab(pre,'Contato','Pedir visita técnica','Conte onde fica a área e o que precisa ser feito. O agrônomo agenda a visita e envia a proposta.')}
 {form(pre)}''')
 
 # ---------------- obrigado, privacidade, 404
-pagina('obrigado.html', 'Pedido recebido — Verde Brasilis', 'Recebemos o seu pedido de visita técnica.', '', lambda pre: f'''
-<section class="sec"><div class="w"><h1 class="d" style="font-size:44px">Pedido recebido.</h1><p class="lead" style="font-size:19px;max-width:620px">Obrigado. Respondemos em até 1 dia útil para agendar a visita técnica. Se for urgente, chame no <a href="{WA}" target="_blank" rel="noopener">WhatsApp</a> ou ligue {TEL}.</p><div class="acoes"><a class="btn" href="index.html">Voltar ao início</a><a class="btn-l" href="servicos/index.html">Ver serviços</a></div></div></section>''')
-pagina('privacidade.html', 'Política de privacidade — Verde Brasilis', 'Como a Verde Brasilis trata os dados enviados pelo site.', '', lambda pre: f'''
-<section class="sec"><div class="w" style="max-width:860px"><h1 class="d" style="font-size:44px">Política de privacidade</h1>
+pagina('obrigado.html', 'Pedido recebido: Verde Brasilis', 'Recebemos o seu pedido de visita técnica.', '', lambda pre: f'''
+<section class="sec"><div class="w estreita"><h1>Pedido recebido.</h1><p class="lead">Respondemos em até 1 dia útil para agendar a visita técnica. Se for urgente, chame no <a href="{WA}" target="_blank" rel="noopener">WhatsApp</a> ou ligue {TEL}.</p><div class="acoes"><a class="btn" href="index.html">Voltar ao início</a><a class="btn-linha" href="servicos/index.html">Ver serviços</a></div></div></section>''')
+pagina('privacidade.html', 'Política de privacidade: Verde Brasilis', 'Como a Verde Brasilis trata os dados enviados pelo site.', '', lambda pre: f'''
+<section class="sec"><div class="w estreita texto"><h1>Política de privacidade</h1>
 <p>Esta política explica como a Verde Brasilis Engenharia e Agronomia Ltda. (CNPJ {CNPJ}) trata os dados enviados por este site, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
-<h2 class="d" style="font-size:26px;margin-top:32px">Dados que coletamos</h2><p>Nome, cargo, empresa, e-mail, telefone, município e a mensagem que você envia pelo formulário. Também usamos o Google Analytics, pelo Google Tag Manager, para medir visitas de forma agregada.</p>
-<h2 class="d" style="font-size:26px;margin-top:32px">Para que usamos</h2><p>Só para responder ao seu pedido, agendar a visita técnica e enviar a proposta. Não vendemos nem cedemos seus dados.</p>
-<h2 class="d" style="font-size:26px;margin-top:32px">Seus direitos</h2><p>Você pode pedir acesso, correção ou exclusão dos seus dados pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div></section>''')
-pagina('404.html', 'Página não encontrada — Verde Brasilis', 'Página não encontrada.', '', lambda pre: f'''
-<section class="sec"><div class="w"><h1 class="d" style="font-size:44px">Página não encontrada.</h1><p class="lead" style="font-size:19px">O endereço mudou ou não existe mais. O site da Verde Brasilis foi renovado.</p><div class="acoes"><a class="btn" href="/">Ir para o início</a><a class="btn-l" href="/servicos">Ver serviços</a></div></div></section>''')
-
+<h2>Dados que coletamos</h2><p>Nome, cargo, empresa, e-mail, telefone, município e a mensagem enviada pelo formulário. Também usamos o Google Analytics, pelo Google Tag Manager, para medir as visitas de forma agregada.</p>
+<h2>Para que usamos</h2><p>Só para responder ao seu pedido, agendar a visita técnica e enviar a proposta. Não vendemos nem cedemos seus dados.</p>
+<h2>Seus direitos</h2><p>Você pode pedir acesso, correção ou exclusão dos seus dados pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div></section>''')
+pagina('404.html', 'Página não encontrada: Verde Brasilis', 'Página não encontrada.', '', lambda pre: f'''
+<section class="sec"><div class="w estreita"><h1>Página não encontrada.</h1><p class="lead">O endereço mudou ou não existe mais. O site da Verde Brasilis foi renovado.</p><div class="acoes"><a class="btn" href="/">Ir para o início</a><a class="btn-linha" href="/servicos">Ver serviços</a></div></div></section>''')
 # ---------------- vercel.json, sitemap, robots
 urls = ['', 'servicos', *[f'servicos/{s["slug"]}' for s in SERVICOS], 'setores', 'trabalhos', 'sobre', 'documentacao', 'contato', 'privacidade']
 open('site/sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{BASE}/{u}</loc></url>\n' for u in urls) + '</urlset>\n')
