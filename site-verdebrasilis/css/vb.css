@@ -5,7 +5,7 @@
   --mata:#0E3A1B; --mata2:#164F28; --folha:#2E8B3E; --broto:#3CB043; --menta:#EAF3E7;
   --laranja:#F28A2E; --laranja2:#DE7414;
   --papel:#F5F8F3; --tinta:#152219; --cinza:#55665A; --linha:#DCE4D8;
-  --tit:'Bricolage Grotesque',system-ui,sans-serif; --txt:'Source Sans 3',system-ui,sans-serif;
+  --tit:'Jost','Futura','Century Gothic',system-ui,sans-serif; --txt:'Source Sans 3',system-ui,sans-serif;
   --r:20px; --w:1200px; --g:clamp(20px,4vw,40px);
 }
 *{box-sizing:border-box}
@@ -16,10 +16,10 @@ img{max-width:100%;display:block}
 a{color:var(--folha);text-underline-offset:3px}
 a:hover{color:var(--mata)}
 :focus-visible{outline:3px solid var(--laranja);outline-offset:3px}
-h1,h2,h3{font-family:var(--tit);color:var(--mata);margin:0;font-weight:700;letter-spacing:-.02em;line-height:1.1;text-wrap:balance}
-h1{font-size:clamp(38px,4.6vw,60px);font-weight:800;letter-spacing:-.03em;line-height:1.02}
+h1,h2,h3{font-family:var(--tit);color:var(--mata);margin:0;font-weight:600;letter-spacing:-.01em;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(36px,4.2vw,56px);font-weight:700;letter-spacing:-.015em;line-height:1.05}
 h2{font-size:clamp(28px,3vw,40px)}
-h3{font-size:20px;line-height:1.25;letter-spacing:-.01em}
+h3{font-size:20px;line-height:1.25;letter-spacing:0;font-weight:600}
 p{margin:0 0 1em;max-width:68ch}
 .lead{font-size:clamp(17px,1.4vw,20px);color:var(--cinza);line-height:1.55}
 .w{max-width:var(--w);margin:0 auto;padding:0 var(--g)}
@@ -60,16 +60,20 @@ p{margin:0 0 1em;max-width:68ch}
 .card .foto-canto{border-radius:var(--r) var(--r) 0 0}
 .card .foto-canto .canto{width:84px;height:84px;top:-36px;right:-36px;border-width:10px;box-shadow:0 0 0 5px #fff}
 
-/* abertura */
-.ab{padding:clamp(40px,5vw,72px) 0 clamp(56px,6vw,88px)}
-.ab-g{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,5vw,72px);align-items:center}
-.ab-txt .lead{margin-top:24px}
+/* abertura: texto e foto num bloco só, foto até a borda da tela */
+.ab{background:var(--papel)}
+.ab-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:min(680px,82vh)}
+.ab-txt{align-self:center;padding:56px clamp(32px,5vw,72px) 72px max(var(--g),calc((100vw - var(--w))/2 + var(--g)))}
+.ab-txt .lead{margin-top:22px}
 .ab-grupo{margin-top:22px;font-size:14px;color:var(--cinza)}
-.ab-foto{aspect-ratio:4/5;max-height:620px}
-@media (max-width:900px){.ab-g{grid-template-columns:1fr}.ab-foto{aspect-ratio:4/3;order:-1}}
+.ab-foto{position:relative;margin:0;overflow:hidden;isolation:isolate}
+.ab-foto .ft{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
+.ab-foto figcaption{position:absolute;left:0;right:0;bottom:0;padding:48px 28px 22px;color:#fff;font-size:15px;font-weight:600;background:linear-gradient(transparent,rgba(8,30,14,.78))}
+.ab-foto .canto{position:absolute;top:-60px;right:-60px;width:150px;height:150px;border-radius:50%;border:18px solid var(--laranja)}
+@media (max-width:900px){.ab-g{grid-template-columns:1fr}.ab-foto{aspect-ratio:4/3;order:-1}.ab-txt{padding:36px var(--g) 48px}}
 
 /* pilares */
-.pilares{background:var(--mata);color:#D9E8D4;padding:44px 0;border-radius:40px 40px 0 0;margin-top:-8px}
+.pilares{background:var(--mata);color:#D9E8D4;padding:44px 0}
 .pilares ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
 .pilares li{border-top:1px solid rgba(255,255,255,.18);padding-top:18px}
 .pilares h3{color:#fff;font-size:19px;margin-bottom:6px}
@@ -206,3 +210,15 @@ form.orc small{grid-column:1/-1;color:var(--cinza);font-size:14px}
 .rod-grupo b{color:#fff}
 .legal{margin-top:18px;font-size:13px;color:#93AE8C;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
 @media (max-width:900px){.rod-topo{grid-template-columns:1fr 1fr}}@media (max-width:560px){.rod-topo{grid-template-columns:1fr}}
+
+/* todos os serviços */
+.todos{margin-top:56px;padding:40px clamp(24px,4vw,48px);background:var(--papel);border-radius:var(--r)}
+.todos-tit{font-size:clamp(22px,2.2vw,28px);margin-bottom:28px}
+.catalogo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 36px}
+.cat-grupo h3{font-size:18px;padding-bottom:10px;border-bottom:2px solid var(--laranja);margin-bottom:4px}
+.ck.cat{margin:10px 0 0}.ck.cat li{font-weight:500;font-size:16px;line-height:1.4;margin:9px 0}
+.ck.cat a{color:var(--tinta);text-decoration:none}.ck.cat a:hover{color:var(--folha);text-decoration:underline}
+.ck.cat .anel{width:18px;height:18px;margin-top:2px}
+.sec.claro .todos{background:#fff}
+@media (max-width:1000px){.catalogo{grid-template-columns:1fr 1fr}}@media (max-width:560px){.catalogo{grid-template-columns:1fr}}
+.clientes{gap:6px 26px}.clientes li{font-size:clamp(17px,1.5vw,20px)}
