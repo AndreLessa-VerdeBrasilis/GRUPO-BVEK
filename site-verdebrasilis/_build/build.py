@@ -105,7 +105,7 @@ FOTO_SERV = {
  'controle-de-vegetacao-com-manta': ('manta-detalhe', 'Ground cover instalado sob os racks de tubulação', 'Ground cover sob os racks de tubulação', 'Vibra, fábrica de lubrificantes'),
  'rocada-mecanizada': ('robo-talude', 'Robô roçador de controle remoto em talude gramado', 'Robô roçador em talude', 'Roçada mecanizada'),
  'manutencao-de-areas-verdes': ('area-verde-sesc', 'Canteiros e área verde mantidos pela equipe no posto', 'Canteiros mantidos pela equipe no posto', 'Sesc Fazendinha, Penha'),
- 'corte-poda-e-destoca': ('triturador-galhos', 'Funcionário uniformizado operando o triturador de galhos', 'Trituração dos galhos no local', 'Equipe Verde Brasilis'),
+ 'corte-poda-e-destoca': ('corte-motosserra', 'Operador com capacete de viseira, protetor auricular, luvas e calça de proteção cortando galhos com motosserra', 'Corte e remoção de galhos com motosserra', 'Equipe Verde Brasilis com EPI completo'),
  'irrigacao-automatizada': ('irrigacao-aspersao', 'Aspersores irrigando canteiros de horta', 'Irrigação por aspersão nos canteiros', 'Sesc Fazendinha, Penha'),
  'hortas-viveiros-e-mudas': ('horta-sesc', 'Canteiros da horta institucional', 'Horta institucional', 'Sesc Fazendinha, Penha'),
 }
@@ -224,13 +224,13 @@ pagina('index.html', 'Verde Brasilis: controle de vegetação e áreas verdes in
 <p class="lead">Ground cover sob dutovias, roçada mecanizada e manutenção de áreas verdes, com engenheiro agrônomo responsável e equipe própria uniformizada.</p>
 <div class="acoes"><a class="btn" href="contato.html">Pedir visita técnica</a><a class="btn-claro" href="trabalhos.html">Ver trabalhos realizados</a></div>
 </div></div>
-<figure class="ab-foto">{IMG(pre,'hero-talude','Talude gramado e racks de tubulação numa fábrica de lubrificantes','', '(max-width:900px) 100vw, 60vw', True)}<figcaption><span class="onde">Vibra, fábrica de lubrificantes</span>Talude e faixa da dutovia mantidos pela Verde Brasilis</figcaption></figure>
+<figure class="ab-foto">{IMG(pre,'hero-rocada','Operador da Verde Brasilis com capacete, viseira, luvas e perneiras roçando um talude íngreme','', '(max-width:900px) 100vw, 50vw', True)}<figcaption><span class="onde">Equipe Verde Brasilis</span>Roçada de talude com EPI completo</figcaption></figure>
 </section>
 <section class="registros"><div class="w">
 <dl><div><dt>CREA-RJ</dt><dd>2017200613</dd></div><div><dt>IBAMA, cadastro técnico federal</dt><dd>6849001</dd></div><div><dt>CRA-RJ</dt><dd>90-11101</dd></div><div><dt>Equipe treinada</dt><dd>NR-01, 06, 10, 12, 18, 33 e 35</dd></div><div><dt>Motosserras</dt><dd>Licenciadas no IBAMA</dd></div></dl>
 </div></section>
 <section class="destaque"><div class="w dest-g">
-{FIG(pre,'manta-dutovia','Ground cover preto sob tubulações, com grama aparada nas bordas','Ground cover instalado sob os dutos', '5/4', 'Vibra, fábrica de lubrificantes')}
+{FIG(pre,'ground-cover-dutos','Ground cover preto cobrindo o solo entre as tubulações, sem mato','Ground cover instalado entre os dutos', '4/3', 'Vibra, fábrica de lubrificantes')}
 <div class="dest-txt">
 <h2>Ground cover: uma instalação no lugar da roçada de todo mês.</h2>
 <p>O ground cover cobre o solo sob dutovias, racks, cercas e subestações. Sem luz, o mato não nasce. A chuva continua infiltrando, a área fica livre para inspeção e a equipe deixa de entrar na área operacional a cada roçada.</p>
@@ -327,7 +327,7 @@ pagina('sobre.html', 'A empresa: Verde Brasilis', 'Verde Brasilis Engenharia e A
 {cab(pre,'A empresa','Engenharia e agronomia aplicadas às áreas verdes','A Verde Brasilis cuida da vegetação de indústrias e instituições no Rio de Janeiro desde 2011.')}
 <section class="sec" style="padding-top:8px"><div class="w duas">
 <div><h2>Como trabalhamos</h2><ul class="lista"><li>Visita técnica e medição antes de toda proposta</li><li>Engenheiro agrônomo responsável em cada contrato</li><li>Equipe própria, uniformizada e com EPI</li><li>Treinamento nas normas {NRS}</li><li>Motosserras licenciadas no IBAMA</li><li>Relatório com fotos e metragem ao fim de cada serviço ou mês</li></ul></div>
-{FIG(pre,'triturador-galhos','Funcionário uniformizado operando o triturador de galhos','Trituração dos galhos no local','4/3','Equipe Verde Brasilis')}
+{FIG(pre,'corte-motosserra','Operador com capacete de viseira e EPI completo cortando galhos com motosserra','Corte de galhos com EPI completo','4/3','Equipe Verde Brasilis')}
 </div></section>
 <section class="sec papel" id="grupo"><div class="w duas"><div><h2>Uma empresa do Grupo BVEK</h2><p>O Grupo BVEK reúne empresas independentes de engenharia e serviços. Cada uma tem a sua especialidade e o seu time.</p></div>
 <ul class="grupo-lista"><li><a href="https://www.engekat.com.br/" target="_blank" rel="noopener"><b>Engekat Construções</b>Obras, pintura industrial e manutenção</a></li><li><a href="https://www.brasilimp.com.br/" target="_blank" rel="noopener"><b>BrasiLimp</b>Limpeza técnica e conservação</a></li><li><a href="https://www.katseguros.com.br/" target="_blank" rel="noopener"><b>Kat Seguros</b>Seguros e garantias</a></li><li><a href="https://www.bvek.com.br/" target="_blank" rel="noopener"><b>Grupo BVEK</b>Conheça o grupo</a></li></ul></div></section>
