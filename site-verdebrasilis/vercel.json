@@ -19,6 +19,11 @@
       "permanent": true
     },
     {
+      "source": "/obras",
+      "destination": "/trabalhos",
+      "permanent": true
+    },
+    {
       "source": "/pintura/:path*",
       "destination": "https://www.engekat.com.br/",
       "permanent": true
