@@ -88,8 +88,8 @@ SERVICOS = [
   prob_t='Sem levantamento, a obra para na licença.',
   prob=[('Licença parada','O pedido de supressão ou de manejo precisa do cadastro das árvores com espécie, porte e localização.'),('Compensação mal calculada','Sem inventário, não há como estimar as mudas e o custo da medida compensatória.'),('Projeto refeito','Descobrir uma árvore protegida depois do projeto pronto custa tempo e dinheiro.'),('Risco sem registro','Árvores comprometidas passam despercebidas sem um cadastro com o estado de cada uma.')],
   onde=['Áreas de expansão industrial','Terrenos para obras','Faixas de dutos e de servidão','Pátios e estacionamentos arborizados','Campi e unidades institucionais'],
-  passos=[('Escopo','Definição da área e do que o órgão ambiental ou o projeto exige.'),('Campo','Identificação das espécies, medição de altura e diâmetro, fotos e localização de cada árvore.'),('Flora e fauna','Registro da vegetação e dos animais observados na área, com profissional habilitado.'),('Mapa e planilha','Planta com a posição das árvores e planilha com os dados de cada uma.'),('Laudo','Relatório técnico com ART, pronto para o processo.')],
-  ficha=[('Dados por árvore','Espécie, altura, diâmetro, estado e localização'),('Entrega','Planta, planilha, fotos e laudo técnico'),('Responsável técnico','Profissional habilitado · ART')],
+  passos=[('Escopo','Definição da área e do que o órgão ambiental ou o projeto exige.'),('Campo','Identificação das espécies, medição de altura e diâmetro, fotos e localização de cada árvore.'),('Flora e fauna','Registro da vegetação e dos animais observados na área, com engenheiro agrônomo responsável.'),('Mapa e planilha','Planta com a posição das árvores e planilha com os dados de cada uma.'),('Laudo','Relatório técnico com ART, pronto para o processo.')],
+  ficha=[('Dados por árvore','Espécie, altura, diâmetro, estado e localização'),('Entrega','Planta, planilha, fotos e laudo técnico'),('Responsável técnico','Engenheiro agrônomo · ART')],
   faq=[('Qual a diferença entre inventário florestal e levantamento arbóreo?','O inventário florestal estima ou mede a vegetação de uma área maior, como um trecho de mata. O levantamento arbóreo cadastra as árvores uma a uma e é comum em pátios, terrenos urbanos e plantas industriais.'),('O levantamento serve para pedir a autorização de corte?','Serve de base para o pedido. O conteúdo exigido varia com o órgão ambiental e o município, por isso conferimos as exigências antes de ir a campo.'),('Cuidam do restante do licenciamento?','Sim. Apoiamos o pedido junto ao órgão ambiental, a medida compensatória e a execução do corte ou do transplantio.')]),
 ]
 
@@ -133,7 +133,7 @@ MARCA_SVG = '<svg class="anel" viewBox="0 0 46 46" aria-hidden="true"><circle cx
 
 def head(titulo, desc, caminho, pre):
     can = BASE + ('/' + caminho if caminho else '/')
-    ld = {"@context":"https://schema.org","@type":"LocalBusiness","name":"Verde Brasilis","legalName":"Verde Brasilis Engenharia e Agronomia Ltda.","taxID":CNPJ,"url":BASE+"/","logo":BASE+"/img/verde-brasilis-logo.png","image":BASE+"/img/fotos/og-verde-brasilis.jpg","telephone":"+55-21-3040-3700","email":EMAIL,"areaServed":"Rio de Janeiro","address":{"@type":"PostalAddress","addressLocality":"Rio de Janeiro","addressRegion":"RJ","addressCountry":"BR"},"parentOrganization":{"@type":"Organization","name":"Grupo BVEK","url":"https://www.bvek.com.br/"}}
+    ld = {"@context":"https://schema.org","@type":"LocalBusiness","name":"Verde Brasilis","legalName":"Verde Brasilis Gestão e Serviços Ltda.","taxID":CNPJ,"url":BASE+"/","logo":BASE+"/img/verde-brasilis-logo.png","image":BASE+"/img/fotos/og-verde-brasilis.jpg","telephone":"+55-21-3040-3700","email":EMAIL,"areaServed":"Rio de Janeiro","address":{"@type":"PostalAddress","addressLocality":"Rio de Janeiro","addressRegion":"RJ","addressCountry":"BR"},"parentOrganization":{"@type":"Organization","name":"Grupo BVEK","url":"https://www.bvek.com.br/"}}
     return f'''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -145,7 +145,7 @@ def head(titulo, desc, caminho, pre):
 <meta property="og:title" content="{html.escape(titulo)}"><meta property="og:description" content="{html.escape(desc)}"><meta property="og:url" content="{can}"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:image" content="{BASE}/img/fotos/og-verde-brasilis.jpg">
 <meta name="theme-color" content="#0B3018">
 <link rel="icon" href="{pre}img/favicon.png" type="image/png">
-<link rel="stylesheet" href="{pre}css/vb.css">
+<link rel="stylesheet" href="{pre}css/vb.css?v=6">
 <script>(function(w,d,s,l,i){{w[l]=w[l]||[];w[l].push({{'gtm.start':new Date().getTime(),event:'gtm.js'}});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);}})(window,document,'script','dataLayer','{GTM}');</script>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 </head>
@@ -181,7 +181,7 @@ def rodape(pre):
 <div><h2>Contato</h2><ul><li><a href="tel:+552130403700">{TEL}</a></li><li><a href="{WA}" target="_blank" rel="noopener">WhatsApp {TEL}</a></li><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li>Segunda a sexta, 8h às 18h</li><li>Rio de Janeiro, RJ</li></ul></div>
 </div>
 <div class="rod-grupo"><b>Uma empresa Grupo BVEK</b><a href="https://www.bvek.com.br/" target="_blank" rel="noopener">Grupo BVEK</a><a href="https://www.engekat.com.br/" target="_blank" rel="noopener">Engekat</a><a href="https://www.brasilimp.com.br/" target="_blank" rel="noopener">BrasiLimp</a><a href="https://www.katseguros.com.br/" target="_blank" rel="noopener">Kat Seguros</a></div>
-<div class="legal"><span>Verde Brasilis Engenharia e Agronomia Ltda., CNPJ {CNPJ}. CREA-RJ 2017200613, CAU {CAU}, IBAMA CTF 6849001, CRA-RJ 90-11101.</span><span>© 2026 Verde Brasilis</span></div>
+<div class="legal"><span>Verde Brasilis Gestão e Serviços Ltda., CNPJ {CNPJ}. CREA-RJ 2017200613, CAU {CAU}, IBAMA CTF 6849001, CRA-RJ 90-11101.</span><span>© 2026 Verde Brasilis</span></div>
 </div></footer>
 <script>{{const b=document.querySelector('.abre');b.addEventListener('click',()=>{{const a=document.body.classList.toggle('menu-aberto');b.setAttribute('aria-expanded',a)}})}}</script>
 <script src="{pre}js/orcamento.js" defer></script>
@@ -417,9 +417,9 @@ pagina('trabalhos.html', 'Trabalhos realizados: Verde Brasilis', 'Trabalhos da V
 {chamada(pre,'Tem uma área parecida na sua planta?')}''')
 
 # ---------------- empresa
-pagina('sobre.html', 'Empresa: Verde Brasilis', 'Verde Brasilis Engenharia e Agronomia: controle de vegetação e áreas verdes com equipe própria e engenheiro agrônomo responsável. Uma empresa do Grupo BVEK.', 'sobre', lambda pre: f'''
+pagina('sobre.html', 'Empresa: Verde Brasilis', 'Verde Brasilis Gestão e Serviços: controle de vegetação e áreas verdes com equipe própria e engenheiro agrônomo responsável. Uma empresa do Grupo BVEK.', 'sobre', lambda pre: f'''
 {cab(pre,'Empresa','Engenharia e agronomia aplicadas às áreas verdes','A Verde Brasilis cuida da vegetação de indústrias e instituições no Rio de Janeiro desde 2011.',('campo-equipe','Equipe com cintos de segurança e capacetes preparando o trabalho em encosta'))}
-<section class="sec"><div class="w duas"><div><h2>Quem somos</h2><p>A Verde Brasilis Engenharia e Agronomia trabalha com controle de vegetação, áreas verdes, arborismo, inventário florestal, irrigação e hortas. Cada contrato tem engenheiro agrônomo responsável, equipe própria e rotina registrada.</p>{lista_ck(['Visita técnica e medição antes de toda proposta','Equipe própria, uniformizada e com EPI','Relatório com fotos e metragem'],'uma')}</div>
+<section class="sec"><div class="w duas"><div><h2>Quem somos</h2><p>A Verde Brasilis Gestão e Serviços trabalha com controle de vegetação, áreas verdes, arborismo, inventário florestal, irrigação e hortas. Cada contrato tem engenheiro agrônomo responsável, equipe própria e rotina registrada.</p>{lista_ck(['Visita técnica e medição antes de toda proposta','Equipe própria, uniformizada e com EPI','Relatório com fotos e metragem'],'uma')}</div>
 <div><h2>Uma empresa do Grupo BVEK</h2><p>O Grupo BVEK reúne empresas independentes de engenharia e serviços, cada uma com a sua especialidade e o seu time.</p>
 <ul class="grupo-lista"><li><a href="https://www.engekat.com.br/" target="_blank" rel="noopener"><b>Engekat Construções</b>Obras, pintura industrial e manutenção</a></li><li><a href="https://www.brasilimp.com.br/" target="_blank" rel="noopener"><b>BrasiLimp</b>Limpeza técnica e conservação</a></li><li><a href="https://www.katseguros.com.br/" target="_blank" rel="noopener"><b>Kat Seguros</b>Seguros e garantias</a></li><li><a href="https://www.bvek.com.br/" target="_blank" rel="noopener"><b>Grupo BVEK</b>Conheça o grupo</a></li></ul></div></div></section>
 {chamada(pre)}''')
@@ -429,7 +429,7 @@ pagina('documentacao.html', 'Documentação para fornecedor: Verde Brasilis', 'D
 {cab(pre,'Documentação','Documentação para fornecedor','Os dados para o seu cadastro. Certidões atualizadas seguem por e-mail, quando solicitadas.')}
 <section class="sec"><div class="w estreita">
 <table class="spec"><tbody>
-<tr><th scope="row">Razão social</th><td>Verde Brasilis Engenharia e Agronomia Ltda.</td></tr>
+<tr><th scope="row">Razão social</th><td>Verde Brasilis Gestão e Serviços Ltda.</td></tr>
 <tr><th scope="row">CNPJ</th><td>{CNPJ}</td></tr>
 <tr><th scope="row">CREA-RJ</th><td>2017200613</td></tr>
 <tr><th scope="row">CAU</th><td>{CAU}</td></tr>
@@ -463,7 +463,7 @@ pagina('obrigado.html', 'Pedido recebido: Verde Brasilis', 'Recebemos o seu pedi
 <section class="sec"><div class="w estreita"><h1>Pedido recebido.</h1><p class="lead">Respondemos em até 1 dia útil para agendar a visita técnica. Se for urgente, chame no <a href="{WA}" target="_blank" rel="noopener">WhatsApp</a> ou ligue {TEL}.</p><div class="acoes"><a class="btn" href="index.html">Voltar ao início</a><a class="btn-linha" href="servicos/index.html">Ver os serviços</a></div></div></section>''')
 pagina('privacidade.html', 'Política de privacidade: Verde Brasilis', 'Como a Verde Brasilis trata os dados enviados pelo site.', '', lambda pre: f'''
 <section class="sec"><div class="w estreita texto"><h1>Política de privacidade</h1>
-<p>Esta política explica como a Verde Brasilis Engenharia e Agronomia Ltda. (CNPJ {CNPJ}) trata os dados enviados por este site, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+<p>Esta política explica como a Verde Brasilis Gestão e Serviços Ltda. (CNPJ {CNPJ}) trata os dados enviados por este site, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
 <h2>Dados que coletamos</h2><p>Nome, cargo, empresa, e-mail, telefone, município e a mensagem enviada pelo formulário. Também usamos o Google Analytics, pelo Google Tag Manager, para medir as visitas de forma agregada.</p>
 <h2>Para que usamos</h2><p>Só para responder ao seu pedido, agendar a visita técnica e enviar a proposta. Não vendemos nem cedemos seus dados.</p>
 <h2>Seus direitos</h2><p>Você pode pedir acesso, correção ou exclusão dos seus dados pelo e-mail <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div></section>''')

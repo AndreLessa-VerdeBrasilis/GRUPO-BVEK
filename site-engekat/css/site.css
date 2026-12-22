@@ -1,12 +1,16 @@
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(../fontes/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../fontes/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../fontes/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(../fontes/barlow-latin-700-normal.woff2) format("woff2")}
 :root{--azul:#24425A;--azul2:#2F5A8E;--claro:#A9C1DE;--tinta:#1B2A3A;--escuro:#0F1E2E;--cinza:#F2F4F7;--borda:#D5DCE4;--azulclaro:#E6EDF5;--rod:#0B1724;--sub:#5A6778}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;font-family:'Archivo',Arial,sans-serif;color:var(--tinta);background:#fff;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body{margin:0;font-family:Barlow,Arial,sans-serif;color:var(--tinta);background:#fff;font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
 .w{max-width:1240px;margin:0 auto;padding:0 32px}
-.d{font-family:'Archivo',Arial,sans-serif;font-stretch:125%;font-weight:700;text-transform:uppercase;letter-spacing:.01em;margin:0;line-height:1.1}
-.m{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.d{font-family:Barlow,Arial,sans-serif;font-weight:700;letter-spacing:-.015em;margin:0;line-height:1.08;text-wrap:balance}
+.m{font-weight:600;font-size:15px}
 mark.pend{background:#FFE76A;color:#3A2E00;padding:0 3px;border-radius:2px}
 .btn{display:inline-block;font-weight:700;padding:15px 24px;border-radius:3px;transition:opacity .15s}
 .btn:hover{opacity:.88}
@@ -184,3 +188,7 @@ figure{margin:0}
 @media (max-width:700px){.fotos,.fotos.n2,.etica .valores{grid-template-columns:1fr}}
 .grade:has(img) a:not(:has(img)){background:var(--azul);justify-content:flex-end}
 .grade:has(img) a:not(:has(img)) b{color:#fff}.grade:has(img) a:not(:has(img)) .m,.grade:has(img) a:not(:has(img)) span{color:#C8D3E0}
+/* letra Barlow: títulos maiores e sem caixa-alta (22/12/2026) */
+.hero h1{font-size:clamp(40px,5vw,68px);line-height:1.02}.ph-top h1{font-size:clamp(36px,4.2vw,56px)}
+.h2,.cta-band h2,.form-sec h2{font-size:clamp(30px,3vw,42px)}main.txt h2{font-size:30px}.nums .d{font-size:36px}
+.nums{width:100%}
