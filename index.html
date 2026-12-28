@@ -1077,6 +1077,13 @@ body.modo-rh #rh-secao-cab:empty{display:none}
   .rh-res-grade{grid-template-columns:1fr}
   .rh-cal-d{min-height:52px}.rh-cal-d .txt{display:none}
 }
+/* ===== v146: modalidades de contrato no RH ===== */
+.rh-mods{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.rh-mod{border:1px solid var(--borda);background:#fff;color:inherit;border-radius:999px;padding:6px 13px;font:inherit;font-size:13px;cursor:pointer}
+.rh-mod strong{margin-left:4px}.rh-mod.falta{border-color:#e0b400}.rh-mod.ativo{background:#0C4982;border-color:#0C4982;color:#fff}
+#tabela-rh tr.rh-grupo td{background:#eef3f8;color:#0C4982;font-weight:700;font-size:13px;padding:8px 12px}
+#tabela-rh tr.rh-grupo span{font-weight:500;margin-left:6px;opacity:.75}
+.rh-tipo{font:inherit;font-size:12px;padding:5px 6px;border:1px solid var(--borda);border-radius:6px;background:#fff;width:225px}
 </style>
 </head>
 <body>
@@ -1770,6 +1777,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       <div class="painel-rh" id="rh-p-resumo"><div id="rh-resumo"></div></div>
       <div class="painel-rh" id="rh-p-funcionarios">
         <div class="kpis" id="rh-kpis"></div>
+        <div class="rh-mods" id="rh-mods"></div>
         <div class="filtros">
           <input type="search" id="rh-busca" placeholder="Buscar por nome, CPF ou função" oninput="renderRHFuncionarios()">
           <select id="rh-filtro" onchange="renderRHFuncionarios()">
@@ -2177,6 +2185,9 @@ body.modo-rh #rh-secao-cab:empty{display:none}
     </div>
     <button class="btn-add-item so-edicao so-valores" onclick="addItem()">+ Adicionar item</button>
     <div class="total-box">Total: R$ <span id="total-geral">0,00</span></div>
+    <!-- v146: valores da planilha no PDF da proposta (ligado = aparecem) -->
+    <div class="so-valores" style="margin-top:10px"><div class="campo-check"><input type="checkbox" id="card-mostrar-valores" checked onchange="gravarMostrarValores()"><label for="card-mostrar-valores">Mostrar os valores na planilha da proposta</label></div>
+      <div class="dica">Desligado: a planilha sai só com item, descrição, unidade e quantidade, sem preços, subtotais e resumo por etapa. O valor global da proposta continua aparecendo.</div></div>
 
     <div id="card-extras" style="display:none">
     <div id="card-colinha"></div>
@@ -6468,7 +6479,7 @@ async function abrirModalCard(id=null){
   cardEditandoId=id;cardOriginal=null;itensLocais=[];contatosDoCliente=[];composicaoLocal=null;$('cp-card-resumo').style.display='none';orcamentoLocal=null;$('oc-card-resumo').style.display='none';
   limparChatProp(true);baseProp=null;osBasePendente=null;{const bi=$('card-base-info');if(bi)bi.textContent='A IA lê a proposta inteira e monta no nosso modelo: objeto, escopo, planilha por etapa, premissas, prazo, pagamento, composição de preço com a nossa base, o detalhe da OS, as seções técnicas (com tabelas) e as imagens e esquemas. Você confere antes de aplicar. O arquivo não é guardado.';}
   ['card-cliente','card-titulo','card-objeto','card-abertura','card-secoes-antes','card-secoes-depois','card-exclusoes','card-responsavel','card-valor','card-fechamento','card-prazo','card-escopo','card-pagamento','card-obs','card-nota1','card-nota2','card-dias','nct-nome','nct-cargo','nct-tel','nct-email','card-motivo-detalhe','ca-desc','ca-data'].forEach(i=>{$(i).value='';});
-  $('card-validade').value='30';$('card-pct-mao').value='30';$('card-pct-ins').value='70';
+  $('card-validade').value='30';$('card-pct-mao').value='30';$('card-pct-ins').value='70';$('card-mostrar-valores').checked=true;
   $('card-prazo-unid').value='meses';preencherPagamentoForm(null,'');
   arquivoPdfNovo=null;$('card-arquivo').value='';delete $('card-valor').dataset.oculto;
   imagensCard=[];imagensRemovidas=[];renderImagensCard();
@@ -6524,7 +6535,7 @@ async function abrirModalCard(id=null){
     $('card-validade').value=card.validade_proposta_dias||30;
     $('card-escopo').value=card.escopo||'';
     {const cpp=card.conteudo_proposta||{};$('card-objeto').value=cpp.objeto||'';$('card-abertura').value=cpp.abertura||'';
-     $('card-secoes-antes').value=cpp.secoes_antes||'';$('card-secoes-depois').value=cpp.secoes_depois||'';$('card-exclusoes').value=cpp.exclusoes||'';}
+     $('card-secoes-antes').value=cpp.secoes_antes||'';$('card-secoes-depois').value=cpp.secoes_depois||'';$('card-exclusoes').value=cpp.exclusoes||'';$('card-mostrar-valores').checked=!cpp.ocultar_valores;}
     preencherPagamentoForm(card.pagamento,card.forma_pagamento||'');
     mostrarArquivoProposta(card);
     imagensCard=Array.isArray(card.imagens)?card.imagens.map(x=>({...x})):[];renderImagensCard();
@@ -6668,7 +6679,8 @@ async function salvarCard(){
     if(orcamentoLocal&&PERM.verLucro)dados.orcamento=orcamentoLocal; // v115
     // v71: objeto completo, abertura, seções técnicas e exclusões (coluna conteudo_proposta)
     {const cpp={objeto:$('card-objeto').value,abertura:$('card-abertura').value,secoes_antes:$('card-secoes-antes').value,secoes_depois:$('card-secoes-depois').value,exclusoes:$('card-exclusoes').value};
-     if(Object.values(cpp).some(v=>v.trim())||(cardOriginal&&cardOriginal.conteudo_proposta))dados.conteudo_proposta=cpp;}
+     if(!$('card-mostrar-valores').checked)cpp.ocultar_valores=true; // v146
+     if(Object.values(cpp).some(v=>v===true||v.trim())||(cardOriginal&&cardOriginal.conteudo_proposta))dados.conteudo_proposta=cpp;}
     const semV71=e=>{if(e&&/conteudo_proposta/.test(e.message||'')){alert('Para guardar o objeto completo, a abertura, as seções técnicas e as exclusões, rode antes a migração v71 no Supabase (supabase/migracao_crm_v71_secoes_tecnicas_proposta.sql).');return true;}return false;};
     // v36: quem não vê valores não grava valor (exceto o lido do PDF que ele mesmo enviou)
     if(!PERM.verValores&&!$('card-valor').dataset.oculto)delete dados.valor_estimado;
@@ -8542,6 +8554,16 @@ async function salvarImagensProposta(cardId,numero){
   d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('drag-sobre');addImagensProposta(e.dataTransfer.files);});})();
 
 /* ================= PDF DA PROPOSTA ================= */
+// v146: liga/desliga os preços da planilha no PDF (cards.conteudo_proposta.ocultar_valores); grava na hora, sem salvar o resto do atendimento
+async function gravarMostrarValores(){
+  if(!cardEditandoId||!cardOriginal||!PERM.verValores)return true;
+  const ocultar=!$('card-mostrar-valores').checked,at=cardOriginal.conteudo_proposta||{};
+  if(!!at.ocultar_valores===ocultar)return true;
+  const novo={...at};if(ocultar)novo.ocultar_valores=true;else delete novo.ocultar_valores;
+  const{error}=await sb.from('cards').update({conteudo_proposta:novo}).eq('id',cardEditandoId);
+  if(erroSB(error,'Não foi possível guardar a opção dos valores'))return false;
+  cardOriginal.conteudo_proposta=novo;return true;
+}
 async function gerarPDF(){
   if(!PERM.gerarPDF){alert('Seu perfil não gera o PDF da proposta (os valores são restritos). Peça a um administrador.');return;}
   if(!cardEditandoId)return;
@@ -8551,6 +8573,7 @@ async function gerarPDF(){
   win.document.write('<p style="font-family:Arial;padding:30px">Gerando a proposta…</p>');
   // o PDF lê o que está gravado: imagens anexadas (ou legendas mudadas) e ainda não salvas são gravadas antes
   if(PERM.funil&&!await salvarImagensProposta(cardEditandoId,cardOriginal&&cardOriginal.numero_proposta)){win.close();return;}
+  if(!await gravarMostrarValores()){win.close();return;}
   try{await montarPDF(win);}
   catch(e){console.error(e);win.close();alert('Não foi possível gerar a proposta:\n'+(e&&e.message||e));}
 }
@@ -8670,6 +8693,9 @@ async function htmlDaProposta(cardId){
   const comEtapas=etapas.some(e=>e.item);
   const somaItens=lista.reduce((s,i)=>s+Number(i.valor_total||0),0);
   const linhaItem=i=>`<tr><td>${esc(i.item)}</td><td>${esc(i.descricao)}${i.codigo?` <span class="cod">(${esc(i.codigo)})</span>`:''}</td><td class="c">${esc(i.unidade)}</td><td class="n">${esc(fmtNum(i.quantidade))}</td><td class="n">${fmtMoeda(i.valor_unitario)}</td><td class="n">${fmtMoeda(i.valor_total)}</td></tr>`;
+  // v146: com a opção desligada no card, a planilha sai sem preços
+  const semValores=!!cpp.ocultar_valores;
+  const planilhaSem=()=>`<table class="plan"><thead><tr><th style="width:44px">Item</th><th>Descrição</th><th style="width:50px;text-align:center">Un.</th><th style="width:80px;text-align:right">Quant.</th></tr></thead><tbody>${etapas.map(e=>(e.item?`<tr class="etapa"><td>${esc(e.item)}</td><td colspan="3">${esc(String(e.descricao||'').toUpperCase())}</td></tr>`:'')+e.linhas.map(i=>`<tr><td>${esc(i.item)}</td><td>${esc(i.descricao)}${i.codigo?` <span class="cod">(${esc(i.codigo)})</span>`:''}</td><td class="c">${esc(i.unidade)}</td><td class="n">${esc(fmtNum(i.quantidade))}</td></tr>`).join('')).join('')}</tbody></table>`;
   const planilha=lista.length?`<table class="plan"><thead><tr><th style="width:44px">Item</th><th>Descrição</th><th style="width:40px;text-align:center">Un.</th><th style="width:66px;text-align:right">Quant.</th><th style="width:86px;text-align:right">Preço unit.</th><th style="width:96px;text-align:right">Preço total</th></tr></thead><tbody>
     ${etapas.map(e=>(e.item?`<tr class="etapa"><td>${esc(e.item)}</td><td colspan="5">${esc(String(e.descricao||'').toUpperCase())}</td></tr>`:'')+e.linhas.map(linhaItem).join('')+(e.item?`<tr class="sub"><td></td><td colspan="4">Subtotal ${esc(e.item)}</td><td class="n">${fmtMoeda(e.total)}</td></tr>`:'')).join('')}
     </tbody><tfoot><tr><td colspan="5">VALOR GLOBAL DA PROPOSTA</td><td class="n">${fmtMoeda(total||somaItens)}</td></tr></tfoot></table>`:'';
@@ -8701,9 +8727,10 @@ async function htmlDaProposta(cardId){
   sec('ESCOPO DE FORNECIMENTO',card.escopo?blocoTexto(card.escopo):'');
   // imagens sem seção (ou cuja seção não existe mais) saem juntas, depois do escopo
   {const resto=imgsProp.filter(x=>!(x.secao&&todasSec.includes(norm(x.secao))));const f=figurasHtml(resto);if(f)sec('IMAGENS DE REFERÊNCIA',f);}
-  sec('PLANILHA DE PREÇOS',planilha?`<p>Preços unitários e totais em Reais (R$), com todos os custos diretos, encargos sociais e trabalhistas, administração, tributos e seguros (BDI) incluídos.</p>${planilha}
+  if(semValores)sec('PLANILHA DE SERVIÇOS',lista.length?`${planilhaSem()}<p>O valor global da proposta inclui todos os custos diretos, encargos sociais e trabalhistas, administração, tributos e seguros.</p><p><strong>Valor global:</strong> ${esc(valorComExtenso(total||somaItens))}.</p>`:'');
+  else sec('PLANILHA DE PREÇOS',planilha?`<p>Preços unitários e totais em Reais (R$), com todos os custos diretos, encargos sociais e trabalhistas, administração, tributos e seguros (BDI) incluídos.</p>${planilha}
     <p><strong>Valor global:</strong> ${esc(valorComExtenso(total||somaItens))}.</p>${pmo?`<p><strong>Composição de custos:</strong> ${esc(fmtNum(pmo))}% de mão de obra e ${esc(fmtNum(pins))}% equipamentos e materiais.</p>`:''}`:'');
-  if(comEtapas&&etapas.filter(e=>e.item).length>1){const T=etapas.reduce((s,e)=>s+e.total,0)||1;
+  if(!semValores&&comEtapas&&etapas.filter(e=>e.item).length>1){const T=etapas.reduce((s,e)=>s+e.total,0)||1;
     sec('RESUMO POR ETAPA',`<table class="plan"><thead><tr><th style="width:44px">Item</th><th>Etapa</th><th style="width:110px;text-align:right">Valor (R$)</th><th style="width:80px;text-align:right">% do total</th></tr></thead><tbody>${etapas.filter(e=>e.item).map(e=>`<tr><td>${esc(e.item)}</td><td>${esc(e.descricao)}</td><td class="n">${fmtMoeda(e.total)}</td><td class="n">${(e.total/T*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}%</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">TOTAL</td><td class="n">${fmtMoeda(T)}</td><td class="n">100,00%</td></tr></tfoot></table>`);}
   secDepois.forEach(secTecnica);
   sec('EQUIPE E EQUIPAMENTOS PREVISTOS',(equipe.length||equip.length)?`${equipe.length?`<p><strong>Equipe técnica e operacional</strong></p><ul>${equipe.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${equip.length?`<p><strong>Principais equipamentos</strong></p><ul>${equip.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`:'');
@@ -11506,7 +11533,17 @@ let v14Ok=true,rhSub='resumo',fichaId=null,fichaSub='dados',valeEditandoId=null,
 let todosRH=[],todosEmprestimos=[],todosDescontos=[],todosAdiant=[],todosContracheques=[],todasEntregas=[],todosEnvios=[],rhConfig={};
 let anexosEnvioExtra=[],splitPaginas=[],splitArquivo=null;
 const BUCKET_RH='rh';
-const CONTRATOS=[['clt','CLT'],['intermitente','CLT – contrato intermitente'],['socio','Sócio (pró-labore)'],['experiencia','CLT – contrato de experiência'],['estagio','Estágio'],['aprendiz','Jovem aprendiz'],['temporario','Temporário'],['pj','PJ / prestador'],['freela','Diarista / freela']];
+// v146: modalidades de contrato, na ordem em que aparecem no RH
+const CONTRATOS=[['clt','CLT – tempo indeterminado'],['experiencia','CLT – contrato de experiência'],['temporario','Temporário'],['aprendiz','Jovem aprendiz'],['estagio','Estágio'],['intermitente','CLT – contrato intermitente'],['socio','Sócio (pró-labore)'],['pj','PJ'],['mei','MEI'],['prestador','Prestador de serviço'],['freela','Freelance / diarista']];
+const CONTRATO_CURTO={clt:'CLT indeterminado',experiencia:'Experiência',temporario:'Temporário',aprendiz:'Jovem aprendiz',estagio:'Estágio',intermitente:'Intermitente',socio:'Sócios',pj:'PJ',mei:'MEI',prestador:'Prestador de serviço',freela:'Freelance','':'Sem tipo informado'};
+const CONTRATOS_CLT=['clt','experiencia','temporario','aprendiz']; // registrados que entram na folha todo mês
+const FORA_FOLHA=['pj','mei','prestador','freela']; // recebem por nota ou recibo: só entram na folha se o RH marcar
+function modalidade(f){const t=(rhPorFunc(f.id)||{}).tipo_contrato||'';return t in CONTRATO_CURTO?t:'';}
+function foraDaFolha(f){return FORA_FOLHA.includes(modalidade(f));}
+function contarModalidades(l){const n={};l.forEach(f=>{const m=modalidade(f);n[m]=(n[m]||0)+1;});return n;}
+function textoOutrosVinculos(n){return['estagio','socio',...FORA_FOLHA].filter(m=>n[m]).map(m=>`${CONTRATO_CURTO[m]}: ${n[m]}`).join(' · ')||'nenhum';}
+function kpiRegistrados(l){const n=contarModalidades(l);
+  return{n,clt:CONTRATOS_CLT.reduce((t,m)=>t+(n[m]||0),0),sub:[n.intermitente&&`+ ${n.intermitente} intermitente(s)`,n['']&&`${n['']} sem tipo de contrato`].filter(Boolean).join(' · ')||'na folha todo mês'};}
 const TAM_CAMISA=['PP','P','M','G','GG','XG','XGG','EG'];
 const TAM_CALCA=['36','38','40','42','44','46','48','50','52','54','56','PP','P','M','G','GG','XG'];
 const TAM_CALCADO=Array.from({length:13},(_,i)=>String(34+i));
@@ -11682,37 +11719,56 @@ function renderRH(){
   ({resumo:renderResumoRH,funcionarios:renderRHFuncionarios,agenda:()=>abrirAgendaRH(false),ferias:renderRHFerias,vales:renderRHVales,contracheques:renderRHContracheques,envio:renderRHEnvio,comunicacao:renderComunicados,assinaturas:renderAssinaturasPonto,equipamentos:renderRHEquip,recibos:renderRecibos,politicas:renderPoliticasRH,denuncias:renderDenunciasRH}[rhSub]||(()=>{}))();
 }
 function tagEmpresa(f){const e=empresaPorId(f.empresa_id);return e?` <span class="card-empresa-tag tag-${esc(e.sigla)}">${esc(e.sigla)}</span>`:'';}
+let rhModSel=null; // v146: modalidade escolhida nos botões (null = todas)
+async function mudarContratoLista(fid,tipo){
+  if(!PERM.rhEditar)return;
+  const{error}=await sb.from('funcionario_rh').upsert({funcionario_id:fid,tipo_contrato:tipo||null,atualizado_em:new Date().toISOString()},{onConflict:'funcionario_id'});
+  if(erroSB(error,'Não foi possível mudar o tipo de contrato')){renderRHFuncionarios();return;}
+  await recarregarFuncionariosRH();renderRHFuncionarios();toast('Tipo de contrato atualizado');
+}
 function renderRHFuncionarios(){
   const iso=mesRH(),filtro=$('rh-filtro').value,busca=norm($('rh-busca').value);
   const base=filtraEmpresa(todosFuncionarios),ativos=base.filter(f=>f.ativo!==false);
   let l=filtro==='inativos'?base.filter(f=>f.ativo===false):ativos;
-  if(filtro==='sem_ficha')l=l.filter(f=>!(rhPorFunc(f.id)||{}).ficha_arquivo);
-  if(filtro==='sem_contracheque')l=l.filter(f=>!contrachequeDoMes(f.id,iso));
+  const precisaFicha=f=>[...CONTRATOS_CLT,'intermitente',''].includes(modalidade(f)),esperaCC=f=>naFolha(f)||!!contrachequeDoMes(f.id,iso);
+  if(filtro==='sem_ficha')l=l.filter(f=>precisaFicha(f)&&!(rhPorFunc(f.id)||{}).ficha_arquivo);
+  if(filtro==='sem_contracheque')l=l.filter(f=>esperaCC(f)&&!contrachequeDoMes(f.id,iso));
   if(busca)l=l.filter(f=>norm([f.nome,f.cpf,f.cargo].join(' ')).includes(busca));
-  const semFicha=ativos.filter(f=>!(rhPorFunc(f.id)||{}).ficha_arquivo).length;
-  const comCC=ativos.filter(f=>contrachequeDoMes(f.id,iso)).length;
+  const ORDEM=['',...CONTRATOS.map(c=>c[0])],nMod=contarModalidades(l);
+  if(rhModSel!=null&&!nMod[rhModSel])rhModSel=null;
+  $('rh-mods').innerHTML=[[null,'Todos',l.length],...ORDEM.filter(m=>nMod[m]).map(m=>[m,CONTRATO_CURTO[m],nMod[m]])].map(([m,t,n])=>`<button type="button" class="rh-mod${m===rhModSel?' ativo':''}${m===''?' falta':''}" data-mod="${m==null?'*':m}">${esc(t)} <strong>${n}</strong></button>`).join('');
+  $('rh-mods').querySelectorAll('[data-mod]').forEach(b=>b.onclick=()=>{rhModSel=b.dataset.mod==='*'?null:b.dataset.mod;renderRHFuncionarios();});
+  if(rhModSel!=null)l=l.filter(f=>modalidade(f)===rhModSel);
+  l=[...l].sort((a,b)=>ORDEM.indexOf(modalidade(a))-ORDEM.indexOf(modalidade(b))); // mantém a ordem alfabética dentro do grupo
+  const nVis=contarModalidades(l),K=kpiRegistrados(ativos),devemCC=ativos.filter(esperaCC);
+  const semFicha=ativos.filter(f=>precisaFicha(f)&&!(rhPorFunc(f.id)||{}).ficha_arquivo).length;
+  const comCC=devemCC.filter(f=>contrachequeDoMes(f.id,iso)).length;
   const saldo=ativos.reduce((s,f)=>s+saldoValesFunc(f.id),0);
   $('rh-kpis').innerHTML=[
-    ['Funcionários ativos',String(ativos.length),nomeEmpresaAtual()],
+    ['Funcionários CLT',String(K.clt),K.sub],
+    ['Outros vínculos',String(ativos.length-K.clt-(K.n.intermitente||0)-(K.n['']||0)),textoOutrosVinculos(K.n)],
     ['Sem ficha de registro',String(semFicha),semFicha?'anexe o documento do kit admissional':'tudo anexado'],
-    ['Contracheques de '+nomeMes(iso),`${comCC} de ${ativos.length}`,ativos.length-comCC?`${ativos.length-comCC} faltando`:'completo'],
+    ['Contracheques de '+nomeMes(iso),`${comCC} de ${devemCC.length}`,devemCC.length-comCC?`${devemCC.length-comCC} faltando`:'completo'],
     ['Saldo de vales em aberto',fmtCurto(saldo),'a descontar dos funcionários'],
   ].map(([r,v,s])=>`<div class="kpi"><div class="rot">${esc(r)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
-  $('rh-contagem').textContent=`${l.length} funcionário(s)`;
-  $('tabela-rh').innerHTML=`<thead><tr><th>Funcionário</th><th>Admissão</th><th>CPF</th><th class="num">Salário</th><th>Ficha</th><th>Benefícios</th><th>Contracheque ${esc(nomeMes(iso))}</th><th class="num">Saldo vales</th><th>Adiant.</th></tr></thead><tbody>`+
-    (l.length?l.map(f=>{
+  $('rh-contagem').textContent=`${l.length} pessoa(s)`;
+  $('tabela-rh').innerHTML=`<thead><tr><th>Funcionário</th><th>Tipo de contrato</th><th>Admissão</th><th>CPF</th><th class="num">Salário</th><th>Ficha</th><th>Benefícios</th><th>Contracheque ${esc(nomeMes(iso))}</th><th class="num">Saldo vales</th><th>Adiant.</th></tr></thead><tbody>`+
+    (l.length?l.map((f,i)=>{
+      const m=modalidade(f),grupo=!i||modalidade(l[i-1])!==m?`<tr class="rh-grupo"><td colspan="10">${esc(m?rotuloDe(CONTRATOS,m):CONTRATO_CURTO[''])} <span>${nVis[m]}</span></td></tr>`:'';
       const r=rhPorFunc(f.id)||{},cc=contrachequeDoMes(f.id,iso),sv=saldoValesFunc(f.id);
       const bens=todosBenefFunc.filter(b=>b.funcionario_id===f.id&&b.ativo!==false).map(b=>siglaBenef((tipoBenefPorId(b.tipo_id)||{}).nome));
-      return`<tr class="clicavel ${f.ativo===false?'inativo':''}" data-ficha="${esc(f.id)}"><td><strong>${esc(f.nome)}</strong>${tagEmpresa(f)}${f.cargo?`<div style="font-size:12px;color:var(--texto2)">${esc(f.cargo)}</div>`:''}</td>
+      return grupo+`<tr class="clicavel ${f.ativo===false?'inativo':''}" data-ficha="${esc(f.id)}"><td><strong>${esc(f.nome)}</strong>${tagEmpresa(f)}${f.cargo?`<div style="font-size:12px;color:var(--texto2)">${esc(f.cargo)}</div>`:''}</td>
+        <td>${PERM.rhEditar?`<select class="rh-tipo" data-tipo="${esc(f.id)}" aria-label="Tipo de contrato"><option value="">— informar —</option>${CONTRATOS.map(([v,t])=>`<option value="${v}" ${v===m?'selected':''}>${esc(t)}</option>`).join('')}</select>`:esc(m?rotuloDe(CONTRATOS,m):'—')}</td>
         <td>${esc(fmtData(f.data_admissao)||'—')}</td><td style="white-space:nowrap">${f.cpf?esc(f.cpf):'<span class="badge badge-atraso">sem CPF</span>'}</td>
         <td class="num">${r.salario!=null?esc(fmtMoeda(r.salario)):'—'}</td>
-        <td>${r.ficha_arquivo?'<span class="badge badge-ok">✓ anexada</span>':'<span class="badge badge-hoje">falta</span>'}</td>
+        <td>${r.ficha_arquivo?'<span class="badge badge-ok">✓ anexada</span>':precisaFicha(f)?'<span class="badge badge-hoje">falta</span>':'<span class="badge badge-cinza">—</span>'}</td>
         <td style="font-size:12px">${bens.length?esc(bens.join(' · ')):'—'}</td>
         <td>${cc?'<span class="badge badge-ok">✓ no CRM</span>':'<span class="badge badge-cinza">—</span>'}</td>
         <td class="num">${sv?`<strong style="color:var(--laranja)">${esc(fmtMoeda(sv))}</strong>`:'—'}</td>
         <td>${r.adianta_mensal?`<span class="badge badge-ok">${esc(pctAdiant())}%</span>`:'—'}</td></tr>`;}).join('')
-    :`<tr><td colspan="9" class="vazio">Nenhum funcionário nesta lista.</td></tr>`)+'</tbody>';
+    :`<tr><td colspan="10" class="vazio">Nenhum funcionário nesta lista.</td></tr>`)+'</tbody>';
   $('tabela-rh').querySelectorAll('[data-ficha]').forEach(tr=>tr.onclick=()=>abrirFicha(tr.dataset.ficha));
+  $('tabela-rh').querySelectorAll('[data-tipo]').forEach(x=>{x.onclick=e=>e.stopPropagation();x.onchange=()=>mudarContratoLista(x.dataset.tipo,x.value);});
 }
 
 /* ficha do funcionário */
@@ -12669,7 +12725,7 @@ async function encerrarOcr(){if(ocrWorker){try{await ocrWorker.terminate();}catc
 function renderSplit(){
   const iso=mesRH(),ativos=todosFuncionarios.filter(f=>f.ativo!==false);
   const usados=new Set(splitPaginas.filter(p=>p.incluir&&p.fid).map(p=>p.fid));
-  const faltam=filtraEmpresa(ativos).filter(f=>!usados.has(f.id));
+  const faltam=filtraEmpresa(ativos).filter(f=>!usados.has(f.id)&&naFolha(f));
   $('sp-sub').innerHTML=`${esc(splitArquivo.nome)} · ${splitPaginas.length} página(s) · ${usados.size} funcionário(s) · competência <strong>${esc(nomeMes(iso))}</strong>`+(faltam.length?`<br><span style="color:var(--laranja)">Sem página neste PDF: ${esc(faltam.map(f=>f.nome).join(', '))}</span>`:'');
   const opts=[...ativos,...todosFuncionarios.filter(f=>f.ativo===false)];
   $('sp-tabela').innerHTML='<thead><tr><th></th><th>Pág.</th><th>Funcionário</th><th>Leitura</th><th>Trecho da página</th></tr></thead><tbody>'+splitPaginas.map((p,i)=>{
@@ -12706,12 +12762,12 @@ async function salvarSeparacao(){
 }
 function renderRHContracheques(){
   const iso=mesRH(),ativos=filtraEmpresa(todosFuncionarios.filter(f=>f.ativo!==false));
-  const com=ativos.filter(f=>contrachequeDoMes(f.id,iso));
-  $('rh-cc-kpis').innerHTML=[['Competência',nomeMes(iso),'escolha o mês no alto'],['Com contracheque',`${com.length} de ${ativos.length}`,'funcionários ativos'],['Faltando',String(ativos.length-com.length),ativos.length-com.length?'suba o PDF do mês':'completo']]
+  const com=ativos.filter(f=>contrachequeDoMes(f.id,iso)),devem=ativos.filter(f=>naFolha(f)||contrachequeDoMes(f.id,iso)); // v146: PJ, MEI, prestador e freelance não têm contracheque
+  $('rh-cc-kpis').innerHTML=[['Competência',nomeMes(iso),'escolha o mês no alto'],['Com contracheque',`${com.length} de ${devem.length}`,'pessoas na folha do mês'],['Faltando',String(devem.length-com.length),devem.length-com.length?'suba o PDF do mês':'completo']]
     .map(([r,v,s])=>`<div class="kpi"><div class="rot">${esc(r)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
   $('tabela-cc').innerHTML='<thead><tr><th>Funcionário</th><th>CPF</th><th>Admissão</th><th>Contracheque</th><th>Guardado</th><th>Premiação / extra</th><th></th></tr></thead><tbody>'+(ativos.length?ativos.map(f=>{const c=contrachequeDoMes(f.id,iso);
     return`<tr><td><strong>${esc(f.nome)}</strong>${tagEmpresa(f)}${f.cargo?`<div style="font-size:12px;color:var(--texto2)">${esc(f.cargo)}</div>`:''}</td><td style="white-space:nowrap">${esc(f.cpf||'—')}</td><td>${esc(fmtData(f.data_admissao)||'—')}</td>
-      <td>${c?`<button class="btn-link" onclick="abrirArquivoRH('${esc(c.arquivo)}')">abrir</button>${c.paginas?` <span class="dica">${esc(c.paginas)} pág.</span>`:''}`:'<span class="badge badge-cinza">—</span>'}</td>
+      <td>${c?`<button class="btn-link" onclick="abrirArquivoRH('${esc(c.arquivo)}')">abrir</button>${c.paginas?` <span class="dica">${esc(c.paginas)} pág.</span>`:''}`:`<span class="badge badge-cinza">${naFolha(f)?'—':'fora da folha'}</span>`}</td>
       <td style="font-size:12px;color:var(--texto2)">${c?esc(fmtDataHora(c.criado_em))+(c.criado_por?' · '+esc(c.criado_por):''):''}</td>
       <td>${celulaPremio(f,iso)}</td>
       <td>${PERM.rhEditar?`<button class="btn-link" onclick="abrirFicha('${esc(f.id)}','contracheques')">${c?'substituir':'enviar avulso'}</button>`:''}</td></tr>`;}).join(''):'<tr><td colspan="7" class="vazio">Nenhum funcionário ativo.</td></tr>')+'</tbody>';
@@ -14112,7 +14168,9 @@ async function salvarFaltaTipo(fid,campo,texto){
 // CLT e sócios entram sozinhos na folha do mês; intermitentes só quando incluídos (com os dias de convocação)
 let folhaEdit=null;
 function ehIntermitente(f){return((rhPorFunc(f.id)||{}).tipo_contrato)==='intermitente';}
-function naFolha(f){const cf=compFuncs.find(x=>x.funcionario_id===f.id);if(cf&&cf.na_folha!=null)return!!cf.na_folha;return!ehIntermitente(f);}
+function naFolha(f){const cf=compFuncs.find(x=>x.funcionario_id===f.id);if(cf&&cf.na_folha!=null)return!!cf.na_folha;return folhaPadrao((rhPorFunc(f.id)||{}).tipo_contrato);}
+// v146: sem marcação do RH, entram CLT, sócios e estágio; intermitente, PJ, MEI, prestador e freelance ficam fora
+function folhaPadrao(tipo){return tipo!=='intermitente'&&!FORA_FOLHA.includes(tipo);}
 function resumoFolha(){
   const at=filtraEmpresa(todosFuncionarios.filter(f=>f.ativo!==false)),inter=at.filter(ehIntermitente);
   return{total:at.filter(naFolha).length,inter:inter.length,interDentro:inter.filter(naFolha).length};
@@ -14142,7 +14200,7 @@ function renderFolha(){
   const l=F.linhas.filter(x=>!busca||norm(x.f.nome).includes(busca));
   const dentro=F.linhas.filter(x=>x.na).length,inter=F.linhas.filter(x=>x.inter);
   $('mfo-sub').innerHTML=F.fechada?`${esc(nomeMes(F.iso))} está fechada: a folha só pode ser consultada (reabra em Benefícios para mudar).`
-    :`<strong>${dentro}</strong> de ${F.linhas.length} funcionários ativos na folha · ${inter.filter(x=>x.na).length} de ${inter.length} intermitente(s) incluído(s). CLT e sócios entram sozinhos todo mês; <strong>intermitentes</strong> só quando você marcar aqui, informando os dias convocados (é sobre eles que VR/VA e VT são calculados). Quem foi alocado na aba <strong>Agenda</strong> entra sozinho, com os dias do mês ().`;
+    :`<strong>${dentro}</strong> pessoa(s) na folha · ${inter.filter(x=>x.na).length} de ${inter.length} intermitente(s) incluído(s). CLT e sócios entram sozinhos todo mês; PJ, MEI, prestador e freelance ficam de fora, a não ser que você marque; <strong>intermitentes</strong> só quando você marcar aqui, informando os dias convocados (é sobre eles que VR/VA e VT são calculados). Quem foi alocado na aba <strong>Agenda</strong> entra sozinho, com os dias do mês ().`;
   const d=edita?'':'disabled';
   $('mfo-tabela').innerHTML='<thead><tr><th>Funcionário</th><th>Intermitente?</th><th>Na folha deste mês</th><th class="num">Dias convocados</th></tr></thead><tbody>'+
     (l.length?l.map(x=>{const i=F.linhas.indexOf(x);return`<tr ${x.na?'':'class="inativo"'}><td><strong>${esc(x.f.nome)}</strong>${tagEmpresa(x.f)}${x.f.cargo?`<div style="font-size:12px;color:var(--texto2)">${esc(x.f.cargo)}</div>`:''}</td>
@@ -14173,7 +14231,7 @@ async function salvarFolha(){
         const{error}=await sb.from('funcionario_rh').upsert({funcionario_id:x.f.id,tipo_contrato:tipo,atualizado_em:agora},{onConflict:'funcionario_id'});
         if(error){console.error(error);erros++;continue;}
       }
-      const padrao=!x.inter,dados={na_folha:x.na===padrao?null:x.na,atualizado_em:agora};
+      const tp=(rhPorFunc(x.f.id)||{}).tipo_contrato,padrao=folhaPadrao(x.inter?'intermitente':tp==='intermitente'?'clt':tp),dados={na_folha:x.na===padrao?null:x.na,atualizado_em:agora};
       if(x.inter&&x.na)dados.dias_trabalhados=x.dias===''?null:x.dias;
       const existe=compFuncs.find(y=>y.funcionario_id===x.f.id);
       const r=existe?await sb.from('competencia_funcionarios').update(dados).eq('id',existe.id)
@@ -20127,7 +20185,7 @@ async function mudarCaixaRH(){
 
 /* ---------------- RH → FÉRIAS ---------------- */
 let rhFerias=[],rhFeriasDireito=[],rhFeriasCarregado=false,feV121=true,feFid=null,feEditId=null;
-const SEM_FERIAS=['intermitente','socio','estagio','pj','freela'];
+const SEM_FERIAS=['intermitente','socio','estagio','pj','mei','prestador','freela'];
 function funcsComFerias(){return(todosFuncionarios||[]).filter(f=>f.ativo!==false&&f.data_admissao&&!SEM_FERIAS.includes((rhPorFunc(f.id)||{}).tipo_contrato||'clt'));}
 async function carregarFerias(){
   const[a,b]=await Promise.all([sb.from('ferias').select('*').order('inicio'),sb.from('ferias_direito').select('*')]);
@@ -20750,9 +20808,10 @@ async function renderResumoRH(){
   const mesIni=hj.slice(0,8)+'01',mesFim=(()=>{const d=new Date(mesIni+'T00:00:00');d.setMonth(d.getMonth()+1);d.setDate(0);return isoLocal(d);})();
   const anivMes=anivNoPeriodo(mesIni,mesFim);
   let envio='';try{envio=dataEnvioMes(hj);if(envio<hj){const d=new Date(mesIni+'T00:00:00');d.setMonth(d.getMonth()+1);envio=dataEnvioMes(isoLocal(d));}}catch(e){}
-  const atr=contarAtrasadosRH();
+  const atr=contarAtrasadosRH(),KR=kpiRegistrados(ativos);
   const kpis=[
-    ['Funcionários ativos',ativos.length,'na empresa escolhida no topo','funcionarios','#0C4982'],
+    ['Funcionários CLT',KR.clt,KR.sub,'funcionarios','#0C4982'],
+    ['Outros vínculos',ativos.length-KR.clt-(KR.n.intermitente||0)-(KR.n['']||0),textoOutrosVinculos(KR.n),'funcionarios','#5F6B7A'],
     ['Em férias hoje',emFerias,'quem está fora agora','ferias','#2e7d32'],
     ['Documentos vencendo',docsF.length,docsVenc?`${docsVenc} já vencido(s)`:'dos funcionários','documentos',docsVenc?'#c0392b':'#e67e22'],
     ['Aniversários no mês',anivMes.length,anivMes.filter(x=>x.data>=hj).slice(0,2).map(x=>primeiroNomeTxt(x.a.nome)+' '+fmtData(x.data).slice(0,5)).join(' · ')||'nenhum a partir de hoje','agenda','#8a6d00'],
@@ -21201,7 +21260,7 @@ function totalRecibo(){lerItensRecibo();$('rec-total').textContent='Total: R$ '+
 // quem recebe e quem paga, com o nome certo para cada tipo de contrato
 function papeisRecibo(r,f){
   const c=(rhPorFunc(f.id)||{}).tipo_contrato;
-  return /^estagio/.test(r.tipo)||c==='estagio'?['ESTAGIÁRIO(A)','CONCEDENTE DO ESTÁGIO']:['pj','freela'].includes(c)?['PRESTADOR(A)','CONTRATANTE']:c==='socio'?['SÓCIO(A)','EMPRESA']:['EMPREGADO(A)','EMPREGADORA'];
+  return /^estagio/.test(r.tipo)||c==='estagio'?['ESTAGIÁRIO(A)','CONCEDENTE DO ESTÁGIO']:FORA_FOLHA.includes(c)?['PRESTADOR(A)','CONTRATANTE']:c==='socio'?['SÓCIO(A)','EMPRESA']:['EMPREGADO(A)','EMPREGADORA'];
 }
 function textoRecibo(r,f){
   const E=TERMO_EMPREGADORA,[pessoa,empresa]=papeisRecibo(r,f),forma=rotuloDe(REC_FORMAS,r.forma||'pix').toLowerCase();

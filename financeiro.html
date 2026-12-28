@@ -1589,7 +1589,7 @@ function identificarPix(movs,pessoas){
 }
 /*PIX-FIM*/
 const PIX_GRUPOS=[['funcionario','Equipe do cadastro'],['socio','Sócios'],['pessoa','Outras pessoas físicas'],['sem_doc','Sem CPF/CNPJ no extrato'],['empresa','Empresas']];
-const TIPO_CONTRATO={clt:'CLT',intermitente:'Intermitente',socio:'Sócio',pj:'PJ',freela:'Freela',estagio:'Estágio'};
+const TIPO_CONTRATO={clt:'CLT',intermitente:'Intermitente',socio:'Sócio',pj:'PJ',mei:'MEI',prestador:'Prestador de serviço',freela:'Freelance',estagio:'Estágio',experiencia:'CLT – experiência',temporario:'Temporário',aprendiz:'Jovem aprendiz'};
 F.px={ano:'',conta:'',grupo:'funcionario',busca:'',aberto:{}};
 function pixFiltrados(){const x=F.px,b=semAc(x.busca);
   return identificarPix(F.movs.filter(m=>!m.substituido_por),F.pessoas).filter(l=>!ehTransf(l.m)&&(!x.ano||l.m.data.startsWith(x.ano))&&(!x.conta||l.m.conta_id===x.conta)&&(!b||semAc([l.nome,l.pessoa&&l.pessoa.nome,l.m.categoria].join(' ')).includes(b)||(soDig(x.busca).length>3&&l.doc.includes(soDig(x.busca)))));}
