@@ -1994,6 +1994,8 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       <div class="barra-acoes" style="margin-top:18px"><h2>Acesso dos intermitentes ao contracheque</h2>
         <label class="dica" style="display:flex;gap:6px;align-items:center;font-size:12px"><input type="checkbox" id="u-todos-func" onchange="renderAcessosFunc()"> mostrar todos os funcionários ativos</label></div>
       <div class="tabela-wrap"><table class="tabela" id="tabela-acessos-func"></table></div>
+      <div class="barra-acoes" style="margin-top:18px"><h2>Cópia de segurança dos arquivos</h2><button class="btn-sec" id="cop-btn" onclick="copiarArquivosAgora()">Copiar agora</button></div>
+      <div class="info-box" id="cop-status" style="display:block;line-height:1.5"></div>
       <div class="barra-acoes" style="margin-top:18px"><h2>Todos os logins</h2></div>
       <div class="tabela-wrap"><table class="tabela" id="tabela-usuarios"></table></div>
     </div>
@@ -3154,6 +3156,16 @@ body.modo-rh #rh-secao-cab:empty{display:none}
   </div>
 </div>
 
+<!-- v145: ENVIAR O RECIBO ASSINADO -->
+<div class="modal-overlay" id="modal-recibo-envio">
+  <div class="modal">
+    <h2>Enviar o recibo assinado</h2>
+    <p class="modal-sub" id="ren-sub"></p>
+    <div id="ren-corpo"></div>
+    <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-recibo-envio')">Fechar</button><button class="btn-salvar" id="ren-enviar" onclick="enviarRecibo()">Enviar</button></div>
+  </div>
+</div>
+
 <!-- MODAL CURRÍCULO (v14) -->
 <!-- v49: GERADOR DE DIVULGAÇÃO DE VAGA (Currículos) -->
 <div class="modal-overlay" id="modal-vaga">
@@ -4142,6 +4154,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       <div class="campo full"><label>Modelo com o PDF da convocação (intermitentes) <span class="dica" style="display:inline;margin:0">— opcional; modelo aprovado com cabeçalho <strong>Documento</strong> e as mesmas 7 variáveis. Sem ele, o link do PDF vai na variável {{7}}</span></label><input type="text" id="wc-modelo-doc" placeholder="ex.: convocacao_com_pdf"></div>
       <div class="campo full"><label>ID da conta do WhatsApp (WABA) <span class="dica" style="display:inline;margin:0">— opcional; ajuda o Diagnóstico a conferir o modelo (Gerenciador do WhatsApp → Configurações da conta → ID da conta)</span></label><input type="text" id="wc-waba" inputmode="numeric"></div>
       <div class="campo full"><label>Modelo de parabéns (aniversário) <span class="dica" style="display:inline;margin:0">— modelo aprovado na Meta com 1 variável: {{1}} = primeiro nome. Ex.: "Olá, {{1}}! A equipe do Grupo BVEK deseja um feliz aniversário, com muita saúde e alegria."</span></label><input type="text" id="wc-modelo-aniv" placeholder="ex.: parabens_aniversario"></div>
+      <div class="campo full"><label>Modelo do recibo assinado <span class="dica" style="display:inline;margin:0">— modelo aprovado na Meta com cabeçalho Documento e 3 variáveis: {{1}} = nome, {{2}} = número do recibo, {{3}} = do que se trata. Ex.: "Olá, {{1}}! Segue em anexo o recibo {{2}} assinado, referente a {{3}}. Em caso de dúvida, fale com o RH do Grupo BVEK." Em branco, o CRM abre o WhatsApp com a mensagem pronta.</span></label><input type="text" id="wc-modelo-rec" placeholder="ex.: recibo_assinado"></div>
       <div class="campo full campo-check"><input type="checkbox" id="wc-aniv-ativo"><label for="wc-aniv-ativo">Mandar os parabéns pelo WhatsApp no dia do aniversário (às 8h, para o celular da ficha)</label></div>
       <div class="campo full"><div class="info-box" style="display:block;line-height:1.55;border-left:4px solid var(--vermelho)"><strong>Erro 138000 ("Calling not enabled")</strong>: o modelo tem botão de <strong>ligação pelo WhatsApp</strong> (chamada de voz) e as chamadas não estão ligadas no número. A Meta recusa a mensagem inteira. Crie na Meta um modelo novo <strong>sem esse botão</strong> (o botão "Ligar" comum, de telefone, pode ficar), espere a aprovação e troque o nome do modelo acima.</div></div>
       <div class="campo full"><div class="info-box" style="display:block;line-height:1.6">Crie na Meta um modelo da categoria <strong>Utilidade</strong> com 7 variáveis, por exemplo:<br>
@@ -8284,6 +8297,7 @@ async function salvarRedefinirSenha(){
 const perfilNaTela=p=>p.perfil==='funcionario'&&p.ve_tarefas?'funcionario_escritorio':p.perfil;
 function renderUsuarios(){
   if(!PERM.admin)return;
+  renderCopiaArquivos();   // v145
   renderAcessosFunc();
   const l=[...todosPerfis].sort((a,b)=>(a.perfil==='pendente'?0:1)-(b.perfil==='pendente'?0:1)||String(a.nome||a.email).localeCompare(String(b.nome||b.email),'pt-BR'));
   $('tabela-usuarios').innerHTML='<thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Ativo</th><th></th></tr></thead><tbody>'+
@@ -14577,6 +14591,7 @@ async function abrirConfigConvocacao(){
   $('wc-modelo-doc').value=c.meta_modelo_doc||'';$('wc-modelo-doc').disabled=!('meta_modelo_doc' in c);$('wc-modelo-doc').title='meta_modelo_doc' in c?'':'Rode a migração v85 para usar este campo';  // v85
   $('wc-modelo-aniv').value=c.meta_modelo_aniversario||'';$('wc-aniv-ativo').checked=c.aniversario_ativo!==false;  // v121
   ['wc-modelo-aniv','wc-aniv-ativo'].forEach(id=>{$(id).disabled=!('meta_modelo_aniversario' in c);$(id).title='meta_modelo_aniversario' in c?'':'Rode a migração v121 para usar este campo';});
+  $('wc-modelo-rec').value=c.meta_modelo_recibo||'';$('wc-modelo-rec').disabled=!('meta_modelo_recibo' in c);$('wc-modelo-rec').title='meta_modelo_recibo' in c?'':'Rode a migração v145 para usar este campo';  // v145
   abrirModal('modal-wa-conv');
 }
 async function salvarConfigConvocacao(silencioso){
@@ -14586,6 +14601,7 @@ async function salvarConfigConvocacao(silencioso){
   if(waConvConfig&&'meta_waba_id' in waConvConfig)dados.meta_waba_id=$('wc-waba').value.replace(/\D/g,'')||null;  // v72
   if(waConvConfig&&'meta_modelo_doc' in waConvConfig)dados.meta_modelo_doc=$('wc-modelo-doc').value.trim()||null;  // v85
   if(waConvConfig&&'meta_modelo_aniversario' in waConvConfig){dados.meta_modelo_aniversario=$('wc-modelo-aniv').value.trim()||null;dados.aniversario_ativo=$('wc-aniv-ativo').checked;}  // v121
+  if(waConvConfig&&'meta_modelo_recibo' in waConvConfig)dados.meta_modelo_recibo=$('wc-modelo-rec').value.trim()||null;  // v145
   if(dados.ativo&&(!dados.meta_token||!dados.meta_phone_id)){alert('Para mandar pelo WhatsApp, preencha o token e o ID do número da Meta.');return false;}
   const{error}=await sb.from('whatsapp_convocacao_config').update(dados).eq('id',1);
   if(erroSB(error))return false;
@@ -21147,7 +21163,7 @@ function renderRecibos(){
     return`<tr${can?' style="opacity:.55"':''}><td><strong>${esc(r.numero)}</strong><div class="dica" style="margin:0">${can?'cancelado':'emitido em '+esc(fmtData(r.emitido_em))}</div></td><td>${esc(f.nome||'—')}${f.ativo===false?'<div class="dica" style="margin:0">desligado</div>':''}</td>
       <td style="white-space:normal">${esc(tipoRecibo(r.tipo)[1])}<div class="dica" style="margin:0">${esc(can?'Cancelado: '+(r.cancelado_motivo||''):r.motivo)}</div></td><td class="num">${esc(fmtMoeda(r.valor))}</td>
       <td>${r.pago_em?esc(fmtData(r.pago_em))+(r.comprovante?`<br><button class="btn-link" onclick="abrirArquivoRH('${esc(r.comprovante)}')">comprovante</button>`:''):can?'—':'<span class="badge badge-atraso">falta pagar</span>'}</td>
-      <td>${r.assinado_arquivo?`<button class="btn-link" onclick="abrirArquivoRH('${esc(r.assinado_arquivo)}')">abrir</button>`:can?'—':'<span class="badge badge-hoje">falta</span>'}</td>
+      <td>${r.assinado_arquivo?`<button class="btn-link" onclick="abrirArquivoRH('${esc(r.assinado_arquivo)}')">abrir</button>${ed?`<br><button class="btn-link" onclick="abrirEnvioRecibo('${esc(r.id)}')">enviar</button>`:''}${selosEnvioRecibo(r)}`:can?'—':'<span class="badge badge-hoje">falta</span>'}</td>
       <td>${can?'—':`<span class="badge ${r.contabilidade==='pendente'?'badge-atraso':'badge-ok'}">${esc(rotuloDe(REC_CONTAB,r.contabilidade))}</span>`}</td>
       <td style="white-space:nowrap">${r.documento_id?bl('abrirPdfRecibo',r,'PDF'):ed?bl('refazerPdfRecibo',r,'gerar PDF'):''}${ed?' · '+bl('abrirRecibo',r,'atualizar'):''}</td></tr>`;}).join('')}</tbody>`:'<tbody><tr><td class="vazio">Nenhum recibo nesta lista.</td></tr></tbody>';
 }
@@ -21247,16 +21263,17 @@ async function salvarRecibo(){
     if(tipo==='ajuste_folha'&&contab!=='avisada'&&!confirm('Verba de salário precisa passar pela folha ou por uma rescisão complementar, e a contabilidade ainda não foi avisada. Emitir o recibo mesmo assim? Ele fica marcado como pendente.'))return;
     dados={...comum,funcionario_id:fid,tipo,itens,valor:Math.round(itens.reduce((s,i)=>s+i.valor,0)*100)/100,motivo,emitido_em:hoje,criado_por:quemSou()};
   }
-  const btn=$('rec-salvar');btn.disabled=true;
+  const btn=$('rec-salvar');btn.disabled=true;let assPdf=null;
+  if(ass)try{assPdf=/\.pdf$/i.test(ass.name)?ass:await imagemParaPdf(await reduzirImagemRecibo(ass));}catch(e){console.error(e);btn.disabled=false;alert('Não foi possível ler a foto do recibo assinado. Tente outra foto ou um PDF.');return;}
   const refaz=novo||!atual.assinado_arquivo&&(atual.pago_em!==pago||atual.forma!==comum.forma),win=refaz?window.open('','_blank'):null,avisos=[];
   if(win)win.document.write('<p style="font-family:Arial;padding:30px">Gerando o recibo…</p>');
   try{
     const q=novo?await sb.from('recibos_funcionario').insert(dados).select().single():await sb.from('recibos_funcionario').update(dados).eq('id',atual.id).select().single();
     if(q.error){if(win)win.close();erroSB(q.error);return;}
     const r=q.data;
-    try{const up={};if(comp)up.comprovante=await subirArquivoRecibo(r,comp,'comprovante');if(ass){up.assinado_arquivo=await subirArquivoRecibo(r,ass,'assinado');up.assinado_em=hoje;}
+    try{const up={};if(comp)up.comprovante=await subirArquivoRecibo(r,comp,'comprovante');if(ass){up.assinado_arquivo=await subirArquivoRecibo(r,assPdf,'assinado');up.assinado_em=hoje;}
       if(comp||ass){const u=await sb.from('recibos_funcionario').update(up).eq('id',r.id);if(u.error)throw u.error;
-        const f=funcPorId(r.funcionario_id);if(ass)enviarAoSharePoint({bucket:BUCKET_RH,caminho:up.assinado_arquivo,pasta:pastaColaborador(f),nome:nomeArquivoPadrao({emp:'BVK',area:'RH',tipo:'DOC',desc:'RECIBO_'+r.numero+'_'+f.nome,marcador:'ASSINADO',data:aaaammdd(r.pago_em)})+'.'+ass.name.split('.').pop().toLowerCase()});}
+        const f=funcPorId(r.funcionario_id);if(ass)enviarAoSharePoint({bucket:BUCKET_RH,caminho:up.assinado_arquivo,pasta:pastaColaborador(f),nome:nomeArquivoPadrao({emp:'BVK',area:'RH',tipo:'DOC',desc:'RECIBO_'+r.numero+'_'+f.nome,marcador:'ASSINADO',data:aaaammdd(r.pago_em)})+'.pdf'});}
     }catch(e){console.error(e);avisos.push('o arquivo não foi enviado: '+(e.message||e));}
     if(refaz)try{const b=await guardarPdfRecibo(r);mostrarPdf(win,b);}catch(e){console.error(e);if(win)win.close();avisos.push('o PDF não foi gerado: '+(e.message||e));}
     // sem pagamento ainda: vai para Pagamentos a autorizar (o autorizado vira saída sozinho, sem lançar duas vezes)
@@ -21265,6 +21282,7 @@ async function salvarRecibo(){
       if(pg.error)avisos.push('o pagamento não foi para Pagamentos a autorizar: '+pg.error.message);else await sb.from('recibos_funcionario').update({pagamento_id:pg.data.id}).eq('id',r.id);}
     fecharModal('modal-recibo');await Promise.all([carregarRecibos(),carregarDocumentos(),novo?carregarFinanceiro():null]);renderRecibos();
     if(avisos.length)alert(`O recibo ${r.numero} foi salvo, mas ${avisos.join('; ')}.`);else toast(novo?`Recibo ${r.numero} emitido`:'Recibo atualizado');
+    if(ass&&(todosRecibos.find(x=>x.id===r.id)||{}).assinado_arquivo)abrirEnvioRecibo(r.id);   // v145
   }finally{btn.disabled=false;}
 }
 async function cancelarRecibo(){
@@ -21275,6 +21293,92 @@ async function cancelarRecibo(){
   fecharModal('modal-recibo');await Promise.all([carregarRecibos(),carregarDocumentos()]);renderRecibos();
   const pg=r.pagamento_id&&todosPagamentos.find(p=>p.id===r.pagamento_id&&p.situacao==='pendente');
   if(pg)alert('Este recibo tem um pagamento esperando autorização no Financeiro. Tire-o de lá também para não ser pago.');else toast('Recibo cancelado');
+}
+
+/* =====================================================================
+   v145 (pedido do André, 28/dez/2026): via ASSINADA do recibo por e-mail e WhatsApp ao funcionário e à contabilidade
+   (função recibo-envio) e cópia semanal dos arquivos do CRM no SharePoint (função copia-arquivos)
+   ===================================================================== */
+// foto do celular: no máximo 1800 px, para caber no e-mail (3 MB)
+async function reduzirImagemRecibo(f){
+  const b=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');
+  c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);
+  const o=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85));return new File([o],f.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'});
+}
+const REN_CANAIS=[['func_email','funcionario','email','E-mail do funcionário','email'],['func_fone','funcionario','whatsapp','WhatsApp do funcionário','tel'],['cont_emails','contabilidade','email','E-mail da contabilidade','text'],['cont_fone','contabilidade','whatsapp','WhatsApp da contabilidade','tel']];
+let renId=null,renLinks=[];
+const envioOkRecibo=(r,dest,canal)=>(r.envios||[]).filter(e=>e.destino===dest&&e.canal===canal&&e.ok).pop();
+function selosEnvioRecibo(r){
+  if(!('envios' in r))return'';
+  const n=REN_CANAIS.filter(c=>envioOkRecibo(r,c[1],c[2])).length;
+  return n?`<br><span class="badge ${n===4?'badge-ok':'badge-hoje'}" title="${esc(REN_CANAIS.map(c=>{const e=envioOkRecibo(r,c[1],c[2]);return c[3]+': '+(e?'enviado em '+fmtDataHora(e.em):'não enviado');}).join('\n'))}">enviado ${n} de 4</span>`:'';
+}
+function abrirEnvioRecibo(id){
+  const r=todosRecibos.find(x=>x.id===id);if(!r||!PERM.rhEditar||!r.assinado_arquivo)return;
+  if(!('envios' in r)){alert('Falta rodar a migração v145 no Supabase (supabase/migracao_crm_v145_envio_recibos_copia_arquivos.sql).');return;}
+  if(!/\.pdf$/i.test(r.assinado_arquivo)){alert('A via assinada está como foto. Em "atualizar", anexe o recibo assinado de novo: o CRM transforma em PDF.');return;}
+  renId=id;renLinks=[];const f=funcPorId(r.funcionario_id)||{};
+  const ini={func_email:f.email||'',func_fone:f.celular?fmtTel(f.celular):'',cont_emails:rhConfig.contabilidade_emails||'',cont_fone:rhConfig.contabilidade_whatsapp?fmtTel(rhConfig.contabilidade_whatsapp):''};
+  $('ren-sub').textContent=`${r.numero} · ${f.nome||''} · R$ ${fmtMoeda(r.valor)}`;
+  $('ren-corpo').innerHTML=REN_CANAIS.map(([k,d,c,rot,tipo])=>{const ja=envioOkRecibo(r,d,c);
+    return`<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px"><input type="checkbox" id="ren-m-${k}" style="width:auto;flex:none;margin-top:30px" ${ini[k]&&!ja?'checked':''}>
+      <div class="campo" style="flex:1;margin:0"><label for="ren-m-${k}">${esc(rot)}</label><input type="${tipo}" id="ren-${k}" value="${esc(ini[k])}" ${tipo==='tel'?'oninput="mascaraTel(this)" placeholder="(21) 99999-9999"':k==='cont_emails'?'placeholder="separe com ponto e vírgula"':''} onchange="$('ren-m-${k}').checked=!!this.value.trim()"><div class="dica" id="ren-r-${k}">${ja?`Já enviado em ${esc(fmtDataHora(ja.em))} para ${esc(ja.para)}. Marque para enviar de novo.`:!ini[k]?(d==='funcionario'?'Não está na ficha do funcionário.':'Informe uma vez: fica guardado para os próximos.'):''}</div></div></div>`;}).join('');
+  $('ren-enviar').disabled=false;abrirModal('modal-recibo-envio');
+}
+async function enviarRecibo(){
+  const r=todosRecibos.find(x=>x.id===renId);if(!r)return;
+  const v=Object.fromEntries(REN_CANAIS.map(([k])=>[k,$('ren-m-'+k).checked?$('ren-'+k).value.trim():'']));
+  for(const[k,,,rot]of REN_CANAIS)if($('ren-m-'+k).checked&&!v[k]){alert(rot+': preencha ou desmarque.');return;}
+  if(!Object.values(v).some(Boolean)){alert('Marque para quem enviar.');return;}
+  const fc=v.cont_fone.replace(/\D/g,'');
+  for(const k of['func_fone','cont_fone']){const n=v[k].replace(/\D/g,'').length;if(v[k]&&n!==10&&n!==11){alert('Celular com DDD: confira o número.');return;}}
+  const btn=$('ren-enviar');btn.disabled=true;btn.textContent='Enviando…';
+  try{
+    const{data,error}=await sb.functions.invoke('recibo-envio',{body:{recibo_id:r.id,func_email:v.func_email,func_fone:v.func_fone,cont_emails:v.cont_emails.split(/[;,]/).map(x=>x.trim()).filter(Boolean),cont_fone:v.cont_fone}});
+    if(error){let m=error.message||String(error);try{const j=await error.context.json();if(j&&j.erro)m=j.erro;}catch(e){}
+      if(/Failed to send|NOT_FOUND|404/i.test(m))m='A função "recibo-envio" ainda não foi publicada no Supabase.';alert('Não foi possível enviar: '+m);return;}
+    if(fc&&fc!==String(rhConfig.contabilidade_whatsapp||'')){const g=await sb.from('rh_config').upsert({chave:'contabilidade_whatsapp',valor:fc,atualizado_em:new Date().toISOString()},{onConflict:'chave'});if(!g.error)rhConfig.contabilidade_whatsapp=fc;}
+    renLinks=data.links||[];
+    REN_CANAIS.forEach(([k,d,c])=>{if(!v[k])return;const el=$('ren-r-'+k),e=(data.envios||[]).find(x=>x.destino===d&&x.canal===c),li=renLinks.findIndex(x=>x.destino===d);
+      if(e&&e.ok){$('ren-m-'+k).checked=false;el.innerHTML='<strong style="color:var(--verde)">Enviado.</strong>';return;}
+      el.innerHTML=(e?`<span style="color:var(--vermelho)">Não foi: ${esc(e.erro||'erro')}</span> `:'')+(c==='whatsapp'&&li>=0?`<button class="btn-sec" style="margin-top:4px" onclick="abrirWhatsRecibo(${li},'${k}')">Abrir o WhatsApp com a mensagem pronta</button>`:'');});
+    if(data.aviso)alert(data.aviso);
+    await carregarRecibos();renderRecibos();
+    const falta=renLinks.length||(data.envios||[]).some(e=>!e.ok);toast(falta?'Confira o resultado de cada envio na janela':'Recibo enviado');if(!falta)fecharModal('modal-recibo-envio');
+  }finally{btn.disabled=false;btn.textContent='Enviar';}
+}
+async function abrirWhatsRecibo(i,k){
+  const l=renLinks[i],r=todosRecibos.find(x=>x.id===renId);if(!l||!r)return;const f=funcPorId(r.funcionario_id)||{};
+  const msg=(l.destino==='funcionario'?`Olá, ${primeiroNomeTxt(f.nome)}! Segue a sua via assinada do recibo ${r.numero}`:`Olá! Segue o recibo ${r.numero} assinado por ${f.nome}`)+`, de R$ ${fmtMoeda(r.valor)}, pago em ${fmtData(r.pago_em)}. O link vale por 7 dias:\n${l.url}\n\nRH — Grupo BVEK`;
+  window.open(`https://wa.me/${l.fone}?text=${encodeURIComponent(msg)}`,'_blank','noopener');
+  if(!confirm('Você enviou a mensagem no WhatsApp?\n\nOK = marcar como enviado'))return;
+  const{error}=await sb.rpc('bvek_recibo_registrar_envio',{p_id:r.id,p_envios:[{canal:'whatsapp',destino:l.destino,para:l.fone,ok:true,erro:null,em:new Date().toISOString(),por:quemSou(),manual:true}]});
+  if(erroSB(error))return;
+  $('ren-m-'+k).checked=false;$('ren-r-'+k).innerHTML='<strong style="color:var(--verde)">Enviado.</strong>';await carregarRecibos();renderRecibos();
+}
+/* cópia dos arquivos no SharePoint (tela Usuários, só administrador) */
+let copiando=false;
+async function renderCopiaArquivos(){
+  const el=$('cop-status');if(!el||copiando)return;
+  const{data:d,error}=await sb.rpc('bvek_copia_status');
+  if(copiando)return;
+  if(error){el.innerHTML=/bvek_copia_status|schema cache|does not exist/i.test(error.message||'')?'Falta rodar a migração v145 no Supabase (<code>supabase/migracao_crm_v145_envio_recibos_copia_arquivos.sql</code>).':esc(error.message);return;}
+  const velha=!d.completa_em||Date.now()-new Date(d.completa_em).getTime()>9*86400000;
+  el.style.borderLeft=velha||d.erro?'4px solid var(--vermelho)':'4px solid var(--verde)';
+  el.innerHTML=`<strong>${esc(d.copiados)} de ${esc(d.arquivos)} arquivos copiados.</strong> ${d.completa_em?`Última cópia completa: ${esc(fmtDataHora(d.completa_em))}.`:'Ainda não houve uma cópia completa.'}${velha&&d.completa_em?' <strong style="color:var(--vermelho)">Passou de uma semana.</strong>':''}${d.erro?`<br><span style="color:var(--vermelho)">Último erro: ${esc(d.erro)}</span>`:''}
+    <br><span class="dica" style="margin:0">Roda sozinha todo domingo de madrugada e copia só o que é novo ou mudou. Fica em Grupo BVEK › 00_GESTAO › 00.6_BACKUPS › CRM ARQUIVOS (RESTRITO), só para os administradores. Nada é apagado lá. São os arquivos; os dados das telas dependem do backup do Supabase.</span>`;
+}
+async function copiarArquivosAgora(){
+  if(!PERM.admin||copiando)return;copiando=true;const btn=$('cop-btn'),el=$('cop-status');btn.disabled=true;let tot=0;
+  try{
+    for(let n=0;n<60;n++){
+      el.innerHTML=`<strong>Copiando…</strong> ${tot} arquivo(s) até agora. Deixe esta tela aberta.`;
+      const{data,error}=await sb.functions.invoke('copia-arquivos',{body:{acao:'copiar'}});
+      if(error){let m=error.message||String(error);try{const j=await error.context.json();if(j&&j.erro)m=j.erro;}catch(e){}
+        if(/Failed to send|NOT_FOUND|404/i.test(m))m='A função "copia-arquivos" ainda não foi publicada no Supabase.';alert(m);break;}
+      tot+=data.copiados;if(!data.faltam||(!data.copiados&&!data.erros)){toast(`${tot} arquivo(s) copiado(s)${data.erros?' — veja o erro':''}`);break;}
+    }
+  }finally{copiando=false;btn.disabled=false;renderCopiaArquivos();}
 }
 
 /* ================= INÍCIO ================= */
