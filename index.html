@@ -10193,7 +10193,7 @@ async function notaDaMedicao(){
 const OR_GRUPOS=[['mo','Mão de obra'],['mat','Materiais e insumos'],['eq','Equipamentos'],['ter','Terceiros'],['out','Logística e outros']];
 function grupoOrcDaCategoria(cat){
   const g=(GRUPOS_SAIDA.find(([,cs])=>cs.includes(cat))||[''])[0];
-  if(g==='Materiais'||g==='Insumos')return'mat';if(g==='Equipamentos e ferramentas')return'eq';if(g==='Serviços')return'ter';if(g==='Pessoal')return'mo';
+  if(g==='Materiais'||g==='Insumos')return'mat';if(g==='Equipamentos e ferramentas')return'eq';if(g==='Serviços')return'ter';if(g==='Folha de pagamento')return'mo';
   const c=semAcento(cat||'').toLowerCase();if(/terceir|subcontrat/.test(c))return'ter';if(/equipamento/.test(c))return'eq';if(/material|insumo/.test(c))return'mat';return'out';
 }
 let rcMedicoes=[];
@@ -15609,7 +15609,7 @@ const GRUPOS_SAIDA=[
   ['Alimentação e hospedagem',['Alimentação','Hospedagem']],
   ['Administrativo',['Escritório e papelaria','Software e assinaturas','Taxas, documentos e impostos']],
   ['Saúde',['Farmácia / remédios']],
-  ['Pessoal',['Salário']],
+  ['Folha de pagamento',['Salário']],
   ['Outros',['Outros']],
 ];
 const CORES_GRUPO=['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#00a3b4','#8a6d3b','#ec4647'];
