@@ -4554,8 +4554,10 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       <div class="campo" id="oc-lucro-pct"><label>Lucro %</label><input type="number" step="any" min="0" data-ocb="lucro"></div>
       <div class="campo" id="oc-lucro-dia" style="display:none"><label>Lucro R$ por dia</label><input type="number" step="0.01" min="0" data-ocb="lucro_dia"></div>
       <div class="campo"><label>Impostos % (sobre o preço)</label><input type="number" step="any" min="0" data-ocb="tributos"></div>
+      <div class="campo"><label>Comissão da indicação % (sobre o preço)</label><input type="number" step="any" min="0" data-ocb="comissao" title="Entra sozinha quando a origem do atendimento é Indicação. O percentual padrão fica nos Parâmetros. Nunca aparece na proposta."></div>
       <div class="campo oc-bdi-res"><label>BDI resultante</label><div id="oc-bdi">—</div></div>
     </div>
+    <div class="info-box" id="oc-aviso-comissao" style="display:none;background:#fffbea"></div>
     <div class="dica" id="oc-aviso-lucro" style="display:none;color:#9a6b00">Lucro por dia: informe os dias do serviço (dias úteis, sábados e domingos) para o lucro entrar no preço.</div>
     <datalist id="oc-dl-livre"></datalist><datalist id="oc-dl-doc"></datalist>
     <datalist id="oc-dl-seg"><option value="Seguro garantia do contrato"><option value="Seguro de responsabilidade civil da obra"><option value="Seguro de riscos de engenharia"><option value="Seguro de vida e acidentes pessoais (exigência do cliente)"><option value="Seguro de equipamentos"></datalist>
@@ -16501,7 +16503,7 @@ function mudouNomeMaterial(){if(matEditandoId)return;const m=materialPorRotulo($
 // Preço = CD × (1 + adm. central + seguros + risco) × (1 + desp. financeiras) × (1 + lucro) ÷ (1 − tributos)
 // v28: ou, com lucro fixo por dia: [CD × (1 + indiretos) × (1 + desp. financeiras) + lucro/dia × dias] ÷ (1 − tributos)
 let precoCfg=null,v23Ok=true,composicaoLocal=null,comp=null;
-const PRECO_CFG_PADRAO={funcoes:[],adicionais:{sabado:50,domingo_feriado:100,noturno:20},bdi:{adm_central:4,seguros_garantia:0.8,risco:1.27,despesas_financeiras:1.23},tributos_empresa:{},tributos_padrao:0,regime_padrao:{anexo:'manual',pct:15},regime_empresa:{},tipos_cliente:[{nome:'Indústria / fábrica',lucro:30},{nome:'Condomínio',lucro:30}],documentos:[]};
+const PRECO_CFG_PADRAO={funcoes:[],adicionais:{sabado:50,domingo_feriado:100,noturno:20},bdi:{adm_central:4,seguros_garantia:0.8,risco:1.27,despesas_financeiras:1.23},tributos_empresa:{},tributos_padrao:0,regime_padrao:{anexo:'manual',pct:15},regime_empresa:{},tipos_cliente:[{nome:'Indústria / fábrica',lucro:30},{nome:'Condomínio',lucro:30}],documentos:[],comissao_indicacao:2};
 // v25: Simples Nacional (LC 123/2006, tabelas desde 2018): [receita bruta 12 meses até, alíquota nominal %, parcela a deduzir]
 const SIMPLES={III:[[180000,6,0],[360000,11.2,9360],[720000,13.5,17640],[1800000,16,35640],[3600000,21,125640],[4800000,33,648000]],
   IV:[[180000,4.5,0],[360000,9,8100],[720000,10.2,12420],[1800000,14,39780],[3600000,22,183780],[4800000,33,828000]]};
@@ -16512,6 +16514,11 @@ function aliquotaSimples(anexo,rbt12){
   let i=t.findIndex(f=>r<=f[0]);if(i<0)i=t.length-1;
   return{aliq:Math.max(0,(r*t[i][1]/100-t[i][2])/r*100),faixa:i+1,estimada:false};
 }
+// v146 (pedido do André, 28/dez/2026): proposta com origem "Indicação" soma a comissão da indicação no preço.
+// É um % do preço final, como os impostos: preço = custo com indiretos e lucro ÷ (1 − impostos − comissão).
+const ehIndicacaoCard=()=>$('card-origem').value==='Indicação';
+const comissaoPadrao=()=>ehIndicacaoCard()?n0((precoCfg||{}).comissao_indicacao):0;
+const divisorPreco=b=>{const d=1-(n0(b.tributos)+n0(b.comissao))/100;return d>0.05?d:0.05;};
 function regimeEmpresa(emp){const r=((precoCfg&&precoCfg.regime_empresa)||{})[emp];return r&&r.anexo?r:((precoCfg&&precoCfg.regime_padrao)||null);}
 function textoRegime(emp){const r=regimeEmpresa(emp);
   if(r&&r.anexo==='manual'&&n0(r.pct)>0){const k=1-n0(r.pct)/100;return`custo ÷ ${k.toLocaleString('pt-BR',{maximumFractionDigits:4})} (${fmtPct(r.pct)} sobre o preço)`;}
@@ -16528,7 +16535,7 @@ function compNova(){
   const card=cardEditandoId?todosCards.find(c=>c.id===cardEditandoId):null;
   const emp=$('card-empresa-id').value||(card&&card.empresa_id)||'';
   return{tipo_cliente:'',empresa_id:emp,turno:'diurno',dias_uteis:1,sabados:0,domingos:0,equipe:[],materiais:[],equipamentos:[],terceiros:[],mobilizacao:[],documentos:[],
-    bdi:Object.assign({},precoCfg.bdi,{tributos:tributosDaEmpresa(emp),lucro:0}),obs:''};
+    bdi:Object.assign({},precoCfg.bdi,{tributos:tributosDaEmpresa(emp),lucro:0,comissao:comissaoPadrao()}),obs:''};
 }
 function tributosDaEmpresa(emp){
   const r=regimeEmpresa(emp);
@@ -16611,9 +16618,9 @@ function calcComposicao(c){
   // v28: lucro em % (sobre o custo com indiretos) ou valor fixo por dia de serviço
   const lucroDia=b.lucro_tipo==='dia';
   const lucroRS=lucroDia?n0(b.lucro_dia)*td:comInd*n0(b.lucro)/100;
-  const preco=(comInd+lucroRS)/(T<0.95?1-T:0.05);
+  const preco=(comInd+lucroRS)/divisorPreco(b);  // v146: impostos + comissão da indicação
   const fatorVenda=cd>0?preco/cd:1;
-  return{f,td,pessoas,pessoasDia,adicionais:mo-moBase,mo:moT,mat,eq,ter,mob,doc,cd,fatorVenda,preco,bdiPct:(fatorVenda-1)*100,impostos:preco*T,lucroRS,lucroDia};
+  return{f,td,pessoas,pessoasDia,adicionais:mo-moBase,mo:moT,mat,eq,ter,mob,doc,cd,fatorVenda,preco,bdiPct:(fatorVenda-1)*100,impostos:preco*T,comissao:preco*n0(b.comissao)/100,lucroRS,lucroDia};
 }
 // tabelas editáveis de cada bloco
 const BLOCOS_COMP={
@@ -17143,7 +17150,7 @@ function orcNovo(){
   const card=cardEditandoId?todosCards.find(c=>c.id===cardEditandoId):null;
   const emp=$('card-empresa-id').value||(card&&card.empresa_id)||'';
   return{tabela:'nd',empresa_id:emp,tipo_cliente:'',turno:'diurno',dias_uteis:0,sabados:0,domingos:0,
-    bdi:Object.assign({},precoCfg.bdi,{tributos:tributosDaEmpresa(emp),lucro:0,lucro_tipo:'pct',lucro_dia:0}),
+    bdi:Object.assign({},precoCfg.bdi,{tributos:tributosDaEmpresa(emp),lucro:0,lucro_tipo:'pct',lucro_dia:0,comissao:comissaoPadrao()}),
     etapas:etapasPadraoNovas()};
 }
 const novoIdOrc=()=>Math.random().toString(36).slice(2,10);
@@ -17151,7 +17158,7 @@ const novoIdOrc=()=>Math.random().toString(36).slice(2,10);
 function orcDeComposicao(c){
   const o=orcNovo(),E=t=>o.etapas.find(e=>e.tipo===t).itens;let it=E('equipe');
   Object.assign(o,{empresa_id:c.empresa_id||o.empresa_id,tipo_cliente:c.tipo_cliente||'',turno:c.turno||'diurno',dias_uteis:n0(c.dias_uteis),sabados:n0(c.sabados),domingos:n0(c.domingos)});
-  o.bdi=Object.assign({},o.bdi,c.bdi||{});if(!o.bdi.lucro_tipo)o.bdi.lucro_tipo='pct';
+  o.bdi=Object.assign({},o.bdi,{comissao:0},c.bdi||{});if(!o.bdi.lucro_tipo)o.bdi.lucro_tipo='pct';
   (c.equipe||[]).forEach(r=>{const x={id:novoIdOrc(),tipo:'equipe',funcao:r.funcao||'',qtd:n0(r.qtd)||1,custo_dia:n0(r.custo_dia),du:r.du??'',sab:r.sab??'',dom:r.dom??'',memoria:''};if(linhaEqAntiga(r))x.dias=r.dias;it.push(x);});
   const livre=(descricao,unidade,qtd,custo,grupo,extra,et)=>E(et).push(Object.assign({id:novoIdOrc(),tipo:'livre',descricao:descricao||'',unidade:unidade||'vb',qtd:n0(qtd),custo_manual:n0(custo),grupo,memoria:''},extra||{}));
   (c.materiais||[]).forEach(r=>livre(r.descricao,r.unidade||'un',r.qtd,r.custo_unit,'material',r.material_id?{material_id:r.material_id}:null,'material'));
@@ -17194,7 +17201,7 @@ const cabOrc=()=>({turno:orc.turno||'diurno',dias_uteis:n0(orc.dias_uteis),sabad
 const totalDiasOrc=()=>n0(orc.dias_uteis)+n0(orc.sabados)+n0(orc.domingos);
 function custoDiretoOrc(){let s=0;orc.etapas.forEach(e=>(e.itens||[]).forEach(it=>{s+=n0(it.qtd)*cuLinhaOrc(it).custo;}));return s;}
 // fator do BDI dos Parâmetros: lucro em % ou valor fixo por dia de serviço (espalhado pelo custo)
-function fatorBdiOrc(){const b=orc.bdi||{},T=n0(b.tributos)/100,div=T<0.95?1-T:0.05;
+function fatorBdiOrc(){const b=orc.bdi||{},div=divisorPreco(b);
   const ind=(1+(n0(b.adm_central)+n0(b.seguros_garantia)+n0(b.risco))/100)*(1+n0(b.despesas_financeiras)/100);
   if(b.lucro_tipo==='dia'){const cd=custoDiretoOrc();if(!(cd>0))return ind/div;return(cd*ind+n0(b.lucro_dia)*totalDiasOrc())/div/cd;}
   return ind*(1+n0(b.lucro)/100)/div;}
@@ -17204,7 +17211,15 @@ function renderBdiOrc(){
   $('oc-lucro-pct').style.display=orc.bdi.lucro_tipo==='dia'?'none':'';$('oc-lucro-dia').style.display=orc.bdi.lucro_tipo==='dia'?'':'none';
   atualizarBdiOrcTela();
 }
-function atualizarBdiOrcTela(){$('oc-bdi').textContent=fmtPct(Math.round((fatorBdiOrc()-1)*10000)/100);
+// v146: proposta já orçada não muda sozinha; a tela avisa e a pessoa decide
+function avisoComissaoOrc(){
+  const el=$('oc-aviso-comissao');if(!el)return;const tem=n0(orc.bdi.comissao),pad=comissaoPadrao(),ind=ehIndicacaoCard();let h='';
+  if(ind&&!tem&&pad>0)h=`A origem desta proposta é <strong>Indicação</strong> e o preço está sem a comissão. <button class="btn-sec so-edicao" onclick="aplicarComissaoOrc(${pad})">Somar ${fmtPct(pad)}</button>`;
+  else if(!ind&&tem>0)h=`O preço tem ${fmtPct(tem)} de comissão, mas a origem da proposta não é Indicação. <button class="btn-sec so-edicao" onclick="aplicarComissaoOrc(0)">Tirar a comissão</button>`;
+  el.innerHTML=h;el.style.display=h?'':'none';
+}
+function aplicarComissaoOrc(p){orc.bdi.comissao=n0(p);renderBdiOrc();}
+function atualizarBdiOrcTela(){avisoComissaoOrc();$('oc-bdi').textContent=fmtPct(Math.round((fatorBdiOrc()-1)*10000)/100);
   $('oc-aviso-lucro').style.display=orc.bdi.lucro_tipo==='dia'&&!(totalDiasOrc()>0)?'':'none';renderOrcamento(true);}
 function mudouTopoOrc(){orc.tabela=$('oc-tabela').value;orc.turno=$('oc-turno').value;
   orc.dias_uteis=n0($('oc-du').value);orc.sabados=n0($('oc-sab').value);orc.domingos=n0($('oc-dom').value);renderOrcamento();atualizarBdiOrcTela();}
@@ -17312,6 +17327,7 @@ function renderOrcamento(soTotais){
     <div><span>Material</span><strong>R$ ${fmtMoeda(T.mat)}</strong><em>${pct(T.mat)}</em></div>
     <div><span>Equipamento</span><strong>R$ ${fmtMoeda(T.eq)}</strong><em>${pct(T.eq)}</em></div>
     <div><span>Outros</span><strong>R$ ${fmtMoeda(T.out)}</strong><em>${pct(T.out)}</em></div>
+    ${n0(orc.bdi.comissao)>0?`<div><span>Comissão da indicação</span><strong>R$ ${fmtMoeda(T.preco*n0(orc.bdi.comissao)/100)}</strong><em>${fmtPct(n0(orc.bdi.comissao))}</em></div>`:''}
     <div><span>BDI efetivo</span><strong>${T.custo>0?fmtPct(Math.round((T.preco/T.custo-1)*10000)/100):'—'}</strong></div>
     <div class="oc-preco"><span>Preço total</span><strong>R$ ${fmtMoeda(T.preco)}</strong></div>`;
 }
@@ -17412,7 +17428,8 @@ function renderParametrosPreco(){
   $('pp-adic').innerHTML=`<div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
     ${[['adicionais','sabado','Sábado (%)',a.sabado],['adicionais','domingo_feriado','Domingo / feriado (%)',a.domingo_feriado],['adicionais','noturno','Noturno (%)',a.noturno],
       ['bdi','adm_central','Administração central (%)',b.adm_central],['bdi','seguros_garantia','Seguros e garantias (%)',b.seguros_garantia],['bdi','risco','Risco (%)',b.risco],['bdi','despesas_financeiras','Despesas financeiras (%)',b.despesas_financeiras]]
-      .map(([g,k,rot,v])=>`<div class="campo"><label>${rot}</label><input type="number" step="any" min="0" data-ppg="${g}" data-k="${k}" value="${esc(v??'')}"></div>`).join('')}</div>`;
+      .map(([g,k,rot,v])=>`<div class="campo"><label>${rot}</label><input type="number" step="any" min="0" data-ppg="${g}" data-k="${k}" value="${esc(v??'')}"></div>`).join('')}
+    <div class="campo"><label>Comissão da indicação (%)</label><input type="number" step="any" min="0" id="pp-comissao" value="${esc(c.comissao_indicacao??'')}"><div class="dica">Sobre o preço final, quando a origem da proposta é Indicação</div></div></div>`;
   c.regime_empresa=c.regime_empresa||{};
   const linhaReg=e=>{const r=c.regime_empresa[e.id]||{anexo:(c.regime_padrao||{}).anexo||'IV'},a=SIMPLES[r.anexo]?aliquotaSimples(r.anexo,r.rbt12):null;
     return`<tr><td><strong>${esc(e.nome)}</strong></td><td><select data-reg="${esc(e.id)}" data-k="anexo"><option value="III" ${r.anexo==='III'?'selected':''}>Simples — Anexo III</option><option value="IV" ${r.anexo==='IV'?'selected':''}>Simples — Anexo IV</option><option value="manual" ${r.anexo==='manual'?'selected':''}>% fixo (padrão: 15% = custo ÷ 0,85)</option></select></td>
@@ -17435,6 +17452,7 @@ function renderParametrosPreco(){
   m.querySelectorAll('[data-pp-rm]').forEach(b=>b.onclick=()=>{c[b.dataset.ppRm].splice(+b.dataset.i,1);renderParametrosPreco();});
   m.querySelectorAll('[data-pp-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.ppAdd;c[k].push(k==='funcoes'?{nome:'',custo_dia:0}:k==='tipos_cliente'?{nome:'',lucro:30}:{nome:'',custo:0,por_pessoa:false});renderParametrosPreco();});
   m.querySelectorAll('[data-ppg]').forEach(i=>i.oninput=()=>{c[i.dataset.ppg][i.dataset.k]=n0(i.value);});
+  $('pp-comissao').oninput=e=>{c.comissao_indicacao=n0(e.target.value);};  // v146
   m.querySelectorAll('[data-reg]').forEach(i=>{const salva=()=>{const id=i.dataset.reg,r=c.regime_empresa[id]=c.regime_empresa[id]||{anexo:(c.regime_padrao||{}).anexo||'IV'};
       r[i.dataset.k]=i.dataset.k==='anexo'?i.value:i.dataset.k==='rbt12'?parseMoeda(i.value):(i.value===''?null:n0(i.value));};
     if(i.tagName==='SELECT')i.onchange=()=>{salva();renderParametrosPreco();};else{i.oninput=()=>{if(i.dataset.k==='rbt12')mascaraMoeda(i);salva();};i.onchange=()=>{salva();renderParametrosPreco();};}});
