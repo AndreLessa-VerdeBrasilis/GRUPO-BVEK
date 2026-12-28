@@ -18,6 +18,7 @@
 <script src="/vendor/supabase-js-2.117.3.js"></script>
 <script src="/perfil-questionario.js"></script>
 <script src="/triagem-questionario.js"></script>
+<script src="/prova-figuras.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{/* tema azul (v32.1) — as variáveis mantêm o nome antigo */--verde:#0C4982;--verde-escuro:#083463;--verde-claro:#EAF2F8;--cinza:#f4f4f4;--borda:#ddd;--texto:#222;--texto2:#666;--branco:#fff;--vermelho:#c0392b;--azul:#2980b9;--amarelo:#fff3cd;--laranja:#e67e22}
@@ -1891,6 +1892,22 @@ body.modo-rh #rh-secao-cab:empty{display:none}
         <div class="tabela-wrap"><table class="tabela" id="tabela-equip"></table></div>
       </div>
 
+      <!-- v144: recibos de pagamento ao funcionário (fora do contracheque) -->
+      <div class="painel-rh" id="rh-p-recibos">
+        <div class="kpis" id="rec-kpis"></div>
+        <div class="filtros">
+          <input type="search" id="rec-busca" placeholder="Buscar por número, funcionário ou motivo" oninput="renderRecibos()">
+          <select id="rec-sit" onchange="renderRecibos()">
+            <option value="todos">Todos os recibos</option>
+            <option value="apagar">Falta pagar</option>
+            <option value="assinar">Falta a via assinada</option>
+            <option value="contab">Falta avisar a contabilidade</option>
+          </select>
+          <button class="btn-novo" id="rec-novo" onclick="abrirRecibo()">+ Novo recibo</button>
+        </div>
+        <div class="tabela-wrap"><table class="tabela" id="tabela-recibos"></table></div>
+      </div>
+
       <!-- v121: AGENDA DO RH (ligada ao Outlook da caixa do RH) -->
       <div class="painel-rh" id="rh-p-agenda">
         <div class="barra-acoes" style="margin-bottom:10px">
@@ -1934,7 +1951,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
     <div id="tab-curriculos" style="display:none">
       <div class="barra-acoes">
         <h2>Banco de currículos</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sec" onclick="abrirDivulgarVaga()" title="Monta o anúncio da vaga já preenchido pela função">Divulgar vaga</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sec" onclick="abrirDivulgarVaga()" title="Monta o anúncio da vaga já preenchido pela função">Divulgar vaga</button><button class="btn-sec" onclick="abrirProvas()" title="Provas teóricas por função: imprimir em branco e ver o gabarito">Provas</button>
         <button class="btn-novo" onclick="abrirCurriculo(null)">+ Novo currículo</button></div>
       </div>
       <div class="kpis" id="cv-kpis"></div>
@@ -3099,6 +3116,44 @@ body.modo-rh #rh-secao-cab:empty{display:none}
   </div>
 </div>
 
+<!-- v144: PROVAS TEÓRICAS (imprimir em branco e gabarito) -->
+<div class="modal-overlay" id="modal-provas">
+  <div class="modal modal-lg">
+    <h2>Provas teóricas</h2>
+    <p class="modal-sub">Provas por função para candidatos e para promoção interna.</p>
+    <div id="prv-lista"></div>
+    <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-provas')">Fechar</button></div>
+  </div>
+</div>
+
+<!-- v144: RECIBO DE PAGAMENTO AO FUNCIONÁRIO -->
+<div class="modal-overlay" id="modal-recibo">
+  <div class="modal modal-lg">
+    <h2 id="rec-titulo">Novo recibo de pagamento</h2>
+    <p class="modal-sub">Para pagamentos fora do contracheque. Depois de emitido, o texto não muda: se houver erro, cancele e emita outro.</p>
+    <div class="form-grid">
+      <div class="campo"><label>Funcionário *</label><select id="rec-func"></select></div>
+      <div class="campo"><label>Tipo do pagamento *</label><select id="rec-tipo" onchange="mudouReciboForm()"></select></div>
+      <div class="campo full" id="rec-aviso"></div>
+      <div class="campo full"><label>O que está sendo pago *</label><div id="rec-itens"></div><strong id="rec-total" style="display:block;text-align:right"></strong></div>
+      <div class="campo full"><label>Motivo (sai no recibo) *</label><textarea id="rec-motivo" rows="3" placeholder="Ex.: diferença do recesso remunerado proporcional referente a setembro/2025, não incluída na rescisão."></textarea></div>
+      <div class="campo"><label>Pago em</label><input type="date" id="rec-pago" onchange="mudouReciboForm()"><div class="dica">Em branco se ainda não foi pago.</div></div>
+      <div class="campo"><label>Forma</label><select id="rec-forma"></select></div>
+      <div class="campo full" id="rec-autorizar-linha"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="rec-autorizar" style="width:auto;flex:none"><span>Lançar em Pagamentos a autorizar (depois de autorizado vira saída sozinho; não lance de novo)</span></label></div>
+      <div class="campo"><label>Comprovante do pagamento</label><input type="file" id="rec-comp" accept=".pdf,.jpg,.jpeg,.png"></div>
+      <div class="campo" id="rec-ass-campo"><label>Recibo assinado</label><input type="file" id="rec-ass" accept=".pdf,.jpg,.jpeg,.png"></div>
+      <div class="campo"><label>Contabilidade</label><select id="rec-contab"></select></div>
+      <div class="campo"><label>O que a contabilidade respondeu</label><input type="text" id="rec-contab-obs"></div>
+      <div class="campo full"><label>Anotação do RH (não sai no recibo; a contabilidade vê)</label><textarea id="rec-anot" rows="2"></textarea></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-excluir" id="rec-cancelar" onclick="cancelarRecibo()">Cancelar este recibo</button>
+      <button class="btn-cancelar" onclick="fecharModal('modal-recibo')">Fechar</button>
+      <button class="btn-salvar" id="rec-salvar" onclick="salvarRecibo()">Emitir recibo</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL CURRÍCULO (v14) -->
 <!-- v49: GERADOR DE DIVULGAÇÃO DE VAGA (Currículos) -->
 <div class="modal-overlay" id="modal-vaga">
@@ -3170,6 +3225,8 @@ body.modo-rh #rh-secao-cab:empty{display:none}
     <div id="cv-certidoes"></div>
     <div class="secao">Triagem inicial (antes da entrevista)</div>
     <div id="cv-triagem"></div>
+    <div class="secao">Prova teórica</div>
+    <div id="cv-prova"></div>
     <div class="secao">Entrevista</div>
     <div id="cv-entrevista"></div>
     <div class="secao">Questionário de perfil comportamental</div>
@@ -11520,6 +11577,7 @@ async function carregarRH(){
   [todosRH,todosEmprestimos,todosDescontos,todosAdiant,todosContracheques,todasEntregas,todosEnvios]=r.slice(0,7).map(x=>x.data||[]);
   rhConfig=Object.fromEntries((r[7].data||[]).map(c=>[c.chave,c.valor]));
   atualizarDatalistsRH();
+  await carregarRecibos(); // v144: recibos de pagamento (tabela própria; sem a migração não trava o RH)
   await carregarCautelas(); // v108: equipamentos com os funcionários (tabela própria; sem a migração não trava o RH)
 }
 async function recarregarFuncionariosRH(){
@@ -11605,9 +11663,9 @@ function renderRH(){
   if(['comunicacao','politicas','denuncias'].includes(rhSub)&&!PERM.rhEditar)rhSub='funcionarios';
   ['rh-sub-comunicacao','rh-sub-politicas','rh-sub-denuncias'].forEach(id=>$(id).style.display=PERM.rhEditar?'':'none');
   document.querySelectorAll('#rh-subabas .subaba').forEach(s=>s.classList.toggle('ativo',s.dataset.rh===rhSub));
-  ['resumo','funcionarios','agenda','ferias','vales','contracheques','envio','comunicacao','assinaturas','equipamentos','politicas','denuncias'].forEach(p=>$('rh-p-'+p).classList.toggle('ativo',p===rhSub));
+  ['resumo','funcionarios','agenda','ferias','vales','contracheques','envio','comunicacao','assinaturas','equipamentos','recibos','politicas','denuncias'].forEach(p=>$('rh-p-'+p).classList.toggle('ativo',p===rhSub));
   renderAvisosRH();
-  ({resumo:renderResumoRH,funcionarios:renderRHFuncionarios,agenda:()=>abrirAgendaRH(false),ferias:renderRHFerias,vales:renderRHVales,contracheques:renderRHContracheques,envio:renderRHEnvio,comunicacao:renderComunicados,assinaturas:renderAssinaturasPonto,equipamentos:renderRHEquip,politicas:renderPoliticasRH,denuncias:renderDenunciasRH}[rhSub]||(()=>{}))();
+  ({resumo:renderResumoRH,funcionarios:renderRHFuncionarios,agenda:()=>abrirAgendaRH(false),ferias:renderRHFerias,vales:renderRHVales,contracheques:renderRHContracheques,envio:renderRHEnvio,comunicacao:renderComunicados,assinaturas:renderAssinaturasPonto,equipamentos:renderRHEquip,recibos:renderRecibos,politicas:renderPoliticasRH,denuncias:renderDenunciasRH}[rhSub]||(()=>{}))();
 }
 function tagEmpresa(f){const e=empresaPorId(f.empresa_id);return e?` <span class="card-empresa-tag tag-${esc(e.sigla)}">${esc(e.sigla)}</span>`:'';}
 function renderRHFuncionarios(){
@@ -13054,7 +13112,7 @@ async function carregarCurriculos(){
   const e=c.error||a.error;
   if(e){if(/curriculos|avaliacoes_perfil|does not exist|schema cache/i.test(e.message||''))avisarMigracaoV14();else console.error(e);return;}
   todosCurriculos=c.data||[];todasAvaliacoes=a.data||[];
-  await carregarTriagens();await carregarEntrevistas();
+  await carregarTriagens();await carregarEntrevistas();await carregarProvas();
   atualizarDatalistsRH();
 }
 function badgePerfil(cvId){
@@ -13094,13 +13152,13 @@ function renderCurriculos(){
   ].map(([r,v,s])=>`<div class="kpi"><div class="rot">${esc(r)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
   $('cv-contagem').textContent=`${l.length} currículo(s)`;
   const zap=t=>{const d=String(t||'').replace(/\D/g,'');return d.length>=10?`<a href="https://wa.me/55${esc(d)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Abrir no WhatsApp">${esc(fmtTel(t))}</a>`:esc(t||'');};
-  $('tabela-cv').innerHTML='<thead><tr><th>Nome</th><th>Vínculo</th><th>Cidade</th><th>Contato</th><th>Situação</th><th>Técnica</th><th>Comport.</th><th>Chamar de novo</th><th>Triagem / entrevista</th><th>Perfil</th></tr></thead><tbody>'+
+  $('tabela-cv').innerHTML='<thead><tr><th>Nome</th><th>Vínculo</th><th>Cidade</th><th>Contato</th><th>Situação</th><th>Técnica</th><th>Comport.</th><th>Chamar de novo</th><th>Triagem / prova / entrevista</th><th>Perfil</th></tr></thead><tbody>'+
     (l.length?fatiaLista('cv',l).map(c=>`<tr class="clicavel" data-cv="${esc(c.id)}"><td><strong>${esc(c.nome)}</strong>${c.funcao?`<div style="font-size:12px;color:var(--texto2)">${esc(c.funcao)}</div>`:''}</td>
       <td>${esc(CV_VINC_LABEL[c.vinculo]||'—')}</td><td>${esc(c.cidade||'')}</td><td style="white-space:nowrap">${zap(c.telefone)}</td>
       <td><span class="badge ${CV_SIT_CLS[c.situacao]||'badge-cinza'}">${esc(CV_SIT_LABEL[c.situacao]||c.situacao)}</span></td>
       <td>${estrelas(c.nota_tecnica)}</td><td>${estrelas(c.nota_comportamental)}</td>
       <td>${c.chamar_novamente?`<span class="badge ${c.chamar_novamente==='nao'?'badge-atraso':c.chamar_novamente==='talvez'?'badge-cinza':'badge-ok'}">${esc(CV_CHAMAR_LABEL[c.chamar_novamente]||'')}</span>`:'—'}</td>
-      <td>${badgeTriagem(c.id)}${badgeEntrevista(c.id)?'<br>'+badgeEntrevista(c.id):''}</td><td>${badgePerfil(c.id)}</td></tr>`).join('')+htmlMaisLinhas('cv',l.length,10)
+      <td>${badgeTriagem(c.id)}${badgeProva(c.id)?'<br>'+badgeProva(c.id):''}${badgeEntrevista(c.id)?'<br>'+badgeEntrevista(c.id):''}</td><td>${badgePerfil(c.id)}</td></tr>`).join('')+htmlMaisLinhas('cv',l.length,10)
     :'<tr><td colspan="10" class="vazio">Nenhum currículo nesta lista.</td></tr>')+'</tbody>';
   $('tabela-cv').querySelectorAll('[data-cv]').forEach(tr=>tr.onclick=()=>abrirCurriculo(tr.dataset.cv));
 }
@@ -13221,7 +13279,7 @@ function abrirCurriculo(id){
   $('cv-sub').textContent=c?[c.funcao,CV_VINC_LABEL[c.vinculo],c.criado_em&&'cadastrado em '+fmtData(c.criado_em)].filter(Boolean).join(' · '):'Candidatos e freelas que já conhecemos, para não precisar avaliar de novo.';
   $('cv-excluir').style.display=c&&PERM.excluir?'inline-block':'none';
   $('cv-contratar').style.display=c&&c.situacao!=='contratado'&&!c.funcionario_id?'inline-block':'none';
-  triManual=false;entForm=null;renderAdmissaoCV();renderTriagemCV();renderEntrevistaCV();renderPerfilCV();renderCertidoesCV();
+  triManual=false;entForm=null;renderAdmissaoCV();renderTriagemCV();prvLancar=false;todasProvas.forEach(p=>delete p._nova);renderProvaCV();renderEntrevistaCV();renderPerfilCV();renderCertidoesCV();
   abrirModal('modal-curriculo');
   if(!c)setTimeout(()=>$('cv-nome').focus(),50);
 }
@@ -19197,7 +19255,7 @@ async function pdfDocTimbrado(t,f,assinaturaEletronica){
   const repPng=await bytesAssinaturaRep();
   if(repPng){try{const img=await doc.embedPng(repPng);const h=40,w=Math.min(colW*.8,img.width*h/img.height);pg.drawImage(img,{x:M+colW+30+(colW-w)/2,y:y+1,width:w,height:h});}catch(e){console.warn('assinatura',e);}}
   if(assinaturaEletronica&&assinaturaEletronica.assinatura){try{const img=await doc.embedPng(assinaturaEletronica.assinatura);const h=40,w=Math.min(colW,img.width*h/img.height);pg.drawImage(img,{x:M+(colW-w)/2,y:y+2,width:w,height:h});}catch(e){}}
-  [[M,['EMPREGADO(A)','Nome: '+String(f.nome||'').toUpperCase(),'CPF: '+(f.cpf?fmtCPF(f.cpf):'')]],[M+colW+30,[E.razao,'Representante: '+E.representante,'Cargo: '+E.cargo]]].forEach(([x0,ls])=>{
+  [[M,[t.rotuloPessoa||'EMPREGADO(A)','Nome: '+String(f.nome||'').toUpperCase(),'CPF: '+(f.cpf?fmtCPF(f.cpf):'')]],[M+colW+30,[E.razao,'Representante: '+E.representante,'Cargo: '+E.cargo]]].forEach(([x0,ls])=>{
     pg.drawLine({start:{x:x0,y},end:{x:x0+colW,y},thickness:.7,color:cor});
     ls.forEach((tx,i)=>{const fo=i?fn:fb,tam=i?8.6:8.8;tx=lim(tx);while(fo.widthOfTextAtSize(tx,tam)>colW&&tx.length>4)tx=tx.slice(0,-1);pg.drawText(tx,{x:x0+(colW-fo.widthOfTextAtSize(tx,tam))/2,y:y-12-i*12,size:tam,font:fo,color:cor});});});
   if(assinaturaEletronica){y-=52;par([[`Assinado eletronicamente pelo(a) EMPREGADO(A) em ${fmtDataHora(assinaturaEletronica.assinado_em)}, com login pessoal (CPF e senha) no CRM Grupo BVEK. IP ${assinaturaEletronica.ip||'-'}. Código de conferência (SHA-256): ${assinaturaEletronica.hash||''}.`,false]],{tam:7.5,alinhar:'esq'});}
@@ -20560,6 +20618,7 @@ const RH_SECOES=[
   {id:'beneficios',tab:'beneficios',grupo:'Rotina do mês',titulo:'Benefícios e faltas',dica:'VA, VT, TotalPass, odonto e as faltas do mês puxadas do ponto (Secullum). O mês vale de 26 a 25.',perm:()=>PERM.rh},
   {id:'vales',grupo:'Rotina do mês',titulo:'Vales e adiantamentos',dica:'Adiantamento de 40% no dia 15 para quem pediu e empréstimos (vales) descontados mês a mês.'},
   {id:'contracheques',grupo:'Rotina do mês',titulo:'Contracheques e premiações',dica:'Envie o PDF da contabilidade: o CRM separa por funcionário. Premiações do mês também ficam aqui.'},
+  {id:'recibos',grupo:'Rotina do mês',titulo:'Recibos',dica:'Recibo numerado para pagamentos fora do contracheque (diferença de estágio, reembolso…): gera o PDF para assinar, guarda o comprovante e mostra o que ainda falta avisar à contabilidade.'},
   {id:'envio',grupo:'Rotina do mês',titulo:'Envio à contabilidade',dica:'Confira o mês (faltas, benefícios, vales, premiações) e envie à Innove no dia 26.'},
   {id:'assinaturas',grupo:'Rotina do mês',titulo:'Assinaturas do ponto',dica:'Quem já assinou o espelho do ponto do mês e quem discordou.'},
   {id:'comunicacao',grupo:'Comunicação',titulo:'Comunicação interna',dica:'Comunicados para a equipe, com confirmação de leitura.',perm:()=>PERM.rhEditar},
@@ -20908,6 +20967,314 @@ async function sdNotasGravar(id){
     return;
   }
   if(error){console.error(error);alert('A compra foi salva, mas as notas não: '+(error.message||error));}
+}
+
+/* =====================================================================
+   v144 (pedido do André, 28/dez/2026): PROVAS TEÓRICAS DOS CANDIDATOS
+   Página prova.html (sem login), tabelas provas_modelos (questões e gabarito, só no banco — o repositório é
+   público) e provas_aplicadas (uma por candidato, com cópia das questões). Quem corrige é o banco.
+   ===================================================================== */
+let provasModelos=[],todasProvas=[],prvOk=true,prvLancar=false;
+const linkProva=p=>`${location.origin}/prova.html?t=${p.token}`;
+const provasDo=cvId=>todasProvas.filter(p=>p.curriculo_id===cvId).sort((a,b)=>String(b.criado_em).localeCompare(String(a.criado_em)));
+const provaAtual=cvId=>provasDo(cvId)[0]||null;
+const provaVencida=p=>p&&!p.respondido_em&&(Date.now()-new Date(p.criado_em).getTime())>30*86400000;
+const notaProva=n=>Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+async function carregarProvas(){
+  if(!PERM.curriculos)return;
+  const[m,a]=await Promise.all([sb.from('provas_modelos').select('*').eq('ativo',true).order('ordem'),lerTudoSB(()=>sb.from('provas_aplicadas').select('*').order('criado_em',{ascending:false}).order('id'))]);
+  const e=m.error||a.error;
+  if(e){provasModelos=[];todasProvas=[];if(/provas_|does not exist|schema cache/i.test(e.message||''))prvOk=false;else console.error(e);return;}
+  prvOk=true;provasModelos=(m.data||[]).filter(x=>(x.questoes||[]).length);todasProvas=a.data||[];
+}
+function badgeProva(cvId){
+  const p=provaAtual(cvId);if(!p)return'';
+  if(!p.respondido_em)return provaVencida(p)?'<span class="badge badge-atraso">prova: link vencido</span>':`<span class="badge badge-hoje">prova: ${p.iniciado_em?'começou':'aguardando'}</span>`;
+  return`<span class="badge ${p.aprovado?'badge-ok':'badge-atraso'}">prova: ${esc(notaProva(p.nota))}</span>`;
+}
+// sugere a prova pela função do currículo
+function modeloPelaFuncao(f){
+  const n=semAcento(String(f||'')).toLowerCase();
+  const id=/jardin|rocad|paisag/.test(n)?'jardineiro':/ajudante|auxiliar|servente/.test(n)&&!/limpeza|escrit|admin/.test(n)?'ajudante':/pedreir/.test(n)?'pedreiro':'';
+  return provasModelos.some(m=>m.id===id)?id:'';
+}
+const AVISO_SEM_PROVA='<p class="vazio">As provas ainda não estão no banco: no Supabase, rode a migração v144 (supabase/migracao_crm_v144_provas_candidatos_recibos.sql) e depois o arquivo das questões e do gabarito. Em seguida recarregue a página.</p>';
+function renderProvaCV(){
+  const box=$('cv-prova');if(!box)return;
+  if(!prvOk||!provasModelos.length){box.innerHTML=AVISO_SEM_PROVA;return;}
+  if(!cvEditandoId){box.innerHTML='<p class="vazio">Salve o currículo para aplicar a prova.</p>';return;}
+  const c=todosCurriculos.find(x=>x.id===cvEditandoId),p=provaAtual(cvEditandoId);if(!c){box.innerHTML='';return;}
+  const dica='<p class="dica" style="margin-top:8px">O candidato faz pelo celular, sem login e com o tempo contado, ou no papel (imprima e depois lance as respostas). O CRM corrige sozinho. O candidato não vê a nota.</p>';
+  if(prvLancar&&p&&!p.respondido_em){box.innerHTML=formLancarProva(p);return;}
+  if(!p||provaVencida(p)||p._nova){
+    const sug=modeloPelaFuncao(c.funcao);
+    box.innerHTML=`${p&&provaVencida(p)?'<p class="vazio">O último link venceu sem resposta.</p>':''}<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+      <div class="campo" style="flex:1;min-width:220px;margin:0"><label>Prova</label><select id="prv-modelo"><option value="">Escolha a prova</option>${provasModelos.map(m=>`<option value="${esc(m.id)}" ${m.id===sug?'selected':''}>${esc(m.funcao)} — ${m.questoes.length} questões, ${esc(m.tempo_min)} min</option>`).join('')}</select></div>
+      <button class="btn-sec" onclick="criarProva('link')">Gerar link da prova</button><button class="btn-sec" onclick="criarProva('papel')">Aplicar no papel</button></div>${dica}`;return;
+  }
+  if(!p.respondido_em){
+    const tel=String(c.telefone||'').replace(/\D/g,''),url=linkProva(p),msg=mensagemProva(c,p);
+    box.innerHTML=`<div class="link-perfil"><span>Prova de <strong>${esc(p.funcao)}</strong> · ${p.iniciado_em?`<strong>começou em ${esc(fmtDataHora(p.iniciado_em))}</strong> e ainda não entregou`:'aguardando o candidato'} · link vale até ${esc(fmtData(somarDias(String(p.criado_em).slice(0,10),30)))}</span>
+      <input type="text" readonly value="${esc(url)}" onclick="this.select()">
+      <button class="btn-sec" onclick="copiarProva('link')">Copiar link</button><button class="btn-sec" onclick="copiarProva('mensagem')">Copiar mensagem</button>
+      ${tel.length>=10?`<a class="btn-sec" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/55${esc(tel)}?text=${encodeURIComponent(msg)}">WhatsApp</a>`:''}
+      ${c.email?`<a class="btn-sec" style="text-decoration:none" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('Grupo BVEK — avaliação teórica ('+p.funcao+')')}&body=${encodeURIComponent(msg)}">E-mail</a>`:''}</div>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sec" onclick="imprimirProvaCV()">Imprimir a prova</button><button class="btn-sec" onclick="prvLancar=true;renderProvaCV()">Lançar respostas do papel</button></div>${dica}`;return;
+  }
+  const qs=p.questoes||[],r=p.respostas||{},erradas=qs.filter(q=>r[q.n]!==q.c),seg=erradas.filter(q=>q.seg);
+  const min=!p.respondido_por&&p.iniciado_em?Math.max(1,Math.round((new Date(p.respondido_em)-new Date(p.iniciado_em))/60000)):null;
+  const ants=provasDo(cvEditandoId).filter(x=>x!==p&&x.respondido_em);
+  const alt=(q,l)=>l&&q.op['ABCDE'.indexOf(l)]!=null?`${l}) ${q.op['ABCDE'.indexOf(l)]}`:'em branco';
+  box.innerHTML=`<p style="margin-bottom:8px"><strong style="font-size:18px">Nota ${esc(notaProva(p.nota))}</strong> · ${esc(p.acertos)} de ${esc(p.total)} acertos · <span class="badge ${p.aprovado?'badge-ok':'badge-atraso'}">${p.aprovado?'Aprovado':'Reprovado'} (mínimo ${esc(notaProva(p.nota_minima))})</span></p>
+    <p style="font-size:13px;margin-bottom:8px">Prova de <strong>${esc(p.funcao)}</strong> · ${p.respondido_por?`feita no papel, lançada por ${esc(p.respondido_por)} em ${esc(fmtDataHora(p.respondido_em))}`:`entregue pelo link em ${esc(fmtDataHora(p.respondido_em))}${min?`, em ${min} min`:''}`}${p.fora_do_tempo?' · <strong style="color:var(--vermelho)">entregue fora do tempo</strong>':''}${ants.length?` · anterior(es): ${ants.map(x=>esc(x.funcao+' '+notaProva(x.nota))).join(', ')}`:''}</p>
+    ${seg.length?`<div class="info-box" style="display:block;border-left:4px solid var(--vermelho);margin-bottom:8px"><strong>Errou ${seg.length} questão(ões) de segurança</strong> (${seg.map(q=>q.n).join(', ')}). Converse sobre elas na entrevista, mesmo com nota para passar.</div>`:''}
+    ${erradas.length?`<details><summary style="cursor:pointer;font-size:13px">Ver as ${erradas.length} questões erradas</summary><div class="tabela-wrap" style="margin-top:6px"><table class="tabela"><thead><tr><th>Nº</th><th>Questão</th><th>Respondeu</th><th>Certa</th></tr></thead><tbody>${erradas.map(q=>`<tr><td>${esc(q.n)}</td><td style="white-space:normal">${esc(q.t)}${q.seg?' <span class="badge badge-atraso">segurança</span>':''}</td><td style="white-space:normal">${esc(alt(q,r[q.n]))}</td><td style="white-space:normal">${esc(alt(q,q.c))}</td></tr>`).join('')}</tbody></table></div></details>`:'<p style="font-size:13px">Acertou todas.</p>'}
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sec" onclick="imprimirProvaCV(true)">Imprimir a prova corrigida</button><button class="btn-link" onclick="novaProvaCV()">aplicar outra prova</button></div>`;
+}
+function novaProvaCV(){if(!confirm('Aplicar outra prova? A nota atual continua guardada.'))return;const p=provaAtual(cvEditandoId);p._nova=true;renderProvaCV();}
+function mensagemProva(c,p){return`Olá, ${primeiroNomeTxt(c.nome)}! Aqui é do RH do Grupo BVEK.\n\nSegue o link da avaliação teórica para a vaga de ${p.funcao}. São ${p.total} questões de marcar, com ${p.tempo_min} minutos a partir do momento em que você tocar em "Começar":\n${linkProva(p)}\n\nEscolha um lugar calmo, com internet e bateria no celular. O link vale por 30 dias.`;}
+function copiarProva(q){
+  const c=todosCurriculos.find(x=>x.id===cvEditandoId),p=provaAtual(cvEditandoId);if(!c||!p)return;const txt=q==='link'?linkProva(p):mensagemProva(c,p);
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(q==='link'?'Link copiado':'Mensagem copiada'),()=>prompt('Copie o texto:',txt));
+}
+async function criarProva(modo){
+  const id=$('prv-modelo').value;if(!id){alert('Escolha a prova.');return;}
+  const win=modo==='papel'?window.open('','_blank'):null;
+  const{data,error}=await sb.from('provas_aplicadas').insert({curriculo_id:cvEditandoId,modelo_id:id,criado_por:quemSou()}).select().single();
+  if(error){if(win)win.close();erroSB(error,'Não foi possível criar a prova');return;}
+  todasProvas.forEach(p=>delete p._nova);todasProvas.unshift(data);
+  if(win)escreverProva(win,data,{nome:(todosCurriculos.find(x=>x.id===cvEditandoId)||{}).nome});
+  renderProvaCV();renderCurriculos();toast(modo==='papel'?'Prova pronta para imprimir — depois lance as respostas aqui':'Link da prova criado — envie ao candidato');
+}
+function formLancarProva(p){
+  return`<p style="font-size:13px;margin-bottom:8px">Marque o que o candidato respondeu no papel (prova de <strong>${esc(p.funcao)}</strong>). Questão em branco conta como erro. O link enviado deixa de valer.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 18px">${p.questoes.map(q=>`<div style="display:flex;gap:10px;align-items:center;font-size:14px;padding:4px 0"><strong style="width:24px;text-align:right">${esc(q.n)}</strong>${q.op.map((o,i)=>`<label style="display:flex;gap:3px;align-items:center;cursor:pointer" title="${esc(o)}"><input type="radio" name="prv-l-${esc(q.n)}" value="${'ABCDE'[i]}">${'ABCDE'[i]}</label>`).join('')}</div>`).join('')}</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn-cancelar" onclick="prvLancar=false;renderProvaCV()">Cancelar</button><button class="btn-sec" onclick="salvarProvaPapel()">Corrigir e salvar</button></div>`;
+}
+async function salvarProvaPapel(){
+  const p=provaAtual(cvEditandoId);if(!p||p.respondido_em)return;
+  const r={};p.questoes.forEach(q=>{const m=document.querySelector(`input[name="prv-l-${q.n}"]:checked`);if(m)r[q.n]=m.value;});
+  const n=Object.keys(r).length;if(!n){alert('Marque as respostas do candidato.');return;}
+  if(n<p.questoes.length&&!confirm(`${p.questoes.length-n} questão(ões) em branco contam como erro. Salvar assim mesmo?`))return;
+  // só grava se o candidato não entregou pelo link nesse meio-tempo
+  const{data,error}=await sb.from('provas_aplicadas').update({respostas:r,respondido_em:new Date().toISOString(),respondido_por:quemSou()||'RH'}).eq('id',p.id).is('respondido_em',null).select();
+  if(erroSB(error))return;
+  prvLancar=false;
+  if(!data.length){alert('O candidato já entregou esta prova pelo link. Vale a do link.');await carregarProvas();}
+  else todasProvas=todasProvas.map(x=>x.id===p.id?data[0]:x);
+  renderProvaCV();renderCurriculos();if(data.length)toast('Prova corrigida: nota '+notaProva(data[0].nota));
+}
+function imprimirProvaCV(corrigida){
+  const c=todosCurriculos.find(x=>x.id===cvEditandoId),p=provaAtual(cvEditandoId);if(!c||!p)return;
+  const w=window.open('','_blank');if(!w){alert('Permita pop-ups para este site.');return;}escreverProva(w,p,{nome:c.nome,corrigida});
+}
+// impressão no papel timbrado: em branco, corrigida ou gabarito
+function escreverProva(win,p,{nome='',corrigida=false,gabarito=false,promocao=false}={}){
+  const tb=n=>new URL('img/timbrado/'+n,location.href).href,FIG=window.BVEK_PROVA_FIGURAS||{},r=corrigida?p.respostas||{}:{};
+  const tot=p.questoes.length,val=10/tot,min=Math.ceil(p.nota_minima*tot/10),linha=(rot,v,w)=>`<div class="cp" style="flex:${w}"><span>${rot}</span><b>${v||'&nbsp;'}</b></div>`;
+  const titulo=gabarito?'GABARITO — USO DO RH':promocao?'AVALIAÇÃO TEÓRICA PARA PROMOÇÃO INTERNA':'AVALIAÇÃO TEÓRICA PARA CANDIDATURA';
+  const arq=nomeArquivoPadrao({area:'RH',tipo:'DOC',desc:(gabarito?'GABARITO_PROVA_':'PROVA_')+p.funcao+(nome?'_'+nome:''),marcador:corrigida?'CORRIGIDA':''});
+  win.document.open();win.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(arq)}</title><style>
+    @page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;font-size:12px;color:#222;line-height:1.4}
+    .topo,.rod{position:fixed;left:0;width:100%;display:block;background:#fff}.topo{top:0}.rod{bottom:0}table.fl{width:100%;border-collapse:collapse}table.fl>thead td{height:37mm}table.fl>tfoot td{height:47mm}table.fl td{padding:0}
+    main{padding:0 16mm}h1{font-size:16px;color:#0C4982;text-align:center;margin:0 0 2px}h2{font-size:13px;text-align:center;margin:0 0 12px;font-weight:600}
+    .l{display:flex;gap:8px;margin-bottom:7px}.cp{border:1px solid #9aa7b3;border-radius:3px;padding:3px 7px 4px}.cp span{display:block;font-size:9px;color:#555;text-transform:uppercase}.cp b{font-size:12.5px}
+    .ins{border-left:3px solid #0C4982;background:#f3f7fa;padding:8px 12px;margin:10px 0 14px}.ins ul{margin:3px 0 0 16px;padding:0}
+    .q{break-inside:avoid;margin-bottom:13px}.q p{margin:0 0 5px;font-weight:700}.q .f svg{display:block;width:auto;height:92px;max-width:300px;margin:4px 0 6px}.q .f.g svg{height:140px}
+    .o{display:flex;gap:7px;align-items:flex-start;padding:2.5px 0}.b{flex:0 0 17px;height:17px;border:1.2px solid #222;border-radius:50%;font-size:10px;font-weight:700;text-align:center;line-height:14.5px}
+    .m .b{background:#222;color:#fff}.c{font-weight:700;color:#176b36}.x{color:#b3261e}.c .b{border-color:#176b36}.c.m .b{background:#176b36}.x .b{background:#b3261e;border-color:#b3261e;color:#fff}
+    .ass{display:flex;gap:30px;margin-top:44px;break-inside:avoid}.ass div{flex:1;border-top:1px solid #222;text-align:center;padding-top:4px;font-size:11px}
+    .imp{position:fixed;right:14px;top:14px;z-index:9;padding:9px 16px}@media print{.imp{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    @media screen{.topo,.rod{position:static}table.fl>thead td,table.fl>tfoot td{height:0}body{max-width:210mm;margin:0 auto}}
+  </style></head><body><button class="imp" onclick="print()">Imprimir / salvar PDF</button>
+  <img class="topo" src="${tb('bvk-topo.png')}" alt="Grupo BVEK">
+  <table class="fl"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><main>
+    <h1>${titulo}</h1><h2>${esc(p.funcao)}</h2>
+    ${gabarito?'':`<div class="l">${linha('Nome',esc(nome),3)}${linha('Data',corrigida?esc(fmtData(String(p.respondido_em))):'____/____/______',1)}</div>
+    <div class="l">${linha('Acertos',corrigida?`${esc(p.acertos)} de ${tot}`:`_____ de ${tot}`,1)}${linha('Nota',corrigida?esc(notaProva(p.nota)):'',1)}${linha('Resultado',corrigida?(p.aprovado?'APROVADO':'REPROVADO'):'(&nbsp;&nbsp;) Aprovado &nbsp; (&nbsp;&nbsp;) Reprovado',2)}</div>
+    ${corrigida?'':`<div class="ins"><strong>Instruções</strong><ul><li>${tot} questões de múltipla escolha. Cada uma vale ${val.toLocaleString('pt-BR')} ponto.</li><li>Tempo máximo: ${esc(p.tempo_min)} minutos.</li><li>Para passar: nota ${esc(notaProva(p.nota_minima))} ou mais (${min} acertos).</li><li>Pinte só uma letra por questão, a caneta. Não é permitido consultar nada.</li></ul></div>`}`}
+    ${p.questoes.map(q=>`<div class="q"><p>${String(q.n).padStart(2,'0')}. ${esc(q.t)}${gabarito&&q.seg?' <span class="x">[segurança]</span>':''}</p>${q.fig&&FIG[q.fig]&&!gabarito?`<div class="f ${/f0[6-9]/.test(q.fig)?'g':''}">${FIG[q.fig]}</div>`:''}
+      ${q.op.map((o,i)=>{const l='ABCDE'[i],m=r[q.n]===l,ce=(gabarito||corrigida)&&q.c===l;return`<div class="o ${m||(gabarito&&ce)?'m':''} ${ce?'c':m&&corrigida?'x':''}"><span class="b">${l}</span><span>${esc(o)}</span></div>`;}).join('')}</div>`).join('')}
+    ${gabarito?'':`<div class="ass"><div>${promocao?'Colaborador(a)':'Candidato(a)'}</div><div>Responsável pela aplicação</div></div>`}
+  </main></td></tr></tbody></table><img class="rod" src="${tb('bvk-rodape.png')}" alt="Empresas do Grupo BVEK"></body></html>`);win.document.close();
+}
+function abrirProvas(){
+  $('prv-lista').innerHTML=!prvOk||!provasModelos.length?AVISO_SEM_PROVA:`<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Prova</th><th>Questões</th><th>Tempo</th><th>Nota mínima</th><th>Já aplicadas</th><th></th></tr></thead><tbody>${provasModelos.map(m=>{const ap=todasProvas.filter(p=>p.modelo_id===m.id&&p.respondido_em);
+    return`<tr><td><strong>${esc(m.funcao)}</strong></td><td>${m.questoes.length}</td><td>${esc(m.tempo_min)} min</td><td>${esc(notaProva(m.nota_minima))}</td><td>${ap.length?`${ap.length} · ${ap.filter(p=>p.aprovado).length} aprovado(s)`:'—'}</td>
+    <td style="white-space:nowrap"><button class="btn-link" onclick="imprimirModeloProva('${esc(m.id)}')">candidato</button> · <button class="btn-link" onclick="imprimirModeloProva('${esc(m.id)}','promocao')">promoção interna</button> · <button class="btn-link" onclick="imprimirModeloProva('${esc(m.id)}','gabarito')">gabarito</button></td></tr>`;}).join('')}</tbody></table></div>
+    <p class="dica" style="margin-top:8px">Aqui você imprime a prova em branco. Para a nota ficar guardada e a correção ser automática, aplique pela ficha do currículo (seção Prova teórica).</p>`;
+  abrirModal('modal-provas');
+}
+function imprimirModeloProva(id,modo){
+  const m=provasModelos.find(x=>x.id===id);if(!m)return;const w=window.open('','_blank');if(!w){alert('Permita pop-ups para este site.');return;}
+  escreverProva(w,m,{gabarito:modo==='gabarito',promocao:modo==='promocao'});
+}
+
+/* =====================================================================
+   v144 (pedido do André, 28/dez/2026): RECIBOS DE PAGAMENTO AO FUNCIONÁRIO (RH → Recibos)
+   Formaliza um pagamento fora do contracheque (ex.: diferença do estágio, reembolso). O recibo diz a verdade do que
+   foi pago: data do pagamento, período e motivo; não muda contrato nem rescisão. Verba de salário tem de passar pela
+   contabilidade — a tela avisa e a coluna "Contabilidade" fica pendente até alguém marcar.
+   ===================================================================== */
+let todosRecibos=[],recOk=true,recEditId=null,recItens=[];
+const RECIBO_DOC_TIPO='Recibo de pagamento ao funcionário';
+const RECIBO_TIPOS=[
+  ['estagio_bolsa','Estágio — bolsa ou diferença de bolsa','Salário','Bolsa de estágio não é salário, mas precisa estar no termo de compromisso. Período trabalhado sem termo assinado pode ser entendido como vínculo de emprego: confirme com a contabilidade antes de pagar.'],
+  ['estagio_recesso','Estágio — recesso remunerado proporcional','Salário','O recesso do estágio é proporcional ao tempo de estágio (Lei 11.788/2008, art. 13). Peça à contabilidade para conferir a conta ou incluir a diferença na rescisão.'],
+  ['reembolso','Reembolso de despesa','Outros','Guarde junto a nota ou o cupom da despesa. Reembolso com comprovante não é salário.'],
+  ['ajuste_folha','Diferença de salário, férias, 13º ou rescisão','Salário','Atenção: isto é verba de salário. Só o recibo não resolve: precisa entrar na folha ou numa rescisão complementar (INSS, FGTS, imposto de renda e eSocial). Fale com a contabilidade antes de pagar.'],
+  ['outro','Outro pagamento','Outros','Se o valor paga trabalho feito, ele é salário e precisa passar pela contabilidade.']];
+const tipoRecibo=k=>RECIBO_TIPOS.find(t=>t[0]===k)||RECIBO_TIPOS[RECIBO_TIPOS.length-1];
+const REC_CONTAB=[['pendente','Ainda não avisada'],['avisada','Avisada'],['nao_precisa','Não precisa (reembolso)']];
+const REC_FORMAS=[['pix','Pix'],['transferencia','Transferência bancária'],['dinheiro','Dinheiro']];
+async function carregarRecibos(){
+  const{data,error}=await lerTudoSB(()=>sb.from('recibos_funcionario').select('*').order('criado_em',{ascending:false}).order('id'));
+  if(error){todosRecibos=[];if(/recibos_funcionario|does not exist|schema cache/i.test(error.message||''))recOk=false;else console.error(error);return;}
+  recOk=true;todosRecibos=data||[];
+}
+function renderRecibos(){
+  const tab=$('tabela-recibos');if(!tab)return;
+  $('rec-novo').style.display=PERM.rhEditar&&recOk?'':'none';
+  if(!recOk){$('rec-kpis').innerHTML='';tab.innerHTML='<tbody><tr><td class="vazio">Falta rodar a migração <code>supabase/migracao_crm_v144_provas_candidatos_recibos.sql</code> no Supabase.</td></tr></tbody>';return;}
+  const base=todosRecibos.filter(r=>empresaAtual==='todas'||(funcPorId(r.funcionario_id)||{}).empresa_id===empresaAtual),val=base.filter(r=>r.situacao==='emitido');
+  const apagar=val.filter(r=>!r.pago_em),semAss=val.filter(r=>r.pago_em&&!r.assinado_arquivo),cont=val.filter(r=>r.contabilidade==='pendente');
+  const k=(rot,n,sub,f)=>`<div class="kpi" style="cursor:pointer" onclick="$('rec-sit').value='${f}';renderRecibos()"><div class="rot">${esc(rot)}</div><div class="val"${n&&f!=='todos'?' style="color:var(--vermelho)"':''}>${n}</div><div class="sub">${esc(sub)}</div></div>`;
+  $('rec-kpis').innerHTML=k('Recibos emitidos',val.length,'fora os cancelados','todos')+k('Falta pagar',apagar.length,'sem data de pagamento','apagar')+k('Falta a via assinada',semAss.length,'pago, sem o recibo assinado','assinar')+k('Falta avisar a contabilidade',cont.length,'marque depois de avisar','contab');
+  const q=norm($('rec-busca').value);let l={todos:base,apagar,assinar:semAss,contab:cont}[$('rec-sit').value]||base;
+  if(q)l=l.filter(r=>norm([r.numero,(funcPorId(r.funcionario_id)||{}).nome,r.motivo,tipoRecibo(r.tipo)[1]].join(' ')).includes(q));
+  const bl=(fn,r,t)=>`<button class="btn-link" onclick="${fn}('${esc(r.id)}')">${t}</button>`;
+  tab.innerHTML=l.length?`<thead><tr><th>Recibo</th><th>Funcionário</th><th>Referente a</th><th class="num">Valor</th><th>Pago em</th><th>Via assinada</th><th>Contabilidade</th><th></th></tr></thead><tbody>${l.map(r=>{const f=funcPorId(r.funcionario_id)||{},can=r.situacao==='cancelado',ed=PERM.rhEditar&&!can;
+    return`<tr${can?' style="opacity:.55"':''}><td><strong>${esc(r.numero)}</strong><div class="dica" style="margin:0">${can?'cancelado':'emitido em '+esc(fmtData(r.emitido_em))}</div></td><td>${esc(f.nome||'—')}${f.ativo===false?'<div class="dica" style="margin:0">desligado</div>':''}</td>
+      <td style="white-space:normal">${esc(tipoRecibo(r.tipo)[1])}<div class="dica" style="margin:0">${esc(can?'Cancelado: '+(r.cancelado_motivo||''):r.motivo)}</div></td><td class="num">${esc(fmtMoeda(r.valor))}</td>
+      <td>${r.pago_em?esc(fmtData(r.pago_em))+(r.comprovante?`<br><button class="btn-link" onclick="abrirArquivoRH('${esc(r.comprovante)}')">comprovante</button>`:''):can?'—':'<span class="badge badge-atraso">falta pagar</span>'}</td>
+      <td>${r.assinado_arquivo?`<button class="btn-link" onclick="abrirArquivoRH('${esc(r.assinado_arquivo)}')">abrir</button>`:can?'—':'<span class="badge badge-hoje">falta</span>'}</td>
+      <td>${can?'—':`<span class="badge ${r.contabilidade==='pendente'?'badge-atraso':'badge-ok'}">${esc(rotuloDe(REC_CONTAB,r.contabilidade))}</span>`}</td>
+      <td style="white-space:nowrap">${r.documento_id?bl('abrirPdfRecibo',r,'PDF'):ed?bl('refazerPdfRecibo',r,'gerar PDF'):''}${ed?' · '+bl('abrirRecibo',r,'atualizar'):''}</td></tr>`;}).join('')}</tbody>`:'<tbody><tr><td class="vazio">Nenhum recibo nesta lista.</td></tr></tbody>';
+}
+function abrirRecibo(id){
+  if(!PERM.rhEditar||!recOk)return;
+  const r=id?todosRecibos.find(x=>x.id===id):null;recEditId=r?r.id:null;
+  preencherSelect($('rec-func'),todosFuncionarios.slice().sort((a,b)=>(a.ativo===false)-(b.ativo===false)||a.nome.localeCompare(b.nome,'pt-BR')).map(f=>[f.id,f.nome+(f.ativo===false?' (desligado)':'')]),'Selecione');
+  preencherSelect($('rec-tipo'),RECIBO_TIPOS.map(t=>[t[0],t[1]]),'Selecione');preencherSelect($('rec-forma'),REC_FORMAS);preencherSelect($('rec-contab'),REC_CONTAB);
+  $('rec-func').value=r?r.funcionario_id:'';$('rec-tipo').value=r?r.tipo:'';$('rec-motivo').value=r?r.motivo:'';$('rec-anot').value=r&&r.anotacao||'';
+  $('rec-pago').value=r&&r.pago_em||'';$('rec-pago').max=hojeISO();$('rec-forma').value=r&&r.forma||'pix';$('rec-contab').value=r?r.contabilidade:'pendente';$('rec-contab-obs').value=r&&r.contabilidade_obs||'';
+  $('rec-comp').value='';$('rec-ass').value='';$('rec-autorizar').checked=!r;
+  recItens=r?r.itens.map(i=>({...i,valor:fmtMoeda(i.valor)})):[{descricao:'',periodo:'',valor:''}];
+  // depois de emitido, o que está escrito no recibo não muda (erro = cancelar e emitir outro)
+  ['rec-func','rec-tipo','rec-motivo'].forEach(i=>$(i).disabled=!!r);
+  const pagoAss=!!(r&&r.assinado_arquivo);['rec-pago','rec-forma'].forEach(i=>$(i).disabled=pagoAss);
+  $('rec-titulo').textContent=r?'Recibo '+r.numero:'Novo recibo de pagamento';
+  $('rec-cancelar').style.display=r?'':'none';$('rec-ass-campo').style.display=r?'':'none';
+  $('rec-salvar').textContent=r?'Salvar':'Emitir recibo';
+  mudouReciboForm();renderItensRecibo();abrirModal('modal-recibo');
+}
+function mudouReciboForm(){
+  const t=$('rec-tipo').value,novo=!recEditId;
+  $('rec-aviso').innerHTML=t?`<div class="info-box" style="display:block;line-height:1.5;${t==='reembolso'?'':'border-left:4px solid var(--vermelho)'}">${esc(tipoRecibo(t)[3])}</div>`:'';
+  if(novo&&t==='reembolso'&&$('rec-contab').value==='pendente')$('rec-contab').value='nao_precisa';
+  if(t!=='reembolso'&&$('rec-contab').value==='nao_precisa')$('rec-contab').value='pendente';
+  $('rec-autorizar-linha').style.display=novo&&!$('rec-pago').value&&v80PagOk?'':'none';
+}
+function lerItensRecibo(){document.querySelectorAll('#rec-itens [data-ri]').forEach(i=>{recItens[i.dataset.ri][i.dataset.rc]=i.value;});}
+function renderItensRecibo(){
+  const d=recEditId?'disabled':'';
+  $('rec-itens').innerHTML=recItens.map((it,i)=>`<div style="display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap;align-items:center"><input type="text" ${d} data-ri="${i}" data-rc="descricao" value="${esc(it.descricao)}" placeholder="O que está sendo pago" style="flex:3;min-width:190px"><input type="text" ${d} data-ri="${i}" data-rc="periodo" value="${esc(it.periodo||'')}" placeholder="Período (ex.: 09/2025)" style="flex:1;min-width:130px"><input type="text" ${d} inputmode="decimal" data-ri="${i}" data-rc="valor" value="${esc(it.valor)}" placeholder="Valor R$" style="flex:1;min-width:100px;text-align:right" oninput="totalRecibo()">${recItens.length>1&&!d?`<button class="btn-link" onclick="lerItensRecibo();recItens.splice(${i},1);renderItensRecibo()">tirar</button>`:''}</div>`).join('')+(d?'':'<button class="btn-link" onclick="lerItensRecibo();recItens.push({descricao:\'\',periodo:\'\',valor:\'\'});renderItensRecibo()">+ outra linha</button>');
+  totalRecibo();
+}
+function totalRecibo(){lerItensRecibo();$('rec-total').textContent='Total: R$ '+fmtMoeda(recItens.reduce((s,i)=>s+(parseMoeda(i.valor)||0),0));}
+// quem recebe e quem paga, com o nome certo para cada tipo de contrato
+function papeisRecibo(r,f){
+  const c=(rhPorFunc(f.id)||{}).tipo_contrato;
+  return /^estagio/.test(r.tipo)||c==='estagio'?['ESTAGIÁRIO(A)','CONCEDENTE DO ESTÁGIO']:['pj','freela'].includes(c)?['PRESTADOR(A)','CONTRATANTE']:c==='socio'?['SÓCIO(A)','EMPRESA']:['EMPREGADO(A)','EMPREGADORA'];
+}
+function textoRecibo(r,f){
+  const E=TERMO_EMPREGADORA,[pessoa,empresa]=papeisRecibo(r,f),forma=rotuloDe(REC_FORMAS,r.forma||'pix').toLowerCase();
+  return{titulo:'RECIBO DE PAGAMENTO Nº '+r.numero,sub:tipoRecibo(r.tipo)[1],rotuloPessoa:pessoa,
+    partes:[[[empresa+': ',true],[`${E.razao}, inscrita no CNPJ sob o nº ${E.cnpj}, com sede na ${E.sede}, Rio de Janeiro/RJ.`,false]],
+      [[pessoa+': ',true],[`${String(f.nome||'').toUpperCase()}, CPF nº ${f.cpf?fmtCPF(f.cpf):'______________________'}${f.cargo?', função '+f.cargo:''}.`,false]]],
+    abertura:`Eu, ${pessoa} acima qualificado(a), declaro que recebi da ${empresa}, em ${r.pago_em?fmtData(r.pago_em):'____/____/________'}, por ${forma}, a importância de R$ ${fmtMoeda(r.valor)} (${extensoReais(r.valor)}), referente ao que está discriminado abaixo:`,
+    tabela:{cab:['Descrição','Período','Valor (R$)'],larg:[.6,.2,.2],alinhar:['esq','centro','dir'],linhas:[...r.itens.map(i=>[i.descricao,i.periodo||'-',fmtMoeda(i.valor)]),['TOTAL','',fmtMoeda(r.valor)]]},
+    clausulas:[['1. Motivo.',r.motivo],['2. Quitação.','Dou quitação somente dos valores discriminados neste recibo.'],
+      ['3. Outros documentos.','Este recibo registra o pagamento acima. Ele não altera a data nem o conteúdo de contrato, termo de compromisso ou rescisão já assinados.']],
+    fecho:'Por ser verdade, assino o presente recibo em 2 (duas) vias.',dataLocal:r.pago_em||r.emitido_em};
+}
+async function guardarPdfRecibo(r){
+  const f=funcPorId(r.funcionario_id);if(!f)throw new Error('funcionário não encontrado');
+  const tipo=todosTipos.find(t=>norm(t.nome)===norm(RECIBO_DOC_TIPO));if(!tipo)throw new Error('tipo de documento "'+RECIBO_DOC_TIPO+'" não existe (rode a migração v144 e recarregue a página)');
+  const bytes=await pdfDocTimbrado(textoRecibo(r,f),f);
+  const ins=await sb.from('documentos').insert({tipo_id:tipo.id,funcionario_id:f.id,empresa_id:f.empresa_id||null,orgao:'RH',numero:r.numero,
+    descricao:`Recibo ${r.numero} — ${tipoRecibo(r.tipo)[1]} — R$ ${fmtMoeda(r.valor)}`,data_emissao:r.emitido_em,data_validade:null,dias_aviso:0,situacao:'vigente',criado_por:usuario?usuario.email:null}).select().single();
+  if(ins.error)throw ins.error;
+  const nome=nomeArquivoPadrao({emp:'BVK',area:'RH',tipo:'DOC',desc:'RECIBO_'+r.numero+'_'+f.nome,data:aaaammdd(r.pago_em||r.emitido_em)})+'.pdf';
+  const emp=empresaPorId(f.empresa_id),caminho=`${(emp&&emp.sigla)||'GERAL'}/${ins.data.id}/${Date.now()}_${nome}`;
+  const up=await sb.storage.from(BUCKET_DOCS).upload(caminho,new Blob([bytes],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false});
+  if(up.error){await sb.from('documentos').delete().eq('id',ins.data.id);throw up.error;}
+  const u=await sb.from('documentos').update({arquivo:caminho,arquivo_nome:nome}).eq('id',ins.data.id);if(u.error)throw u.error;
+  const ant=r.documento_id,v=await sb.from('recibos_funcionario').update({documento_id:ins.data.id,atualizado_em:new Date().toISOString()}).eq('id',r.id);if(v.error)throw v.error;
+  if(ant)await sb.from('documentos').update({situacao:'substituido',substituido_por:ins.data.id,atualizado_em:new Date().toISOString()}).eq('id',ant);
+  enviarAoSharePoint({bucket:BUCKET_DOCS,caminho,pasta:pastaColaborador(f),nome});
+  return bytes;
+}
+const mostrarPdf=(win,bytes)=>{if(win)win.location.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));};
+async function abrirPdfRecibo(id){
+  const r=todosRecibos.find(x=>x.id===id),d=r&&todosDocumentos.find(x=>x.id===r.documento_id);
+  if(d&&d.arquivo)abrirArquivoDoc(d.arquivo);else alert('Recibo não encontrado em Documentos.');
+}
+async function refazerPdfRecibo(id){
+  const r=todosRecibos.find(x=>x.id===id);if(!r||!PERM.rhEditar)return;const win=window.open('','_blank');
+  try{mostrarPdf(win,await guardarPdfRecibo(r));await Promise.all([carregarRecibos(),carregarDocumentos()]);renderRecibos();}catch(e){if(win)win.close();console.error(e);alert('Não foi possível gerar o PDF: '+(e.message||e));}
+}
+async function subirArquivoRecibo(r,arq,nome){
+  const caminho=`recibos/${r.id}/${nome}_${Date.now()}.${arq.name.split('.').pop().toLowerCase()}`;
+  const up=await sb.storage.from(BUCKET_RH).upload(caminho,arq,{contentType:arq.type||undefined,upsert:false});if(up.error)throw up.error;return caminho;
+}
+async function salvarRecibo(){
+  if(!PERM.rhEditar)return;const novo=!recEditId,atual=novo?null:todosRecibos.find(x=>x.id===recEditId);if(!novo&&!atual)return;
+  const comp=$('rec-comp').files[0],ass=$('rec-ass').files[0],pago=$('rec-pago').value||null,contab=$('rec-contab').value,hoje=hojeISO();
+  for(const a of[comp,ass])if(a&&!/\.(pdf|jpe?g|png)$/i.test(a.name)){alert('Envie PDF, JPG ou PNG.');return;}
+  if(pago&&pago>hoje){alert('A data do pagamento não pode ser no futuro. Deixe em branco e volte aqui depois de pagar.');return;}
+  if((comp||ass)&&!pago){alert('Informe a data em que foi pago.');return;}
+  const comum={pago_em:pago,forma:$('rec-forma').value,contabilidade:contab,contabilidade_obs:$('rec-contab-obs').value.trim()||null,anotacao:$('rec-anot').value.trim()||null,
+    contabilidade_em:contab==='avisada'?(atual&&atual.contabilidade_em)||hoje:null,atualizado_em:new Date().toISOString()};
+  let dados=comum;
+  if(novo){
+    lerItensRecibo();const itens=recItens.map(i=>({descricao:i.descricao.trim(),periodo:i.periodo.trim(),valor:parseMoeda(i.valor)})).filter(i=>i.descricao||i.valor);
+    const fid=$('rec-func').value,tipo=$('rec-tipo').value,motivo=$('rec-motivo').value.trim();
+    if(!fid||!tipo){alert('Escolha o funcionário e o tipo do pagamento.');return;}
+    if(!itens.length||itens.some(i=>!i.descricao||!(i.valor>0))){alert('Preencha a descrição e o valor de cada linha.');return;}
+    if(motivo.length<10){alert('Explique o motivo do pagamento (sai no recibo).');return;}
+    if(!(funcPorId(fid)||{}).cpf&&!confirm('Este funcionário está sem CPF na ficha: o CPF sai em branco no recibo. Continuar?'))return;
+    if(tipo==='ajuste_folha'&&contab!=='avisada'&&!confirm('Verba de salário precisa passar pela folha ou por uma rescisão complementar, e a contabilidade ainda não foi avisada. Emitir o recibo mesmo assim? Ele fica marcado como pendente.'))return;
+    dados={...comum,funcionario_id:fid,tipo,itens,valor:Math.round(itens.reduce((s,i)=>s+i.valor,0)*100)/100,motivo,emitido_em:hoje,criado_por:quemSou()};
+  }
+  const btn=$('rec-salvar');btn.disabled=true;
+  const refaz=novo||!atual.assinado_arquivo&&(atual.pago_em!==pago||atual.forma!==comum.forma),win=refaz?window.open('','_blank'):null,avisos=[];
+  if(win)win.document.write('<p style="font-family:Arial;padding:30px">Gerando o recibo…</p>');
+  try{
+    const q=novo?await sb.from('recibos_funcionario').insert(dados).select().single():await sb.from('recibos_funcionario').update(dados).eq('id',atual.id).select().single();
+    if(q.error){if(win)win.close();erroSB(q.error);return;}
+    const r=q.data;
+    try{const up={};if(comp)up.comprovante=await subirArquivoRecibo(r,comp,'comprovante');if(ass){up.assinado_arquivo=await subirArquivoRecibo(r,ass,'assinado');up.assinado_em=hoje;}
+      if(comp||ass){const u=await sb.from('recibos_funcionario').update(up).eq('id',r.id);if(u.error)throw u.error;
+        const f=funcPorId(r.funcionario_id);if(ass)enviarAoSharePoint({bucket:BUCKET_RH,caminho:up.assinado_arquivo,pasta:pastaColaborador(f),nome:nomeArquivoPadrao({emp:'BVK',area:'RH',tipo:'DOC',desc:'RECIBO_'+r.numero+'_'+f.nome,marcador:'ASSINADO',data:aaaammdd(r.pago_em)})+'.'+ass.name.split('.').pop().toLowerCase()});}
+    }catch(e){console.error(e);avisos.push('o arquivo não foi enviado: '+(e.message||e));}
+    if(refaz)try{const b=await guardarPdfRecibo(r);mostrarPdf(win,b);}catch(e){console.error(e);if(win)win.close();avisos.push('o PDF não foi gerado: '+(e.message||e));}
+    // sem pagamento ainda: vai para Pagamentos a autorizar (o autorizado vira saída sozinho, sem lançar duas vezes)
+    if(novo&&!pago&&v80PagOk&&$('rec-autorizar').checked){const f=funcPorId(r.funcionario_id);
+      const pg=await sb.from('pagamentos_autorizacao').insert({favorecido:f.nome,valor:r.valor,vencimento:hoje,descricao:`Recibo ${r.numero} — ${tipoRecibo(r.tipo)[1]}`,empresa_id:f.empresa_id||null,escritorio:true,categoria:tipoRecibo(r.tipo)[2],forma:r.forma==='pix'?'pix':'outro',criado_por:quemSou()||null}).select('id').single();
+      if(pg.error)avisos.push('o pagamento não foi para Pagamentos a autorizar: '+pg.error.message);else await sb.from('recibos_funcionario').update({pagamento_id:pg.data.id}).eq('id',r.id);}
+    fecharModal('modal-recibo');await Promise.all([carregarRecibos(),carregarDocumentos(),novo?carregarFinanceiro():null]);renderRecibos();
+    if(avisos.length)alert(`O recibo ${r.numero} foi salvo, mas ${avisos.join('; ')}.`);else toast(novo?`Recibo ${r.numero} emitido`:'Recibo atualizado');
+  }finally{btn.disabled=false;}
+}
+async function cancelarRecibo(){
+  const r=todosRecibos.find(x=>x.id===recEditId);if(!r||!PERM.rhEditar)return;
+  const m=prompt(`Cancelar o recibo ${r.numero}? Ele continua na lista como cancelado e o número não é usado de novo.\n\nMotivo do cancelamento:`);if(m===null)return;if(!m.trim()){alert('Informe o motivo.');return;}
+  const{error}=await sb.from('recibos_funcionario').update({situacao:'cancelado',cancelado_motivo:m.trim(),atualizado_em:new Date().toISOString()}).eq('id',r.id);if(erroSB(error))return;
+  if(r.documento_id)await sb.from('documentos').update({situacao:'substituido',atualizado_em:new Date().toISOString()}).eq('id',r.documento_id);
+  fecharModal('modal-recibo');await Promise.all([carregarRecibos(),carregarDocumentos()]);renderRecibos();
+  const pg=r.pagamento_id&&todosPagamentos.find(p=>p.id===r.pagamento_id&&p.situacao==='pendente');
+  if(pg)alert('Este recibo tem um pagamento esperando autorização no Financeiro. Tire-o de lá também para não ser pago.');else toast('Recibo cancelado');
 }
 
 /* ================= INÍCIO ================= */

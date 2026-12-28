@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Grupo BVEK | Avaliação teórica</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/icone-32.png">
+<meta name="theme-color" content="#1a6b3c">
+<script src="/vendor/supabase-js-2.117.3.js"></script>
+<script src="/prova-figuras.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--verde:#1a6b3c;--verde-escuro:#145530;--verde-claro:#e8f5ee;--cinza:#f4f4f4;--borda:#ddd;--texto:#222;--texto2:#666;--vermelho:#c0392b}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--cinza);color:var(--texto);line-height:1.5}
+.topo{background:linear-gradient(135deg,#1a6b3c,#0d3d22);color:#fff;padding:28px 16px 34px;text-align:center}
+.topo h1{font-size:22px;font-weight:700;letter-spacing:.5px}
+.topo p{font-size:14px;opacity:.85;margin-top:4px}
+.pagina{max-width:720px;margin:-18px auto 40px;padding:0 16px}
+.caixa{background:#fff;border-radius:14px;padding:22px 20px;box-shadow:0 6px 24px rgba(0,0,0,.08);margin-bottom:16px}
+.caixa h2{font-size:18px;color:var(--verde);margin-bottom:8px}
+.caixa p{font-size:15px;color:var(--texto2)}
+.caixa ul{margin:10px 0 16px 20px;font-size:15px}
+.caixa li{margin-bottom:6px}
+.relogio{position:sticky;top:0;z-index:5;background:var(--cinza);padding:10px 0}
+.relogio div.l{display:flex;justify-content:space-between;font-size:14px;color:var(--texto2);margin-bottom:5px}
+.relogio b{color:var(--texto);font-variant-numeric:tabular-nums}
+.relogio.fim b{color:var(--vermelho)}
+.trilho{height:8px;background:#e2e2e2;border-radius:6px;overflow:hidden}
+.cheio{height:100%;background:var(--verde);width:0;transition:width .25s}
+.q .txt{font-size:16px;font-weight:600;margin-bottom:12px}
+.q .num{color:var(--verde);margin-right:4px}
+.q.falta{box-shadow:0 0 0 2px var(--vermelho)}
+.fig{text-align:center;margin-bottom:14px}
+.fig svg{width:100%;max-width:360px;max-height:230px}
+.op{display:flex;gap:12px;align-items:center;border:1.5px solid var(--borda);border-radius:10px;padding:12px;margin-bottom:8px;cursor:pointer;font-size:16px}
+.op input{position:absolute;opacity:0;pointer-events:none}
+.op .letra{flex:0 0 30px;height:30px;border-radius:50%;border:1.5px solid var(--borda);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.op:has(input:checked){border-color:var(--verde);background:var(--verde-claro)}
+.op:has(input:checked) .letra{background:var(--verde);border-color:var(--verde);color:#fff}
+.op:has(input:focus-visible){outline:2px solid var(--verde);outline-offset:2px}
+.btn{width:100%;padding:15px;background:var(--verde);color:#fff;border:none;border-radius:10px;font-size:17px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn:hover{background:var(--verde-escuro)}
+.btn:disabled{opacity:.6;cursor:wait}
+.erro{color:var(--vermelho);font-size:14px;margin-top:10px;text-align:center}
+.centro{text-align:center}
+</style>
+</head>
+<body>
+<div class="topo"><h1>GRUPO BVEK</h1><p>Engekat · Verde Brasilis · BrasiLimp</p></div>
+<div class="pagina" id="pagina"><div class="caixa centro"><p>Carregando…</p></div></div>
+<script>
+const SUPABASE_URL='https://smusenaszgkqkjjwblyi.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNtdXNlbmFzemdrcWtqandibHlpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0MTIwNTMsImV4cCI6MjA5Nzk4ODA1M30.IU1Z9ddIUpktjHvWqrSZaEWuo4gbmZfrfmYJ_NoXbWs';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false}});
+const FIG=window.BVEK_PROVA_FIGURAS||{};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const token=new URLSearchParams(location.search).get('t')||'';
+const chave='bvek_prova_'+token;
+let questoes=[],fimEm=0,tempoTotal=0,relogio=null,enviando=false;
+function mensagem(titulo,texto){clearInterval(relogio);$('pagina').innerHTML=`<div class="caixa centro"><h2>${esc(titulo)}</h2><p>${esc(texto)}</p></div>`;}
+const RH=' Fale com o RH do Grupo BVEK.';
+
+async function iniciar(){
+  if(!/^[0-9a-f-]{36}$/i.test(token)){mensagem('Link incompleto','Abra o link exatamente como recebeu.'+RH);return;}
+  const{data:d,error}=await sb.rpc('bvek_prova_form',{p_token:token});
+  if(error){console.error(error);mensagem('Não foi possível abrir a prova','Confira a internet e tente de novo em alguns minutos.');return;}
+  if(!d){mensagem('Link inválido','Este link não existe mais.'+RH);return;}
+  if(d.respondido){mensagem('Prova já entregue','Obrigado! Suas respostas já estão com o RH do Grupo BVEK.');return;}
+  if(d.expirado){mensagem('Link vencido','Este link valia por 30 dias.'+RH);return;}
+  tempoTotal=d.tempo_min;
+  $('pagina').innerHTML=`<div class="caixa"><h2>Olá${d.nome?', '+esc(d.nome):''}!</h2>
+    <p>Esta é a avaliação teórica para a vaga de <strong>${esc(d.funcao)}</strong>.</p>
+    <ul><li>São <strong>${esc(d.total)} questões</strong>. Marque só uma resposta em cada uma.</li>
+      <li>Você tem <strong>${esc(d.tempo_min)} minutos</strong>. O tempo começa quando você tocar em "Começar" e não para se você sair da página.</li>
+      <li>Faça sozinho(a) e sem consultar nada.</li>
+      <li>Escolha um lugar calmo, com internet e bateria no celular.</li></ul>
+    <button class="btn" id="btn-comecar">${d.iniciado?'Continuar a prova':'Começar a prova'}</button><div class="erro" id="erro"></div></div>`;
+  $('btn-comecar').onclick=comecar;
+}
+async function comecar(){
+  const b=$('btn-comecar');b.disabled=true;
+  const{data:d,error}=await sb.rpc('bvek_prova_iniciar',{p_token:token});
+  if(error||!d){console.error(error);b.disabled=false;$('erro').textContent=error?'Sem conexão. Confira a internet e toque de novo.':'Este link já foi usado ou venceu.'+RH;return;}
+  questoes=d.questoes||[];fimEm=Date.now()+d.restam_seg*1000;
+  let salvo={};try{salvo=JSON.parse(localStorage.getItem(chave)||'{}');}catch(e){}
+  $('pagina').innerHTML=`<div class="relogio" id="relogio"><div class="l"><span id="contagem"></span><span>Tempo restante: <b id="tempo"></b></span></div><div class="trilho"><div class="cheio" id="barra"></div></div></div>
+    ${questoes.map(q=>`<div class="caixa q" id="q-${q.n}"><div class="txt"><span class="num">${q.n}.</span>${esc(q.t)}</div>${q.fig&&FIG[q.fig]?`<div class="fig">${FIG[q.fig]}</div>`:''}
+      <div role="radiogroup" aria-label="Questão ${q.n}">${q.op.map((o,i)=>{const l='ABCDE'[i];return`<label class="op"><input type="radio" name="q${q.n}" value="${l}" ${salvo[q.n]===l?'checked':''}><span class="letra">${l}</span><span>${esc(o)}</span></label>`;}).join('')}</div></div>`).join('')}
+    <div class="caixa"><button class="btn" id="btn-enviar">Entregar a prova</button><div class="erro" id="erro"></div></div>`;
+  document.querySelectorAll('.q input').forEach(i=>i.addEventListener('change',()=>{$('q-'+i.name.slice(1)).classList.remove('falta');try{localStorage.setItem(chave,JSON.stringify(ler()));}catch(e){}progresso();}));
+  $('btn-enviar').onclick=()=>enviar(false);
+  progresso();window.scrollTo(0,0);bater();relogio=setInterval(bater,1000);
+}
+function ler(){const r={};questoes.forEach(q=>{const m=document.querySelector(`input[name=q${q.n}]:checked`);if(m)r[q.n]=m.value;});return r;}
+function progresso(){const n=Object.keys(ler()).length;$('contagem').textContent=`${n} de ${questoes.length} respondidas`;$('barra').style.width=(n/questoes.length*100)+'%';}
+function bater(){
+  const s=Math.max(0,Math.round((fimEm-Date.now())/1000));
+  $('tempo').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  $('relogio').classList.toggle('fim',s<300);
+  if(s<=0){clearInterval(relogio);document.querySelectorAll('.q input').forEach(i=>i.disabled=true);enviar(true);}
+}
+async function enviar(acabou){
+  if(enviando)return;const r=ler(),faltam=questoes.filter(q=>!r[q.n]);
+  if(!acabou&&faltam.length){
+    faltam.forEach(q=>$('q-'+q.n).classList.add('falta'));
+    if(!confirm(`Faltam ${faltam.length} questão(ões) sem resposta.\n\nOK = entregar assim mesmo\nCancelar = voltar e responder`)){$('q-'+faltam[0].n).scrollIntoView({behavior:'smooth',block:'center'});return;}
+  }else if(!acabou&&!confirm('Entregar a prova? Depois de entregar não dá para mudar as respostas.'))return;
+  enviando=true;const b=$('btn-enviar');b.disabled=true;b.textContent='Entregando…';
+  const{data,error}=await sb.rpc('bvek_prova_responder',{p_token:token,p_respostas:r});
+  enviando=false;
+  if(error){console.error(error);b.disabled=false;b.textContent='Entregar a prova';
+    $('erro').textContent=(acabou?'O tempo acabou, mas a internet falhou. ':'A internet falhou. ')+'Suas respostas estão guardadas neste aparelho: toque em "Entregar a prova" de novo.';b.scrollIntoView({block:'center'});b.onclick=()=>enviar(acabou);return;}
+  if(!data){mensagem('Prova já entregue','Este link já foi usado ou venceu.'+RH);return;}
+  try{localStorage.removeItem(chave);}catch(e){}
+  window.scrollTo(0,0);mensagem(acabou?'O tempo acabou — prova entregue':'Prova entregue!','Obrigado pelo seu tempo. O RH do Grupo BVEK vai analisar e entrar em contato.');
+}
+iniciar();
+</script>
+</body>
+</html>
