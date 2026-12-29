@@ -22264,7 +22264,7 @@ function mostrarVisaoFunil(){
   ['funil-resp','funil-periodo','funil-dica','btn-novo-card'].forEach(i=>{$(i).style.display=medVisao||(i==='btn-novo-card'&&!PERM.funil)?'none':'';});if(pode)$('funil-receb').style.display='none';
   $('funil-med').style.display=medVisao?'':'none';
   if(pode){const t=aReceberTudo(),n=t.l.filter(x=>x.hoje).length;
-    $('funil-visoes').innerHTML=`<button type="button" class="${medVisao?'':'ativo'}" onclick="verFunil('vendas')">Vendas</button><button type="button" class="${medVisao?'ativo':''}" onclick="verFunil('receber')">A receber <strong>${esc(curtoV(t.total))}</strong>${n?` <span class="badge badge-atraso" title="precisam de atenção hoje">${n}</span>`:''}</button>`;}
+    $('funil-visoes').innerHTML=`<button type="button" class="${medVisao?'':'ativo'}" onclick="verFunil('vendas')">Propostas</button><button type="button" class="${medVisao?'ativo':''}" onclick="verFunil('receber')">A receber <strong>${esc(curtoV(t.total))}</strong>${n?` <span class="badge badge-atraso" title="precisam de atenção hoje">${n}</span>`:''}</button>`;}
   if(medVisao){$('titulo-funil').textContent='A receber — '+nomeEmpresaAtual();renderQuadroMed();}
 }
 function acoesMed(x){
