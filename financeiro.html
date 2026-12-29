@@ -209,7 +209,7 @@ const CAT_TRANSF='Transferência entre contas';
 const TIPOS_CONTA=[['corrente','Conta corrente'],['pagamentos','Conta de pagamentos'],['aplicacao','Aplicação'],['caixa','Caixa (dinheiro)']];
 const ORIGEM_MOV={manual:'Digitado',ofx:'Extrato OFX',csv:'Extrato CSV',asaas:'ASAAS',inter:'Inter',itau:'Itaú (API)',transferencia:'Transferência'};
 const INTEG_NOME={asaas:'ASAAS',inter:'Inter',itau:'Itaú'};
-const ORIGEM_TIT={manual:'Lançada aqui',nota:'Nota fiscal (CRM)',pagamento:'Pagamento autorizado (CRM)',mensalidade:'Mensalidade (CRM)',fatura:'Fatura do cartão (CRM)'};
+const ORIGEM_TIT={manual:'Lançada aqui',nota:'Nota fiscal (CRM)',pagamento:'Pagamento autorizado (CRM)',mensalidade:'Mensalidade (CRM)',fatura:'Fatura do cartão (CRM)',recebimento:'Recebimento de proposta (CRM)'};
 const PERIOD_MESES={mensal:1,bimestral:2,trimestral:3,semestral:6,anual:12,bienal:24,unica:0};
 
 /* ================= ESTADO ================= */
@@ -327,6 +327,10 @@ async function carregarCRM(){
     sb.from('pagamentos_autorizacao').select('*').in('situacao',['pendente','autorizado']),
     sb.from('mensalidades').select('*').eq('ativo',true),
     lerTudo('saidas','id,cartao_id,valor,fatura,data,categoria,origem,conciliada',q=>q.order('id').not('cartao_id','is',null).gte('data',`${Number(hoje().slice(0,4))-2}-01-01`))]);
+  // v150: recebimentos previstos das propostas (sem a migração v150 fica vazio). Proposta que virou contrato recorrente não entra
+  const[rb,cr]=await Promise.all([lerTudo('recebimentos_proposta','*,cards(titulo,numero_proposta,etapa,cliente_id,projeto_id)',q=>q.order('id')),sb.from('contratos_recorrentes').select('card_id').not('card_id','is',null)]);
+  const recor=new Set((cr.data||[]).map(c=>c.card_id));
+  F.receb=rb.error?[]:(rb.data||[]).filter(r=>r.cards&&['fechada','a_receber','concluida'].includes(r.cards.etapa)&&!recor.has(r.card_id));
   const ct=await sb.from('cartoes').select('id,banco');const bancoCartao={};(ct.data||[]).forEach(c=>{bancoCartao[c.id]=(c.banco||'Itaú Empresas').trim();});
   F.notasTodas=nf.data||[];F.notas=F.notasTodas.filter(n=>n.situacao==='emitida');F.sdCartao=sd.data||[];F.pags=pg.data||[];F.mens=ms.data||[];
   // v125: uma fatura por banco do cartão (cada banco debita a sua). Com um banco só no mês, a referência continua "AAAA-MM" (como antes).
@@ -380,11 +384,17 @@ function titulosAbertos(){
   const ini=inicioControle(),bx=baixados(),out=[];
   F.tits.filter(t=>t.origem==='manual'&&t.situacao==='aberto').forEach(t=>out.push(Object.assign({},t,{chave:'t|'+t.id,auto:false})));
   // notas fiscais emitidas e não recebidas (todas: é dinheiro que o cliente deve)
-  F.notas.forEach(n=>{if(bx.has('nota|'+n.id))return;
+  // v150: nota paga em várias parcelas aparece pelas parcelas; recebimento com nota só dele aparece pela nota
+  const parc={};(F.receb||[]).forEach(r=>{if(r.nota_id)parc[r.nota_id]=(parc[r.nota_id]||0)+1;});
+  F.notas.forEach(n=>{if(bx.has('nota|'+n.id)||parc[n.id]>1)return;
     const venc=n.vencimento||somaDias(n.data_emissao,Number(n.prazo_dias||30));
     const c=cliDe(n.cliente_id);
     out.push({chave:'nota|'+n.id,auto:true,origem:'nota',ref:n.id,tipo:'receber',descricao:`Nota fiscal ${n.numero}`+(n.descricao?' — '+String(n.descricao).slice(0,80):''),
       favorecido:c?c.nome:(n.tomador_nome||''),valor:Number(n.valor_liquido||n.valor||0),vencimento:venc,categoria:'Recebimento de cliente',cliente_id:n.cliente_id,projeto_id:n.projeto_id});});
+  // recebimentos das propostas com data prevista e ainda não recebidos
+  (F.receb||[]).forEach(r=>{if(r.situacao!=='prevista'||!r.vencimento||(r.nota_id&&parc[r.nota_id]===1)||bx.has('recebimento|'+r.id))return;const k=r.cards,c=cliDe(k.cliente_id);
+    out.push({chave:'recebimento|'+r.id,auto:true,origem:'recebimento',ref:r.id,tipo:'receber',descricao:`${r.descricao} — ${k.numero_proposta||k.titulo||'proposta'}`,favorecido:c?c.nome:'',valor:Number(r.valor),vencimento:r.vencimento,
+      categoria:'Recebimento de cliente',cliente_id:k.cliente_id,projeto_id:k.projeto_id,obs:r.nota_id?'parcela de nota fiscal':'ainda sem nota fiscal'});});
   // pagamentos a autorizar / autorizados do CRM
   F.pags.forEach(p=>{if(bx.has('pagamento|'+p.id))return;if(!p.vencimento||p.vencimento<ini)return;
     out.push({chave:'pagamento|'+p.id,auto:true,origem:'pagamento',ref:p.id,tipo:'pagar',descricao:p.descricao||p.favorecido,favorecido:p.favorecido,valor:Number(p.valor||0),vencimento:p.vencimento,
@@ -624,7 +634,7 @@ function telaTitulos(tipo){
   $('conteudo').innerHTML=`
     <div class="cab"><div><h2>${nome}</h2><div class="sub">${tipo==='pagar'
       ?'Lançadas aqui + o que já está no CRM: pagamentos a autorizar/autorizados, mensalidades (as que não são no cartão) e as faturas dos cartões (soma das compras em Saídas e cartões). Não lance de novo o que já vem do CRM: só dê a baixa quando pagar.'
-      :'Lançadas aqui + as notas fiscais emitidas e ainda não recebidas (Contratos → Notas e pedidos do CRM). Ao dar baixa numa nota, ela também fica "recebida" no CRM.'}
+      :'Lançadas aqui + as notas fiscais emitidas e ainda não recebidas (Contratos → Notas e pedidos do CRM). Ao dar baixa numa nota, ela também fica "recebida" no CRM. Os recebimentos com data das propostas (Funil do CRM) também aparecem; quando a nota é emitida, ela toma o lugar do recebimento, sem duplicar.'}
       Pagamentos e mensalidades que venceram antes de ${fmtD(inicioControle())} (início do controle, em Contas bancárias) não aparecem.</div></div>
       <div class="acoes"><button class="btn btn-p" onclick="abrirTitulo(null,'${tipo}')">+ Nova conta ${tipo==='pagar'?'a pagar':'a receber'}</button></div></div>
     <div class="kpis"><div class="caixa kpi"><span>Total em aberto</span><b>${R(tot)}</b><span>${lista.length} conta(s)</span></div>
@@ -1410,7 +1420,7 @@ function itensDRE(){
     if(!g){g=valor>0?'receita_financeira':'despesa_operacional';c=c+' (fora do plano)';}
     out.push({mes:String(d).slice(0,7),cat:c,grupo:g,valor:Number(valor)});};
   F.movs.forEach(m=>{if(ehTransf(m)||!movValido(m))return;if(semAc(m.categoria)===semAc('Fatura do cartão')||m.vinculo_tipo==='fatura')return; // a fatura entra pelas compras do cartão (v125: também se a linha foi ligada à fatura com outra categoria)
-    if(reg==='competencia'&&m.vinculo_tipo==='nota')return; // na competência a receita vem da nota fiscal
+    if(reg==='competencia'&&(m.vinculo_tipo==='nota'||(m.vinculo_tipo==='recebimento'&&(F.receb||[]).some(r=>r.id===m.vinculo_ref&&r.nota_id))))return; // na competência a receita vem da nota fiscal
     add(reg==='competencia'?(m.competencia||m.data):m.data,m.categoria,m.valor);});
   // compras dos cartões (Saídas e cartões do CRM): caixa = mês da fatura; competência = data da compra
   // v125: compra lançada à mão que ainda não juntou com a fatura não entra (senão conta duas vezes quando a fatura chegar)

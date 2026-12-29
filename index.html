@@ -1084,6 +1084,14 @@ body.modo-rh #rh-secao-cab:empty{display:none}
 #tabela-rh tr.rh-grupo td{background:#eef3f8;color:#0C4982;font-weight:700;font-size:13px;padding:8px 12px}
 #tabela-rh tr.rh-grupo span{font-weight:500;margin-left:6px;opacity:.75}
 .rh-tipo{font:inherit;font-size:12px;padding:5px 6px;border:1px solid var(--borda);border-radius:6px;background:#fff;width:225px}
+/* v150: coluna A receber e recebimentos da proposta */
+.col-a_receber .coluna-header{background:#fdf0c8;color:#7a5200}
+.rb-barra{height:5px;border-radius:3px;background:#e6ebf0;overflow:hidden;margin:6px 0 2px}.rb-barra>div{height:100%;background:#2e7d32}
+.rb-falta{font-size:11.5px;color:var(--texto2);margin-bottom:4px}
+.rb-caixa{border:1px solid var(--borda);border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.rb-lista{margin-top:8px;font-size:12.5px}.rb-lista>div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid var(--borda)}
+.rb-montar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0 14px}.rb-montar .campo{margin:0;flex:1 1 150px}
+.rb-tab input,.rb-tab select{width:100%;padding:6px 8px;border:1px solid var(--borda);border-radius:6px;font:inherit;font-size:13px;background:#fff}.rb-tab input.rb-pc{width:62px;text-align:right}.rb-tab input.rb-vl{width:112px;text-align:right}.rb-tab input:disabled,.rb-tab select:disabled{background:#f4f6f8;color:var(--texto2)}
 </style>
 </head>
 <body>
@@ -1312,7 +1320,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       </div>
       <div class="gxc-fontes" id="gxc-fontes"></div>
       <div class="kpis" id="gxc-kpis"></div>
-      <div class="gc-leg"><span><i style="background:#2e7d32"></i>Ganhos (contratos recorrentes + propostas fechadas)</span><span><i style="background:#c0392b"></i>Custos (fontes marcadas)</span><span>Número embaixo de cada mês = resultado · passe o mouse para ver a conta · clique para achar o mês na tabela</span></div>
+      <div class="gc-leg"><span><i style="background:#2e7d32"></i>Ganhos (contratos recorrentes + recebimentos das propostas)</span><span><i style="background:#c0392b"></i>Custos (fontes marcadas)</span><span>Número embaixo de cada mês = resultado · passe o mouse para ver a conta · clique para achar o mês na tabela</span></div>
       <div id="gxc-grafico"></div>
       <div class="tabela-wrap"><table class="tabela" id="gxc-tabela"></table></div>
       <p class="dica" id="gxc-dica"></p>
@@ -1353,6 +1361,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
           <option value="365">Fechadas/perdidas: últimos 12 meses</option>
           <option value="0">Fechadas/perdidas: todas</option>
         </select>
+        <button class="btn-sec" id="funil-receb" style="display:none" onclick="abrirRecebRev()"></button>
         <span class="dica" id="funil-dica">Arraste os cards entre as colunas para mudar a etapa.</span>
       </div>
       <div class="funil-container"><div class="funil" id="funil"></div></div>
@@ -2040,7 +2049,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       </div>
     </div>
 
-    <!-- v34: aceite do cliente e término do serviço (depois do término o card vai sozinho para Concluídas) -->
+    <!-- v34: aceite do cliente e término do serviço (depois do término o card vai sozinho para A receber; recebeu tudo, Concluídas) -->
     <div class="aceite-box" id="aceite-box" style="display:none">
       <div class="campo-check" style="margin-bottom:10px"><input type="checkbox" id="card-aceite" onchange="mudouAceite()"><label for="card-aceite"><strong>Proposta aceita pelo cliente</strong></label></div>
       <div class="form-grid" id="aceite-datas">
@@ -2048,6 +2057,8 @@ body.modo-rh #rh-secao-cab:empty{display:none}
         <div class="campo"><label>Término do serviço</label><input type="date" id="card-termino"><div class="dica" id="card-termino-dica"></div></div>
       </div>
     </div>
+
+    <div class="rb-caixa" id="card-receb" style="display:none"></div>
 
     <div class="secao">Empresa e cliente</div>
     <div class="form-grid">
@@ -4622,6 +4633,55 @@ body.modo-rh #rh-secao-cab:empty{display:none}
 <datalist id="dl-clientes-saida"></datalist>
 <datalist id="dl-responsaveis"></datalist>
 <datalist id="dl-resp-tarefa"></datalist>
+<!-- v150: RECEBIMENTOS DA PROPOSTA (no fim: abrem por cima da proposta, do contrato e da nota) -->
+<div class="modal-overlay" id="modal-receb-rev">
+  <div class="modal modal-lg">
+    <h2>Propostas sem data de recebimento</h2>
+    <p class="modal-sub">Enquanto a data não for informada, o valor continua contando no mês do fechamento. Marque as concluídas que ainda têm dinheiro a entrar para voltarem à coluna A receber. Se já entrou tudo, use "informar datas" e marque como recebido.</p>
+    <div class="tabela-wrap"><table class="tabela" id="rbr-tabela"></table></div>
+    <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-receb-rev')">Fechar</button><button class="btn-salvar" onclick="voltarParaReceber()">Voltar as marcadas para A receber</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-receb">
+  <div class="modal modal-lg">
+    <h2>Recebimentos da proposta</h2>
+    <p class="modal-sub" id="rb-sub"></p>
+    <div id="rb-aviso"></div>
+    <div class="rb-montar">
+      <div class="campo"><label>Como o cliente paga</label><select id="rb-modo" onchange="rbModo()"><option value="avista">À vista (uma vez)</option><option value="parcelas">Parcelado em partes iguais</option><option value="percentual">Dividido por porcentagem</option><option value="medicao">Por medição</option></select></div>
+      <div class="campo" id="rb-box-n"><label id="rb-rot-n">Quantas parcelas</label><input type="number" min="1" max="120" id="rb-n"></div>
+      <div class="campo" id="rb-box-perc"><label>Porcentagens (somando 100)</label><input type="text" id="rb-perc" placeholder="30/40/30"></div>
+      <div class="campo"><label>Primeiro recebimento</label><input type="date" id="rb-ini"></div>
+      <div class="campo" id="rb-box-int"><label>Intervalo</label><select id="rb-int"><option value="mes">todo mês</option><option value="7">7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option><option value="45">45 dias</option><option value="60">60 dias</option></select></div>
+      <button class="btn-sec" onclick="rbMontar()">Montar</button>
+    </div>
+    <div class="tabela-wrap"><table class="tabela rb-tab" id="rb-tabela"></table></div>
+    <p class="dica">A nota fiscal do contrato com o mesmo valor é ligada sozinha e, quando ela for recebida, o recebimento é baixado. Pelo Sistema Financeiro, o recebimento aparece em Contas a receber e pode ser ligado ao extrato. Se o dinheiro já está no extrato, prefira dar a baixa por lá.</p>
+    <div class="modal-btns">
+      <button class="btn-sec" style="margin-right:auto" onclick="rbLinha()">+ Acrescentar recebimento</button>
+      <button class="btn-cancelar" onclick="fecharReceb()">Fechar</button>
+      <button class="btn-salvar" id="rb-salvar" onclick="salvarReceb()">Salvar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-receb-baixa">
+  <div class="modal modal-sm">
+    <h2>Recebi</h2>
+    <p class="modal-sub" id="rbb-sub"></p>
+    <div class="campo"><label>Data em que entrou *</label><input type="date" id="rbb-data"></div>
+    <div class="campo"><label>Valor que caiu na conta (R$) *</label><input type="text" inputmode="numeric" id="rbb-valor" oninput="mascaraMoeda(this)"></div>
+    <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-receb-baixa')">Cancelar</button><button class="btn-salvar" id="rbb-ok" onclick="rbConfirmarBaixa()">Confirmar</button></div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-receb-nota">
+  <div class="modal modal-sm">
+    <h2>De qual recebimento é esta nota?</h2>
+    <p class="modal-sub" id="rbn-sub"></p>
+    <div id="rbn-lista"></div>
+    <p class="dica">Marque mais de um se a nota for paga em parcelas. Marcando um só com valor diferente, vale o valor da nota e a diferença passa para o que falta receber.</p>
+    <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-receb-nota')">Nenhum destes</button><button class="btn-salvar" onclick="ligarNotaReceb()">Ligar</button></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -4649,6 +4709,7 @@ const ETAPAS=[
   {id:'cobranca1',label:'1ª Cobrança',cls:'col-cobranca1'},
   {id:'cobranca2',label:'2ª Cobrança',cls:'col-cobranca2'},
   {id:'fechada',label:'Fechadas ',cls:'col-fechada'},
+  {id:'a_receber',label:'A receber',cls:'col-a_receber'}, // v150: serviço terminado, falta dinheiro entrar (só aparece depois da migração)
   {id:'concluida',label:'Concluídas ',cls:'col-concluida'},
   {id:'perdida',label:'Perdidas ',cls:'col-perdida'},
 ];
@@ -4718,9 +4779,9 @@ function calcularPermissoes(p){
     painelCompleto:adm};
 }
 const BUCKET_DOCS='documentos';
-const ABERTAS=ETAPAS.filter(e=>!['fechada','concluida','perdida'].includes(e.id)).map(e=>e.id);
-// v34: proposta ganha = fechada (em execução) ou concluída (serviço terminado)
-const GANHAS=['fechada','concluida'];
+const ABERTAS=ETAPAS.filter(e=>!['fechada','a_receber','concluida','perdida'].includes(e.id)).map(e=>e.id);
+// v34: proposta ganha = fechada (em execução), a receber (v150: terminada, falta entrar dinheiro) ou concluída (terminada e recebida)
+const GANHAS=['fechada','a_receber','concluida'];
 const ganha=c=>GANHAS.includes(c.etapa);
 const MOTIVOS_PERDA=['Preço acima do concorrente','Cliente sem verba / orçamento','Escolheu outro fornecedor','Prazo de execução','Sem retorno do cliente','Escopo não atendido','Projeto cancelado ou adiado','Outro'];
 const TIPOS_ATIV=[['tarefa','Tarefa'],['ligacao','Ligação'],['email','E-mail'],['reuniao','Reunião'],['visita','Visita técnica'],['followup','Follow-up'],['nota','Nota']];
@@ -5398,7 +5459,7 @@ function redesenharDepoisFase2(){
 async function carregarTudo(){
   fase2Pronta=false;
   // 1ª etapa: o que a primeira tela, as tarefas e os avisos de abertura usam (tudo ao mesmo tempo)
-  await Promise.all([carregarEmpresas(),carregarAniversarios(),carregarClientes(),carregarCards(),carregarAtividades(),carregarProjetos(),carregarPerfis(),carregarDocsTudo(),carregarBeneficiosTudo(),carregarRH(),carregarFinanceiro(),carregarContratosFixos(),carregarPrecoCfg(),carregarAgendaPainel(),carregarGestao(),verificarV34()]);
+  await Promise.all([carregarEmpresas(),carregarAniversarios(),carregarClientes(),carregarCards(),carregarAtividades(),carregarProjetos(),carregarPerfis(),carregarDocsTudo(),carregarBeneficiosTudo(),carregarRH(),carregarFinanceiro(),carregarContratosFixos(),carregarReceb(),carregarPrecoCfg(),carregarAgendaPainel(),carregarGestao(),verificarV34()]);
   await verificarV24();
   atualizarBadgeRH();atualizarBadgeFin();
   atualizarDatalists();
@@ -5661,6 +5722,7 @@ function renderPainel(){
     ['Previsão ponderada',curtoV(ponderado),semProb?`${semProb} sem chance informada`:'valor × chance de fechar','#8e44ad','🎯',()=>abrirTab('funil')],
     ['Fechado (propostas + recorrentes)',curtoV(totProp+totRec),`${curtoV(totProp)} em ${fechadosAvulsos.length} proposta(s) + ${curtoV(totRec)} de contratos recorrentes · ${rotAno}`,'#1565c0','🏆',()=>$('pa-f-meses').scrollIntoView({behavior:'smooth'})],
     ['Receita recorrente por mês',curtoV(recHoje),nRecHoje?`${nRecHoje} contrato(s) recorrente(s) ativo(s) hoje`:'nenhum contrato recorrente ativo','#2e7d32','🔁',()=>{abrirTab('funil');setTimeout(()=>{const e=$('funil-contratos');if(e)e.scrollIntoView({behavior:'smooth'});},150);}],
+    ...(v150Ok?[kpiReceb()]:[]),
     ['Taxa de conversão',conv==null?'—':conv+'%',`${fechados.length} fechadas × ${perdidos.length} perdidas`,'#e67e22','📈',()=>abrirTab('funil')],
     ['Ticket médio por proposta',fechados.length?curtoV(soma(fechados)/fechados.length):'—',`só propostas fechadas · ${rotAno}`,'#00838f','💰',()=>abrirTab('funil')],
   ].filter((k,i)=>i===0?PERM.ativ||tfPend.length:PERM.comercialVer&&PERM.funilVer&&PERM.painelCompleto);
@@ -5730,7 +5792,7 @@ async function carregarContratosFixos(){
   if(r.error){v34ContratosOk=false;if(!/contratos_recorrentes|schema cache|does not exist|permission/i.test(r.error.message||''))console.error(r.error);todosContratosFixos=[];return;}
   v34ContratosOk=true;todosContratosFixos=r.data||[];
 }
-const GXC_FONTES=[['contratos','Contratos recorrentes'],['propostas','Propostas fechadas'],['saidas','Saídas (cartões e caixa)'],['pagamentos','Pagamentos autorizados'],['folha','Folha (salários cadastrados)']];
+const GXC_FONTES=[['contratos','Contratos recorrentes'],['propostas','Propostas (recebimentos)'],['saidas','Saídas (cartões e caixa)'],['pagamentos','Pagamentos autorizados'],['folha','Folha (salários cadastrados)']];
 function gxcFontes(){let f={};try{f=JSON.parse(localStorage.getItem('bvek_gxc_fontes')||'{}');}catch(e){}return Object.fromEntries(GXC_FONTES.map(([k])=>[k,f[k]!==false]));}
 function contratoNoMes(c,ym){const ini=String(c.inicio||'').slice(0,7),fim=c.fim?String(c.fim).slice(0,7):null;return c.ativo!==false&&ini&&ini<=ym&&(!fim||fim>=ym);}
 function renderGanhosCustos(){
@@ -5744,12 +5806,12 @@ function renderGanhosCustos(){
   $('gxc-fontes').innerHTML='<span>Somar:</span>'+GXC_FONTES.map(([k,t])=>`<label><input type="checkbox" data-gxc="${k}" ${F[k]?'checked':''}> ${esc(t)}</label>`).join('');
   $('gxc-fontes').querySelectorAll('[data-gxc]').forEach(cb=>cb.onchange=()=>{const f=gxcFontes();f[cb.dataset.gxc]=cb.checked;try{localStorage.setItem('bvek_gxc_fontes',JSON.stringify(f));}catch(e){}renderGanhosCustos();});
   const meses=Array.from({length:12},(_,i)=>`${ano}-${pad2(i+1)}`);
-  const L=Object.fromEntries(meses.map(m=>[m,{rc:0,rp:0,cc:0,cs:0,cp:0,cf:0}]));
+  const L=Object.fromEntries(meses.map(m=>[m,{rc:0,rp:0,rr:0,rv:0,rs:0,cc:0,cs:0,cp:0,cf:0}]));
   const contratos=filtraEmpresa(todosContratosFixos);
   const cardsDeContrato=new Set(contratos.map(c=>c.card_id).filter(Boolean));
   if(F.contratos)contratos.forEach(c=>meses.forEach(m=>{if(!contratoNoMes(c,m))return;
     if(c.tipo==='despesa')L[m].cc+=Number(c.valor_mensal||0);else{L[m].rc+=Number(c.valor_mensal||0);L[m].cc+=Number(c.custo_mensal||0);}}));
-  if(F.propostas)filtraEmpresa(todosCards).filter(c=>ganha(c)&&!cardsDeContrato.has(c.id)).forEach(c=>{const m=String(c.data_fechamento_real||'').slice(0,7);if(L[m])L[m].rp+=Number(c.valor_estimado||0);});
+  if(F.propostas)filtraEmpresa(todosCards).filter(c=>ganha(c)&&!cardsDeContrato.has(c.id)).forEach(c=>partesReceb(c).forEach(p=>{const x=L[p.mes];if(!x)return;x.rp+=p.valor;x[{rec:'rr',prev:'rv',sem:'rs'}[p.t]]+=p.valor;})); // v150: no mês em que o dinheiro entra
   if(F.saidas)filtraEmpresa(todasSaidas).forEach(x=>{const m=String(x.data||'').slice(0,7);if(L[m])L[m].cs+=Number(x.valor||0);});
   if(F.pagamentos)filtraEmpresa(todosPagamentos).filter(p=>p.situacao==='autorizado').forEach(p=>{const m=String(p.vencimento||p.autorizado_em||'').slice(0,7);if(L[m])L[m].cp+=Number(p.valor||0);});
   if(F.folha){
@@ -5758,23 +5820,25 @@ function renderGanhosCustos(){
   }
   const tot={g:0,c:0},hojeYM=hojeISO().slice(0,7);
   const linhas=meses.map(m=>{const x=L[m],g=x.rc+x.rp,c=x.cc+x.cs+x.cp+x.cf;tot.g+=g;tot.c+=c;return{m,x,g,c,r:g-c};});
+  const totR=k=>linhas.reduce((t,l)=>t+l.x[k],0),temSem=totR('rs')>0.01; // v150
   const res=tot.g-tot.c,marg=tot.g?Math.round(1000*res/tot.g)/10:null;
   const k=(r,v,sub,cls)=>`<div class="kpi"><div class="rot">${esc(r)}</div><div class="val ${cls||''}">${esc(v)}</div><div class="sub">${esc(sub)}</div></div>`;
   const recMensal=contratos.filter(c=>c.tipo!=='despesa'&&contratoNoMes(c,hojeYM)).reduce((s,c)=>s+Number(c.valor_mensal||0),0);
-  $('gxc-kpis').innerHTML=k('Ganhos '+ano,fmtCurto(tot.g),'contratos + propostas')+k('Custos '+ano,fmtCurto(tot.c),'fontes marcadas acima')+
+  $('gxc-kpis').innerHTML=k('Ganhos '+ano,fmtCurto(tot.g),`propostas: ${fmtCurto(totR('rr'))} recebido · ${fmtCurto(totR('rv'))} previsto`)+k('Custos '+ano,fmtCurto(tot.c),'fontes marcadas acima')+
     k('Resultado '+ano,fmtCurto(res),marg==null?'—':`margem de ${String(marg).replace('.',',')}%`,res>=0?'positivo':'negativo')+k('Receita fixa por mês',fmtCurto(recMensal),`${contratos.filter(c=>c.tipo!=='despesa'&&contratoNoMes(c,hojeYM)).length} contrato(s) ativo(s) hoje`);
   const mx=Math.max(1,...linhas.map(l=>Math.max(l.g,l.c))),nm=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
   const lt=(cor,t,v)=>v?`<div class="l"><span>${cor?`<i style="background:${cor}"></i>`:''}${esc(t)}</span><b>${esc(fmtCurto(v))}</b></div>`:'';
   graficoColunas($('gxc-grafico'),linhas.map((l,i)=>({rot:nm[i],vals:[l.g,l.c],atual:l.m===hojeYM,futuro:l.m>hojeYM,res:l.g||l.c?l.r:null,
-    tip:`<b>${esc(nm[i])}/${esc(ano.slice(2))}${l.m>hojeYM?' (previsto)':''}</b>${lt('#2e7d32','Contratos (receita)',l.x.rc)}${lt('#2e7d32','Propostas fechadas',l.x.rp)}${lt('#c0392b','Contratos (custo)',l.x.cc)}${lt('#c0392b','Saídas',l.x.cs)}${lt('#c0392b','Pagamentos',l.x.cp)}${lt('#c0392b','Folha',l.x.cf)}<div class="l" style="border-top:1px solid #455;margin-top:3px;padding-top:3px"><span>Resultado</span><b style="color:${l.r>=0?'#8fe39a':'#ff9b8f'}">${esc(fmtCurto(l.r))}</b></div>`,
+    tip:`<b>${esc(nm[i])}/${esc(ano.slice(2))}${l.m>hojeYM?' (previsto)':''}</b>${lt('#2e7d32','Contratos (receita)',l.x.rc)}${lt('#2e7d32','Propostas: recebido',l.x.rr)}${lt('#2e7d32','Propostas: a receber',l.x.rv)}${lt('#2e7d32','Propostas sem data (mês do fechamento)',l.x.rs)}${lt('#c0392b','Contratos (custo)',l.x.cc)}${lt('#c0392b','Saídas',l.x.cs)}${lt('#c0392b','Pagamentos',l.x.cp)}${lt('#c0392b','Folha',l.x.cf)}<div class="l" style="border-top:1px solid #455;margin-top:3px;padding-top:3px"><span>Resultado</span><b style="color:${l.r>=0?'#8fe39a':'#ff9b8f'}">${esc(fmtCurto(l.r))}</b></div>`,
     clique:()=>{const tr=$('gxc-tabela').querySelectorAll('tbody tr')[i];if(!tr)return;tr.scrollIntoView({behavior:'smooth',block:'center'});tr.style.transition='background .3s';tr.style.background='#fff6c8';setTimeout(()=>tr.style.background='',1600);}})),
     [{nome:'Ganhos',cor:'#2e7d32'},{nome:'Custos',cor:'#c0392b'}],{modo:'lado'});
   const cel=v=>`<td class="num">${v?esc(fmtMoeda(v)):'<span style="color:#bbb">—</span>'}</td>`;
-  $('gxc-tabela').innerHTML=`<thead><tr><th>Mês</th><th class="num">Contratos (receita)</th><th class="num">Propostas fechadas</th><th class="num"><strong>Ganhos</strong></th><th class="num">Contratos (custo)</th><th class="num">Saídas</th><th class="num">Pagamentos</th><th class="num">Folha</th><th class="num"><strong>Custos</strong></th><th class="num">Resultado</th></tr></thead><tbody>${
-    linhas.map((l,i)=>`<tr${l.m>hojeYM?' style="color:var(--texto2)" title="mês futuro: só o que já está previsto"':''}><td>${nm[i]}/${ano.slice(2)}${l.m===hojeYM?' <span class="badge badge-hoje">atual</span>':''}</td>${cel(l.x.rc)}${cel(l.x.rp)}<td class="num"><strong>${esc(fmtMoeda(l.g))}</strong></td>${cel(l.x.cc)}${cel(l.x.cs)}${cel(l.x.cp)}${cel(l.x.cf)}<td class="num"><strong>${esc(fmtMoeda(l.c))}</strong></td><td class="num ${l.r>=0?'positivo':'negativo'}">${esc(fmtMoeda(l.r))}</td></tr>`).join('')
-  }<tr style="background:#f4f8f4"><td><strong>Total</strong></td><td colspan="2"></td><td class="num"><strong>${esc(fmtMoeda(tot.g))}</strong></td><td colspan="4"></td><td class="num"><strong>${esc(fmtMoeda(tot.c))}</strong></td><td class="num ${res>=0?'positivo':'negativo'}">${esc(fmtMoeda(res))}</td></tr></tbody>`;
+  $('gxc-tabela').innerHTML=`<thead><tr><th>Mês</th><th class="num">Contratos (receita)</th><th class="num">Propostas: recebido</th><th class="num">Propostas: a receber</th>${temSem?'<th class="num" title="Sem data de recebimento: conta no mês do fechamento">Propostas sem data</th>':''}<th class="num"><strong>Ganhos</strong></th><th class="num">Contratos (custo)</th><th class="num">Saídas</th><th class="num">Pagamentos</th><th class="num">Folha</th><th class="num"><strong>Custos</strong></th><th class="num">Resultado</th></tr></thead><tbody>${
+    linhas.map((l,i)=>`<tr${l.m>hojeYM?' style="color:var(--texto2)" title="mês futuro: só o que já está previsto"':''}><td>${nm[i]}/${ano.slice(2)}${l.m===hojeYM?' <span class="badge badge-hoje">atual</span>':''}</td>${cel(l.x.rc)}${cel(l.x.rr)}${cel(l.x.rv)}${temSem?cel(l.x.rs):''}<td class="num"><strong>${esc(fmtMoeda(l.g))}</strong></td>${cel(l.x.cc)}${cel(l.x.cs)}${cel(l.x.cp)}${cel(l.x.cf)}<td class="num"><strong>${esc(fmtMoeda(l.c))}</strong></td><td class="num ${l.r>=0?'positivo':'negativo'}">${esc(fmtMoeda(l.r))}</td></tr>`).join('')
+  }<tr style="background:#f4f8f4"><td><strong>Total</strong></td>${cel(totR('rc'))}${cel(totR('rr'))}${cel(totR('rv'))}${temSem?cel(totR('rs')):''}<td class="num"><strong>${esc(fmtMoeda(tot.g))}</strong></td><td colspan="4"></td><td class="num"><strong>${esc(fmtMoeda(tot.c))}</strong></td><td class="num ${res>=0?'positivo':'negativo'}">${esc(fmtMoeda(res))}</td></tr></tbody>`;
   $('gxc-dica').innerHTML=(v34ContratosOk?'':'⚠️ Rode a migração <strong>v34</strong> no Supabase para cadastrar contratos recorrentes. ')+
-    'Propostas entram no mês do fechamento pelo valor total (as ligadas a um contrato recorrente não se repetem). Saídas e pagamentos autorizados podem se sobrepor (um boleto pago pode estar nos dois) — desmarque uma das fontes se for o caso. A folha usa o salário cadastrado na ficha (sem encargos).';
+    (temSem&&v150Ok?`<strong>R$ ${fmtMoeda(totR('rs'))} em propostas ainda sem data de recebimento</strong> contam no mês do fechamento. <button class="btn-link" onclick="abrirRecebRev()">Informar as datas</button><br>`:'')+
+    'Cada proposta conta no mês em que o dinheiro entra: o recebido na data em que entrou e o que falta na data prevista; o que venceu e não entrou conta no mês atual (as ligadas a um contrato recorrente não se repetem). Saídas e pagamentos autorizados podem se sobrepor (um boleto pago pode estar nos dois) — desmarque uma das fontes se for o caso. A folha usa o salário cadastrado na ficha (sem encargos).';
 }
 function renderContratosFunil(){
   const box=$('funil-contratos');if(!box)return;
@@ -6337,9 +6401,12 @@ function renderFunil(){
     return true;
   });
   const funil=$('funil');funil.innerHTML='';
-  ETAPAS.forEach(etapa=>{
+  {const n=v150Ok&&PERM.verValores?propostasSemData().length:0,b=$('funil-receb');b.style.display=n?'':'none';b.textContent=`Propostas sem data de recebimento (${n})`;} // v150
+  ETAPAS.filter(e=>v150Ok||e.id!=='a_receber').forEach(etapa=>{
     const lista=cards.filter(c=>c.etapa===etapa.id||(etapa.id==='cobranca1'&&c.etapa==='nutricao2'));
-    const total=lista.reduce((s,c)=>s+Number(c.valor_estimado||0),0);
+    const aRec=etapa.id==='a_receber'; // v150: a soma da coluna é o que falta entrar; primeiro o que vence antes
+    if(aRec)lista.sort((a,b)=>{const d=c=>(recebInfo(c).prox||{}).vencimento||'9999';return d(a).localeCompare(d(b));});
+    const total=lista.reduce((s,c)=>s+(aRec?recebInfo(c).falta:Number(c.valor_estimado||0)),0);
     const col=document.createElement('div');
     col.className=`coluna ${etapa.cls}`;
     col.innerHTML=`<div class="coluna-header"><div class="linha1"><span>${esc(etapa.label)}</span><span class="contador">${lista.length}</span></div><div class="soma">${total?esc(curtoV(total)):'&nbsp;'}</div></div>
@@ -6370,7 +6437,7 @@ function renderCard(c,prox){
   else if(aberto&&!prox)badges+='<span class="badge badge-cinza" title="Nenhuma próxima atividade agendada">sem próximo passo</span>';
   if(aberto&&dias>15)badges+=`<span class="badge badge-parado">${dias}d na etapa</span>`;
   if(c.etapa==='perdida'&&c.motivo_perda)badges+=`<span class="badge badge-atraso">${esc(c.motivo_perda)}</span>`;
-  badges+=badgeCobranca(c,true);
+  badges+=badgeCobranca(c,true);badges+=badgeReceb(c); // v150
   if(v34Ok&&c.etapa==='fechada')badges+=c.aceite_em?`<span class="badge badge-ok" title="Aceite em ${esc(fmtData(c.aceite_em))}">aceita${c.termino_servico?' · término '+esc(fmtData(c.termino_servico)):''}</span>`:'<span class="badge badge-hoje">aguardando aceite</span>';
   return`<div class="card" draggable="${PERM.funil?'true':'false'}" data-id="${esc(c.id)}">
     <span class="card-empresa-tag tag-${esc(sigla)}">${esc(sigla)}</span>
@@ -6378,6 +6445,7 @@ function renderCard(c,prox){
     <div class="card-titulo">${esc(c.titulo)}</div>
     <div class="card-cliente">${cli?`<span class="cod">${esc(cli.codigo||'s/ código')}</span> ${esc(cli.nome)}`:'—'}</div>
     ${c.valor_estimado?`<div class="card-valor">${esc(moedaV(c.valor_estimado))}${c.probabilidade!=null&&aberto?` <span style="color:var(--texto2);font-weight:400">· ${esc(c.probabilidade)}%</span>`:''}</div>`:''}
+    ${linhaReceb(c)}
     <div class="card-rodape">${badges}${c.responsavel?`<span>${esc(c.responsavel)}</span>`:''}</div>
   </div>`;
 }
@@ -6423,7 +6491,7 @@ async function concluirServicosVencidos(){
   if(!v34Ok)return;
   const{data,error}=await sb.rpc('bvek_concluir_servicos');
   if(error){if(/bvek_concluir_servicos|schema cache|function/i.test(error.message||''))v34Ok=false;else console.error(error);return;}
-  if(data>0){await carregarCards();toast(`${data} proposta(s) com serviço terminado foram para Concluídas `);}
+  if(data>0){await carregarCards();toast(`${data} proposta(s) com serviço terminado saíram de Fechadas${v150Ok?' (A receber ou Concluídas)':' para Concluídas'}`);}
 }
 async function verificarV34(){
   const{error}=await sb.from('cards').select('aceite_em').limit(1);
@@ -6434,12 +6502,15 @@ async function moverCard(id,etapa){
   if(!PERM.funil)return;
   const c=todosCards.find(x=>x.id===id);
   if(!c||c.etapa===etapa)return;
+  if(etapa==='a_receber'&&!v150Ok){alert(MSG_V150);return;}
+  if(etapa==='concluida'&&!podeConcluir(c))return;
   if(etapa==='perdida'){perdaPendente=id;$('perda-titulo').textContent=c.titulo;$('mp-motivo').value='';$('mp-detalhe').value='';abrirModal('modal-perda');return;}
   const{error}=await sb.from('cards').update({etapa,atualizado_em:new Date().toISOString()}).eq('id',id);
   if(erroSB(error,'Não foi possível mover'))return;
   await carregarCards();renderFunil();
   toast(`Movido para ${ETAPA_LABEL[etapa]}`);
   if(etapa==='fechada'&&!c.projeto_id&&confirm('Proposta fechada! \nDeseja já criar o contrato (código C###-NNNN) para este atendimento?'))abrirModalProjeto(null,id);
+  if(etapa==='a_receber'&&!cardRecorrente(c)&&recebInfo(c).semData>0.01)abrirReceb(id); // v150
 }
 async function confirmarPerda(){
   const motivo=$('mp-motivo').value;
@@ -6490,7 +6561,7 @@ async function abrirModalCard(id=null){
   $('card-prob').value='';$('card-origem').value='';$('card-motivo-perda').value='';
   $('card-recorrente').checked=false;$('campo-recorrencia').style.display='none';
   ['btn-excluir','btn-versao','btn-reativar-rev','btn-duplicar','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto','btn-vincular-proj'].forEach(b=>$(b).style.display='none');duplicandoDe=null;
-  $('etapa-box').style.display='none';$('numero-box').style.display='none';$('perda-box').style.display='none';$('aceite-box').style.display='none';$('card-colinha').innerHTML='';
+  $('etapa-box').style.display='none';$('numero-box').style.display='none';$('perda-box').style.display='none';$('aceite-box').style.display='none';$('card-receb').style.display='none';$('card-colinha').innerHTML='';
   $('card-extras').style.display='none';$('novo-contato-box').style.display='none';
   $('cobranca-box').style.display='none';$('card-prox-cobranca').value='';$('cobranca-info').textContent='';
   $('card-cliente-info').textContent='';
@@ -6515,10 +6586,10 @@ async function abrirModalCard(id=null){
     const proj=card.projeto_id?todosProjetos.find(p=>p.id===card.projeto_id):null;
     $('projeto-display').innerHTML=proj?`Contrato <span class="cod">${esc(proj.codigo)}</span>`:'';
     if(proj){$('numero-box').style.display='flex';}
-    $('btn-projeto').style.display=(card.etapa==='fechada'&&!card.projeto_id)?'inline-block':'none';
-    $('btn-vincular-proj').style.display=(card.etapa==='fechada'&&!card.projeto_id)?'inline-block':'none'; // v120
+    $('btn-projeto').style.display=(['fechada','a_receber'].includes(card.etapa)&&!card.projeto_id)?'inline-block':'none';
+    $('btn-vincular-proj').style.display=(['fechada','a_receber'].includes(card.etapa)&&!card.projeto_id)?'inline-block':'none'; // v120
     $('card-etapa-select').value=ETAPAS.concat([ETAPA_REVISADA]).some(e=>e.id===card.etapa)?card.etapa:'elaboracao';
-    preencherAceite(card);
+    preencherAceite(card);renderRecebCard();
     $('etapa-desde').textContent=card.etapa_desde?`(desde ${fmtData(card.etapa_desde)})`:'';
     $('card-motivo-perda').value=card.motivo_perda||'';$('card-motivo-detalhe').value=card.motivo_perda_detalhe||'';
     $('perda-box').style.display=card.etapa==='perdida'?'block':'none';
@@ -6641,6 +6712,8 @@ async function salvarCard(){
   if(pag&&(pag.tipo==='sinal_conclusao'||pag.tipo==='sinal_medicao')&&!(pag.sinal>0&&pag.sinal<100)){alert('Informe o percentual do sinal (entre 1 e 99%).');return;}
   let etapa=cardEditandoId?$('card-etapa-select').value:'elaboracao';
   if(etapa==='perdida'&&!$('card-motivo-perda').value){alert('Informe o motivo da perda.');return;}
+  if(etapa==='a_receber'&&!v150Ok){alert(MSG_V150);return;}
+  if(etapa==='concluida'&&cardOriginal&&cardOriginal.etapa!=='concluida'&&!podeConcluir(cardOriginal))return;
   const btn=$('btn-salvar-card');btn.disabled=true;
   try{
     let contatoId=$('card-contato').value||null;
@@ -6716,6 +6789,7 @@ async function salvarCard(){
     await carregarCards();atualizarDatalists();renderTabAtual();verificarAlertas();
     toast(duplicandoDe?'Proposta duplicada salva: '+numeroProposta({numero_proposta:dados.numero_proposta,versao:1}):'Atendimento salvo');duplicandoDe=null;
     if(virouFechada&&confirm('Proposta fechada! \nDeseja já criar o contrato (código C###-NNNN)?'))abrirModalProjeto(null,savedId);
+    if(etapa==='a_receber'&&cardOriginal&&cardOriginal.etapa!=='a_receber'){const c=todosCards.find(x=>x.id===savedId);if(c&&!cardRecorrente(c)&&recebInfo(c).semData>0.01)abrirReceb(savedId);} // v150
   }finally{btn.disabled=false;}
 }
 
@@ -9975,9 +10049,13 @@ function resumoContrato(pid,ini,fim,mo){
   const lanc=rcLanc.filter(x=>x.projeto_id===pid&&dentro(x)),sai=rcSaidas.filter(x=>x.projeto_id===pid&&dentro(x));
   const m=mo[pid]||{total:0,porMes:{},pessoas:{}},prev=previstoContrato(pid,meses);
   const nfs=nfNotas.filter(n=>n.projeto_id===pid);
-  const recNF=nfs.filter(n=>n.situacao==='recebida'&&n.data_recebimento&&n.data_recebimento>=ini&&n.data_recebimento<=fim)
+  const recNF=nfs.filter(n=>parcelasDaNota(n.id)<2&&n.situacao==='recebida'&&n.data_recebimento&&n.data_recebimento>=ini&&n.data_recebimento<=fim)
     .map(n=>({id:n.id,nf:true,data:n.data_recebimento,valor:Number(n.valor_recebido!=null?n.valor_recebido:nfValorLiq(n)),descricao:n.descricao||'Nota fiscal',documento:n.numero}));
-  const rec=lanc.filter(x=>x.tipo==='recebimento').concat(recNF).sort((a,b)=>String(a.data).localeCompare(String(b.data))),out=lanc.filter(x=>x.tipo==='custo');
+  // v150: recebimentos da proposta sem nota (ou de nota paga em várias parcelas) — com nota de um recebimento só, conta a nota
+  const idsPj=new Set(todosCards.filter(c=>c.projeto_id===pid).map(c=>c.id));
+  const recRB=todosReceb.filter(r=>idsPj.has(r.card_id)&&r.situacao==='recebida'&&(!r.nota_id||parcelasDaNota(r.nota_id)>1)&&r.recebido_em>=ini&&r.recebido_em<=fim)
+    .map(r=>({id:r.id,rb:r.card_id,data:r.recebido_em,valor:Number(r.valor_recebido),descricao:r.descricao,documento:(nfNotas.find(n=>n.id===r.nota_id)||{}).numero||''}));
+  const rec=lanc.filter(x=>x.tipo==='recebimento').concat(recNF,recRB).sort((a,b)=>String(a.data).localeCompare(String(b.data))),out=lanc.filter(x=>x.tipo==='custo');
   const soma=a=>a.reduce((t,x)=>t+Number(x.valor||0),0);
   const emit=nfs.filter(n=>n.situacao!=='cancelada'&&n.data_emissao>=ini&&n.data_emissao<=fim),aberto=nfs.filter(nfAberta);
   const r={pid,meses,lanc,rec,out,sai,mo:m,prev,recebido:soma(rec),compras:soma(sai),outros:soma(out),maoObra:m.total,
@@ -9992,7 +10070,7 @@ function renderResultado(){
   const mo=maoDeObraContratos(ini,fim),R=v=>'R$ '+fmtMoeda(v),cor=v=>v<0?'color:var(--vermelho)':'color:var(--verde)';
   const k=(rot,val,sub,st)=>`<div class="kpi"><div class="rot">${esc(rot)}</div><div class="val" style="${st||''}">${esc(val)}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
   if(!pid){
-    const ids=new Set([...rcLanc,...rcSaidas].filter(x=>x.data>=ini&&x.data<=fim).map(x=>x.projeto_id).concat(Object.keys(mo))
+    const ids=new Set([...rcLanc,...rcSaidas].filter(x=>x.data>=ini&&x.data<=fim).map(x=>x.projeto_id).concat(Object.keys(mo),todosReceb.filter(r=>r.situacao==='recebida'&&r.recebido_em>=ini&&r.recebido_em<=fim).map(r=>(todosCards.find(c=>c.id===r.card_id)||{}).projeto_id).filter(Boolean))
       .concat(nfNotas.filter(n=>n.projeto_id&&((n.data_emissao>=ini&&n.data_emissao<=fim)||(n.data_recebimento&&n.data_recebimento>=ini&&n.data_recebimento<=fim)||nfAberta(n))).map(n=>n.projeto_id)));
     const rs=filtraEmpresa(todosProjetos).filter(p=>ids.has(p.id)).map(p=>({p,r:resumoContrato(p.id,ini,fim,mo)})).sort((a,b)=>b.r.custo+b.r.recebido-(a.r.custo+a.r.recebido));
     const T=rs.reduce((t,{r})=>({rec:t.rec+r.recebido,c:t.c+r.custo,ar:t.ar+r.aReceberNF,v:t.v+r.vencidasNF.length}),{rec:0,c:0,ar:0,v:0});
@@ -10027,8 +10105,8 @@ function renderResultado(){
     <div class="barra-acoes" style="margin-top:16px"><h3 style="margin:0">Notas fiscais do contrato</h3><button class="btn-novo" onclick="abrirNota(null,{projeto_id:$('rc-proj').value})">+ Nota fiscal</button></div>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Nota</th><th>Emissão</th><th>Vencimento</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>${r.nfs.length?r.nfs.map(n=>`<tr class="clicavel" data-rcnf="${esc(n.id)}"><td><strong>${esc(n.numero)}</strong>${n.descricao?`<div class="dica" style="margin:0">${esc(n.descricao)}</div>`:''}</td><td>${esc(fmtData(n.data_emissao))}</td><td>${n.vencimento?esc(fmtData(n.vencimento)):'—'}${nfVencida(n)?' <span class="badge badge-atraso">vencida</span>':''}</td><td class="num">${R(n.valor)}</td><td>${n.situacao==='recebida'?`<span class="badge badge-ok">recebida ${esc(fmtData(n.data_recebimento))}</span>`:n.situacao==='cancelada'?'<span class="badge badge-cinza">cancelada</span>':'<span class="badge badge-hoje">a receber</span>'}</td></tr>`).join(''):'<tr><td colspan="5" class="vazio">Nenhuma nota fiscal registrada neste contrato.</td></tr>'}</tbody></table></div>
     <div class="barra-acoes" style="margin-top:16px"><h3 style="margin:0">Recebido do cliente</h3><button class="btn-sec" onclick="abrirLancContrato(null,'recebimento')">+ Recebimento sem nota</button></div>
-    <p class="dica" style="margin-top:0">A nota marcada como recebida entra aqui sozinha. Lance à mão só o que não tem nota fiscal, para não somar duas vezes.</p>
-    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Data</th><th>Descrição</th><th>Nota</th><th class="num">Valor</th></tr></thead><tbody>${lista(r.rec,'Nenhum recebimento no período.',x=>`<tr class="clicavel" ${x.nf?`data-rcnf="${esc(x.id)}"`:`data-rcl="${esc(x.id)}"`}><td>${esc(fmtData(x.data))}</td><td>${esc(x.descricao||'')}${x.nf?' <span class="badge badge-cinza">nota fiscal</span>':''}</td><td>${esc(x.documento||'')}</td><td class="num">${R(x.valor)}</td></tr>`)}</tbody></table></div>
+    <p class="dica" style="margin-top:0">A nota marcada como recebida e os recebimentos da proposta entram aqui sozinhos. Lance à mão só o que não está em nenhum dos dois, para não somar duas vezes.</p>
+    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Data</th><th>Descrição</th><th>Nota</th><th class="num">Valor</th></tr></thead><tbody>${lista(r.rec,'Nenhum recebimento no período.',x=>`<tr class="clicavel" ${x.nf?`data-rcnf="${esc(x.id)}"`:x.rb?`data-rcrb="${esc(x.rb)}"`:`data-rcl="${esc(x.id)}"`}><td>${esc(fmtData(x.data))}</td><td>${esc(x.descricao||'')}${x.nf?' <span class="badge badge-cinza">nota fiscal</span>':x.rb?' <span class="badge badge-cinza">recebimento da proposta</span>':''}</td><td>${esc(x.documento||'')}</td><td class="num">${R(x.valor)}</td></tr>`)}</tbody></table></div>
     <h3 style="margin:16px 0 6px">Compras e pagamentos ligados ao contrato <span class="dica" style="display:inline">(Financeiro → Saídas: cartões e pagamentos autorizados)</span></h3>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Data</th><th>Para que foi</th><th>Fornecedor</th><th class="num">Valor</th></tr></thead><tbody>${lista(r.sai,'Nenhuma compra ligada a este contrato no período. Em Financeiro → Saídas (ou no Pagamento a autorizar), escolha o contrato.',x=>`<tr><td>${esc(fmtData(x.data))}</td><td>${esc(x.descricao||x.descricao_extrato||'')}${x.origem==='pagamento'?' <span class="badge badge-cinza">pagamento</span>':x.cartao_id?' <span class="badge badge-cinza">cartão</span>':''}${x.categoria?`<div class="dica" style="margin:0">${esc(x.categoria)}</div>`:''}</td><td>${esc(x.fornecedor||'')}</td><td class="num">${R(x.valor)}</td></tr>`)}</tbody></table></div>
     <h3 style="margin:16px 0 6px">Mão de obra <span class="dica" style="display:inline">(Agenda · salário da ficha ÷ ${RC_DIAS_MES} por dia alocado)</span></h3>
@@ -10038,6 +10116,7 @@ function renderResultado(){
     <p class="dica" style="margin-top:0">Só o que não passou pelas Saídas do Financeiro (terceiros, aluguel de equipamento, diárias avulsas, impostos da nota…), para não somar duas vezes.</p>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th class="num">Valor</th></tr></thead><tbody>${lista(r.out,'Nenhum outro custo lançado no período.',x=>`<tr class="clicavel" data-rcl="${esc(x.id)}"><td>${esc(fmtData(x.data))}</td><td>${esc(x.descricao||'')}</td><td>${esc(x.categoria||'')}</td><td class="num">${R(x.valor)}</td></tr>`)}</tbody></table></div>`;
   box.querySelectorAll('[data-rcl]').forEach(tr=>tr.onclick=()=>abrirLancContrato(tr.dataset.rcl));
+  box.querySelectorAll('[data-rcrb]').forEach(tr=>tr.onclick=()=>abrirReceb(tr.dataset.rcrb)); // v150
   box.querySelectorAll('[data-rcnf]').forEach(tr=>tr.onclick=()=>abrirNota(tr.dataset.rcnf));
 }
 /* ---- v112: medição por etapa (boletim de medição) — só administrador ---- */
@@ -10503,7 +10582,7 @@ async function salvarNota(){
     const r=nfEditando?await sb.from('notas_fiscais').update(d).eq('id',nfEditando).select().single():await sb.from('notas_fiscais').insert({...d,criado_por:quemSou()}).select().single();
     if(r.error){if(/notas_fiscais_num_unq|duplicate/i.test(r.error.message||'')){alert('Esta nota (mesmo número e empresa) já está registrada.');return;}erroSB(r.error);return;}
     nfNotas=nfNotas.filter(n=>n.id!==r.data.id);nfNotas.unshift(r.data);
-    fecharModal('modal-nf');atualizarBadgeNFP();aposMudarNFP();
+    const notaNova=!nfEditando;fecharModal('modal-nf');atualizarBadgeNFP();aposMudarNFP(!notaNova);if(notaNova)perguntarRecebDaNota(r.data);
     toast(querPortal&&!pdf?'Nota salva · sem PDF, nada foi para o portal':'Nota salva');
   }finally{btn.disabled=false;}
 }
@@ -10528,7 +10607,8 @@ async function abrirArquivoNota(tipo){
   const{data,error}=await sb.storage.from('portal').createSignedUrl(c,600);if(erroSB(error,'Não foi possível abrir'))return;window.open(data.signedUrl,'_blank');
 }
 // depois de salvar nota/pedido: atualiza o que estiver aberto
-function aposMudarNFP(){
+function aposMudarNFP(semReceb){
+  if(v150Ok&&!semReceb)carregarReceb().then(()=>carregarCards()).then(()=>{if(tabAtual==='funil'||tabAtual==='painel')renderTabAtual();}); // v150: a nota baixa o recebimento ligado a ela
   if($('modal-nfp').classList.contains('aberto'))renderNFP();
   if($('modal-resultado').classList.contains('aberto'))renderResultado();
 }
@@ -21456,6 +21536,247 @@ async function copiarArquivosAgora(){
       tot+=data.copiados;if(!data.faltam||(!data.copiados&&!data.erros)){toast(`${tot} arquivo(s) copiado(s)${data.erros?' — veja o erro':''}`);break;}
     }
   }finally{copiando=false;btn.disabled=false;renderCopiaArquivos();}
+}
+
+/* ================= v150: COLUNA "A RECEBER" E RECEBIMENTOS DA PROPOSTA ================= */
+// Cada proposta fechada tem a lista do que vai entrar (recebimentos_proposta): à vista, parcelado, por porcentagem ou por
+// medição. Terminou o serviço → A receber; recebeu tudo → Concluídas (o banco move). A baixa vem da nota fiscal, do
+// Sistema Financeiro (extrato) ou é feita à mão. Ganhos × Custos conta cada valor no mês em que entra.
+let todosReceb=[],v150Ok=false,rbCard=null,rbItens=[],rbSug=false,rbMudou=false,rbNotaLigar=null;
+const MSG_V150='Falta atualizar o banco de dados (v150). No Supabase, abra SQL Editor → New query, cole o arquivo supabase/migracao_crm_v150_a_receber_recebimentos.sql e clique em Run. Depois recarregue a página.';
+const RB_FORMA={avista:'À vista',parcela:'Parcela',percentual:'Porcentagem',medicao:'Medição'};
+const rb2=v=>Math.round(Number(v||0)*100)/100;
+async function carregarReceb(){
+  if(!PERM.funilVer){todosReceb=[];return;}
+  const{data,error}=await lerTudoSB(()=>sb.from('recebimentos_proposta').select('*').order('card_id').order('ordem').order('id'));
+  v150Ok=!error;todosReceb=error?[]:(data||[]);
+  if(error&&!/recebimentos_proposta|schema cache|does not exist/i.test(error.message||''))console.error(error);
+}
+const recebDe=id=>todosReceb.filter(r=>r.card_id===id);
+const cardRecorrente=c=>todosContratosFixos.some(k=>k.card_id===c.id);
+function rbMes(iso,n){const[y,m,d]=iso.split('-').map(Number),u=new Date(y,m-1+n+1,0);return isoLocal(new Date(u.getFullYear(),u.getMonth(),Math.min(d,u.getDate())));}
+// nota paga em várias parcelas: quem conta é a parcela; nota de um recebimento só: quem conta é a nota
+const parcelasDaNota=id=>todosReceb.filter(r=>r.nota_id===id).length;
+function recebInfo(c){
+  const l=recebDe(c.id),total=rb2(c.valor_estimado),ab=l.filter(r=>r.situacao==='prevista'),rec=l.filter(r=>r.situacao==='recebida');
+  const quit=rb2(rec.reduce((t,r)=>t+Number(r.valor),0)),prev=rb2(ab.reduce((t,r)=>t+Number(r.valor),0));
+  const falta=Math.max(prev,rb2(total-quit),0),comData=ab.filter(r=>r.vencimento).sort((a,b)=>a.vencimento.localeCompare(b.vencimento));
+  return{l,total,quit,entrou:rb2(rec.reduce((t,r)=>t+Number(r.valor_recebido||0),0)),falta,ab,comData,prox:comData[0]||null,
+    vencidas:comData.filter(r=>r.vencimento<hojeISO()),semData:rb2(falta-comData.reduce((t,r)=>t+Number(r.valor),0))};
+}
+// quando o dinheiro da proposta entra: [{mes, valor, t:'rec' recebido · 'prev' previsto · 'sem' sem data (fica no mês do fechamento)}]
+function partesReceb(c){
+  const out=[],hojeYM=hojeISO().slice(0,7),total=rb2(c.valor_estimado),fech=String(c.data_fechamento_real||'').slice(0,7);let coberto=0;
+  const prev=(d,v)=>{const m=d.slice(0,7);out.push({mes:m<hojeYM?hojeYM:m,valor:Number(v),t:'prev'});}; // venceu e não entrou: conta no mês atual
+  if(v150Ok){
+    const l=recebDe(c.id);
+    l.forEach(r=>{if(r.situacao==='recebida'){out.push({mes:r.recebido_em.slice(0,7),valor:Number(r.valor_recebido),t:'rec'});coberto+=Number(r.valor);}
+      else if(r.vencimento){prev(r.vencimento,r.valor);coberto+=Number(r.valor);}});
+    // sem lista ainda: usa as notas fiscais do contrato, se o contrato é só desta proposta
+    if(!l.length&&c.projeto_id&&todosCards.filter(k=>k.projeto_id===c.projeto_id&&(ganha(k)||cardRecorrente(k))).length===1)
+      nfNotas.filter(n=>n.projeto_id===c.projeto_id&&n.situacao!=='cancelada').forEach(n=>{coberto+=Number(n.valor||0);
+        if(n.situacao==='recebida'&&n.data_recebimento)out.push({mes:n.data_recebimento.slice(0,7),valor:Number(n.valor_recebido!=null?n.valor_recebido:nfValorLiq(n)),t:'rec'});
+        else prev(n.vencimento||somarDias(n.data_emissao,Number(n.prazo_dias||30)),nfValorLiq(n));});
+  }
+  const resto=rb2(total-coberto);if(resto>0.01)out.push({mes:fech,valor:resto,t:'sem'});
+  return out;
+}
+const semDataReceb=c=>rb2(partesReceb(c).filter(p=>p.t==='sem').reduce((t,p)=>t+p.valor,0));
+function propostasSemData(){return filtraEmpresa(todosCards).filter(c=>ganha(c)&&!cardRecorrente(c)&&semDataReceb(c)>0.01);}
+function badgeReceb(c){
+  if(!v150Ok||!['fechada','a_receber'].includes(c.etapa)||cardRecorrente(c))return'';
+  const i=recebInfo(c);if(c.etapa==='fechada'&&!i.l.length)return'';
+  if(i.vencidas.length){const v=i.vencidas[0];return`<span class="badge badge-atraso" title="${esc(v.descricao)}">venceu ${esc(fmtData(v.vencimento).slice(0,5))} · ${esc(moedaV(v.valor))}</span>`;}
+  if(i.prox)return`<span class="badge badge-ok" title="${esc(i.prox.descricao)}">entra ${esc(fmtData(i.prox.vencimento))} · ${esc(moedaV(i.prox.valor))}</span>`+(i.semData>0.01?'<span class="badge badge-hoje">parte sem data</span>':'');
+  return i.falta>0.01?'<span class="badge badge-hoje">informar quando recebe</span>':'<span class="badge badge-ok">tudo recebido</span>';
+}
+function linhaReceb(c){
+  if(!v150Ok||c.etapa!=='a_receber'||!PERM.verValores||cardRecorrente(c))return'';const i=recebInfo(c);
+  return`<div class="rb-barra" title="recebido ${esc(moedaV(i.quit))} de ${esc(moedaV(i.total))}"><div style="width:${i.total?Math.min(100,100*i.quit/i.total):0}%"></div></div><div class="rb-falta">falta ${esc(moedaV(i.falta))}</div>`;
+}
+function kpiReceb(){
+  const fim=rbMes(hojeISO().slice(0,8)+'01',1);let falta=0,mes=0,venc=0;
+  filtraEmpresa(todosCards).filter(c=>ganha(c)&&!cardRecorrente(c)).forEach(c=>{const i=recebInfo(c);
+    falta+=c.etapa==='concluida'?i.ab.reduce((t,r)=>t+Number(r.valor),0):i.falta;venc+=i.vencidas.length;
+    mes+=i.comData.filter(r=>r.vencimento<fim).reduce((t,r)=>t+Number(r.valor),0);});
+  return['A receber das propostas',curtoV(falta),`${curtoV(mes)} até o fim do mês${venc?` · ${venc} vencido(s)`:''}`,venc?'#c0392b':'#00695c','🧾',()=>abrirTab('funil')];
+}
+// caixa no card da proposta
+function renderRecebCard(){
+  const box=$('card-receb');if(!box)return;const c=cardOriginal;
+  if(!v150Ok||!c||!GANHAS.includes(c.etapa)||!PERM.verValores){box.style.display='none';return;}
+  box.style.display='';
+  if(cardRecorrente(c)){box.innerHTML='<strong>Recebimentos</strong><div class="dica" style="margin:4px 0 0">Esta proposta virou contrato recorrente: conta todo mês pelo valor mensal do contrato.</div>';return;}
+  const i=recebInfo(c);
+  box.innerHTML=`<div class="barra-acoes" style="margin:0"><div><strong>Recebimentos</strong> <span class="dica" style="display:inline">recebido R$ ${esc(fmtMoeda(i.quit))} de R$ ${esc(fmtMoeda(i.total))} · falta R$ ${esc(fmtMoeda(i.falta))}</span></div><button class="btn-sec" onclick="abrirReceb(cardEditandoId)">${i.l.length?'Abrir recebimentos':'Informar quando recebe'}</button></div>
+    ${i.l.length?`<div class="rb-lista">${i.l.map(r=>`<div><span>${esc(r.descricao)}</span><span>${r.situacao==='recebida'?`<span class="badge badge-ok">recebido ${esc(fmtData(r.recebido_em))}</span>`:r.vencimento?`<span class="badge ${r.vencimento<hojeISO()?'badge-atraso':'badge-cinza'}">${esc(fmtData(r.vencimento))}</span>`:'<span class="badge badge-hoje">sem data</span>'} R$ ${esc(fmtMoeda(r.valor))}</span></div>`).join('')}</div>`:''}`;
+}
+/* ---- janela dos recebimentos ---- */
+function rbNovo(o){return Object.assign({id:crypto.randomUUID(),descricao:'',forma:'parcela',percentual:null,valor:0,vencimento:null,nota_id:null,situacao:'prevista',novo:true},o);}
+function rbDividir(total,n){const cent=Math.round(total*100),b=Math.floor(cent/n);return Array.from({length:n},(_,i)=>(i===n-1?cent-b*(n-1):b)/100);}
+function rbSugestao(c){
+  const p=c.pagamento||{},T=rb2(c.valor_estimado);if(!T||!p.tipo||p.tipo==='outra')return[];
+  const ini=c.aceite_em||c.data_fechamento_real||hojeISO(),fim=c.termino_servico||fimPorPrazo(ini,c.prazo_execucao_meses,c.prazo_execucao_unidade||'meses')||ini,dias=Number(p.dias||0);
+  const pc=v=>Math.round(v/T*1e6)/1e4,out=[];let resto=T;
+  if(/^sinal/.test(p.tipo)&&p.sinal>0&&p.sinal<100){const v=rb2(T*p.sinal/100);resto=rb2(T-v);out.push(rbNovo({descricao:'Sinal',forma:'percentual',percentual:Number(p.sinal),valor:v,vencimento:String(ini).slice(0,10)}));}
+  if(/medicao$/.test(p.tipo)){
+    const passo={quinzenal:15,semanal:7}[p.periodo],d=Math.max(1,Math.round((new Date(fim+'T12:00:00')-new Date(String(ini).slice(0,10)+'T12:00:00'))/864e5));
+    const n=Math.min(60,Math.max(1,Math.round(d/(passo||30.4))));
+    rbDividir(resto,n).forEach((v,k)=>out.push(rbNovo({descricao:`Medição ${String(k+1).padStart(2,'0')} (valor estimado)`,forma:'medicao',percentual:pc(v),valor:v,vencimento:somarDias(passo?somarDias(String(ini).slice(0,10),passo*(k+1)):rbMes(String(ini).slice(0,10),k+1),dias)})));
+  }else out.push(rbNovo({descricao:out.length?'Saldo na conclusão':'Pagamento na conclusão',forma:out.length?'percentual':'avista',percentual:pc(resto),valor:resto,vencimento:somarDias(fim,dias)}));
+  return out;
+}
+async function abrirReceb(id){
+  if(!PERM.funil||!PERM.verValores)return;if(!v150Ok){alert(MSG_V150);return;}
+  const c=todosCards.find(x=>x.id===id);if(!c)return;
+  if(!ganha(c)){alert('Os recebimentos são informados quando a proposta está em Fechadas, A receber ou Concluídas. Mude a etapa e salve antes.');return;}
+  if(cardRecorrente(c)){alert('Esta proposta virou contrato recorrente: ela já conta todo mês pelo valor mensal do contrato.');return;}
+  await Promise.all([carregarReceb(),carregarNFP()]);
+  rbCard=c;rbItens=recebDe(id).map(r=>({...r}));rbSug=false;rbMudou=false;
+  if(!rbItens.length){rbItens=rbSugestao(c);rbSug=rbMudou=rbItens.length>0;}
+  $('rb-modo').value='parcelas';$('rb-n').value='3';$('rb-perc').value='';$('rb-ini').value=c.termino_servico||hojeISO();$('rb-int').value='mes';rbModo();
+  renderReceb();abrirModal('modal-receb');
+}
+function rbModo(){const m=$('rb-modo').value;$('rb-box-n').style.display=m==='parcelas'||m==='medicao'?'':'none';$('rb-box-perc').style.display=m==='percentual'?'':'none';$('rb-box-int').style.display=m==='avista'?'none':'';$('rb-rot-n').textContent=m==='medicao'?'Quantas medições':'Quantas parcelas';}
+function rbMontar(){
+  const c=rbCard,T=rb2(c.valor_estimado);if(!T){alert('A proposta está sem valor. Informe o valor na proposta antes.');return;}
+  const fica=rbItens.filter(r=>r.situacao==='recebida'||r.nota_id),resto=rb2(T-fica.reduce((t,r)=>t+Number(r.valor),0));
+  if(resto<=0){alert('O que já foi recebido ou já tem nota cobre o valor da proposta: não há o que montar.');return;}
+  const m=$('rb-modo').value,ini=$('rb-ini').value,int=$('rb-int').value;if(!ini){alert('Informe a data do primeiro recebimento.');return;}
+  let ps;
+  if(m==='percentual'){ps=$('rb-perc').value.split(/[\/;+ ]+/).map(x=>Number(x.replace('%','').replace(',','.'))).filter(x=>x>0);
+    if(!ps.length||Math.abs(ps.reduce((a,b)=>a+b,0)-100)>0.01){alert('Digite as porcentagens separadas por barra, somando 100. Exemplo: 30/40/30');return;}}
+  const n=m==='avista'?1:m==='percentual'?ps.length:Math.round(Number($('rb-n').value));if(!(n>=1&&n<=120)){alert('Informe a quantidade (de 1 a 120).');return;}
+  if(rbItens.length>fica.length&&!rbSug&&!confirm('Trocar os recebimentos em aberto por esta nova divisão?\n\nO que já foi recebido ou tem nota fiscal continua.'))return;
+  let vs;if(ps){let s=0;vs=ps.map((p,i)=>{const v=i===n-1?rb2(resto-s):rb2(resto*p/100);s+=v;return v;});}else vs=rbDividir(resto,n);
+  if(vs.some(v=>v<=0)){alert('O valor é pequeno demais para dividir nessa quantidade.');return;}
+  const data=k=>int==='mes'?rbMes(ini,k):somarDias(ini,Number(int)*k);
+  rbItens=fica.concat(vs.map((v,k)=>rbNovo({forma:{avista:'avista',parcelas:'parcela',percentual:'percentual',medicao:'medicao'}[m],
+    descricao:m==='avista'?'Pagamento à vista':m==='parcelas'?`Parcela ${k+1}/${n}`:m==='medicao'?`Medição ${String(k+1).padStart(2,'0')} (valor estimado)`:`${String(ps[k]).replace('.',',')}% — ${k+1}º pagamento`,
+    percentual:Math.round(v/T*1e6)/1e4,valor:v,vencimento:data(k)})));
+  rbSug=false;rbMudou=true;renderReceb();
+}
+function rbLinha(){const T=rb2(rbCard.valor_estimado),falta=rb2(T-rbItens.reduce((t,r)=>t+Number(r.valor),0));rbItens.push(rbNovo({descricao:'Recebimento '+(rbItens.length+1),valor:Math.max(0,falta),percentual:T&&falta>0?Math.round(falta/T*1e6)/1e4:null}));rbMudou=true;renderReceb();}
+function rbCampo(id,campo,v){
+  const r=rbItens.find(x=>x.id===id),T=rb2(rbCard.valor_estimado);if(!r)return;rbMudou=true;
+  if(campo==='valor'){r.valor=parseMoeda(v)||0;r.percentual=T?Math.round(r.valor/T*1e6)/1e4:null;}
+  else if(campo==='percentual'){const p=Number(String(v).replace(',','.'));if(p>0&&p<=100&&T){r.percentual=p;r.valor=rb2(T*p/100);}}
+  else if(campo==='nota_id'){r.nota_id=v||null;const n=nfNotas.find(x=>x.id===v);if(n&&n.vencimento&&rbItens.filter(x=>x.nota_id===v).length===1)r.vencimento=n.vencimento;}
+  else r[campo]=v||null;
+  renderReceb();
+}
+function rbTirar(id){rbItens=rbItens.filter(x=>x.id!==id);rbMudou=true;renderReceb();}
+function renderReceb(){
+  const c=rbCard,T=rb2(c.valor_estimado),h=hojeISO(),R=v=>'R$ '+fmtMoeda(v);
+  const soma=rb2(rbItens.reduce((t,r)=>t+Number(r.valor),0)),rec=rb2(rbItens.filter(r=>r.situacao==='recebida').reduce((t,r)=>t+Number(r.valor),0)),dif=rb2(T-soma);
+  $('rb-sub').innerHTML=`<strong>${esc(numeroProposta(c)||'')}</strong> ${esc(c.titulo||'')}${c.clientes?' · '+esc(c.clientes.nome):''}<br>Valor da proposta: <strong>${esc(R(T))}</strong>${c.forma_pagamento?` · Condição de pagamento: ${esc(c.forma_pagamento)}`:''}`;
+  $('rb-aviso').innerHTML=rbSug?'<div class="info-box">Esta é uma sugestão pela condição de pagamento da proposta. Confira as datas e os valores e clique em Salvar.</div>':'';
+  const notas=nfNotas.filter(n=>n.projeto_id&&n.projeto_id===c.projeto_id&&n.situacao!=='cancelada');
+  $('rb-tabela').innerHTML=`<thead><tr><th>Descrição</th><th class="num">%</th><th class="num">Valor</th><th>Previsto para</th><th>Nota fiscal</th><th>Situação</th><th></th></tr></thead><tbody>${rbItens.length?rbItens.map(r=>{
+    const ok=r.situacao==='recebida',umaNota=r.nota_id&&rbItens.filter(x=>x.nota_id===r.nota_id).length===1&&(nfNotas.find(n=>n.id===r.nota_id)||{}).vencimento,ch=f=>`onchange="rbCampo('${esc(r.id)}','${f}',this.value)"`;
+    const nt=r.nota_id&&!notas.some(n=>n.id===r.nota_id)?notas.concat(nfNotas.filter(n=>n.id===r.nota_id)):notas;
+    return`<tr><td><input type="text" value="${esc(r.descricao)}" ${ch('descricao')} style="min-width:170px"></td>
+      <td class="num"><input type="text" inputmode="decimal" class="rb-pc" value="${r.percentual!=null?esc(String(Math.round(r.percentual*100)/100).replace('.',',')):''}" ${ch('percentual')} ${ok?'disabled':''}></td>
+      <td class="num"><input type="text" inputmode="numeric" class="rb-vl" value="${esc(fmtMoeda(r.valor))}" oninput="mascaraMoeda(this)" ${ch('valor')} ${ok?'disabled':''}></td>
+      <td><input type="date" value="${esc(r.vencimento||'')}" ${ch('vencimento')} ${ok||umaNota?'disabled':''} ${umaNota&&!ok?'title="A data vem do vencimento da nota fiscal"':''}></td>
+      <td><select ${ch('nota_id')} ${ok&&r.baixa==='nota'?'disabled':''} style="max-width:190px"><option value="">${notas.length?'sem nota':'nenhuma nota no contrato'}</option>${nt.map(n=>`<option value="${esc(n.id)}" ${n.id===r.nota_id?'selected':''}>${esc(n.numero)} · R$ ${esc(fmtMoeda(n.valor))}</option>`).join('')}</select></td>
+      <td>${ok?`<span class="badge badge-ok">recebido ${esc(fmtData(r.recebido_em))}</span><div class="dica" style="margin:0">${esc(R(r.valor_recebido))} · ${{nota:'pela nota fiscal',financeiro:'pelo Financeiro',manual:'marcado à mão'}[r.baixa]||''}</div>`:!r.vencimento?'<span class="badge badge-hoje">sem data</span>':r.vencimento<h?'<span class="badge badge-atraso">vencido</span>':'<span class="badge badge-cinza">a receber</span>'}</td>
+      <td style="white-space:nowrap">${ok?(r.baixa==='manual'?`<button class="btn-link" onclick="rbDesfazer('${esc(r.id)}')">desfazer</button>`:''):`<button class="btn-link" onclick="rbRecebi('${esc(r.id)}')">Recebi</button> <button class="btn-link" onclick="rbTirar('${esc(r.id)}')">tirar</button>`}</td></tr>`;}).join('')
+    :'<tr><td colspan="7" class="vazio">Nenhum recebimento informado. Monte a divisão acima ou acrescente linha por linha.</td></tr>'}</tbody>
+    ${rbItens.length?`<tfoot><tr><td><strong>Total</strong></td><td></td><td class="num"><strong>${esc(R(soma))}</strong></td><td colspan="4">recebido ${esc(R(rec))} · falta ${esc(R(Math.max(0,rb2(T-rec))))}${Math.abs(dif)>0.01?` · <span style="color:var(--vermelho)">${dif>0?`faltam ${esc(R(dif))} para fechar o valor da proposta`:`passa ${esc(R(-dif))} do valor da proposta`}</span>`:''}</td></tr></tfoot>`:''}`;
+}
+async function salvarReceb(calado){
+  const l=rbItens;if(l.some(r=>!String(r.descricao||'').trim()||!(r.valor>0))){alert('Cada recebimento precisa de descrição e valor.');return false;}
+  const dif=rb2(rb2(rbCard.valor_estimado)-l.reduce((t,r)=>t+Number(r.valor),0));
+  if(!calado&&Math.abs(dif)>0.01&&!confirm(dif>0?`Faltam R$ ${fmtMoeda(dif)} para fechar o valor da proposta. Essa parte fica como "sem data".\n\nSalvar assim mesmo?`:`A soma passa R$ ${fmtMoeda(-dif)} do valor da proposta (aditivo, por exemplo).\n\nSalvar assim mesmo?`))return false;
+  const btn=$('rb-salvar');btn.disabled=true;
+  try{
+    const{error}=await sb.rpc('bvek_receb_salvar',{p_card:rbCard.id,p_por:quemSou(),p_itens:l.map((r,i)=>({id:r.id,ordem:i+1,descricao:String(r.descricao).trim(),forma:r.forma,percentual:r.percentual,valor:r.valor,vencimento:r.vencimento||null,nota_id:r.nota_id||null}))});
+    if(erroSB(error,'Não foi possível salvar os recebimentos'))return false;
+    await aposReceb();if(!calado)toast('Recebimentos salvos');return true;
+  }finally{btn.disabled=false;}
+}
+// relê tudo o que o banco pode ter mudado sozinho (parcela, nota e etapa da proposta) e redesenha
+async function aposReceb(){
+  await Promise.all([carregarReceb(),carregarNFP(),carregarCards()]);
+  if(rbCard){rbCard=todosCards.find(c=>c.id===rbCard.id)||rbCard;rbItens=recebDe(rbCard.id).map(r=>({...r}));rbSug=rbMudou=false;if($('modal-receb').classList.contains('aberto'))renderReceb();}
+  // proposta aberta atrás: acompanha a etapa nova, senão o Salvar dela voltaria para a antiga
+  if(cardEditandoId&&cardOriginal&&$('modal-card').classList.contains('aberto')){
+    const n=todosCards.find(c=>c.id===cardEditandoId);if(n&&n.etapa!==cardOriginal.etapa){const s=$('card-etapa-select');if(s.value===cardOriginal.etapa)s.value=n.etapa;cardOriginal.etapa=n.etapa;}
+    renderRecebCard();}
+  if($('modal-receb-rev').classList.contains('aberto'))renderRecebRev();
+  if($('modal-resultado').classList.contains('aberto'))renderResultado();
+  renderTabAtual();
+}
+let rbBaixaId=null;
+async function rbRecebi(id){
+  if(rbMudou&&!await salvarReceb())return;
+  const r=recebDe(rbCard.id).find(x=>x.id===id);if(!r)return;
+  if(r.situacao==='recebida'){toast('Este recebimento já foi baixado');return;}
+  rbBaixaId=id;const n=r.nota_id&&parcelasDaNota(r.nota_id)===1?nfNotas.find(x=>x.id===r.nota_id):null;
+  $('rbb-sub').textContent=`${r.descricao} — R$ ${fmtMoeda(r.valor)}${n?` · nota ${n.numero}`:''}`;$('rbb-data').value=hojeISO();$('rbb-valor').value=fmtMoeda(n?nfValorLiq(n):r.valor);
+  abrirModal('modal-receb-baixa');
+}
+async function rbConfirmarBaixa(){
+  const r=recebDe(rbCard.id).find(x=>x.id===rbBaixaId),d=$('rbb-data').value,v=parseMoeda($('rbb-valor').value);if(!r)return;
+  if(!d||!(v>0)){alert('Informe a data e o valor que entrou.');return;}if(d>hojeISO()){alert('A data do recebimento não pode ser no futuro.');return;}
+  const agora=new Date().toISOString(),unica=r.nota_id&&parcelasDaNota(r.nota_id)===1,dif=rb2(r.valor-v),btn=$('rbb-ok');btn.disabled=true;
+  try{
+    if(unica){const{error}=await sb.from('notas_fiscais').update({situacao:'recebida',data_recebimento:d,valor_recebido:v,atualizado_em:agora}).eq('id',r.nota_id);if(erroSB(error))return;}
+    else{
+      const parcial=dif>0.01&&confirm(`Entraram R$ ${fmtMoeda(v)} de R$ ${fmtMoeda(r.valor)}.\n\nOK = o cliente ainda deve R$ ${fmtMoeda(dif)} (fica como outro recebimento, sem data).\nCancelar = está quitado (desconto, taxa ou imposto retido).`);
+      if(parcial){const{error}=await sb.from('recebimentos_proposta').insert({card_id:r.card_id,ordem:r.ordem,descricao:r.descricao+' (restante)',forma:r.forma,valor:dif,nota_id:r.nota_id||null,criado_por:quemSou()});if(erroSB(error))return;}
+      const{error}=await sb.from('recebimentos_proposta').update({situacao:'recebida',baixa:'manual',recebido_em:d,valor_recebido:v,...(parcial?{valor:v}:{}),atualizado_em:agora}).eq('id',r.id);if(erroSB(error))return;
+    }
+    fecharModal('modal-receb-baixa');const antes=rbCard.etapa;await aposReceb();
+    toast(antes!=='concluida'&&rbCard.etapa==='concluida'?'Tudo recebido: a proposta foi para Concluídas':'Recebimento registrado');
+  }finally{btn.disabled=false;}
+}
+async function rbDesfazer(id){
+  if(!confirm('Desfazer este recebimento? Ele volta a ficar em aberto.'))return;
+  const{error}=await sb.from('recebimentos_proposta').update({situacao:'prevista',baixa:null,recebido_em:null,valor_recebido:null,atualizado_em:new Date().toISOString()}).eq('id',id);
+  if(erroSB(error))return;await aposReceb();toast('Voltou a ficar em aberto');
+}
+function fecharReceb(){if(rbMudou&&!rbSug&&!confirm('Fechar sem salvar as mudanças?'))return;rbMudou=false;fecharModal('modal-receb');}
+/* ---- nota fiscal nova: de qual recebimento é? (o banco liga sozinho quando o valor é igual) ---- */
+async function perguntarRecebDaNota(nota){
+  if(!v150Ok||!nota||nota.situacao==='cancelada'||!nota.projeto_id)return;
+  await carregarReceb();if(parcelasDaNota(nota.id)){await aposReceb();return;}
+  const cs=todosCards.filter(c=>c.projeto_id===nota.projeto_id&&ganha(c)&&!cardRecorrente(c)),l=todosReceb.filter(r=>!r.nota_id&&r.situacao==='prevista'&&cs.some(c=>c.id===r.card_id)).sort((a,b)=>String(a.vencimento||'9').localeCompare(String(b.vencimento||'9')));
+  if(!l.length)return;rbNotaLigar=nota;
+  const sug=l.find(r=>r.forma==='medicao')||l[0];
+  $('rbn-sub').textContent=`Nota ${nota.numero} — R$ ${fmtMoeda(nota.valor)}`;
+  $('rbn-lista').innerHTML=l.map(r=>`<label class="campo-check" style="margin:6px 0"><input type="checkbox" value="${esc(r.id)}" ${r===sug?'checked':''}> <span>${esc(r.descricao)} · R$ ${esc(fmtMoeda(r.valor))}${r.vencimento?' · '+esc(fmtData(r.vencimento)):''}${cs.length>1?` <span class="cod">${esc((cs.find(c=>c.id===r.card_id)||{}).numero_proposta||'')}</span>`:''}</span></label>`).join('');
+  abrirModal('modal-receb-nota');
+}
+async function ligarNotaReceb(){
+  const ids=[...$('rbn-lista').querySelectorAll('input:checked')].map(i=>i.value),n=rbNotaLigar;if(!ids.length){alert('Marque o recebimento desta nota, ou clique em "Nenhum destes".');return;}
+  const sel=todosReceb.filter(r=>ids.includes(r.id));if(new Set(sel.map(r=>r.card_id)).size>1){alert('Marque recebimentos de uma proposta só.');return;}
+  rbCard=todosCards.find(c=>c.id===sel[0].card_id);const l=recebDe(rbCard.id).map(r=>({...r}));
+  l.filter(r=>ids.includes(r.id)).forEach(r=>{r.nota_id=n.id;});
+  // medição ou parcela com valor diferente do previsto: vale o da nota e a diferença passa para o que falta
+  if(ids.length===1){const r=l.find(x=>x.id===ids[0]);let d=rb2(r.valor-n.valor);r.valor=Number(n.valor);r.descricao=r.descricao.replace(' (valor estimado)','');r.percentual=null;
+    const outros=l.filter(x=>x.id!==r.id&&x.situacao==='prevista'&&!x.nota_id);
+    if(d>0){const u=outros[outros.length-1];if(u){u.valor=rb2(u.valor+d);u.percentual=null;}else l.push(rbNovo({descricao:'Saldo a receber',forma:r.forma,valor:d}));}
+    else for(let k=outros.length-1;k>=0&&d<0;k--){const u=outros[k],t=Math.min(Number(u.valor),-d);u.valor=rb2(u.valor-t);u.percentual=null;d=rb2(d+t);if(u.valor<=0)l.splice(l.indexOf(u),1);}}
+  rbItens=l;if(await salvarReceb(true)){fecharModal('modal-receb-nota');toast('Nota ligada ao recebimento');}
+}
+/* ---- propostas ganhas sem data de recebimento (inclui as concluídas antigas) ---- */
+function abrirRecebRev(){if(!v150Ok){alert(MSG_V150);return;}renderRecebRev();abrirModal('modal-receb-rev');}
+function renderRecebRev(){
+  const l=propostasSemData().sort((a,b)=>ETAPAS.findIndex(e=>e.id===a.etapa)-ETAPAS.findIndex(e=>e.id===b.etapa)||String(b.data_fechamento_real||'').localeCompare(String(a.data_fechamento_real||'')));
+  $('rbr-tabela').innerHTML=`<thead><tr><th></th><th>Proposta</th><th>Etapa</th><th>Fechada em</th><th class="num">Valor</th><th class="num">Sem data</th><th></th></tr></thead><tbody>${l.length?l.map(c=>`<tr><td>${c.etapa==='concluida'?`<input type="checkbox" value="${esc(c.id)}">`:''}</td><td><span class="cod">${esc(numeroProposta(c)||'')}</span> ${esc(c.titulo||'')}<div class="dica" style="margin:0">${esc((c.clientes||{}).nome||'')}</div></td><td>${esc(ETAPA_LABEL[c.etapa])}</td><td>${esc(fmtData(c.data_fechamento_real))}</td><td class="num">R$ ${esc(fmtMoeda(c.valor_estimado))}</td><td class="num">R$ ${esc(fmtMoeda(semDataReceb(c)))}</td><td style="white-space:nowrap"><button class="btn-link" data-rbr="${esc(c.id)}">informar datas</button></td></tr>`).join(''):'<tr><td colspan="7" class="vazio">Todas as propostas ganhas têm data de recebimento.</td></tr>'}</tbody>`;
+  $('rbr-tabela').querySelectorAll('[data-rbr]').forEach(b=>b.onclick=()=>abrirReceb(b.dataset.rbr));
+}
+async function voltarParaReceber(){
+  const ids=[...$('rbr-tabela').querySelectorAll('input:checked')].map(i=>i.value);if(!ids.length){alert('Marque as propostas concluídas que ainda têm dinheiro a receber.');return;}
+  const{error}=await sb.from('cards').update({etapa:'a_receber',atualizado_em:new Date().toISOString()}).in('id',ids).eq('etapa','concluida');if(erroSB(error))return;
+  await aposReceb();toast(`${ids.length} proposta(s) em A receber`);
+}
+// antes de ir para Concluídas à mão com dinheiro em aberto
+function podeConcluir(c){
+  if(!v150Ok||!c||cardRecorrente(c))return true;const i=recebInfo(c);if(i.falta<=0.01)return true;
+  return confirm(`Ainda faltam R$ ${fmtMoeda(i.falta)} desta proposta.\n\nEnquanto houver dinheiro a entrar, o lugar dela é "A receber": quando tudo for recebido ela vai sozinha para Concluídas.\n\nMover para Concluídas mesmo assim?`);
 }
 
 /* ================= INÍCIO ================= */
