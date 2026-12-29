@@ -1086,6 +1086,11 @@ body.modo-rh #rh-secao-cab:empty{display:none}
 .rh-tipo{font:inherit;font-size:12px;padding:5px 6px;border:1px solid var(--borda);border-radius:6px;background:#fff;width:225px}
 /* v151: obras em andamento no Diário */
 .obras-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:18px}
+/* v154: pedidos de orçamento que chegam pelos sites */
+#funil-site{margin-bottom:16px}#funil-site .so-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}#funil-site h3{margin:0}
+#funil-site .tabela-wrap{margin-top:10px}#funil-site td{vertical-align:top}#funil-site .so-msg{white-space:pre-line;overflow-wrap:anywhere;min-width:220px;max-width:420px}#funil-site .so-acoes{display:flex;flex-direction:column;gap:6px;min-width:150px}#funil-site select{padding:6px 8px;border:1px solid var(--borda);border-radius:6px;font:inherit;font-size:13px}
+.so-aviso{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--borda)}.so-aviso:last-child{border-bottom:0}.so-aviso>div{min-width:0;flex:1 1 260px;overflow-wrap:anywhere}
+#modal-site-orc>.modal{max-width:720px;border-top:4px solid var(--verde)}
 /* v153: página da obra, visões do funil, mais ações, cronograma em tabela, curva ABC */
 .modal-overlay.embutido{display:none;position:static!important;background:none!important;padding:0!important;overflow:visible;z-index:auto!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .modal-overlay.embutido.aberto{display:block}
@@ -1134,7 +1139,7 @@ table.tabela th.num{text-align:right}
 .passos-funil button:hover{border-color:var(--verde)}.passos-funil button.ativo{border-color:var(--verde);background:var(--verde-claro)}
 .passos-funil strong{color:var(--verde);font-size:14px}.passos-funil em{font-style:normal;font-weight:400;font-size:12px;color:var(--texto2);margin-left:6px}.passos-funil i{font-style:normal;color:var(--verde);font-weight:600}.passos-funil small{font-size:12px;color:var(--texto2)}
 @media(max-width:900px){.passos-funil{grid-template-columns:1fr;gap:6px}.passos-funil button{padding:8px 12px}.passos-funil small{display:none}}
-#tab-funil.visao-med #funil-caixa,#tab-funil.visao-med #funil-contratos{display:none!important}#med-corpo td input[type=number]{border:1px solid var(--borda);border-radius:6px;padding:6px 8px;font:inherit}
+#tab-funil.visao-med #funil-caixa,#tab-funil.visao-med #funil-contratos,#tab-funil.visao-med #funil-site{display:none!important}#med-corpo td input[type=number]{border:1px solid var(--borda);border-radius:6px;padding:6px 8px;font:inherit}
 .card-med{cursor:pointer}.med-acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.med-acoes button{padding:5px 10px;font-size:12px}.med-est{font-weight:400;color:var(--texto2);font-size:11px}
 .obra-card{background:#fff;border:1px solid var(--borda);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column}
 .obra-cli{font-weight:600;margin-top:6px}.obra-serv{font-size:13px;color:var(--texto2)}.obra-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
@@ -1420,6 +1425,8 @@ table.tabela th.num{text-align:right}
         <button class="btn-sec" id="funil-receb" style="display:none" onclick="abrirRecebRev()"></button>
         <span class="dica" id="funil-dica">Arraste os cards entre as colunas para mudar a etapa.</span>
       </div>
+      <!-- v154: pedidos de orçamento feitos nos sites das marcas (só administrador) -->
+      <div class="painel" id="funil-site" style="display:none"></div>
       <div class="funil-container" id="funil-caixa"><div class="funil" id="funil"></div></div>
       <div id="funil-med" style="display:none"></div>
       <!-- v36: contratos recorrentes / recorrentes ficam no funil -->
@@ -2123,6 +2130,7 @@ table.tabela th.num{text-align:right}
       </div>
     </div>
 
+    <div class="info-box" id="card-site" style="display:none;line-height:1.5"></div>
     <div class="rb-caixa" id="card-oc" style="display:none"></div>
     <div class="rb-caixa" id="card-receb" style="display:none"></div>
 
@@ -4069,6 +4077,18 @@ table.tabela th.num{text-align:right}
   </div>
 </div>
 <!-- v85: AVISO VERMELHO — pedido do cliente (OS / ordem de compra / requisição) ainda sem nota fiscal (só administrador) -->
+<!-- v154: aviso de pedido novo vindo dos sites -->
+<div class="modal-overlay" id="modal-site-orc">
+  <div class="modal">
+    <h2>Pedido de orçamento pelo site</h2>
+    <p class="modal-sub">Um possível cliente está esperando resposta. O site promete retorno em até um dia útil.</p>
+    <div id="so-lista"></div>
+    <div class="modal-btns">
+      <button class="btn-cancelar" onclick="fecharAvisoSite()">Lembrar mais tarde</button>
+      <button class="btn-salvar" onclick="fecharAvisoSite();irPedidosSite()">Ver os pedidos</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="modal-nf-urgente">
   <div class="modal" style="max-width:720px;border:3px solid var(--vermelho);border-top-width:10px">
     <h2 style="color:var(--vermelho)">URGENTE: emitir nota fiscal</h2>
@@ -5588,7 +5608,7 @@ async function carregarTudo(){
   verificarAlertas();
   // 2ª etapa: o resto, sem segurar a tela
   fase2=(async()=>{
-    await Promise.all([carregarSolicitacoes,carregarCurriculos,carregarSaidas,carregarPremiacoes,carregarFornecedores,carregarComunicados,carregarInventario,carregarPoliticasDenuncias,carregarMensalidades,carregarNFP,carregarDocsSP,concluirServicosVencidos].map(f=>Promise.resolve().then(f).catch(e=>console.error(e))));
+    await Promise.all([carregarSolicitacoes,carregarCurriculos,carregarSaidas,carregarPremiacoes,carregarFornecedores,carregarComunicados,carregarInventario,carregarPoliticasDenuncias,carregarMensalidades,carregarNFP,carregarDocsSP,concluirServicosVencidos,carregarPedidosSite].map(f=>Promise.resolve().then(f).catch(e=>console.error(e))));
     carregarDiariosBadge();
     fase2Pronta=true;
     atualizarBadgeRH();atualizarBadgeFin();atualizarBadgeDocs();
@@ -5598,6 +5618,7 @@ async function carregarTudo(){
   await fase2;
   if(MODO_RH)return; // v123: no /rh não abre os avisos do resto do CRM
   verificarPedidosUrgentes();   // v85: aviso vermelho — pedido do cliente sem nota fiscal
+  verificarPedidosSite();       // v154: pedido de orçamento novo vindo dos sites
   verificarMensagensWhats(true);  // v90: mensagens novas no WhatsApp da empresa
   verificarRelatoriosCliente(true); // v98: relatórios novos dos clientes (Google Drive)
   setTimeout(()=>verificarSinapi(false),8000); // v115: SINAPI do mês mais novo (uma vez por dia)
@@ -6523,6 +6544,7 @@ function renderFunil(){
   });
   const funil=$('funil');funil.innerHTML='';
   {const n=v150Ok&&PERM.verValores?propostasSemData().length:0,b=$('funil-receb');b.style.display=n?'':'none';b.textContent=`Propostas sem data de recebimento (${n})`;} // v150
+  renderPedidosSite(); // v154
   mostrarVisaoFunil();if(medVisao)return; // v152
   ETAPAS.filter(e=>funilTemReceber()?!['a_receber','concluida'].includes(e.id):v150Ok||e.id!=='a_receber').forEach(etapa=>{ // v153: o que já foi vendido está na visão "A receber"
    
@@ -6672,6 +6694,7 @@ async function gerarNumeroProposta(empresaId,clienteId){
 /* ================= MODAL ATENDIMENTO ================= */
 async function abrirModalCard(id=null){
   if(!PERM.funilVer){toast('Seu perfil não acessa o funil de propostas');return;}
+  siteOrcDaProposta=null;$('card-site').style.display='none'; // v154
   cardEditandoId=id;cardOriginal=null;itensLocais=[];contatosDoCliente=[];composicaoLocal=null;$('cp-card-resumo').style.display='none';orcamentoLocal=null;$('oc-card-resumo').style.display='none';
   limparChatProp(true);baseProp=null;osBasePendente=null;{const bi=$('card-base-info');if(bi)bi.textContent='A IA lê a proposta inteira e monta no nosso modelo: objeto, escopo, planilha por etapa, premissas, prazo, pagamento, composição de preço com a nossa base, o detalhe da OS, as seções técnicas (com tabelas) e as imagens e esquemas. Você confere antes de aplicar. O arquivo não é guardado.';}
   ['card-cliente','card-titulo','card-objeto','card-abertura','card-secoes-antes','card-secoes-depois','card-exclusoes','card-responsavel','card-valor','card-fechamento','card-prazo','card-escopo','card-pagamento','card-obs','card-nota1','card-nota2','card-dias','nct-nome','nct-cargo','nct-tel','nct-email','card-motivo-detalhe','ca-desc','ca-data'].forEach(i=>{$(i).value='';});
@@ -6715,7 +6738,7 @@ async function abrirModalCard(id=null){
     $('btn-obra').style.display=proj?'inline-block':'none';$('btn-abc').style.display=PERM.verLucro?'inline-block':'none'; // v153
     $('btn-vincular-proj').textContent=card.projeto_id?'Trocar contrato':'Vincular a contrato existente';
     $('card-etapa-select').value=ETAPAS.concat([ETAPA_REVISADA]).some(e=>e.id===card.etapa)?card.etapa:'elaboracao';
-    preencherAceite(card);renderRecebCard();renderOCCard();
+    preencherAceite(card);renderRecebCard();renderOCCard();mostrarPedidoNaProposta(pedidoSiteDaProposta(card)); // v154
     $('etapa-desde').textContent=card.etapa_desde?`(desde ${fmtData(card.etapa_desde)})`:'';
     $('card-motivo-perda').value=card.motivo_perda||'';$('card-motivo-detalhe').value=card.motivo_perda_detalhe||'';
     $('perda-box').style.display=card.etapa==='perdida'?'block':'none';
@@ -6787,6 +6810,7 @@ async function carregarContatosCard(clienteId,contatoId){
   const sel=$('card-contato');sel.dataset.cliente=clienteId;
   sel.innerHTML='<option value="">— sem contato —</option>'+contatosDoCliente.map(ct=>`<option value="${esc(ct.id)}">${esc(ct.nome)}${ct.cargo?' — '+esc(ct.cargo):''}</option>`).join('')+'<option value="__novo">+ Novo contato…</option>';
   sel.value=contatoId||(contatosDoCliente.find(c=>c.principal)||{}).id||'';
+  if(siteOrcDaProposta&&!cardEditandoId)contatoDoPedidoSite(); // v154
   toggleNovoContato();
 }
 function toggleNovoContato(){$('novo-contato-box').style.display=$('card-contato').value==='__novo'?'block':'none';}
@@ -6897,6 +6921,7 @@ async function salvarCard(){
       const{data:nc,error}=await sb.from('cards').insert(dados).select('id').single();
       if(semV71(error)||erroSB(error))return;
       savedId=nc.id;cardEditandoId=savedId;
+      if(siteOrcDaProposta)await ligarPedidoSite(siteOrcDaProposta,dados.numero_proposta); // v154
     }
     // v36: os itens (com preços) só são regravados por quem vê valores
     if(PERM.verValores)await sb.from('itens_proposta').delete().eq('card_id',savedId);
@@ -7209,6 +7234,7 @@ async function abrirModalCliente(id=null,voltarParaCard=false){
     $('mc-titulo').textContent='Novo Cliente';
     $('mc-codigo').value='será gerado: '+await proximoCodigo();
     checksEmpresas(empresaAtual!=='todas'?(empresaPorId(empresaAtual)||{}).sigla:'');
+    if(voltarParaCard&&siteOrcDaProposta)clienteDoPedidoSite(); // v154
   }
   atualizarPastaCliente();
   modoLeitura('modal-cliente',!PERM.clientes);
@@ -22646,6 +22672,109 @@ document.addEventListener('click',e=>{const b=e.target.closest('.mais-bt');docum
 
 function abrirObraDaProposta(){const c=todosCards.find(x=>x.id===cardEditandoId);if(!c||!c.projeto_id)return;fecharModal('modal-card');abrirObra(c.projeto_id);}
 
+/* ================= v154: PEDIDOS DE ORÇAMENTO QUE CHEGAM PELOS SITES ================= */
+// Os formulários dos sites gravam em site_orcamentos (função site-orcamento, v140). O texto vem de fora: sempre passar por esc().
+// Ligação com a proposta: o número dela fica em "observacao" (o NNNN muda quando vira contrato, por isso compara cliente + SSSS).
+let pedidosSite=[],siteOrcOk=false,siteOrcTodos=false,siteOrcDaProposta=null;
+const SITE_MARCAS={engekat:['Engekat','EK'],verdebrasilis:['Verde Brasilis','VB'],brasilimp:['BrasiLimp','BL'],katseguros:['Kat Seguros','KS'],bvek:['Grupo BVEK','']};
+const SITE_SIT=[['novo','Novo'],['em_contato','Em contato'],['virou_proposta','Virou proposta'],['descartado','Descartado']];
+const siteMarca=o=>(SITE_MARCAS[o.marca]||[o.marca||'Site',''])[0];
+const siteAberto=o=>o.situacao==='novo'||o.situacao==='em_contato';
+const siteServico=o=>/ainda n[aã]o sei/i.test(o.servico||'')?'':(o.servico||'');
+async function carregarPedidosSite(){
+  if(!PERM.admin||MODO_RH){pedidosSite=[];siteOrcOk=false;return;}
+  const{data,error}=await lerTudoSB(()=>sb.from('site_orcamentos').select('*').order('criado_em',{ascending:false}).order('id'));
+  siteOrcOk=!error;pedidosSite=error?[]:(data||[]);if(error)console.error(error);
+}
+// a empresa escolhida no topo filtra; pedido feito no site do grupo aparece sempre
+function pedidosSiteDaEmpresa(){
+  if(empresaAtual==='todas')return pedidosSite;const sg=(empresaPorId(empresaAtual)||{}).sigla;
+  return pedidosSite.filter(o=>{const m=(SITE_MARCAS[o.marca]||['',''])[1];return!m||m===sg;});
+}
+function esperaSite(o){const h=Math.floor((Date.now()-new Date(o.criado_em))/3600000);return h<1?'há menos de 1 hora':h<24?`há ${h} hora${h>1?'s':''}`:`há ${nDias(Math.floor(h/24))}`;}
+function chavePRP(n){const m=String(n||'').match(/(C\d{3,})-\d+-PRP-(\d+)/i);return m?(m[1]+'|'+m[2]).toUpperCase():'';}
+function propostaDoPedidoSite(o){const k=chavePRP(o.observacao);return k?todosCards.filter(c=>chavePRP(c.numero_proposta)===k).sort((a,b)=>(b.versao||0)-(a.versao||0))[0]||null:null;}
+function pedidoSiteDaProposta(c){const k=chavePRP(c&&c.numero_proposta);return k?pedidosSite.find(o=>o.situacao==='virou_proposta'&&chavePRP(o.observacao)===k)||null:null;}
+function contatoSiteHTML(o){
+  const d=String(o.telefone||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');
+  return[o.nome||o.cargo?esc([o.nome,o.cargo].filter(Boolean).join(' · ')):'',o.telefone?`${esc(fmtTel(d)||o.telefone)}${d.length===11?` <a href="https://wa.me/55${d}" target="_blank" rel="noopener">WhatsApp</a>`:''}`:'',o.email?`<a href="mailto:${esc(encodeURIComponent(o.email).replace(/%40/g,'@'))}">${esc(o.email)}</a>`:''].filter(Boolean).join('<br>');
+}
+function renderPedidosSite(){
+  const box=$('funil-site');if(!siteOrcOk||!PERM.admin){box.style.display='none';return;}
+  box.style.display='';
+  const busca=norm($('funil-busca').value),da=pedidosSiteDaEmpresa(),ab=da.filter(siteAberto),novos=ab.filter(o=>o.situacao==='novo').length;
+  const l=(siteOrcTodos?da:ab).filter(o=>!busca||norm([o.empresa,o.nome,o.email,o.servico,o.local,o.mensagem,siteMarca(o)].join(' ')).includes(busca));
+  const vis=siteOrcTodos?l.slice(0,100):l;
+  box.innerHTML=`<div class="so-topo"><h3>Pedidos do site ${novos?`<span class="badge badge-atraso">${novos} novo${novos>1?'s':''}</span>`:''}${ab.length-novos?` <span class="badge badge-hoje">${ab.length-novos} em contato</span>`:''}</h3>
+      <button type="button" class="btn-link" id="so-todos">${siteOrcTodos?'Mostrar só os em aberto':`Mostrar todos (${da.length})`}</button></div>
+    ${vis.length?`<div class="tabela-wrap"><table class="tabela"><thead><tr><th>Chegou</th><th>Site</th><th>Empresa e contato</th><th>Serviço</th><th>Mensagem</th><th>Situação</th><th></th></tr></thead><tbody>${vis.map(o=>{const c=propostaDoPedidoSite(o);return`<tr data-so="${esc(o.id)}">
+      <td>${esc(fmtDataHora(o.criado_em))}${siteAberto(o)?`<div class="dica" style="margin:2px 0 0">${esc(esperaSite(o))}</div>`:''}</td>
+      <td>${esc(siteMarca(o))}</td>
+      <td><strong>${esc(o.empresa||'(sem empresa)')}</strong><br>${contatoSiteHTML(o)}</td>
+      <td>${esc(o.servico||'não informado')}${o.local?`<div class="dica" style="margin:2px 0 0">${esc(o.local)}</div>`:''}</td>
+      <td><div class="so-msg">${esc(o.mensagem||'')}</div></td>
+      <td><select aria-label="Situação do pedido" data-so-sit>${SITE_SIT.map(([v,t])=>`<option value="${v}"${v===o.situacao?' selected':''}>${t}</option>`).join('')}</select>${o.email_enviado?'':`<div class="dica" style="color:var(--vermelho)">o aviso por e-mail não saiu</div>`}</td>
+      <td><div class="so-acoes">${c?`<button type="button" class="btn-sec" data-so-abrir="${esc(c.id)}">Abrir a proposta</button>`:siteAberto(o)?`<button type="button" class="btn-salvar" data-so-criar>Criar proposta</button>`:''}</div></td></tr>`;}).join('')}</tbody></table></div>${l.length>vis.length?`<p class="dica">Mostrando os 100 mais recentes de ${l.length}. Use a busca para achar os outros.</p>`:''}`
+    :`<p class="dica" style="margin:6px 0 0">${busca?'Nenhum pedido encontrado nesta busca.':siteOrcTodos?'Nenhum pedido chegou pelos sites ainda.':'Nenhum pedido esperando resposta.'}</p>`}`;
+  $('so-todos').onclick=()=>{siteOrcTodos=!siteOrcTodos;renderPedidosSite();};
+  box.querySelectorAll('[data-so]').forEach(tr=>{const id=tr.dataset.so,q=s=>tr.querySelector(s);
+    q('[data-so-sit]').onchange=e=>mudarSitSite(id,e.target.value);
+    if(q('[data-so-criar]'))q('[data-so-criar]').onclick=()=>propostaDoSite(id);
+    if(q('[data-so-abrir]'))q('[data-so-abrir]').onclick=e=>abrirModalCard(e.target.dataset.soAbrir);});
+}
+async function gravarPedidoSite(id,campos){
+  const{data,error}=await sb.from('site_orcamentos').update(campos).eq('id',id).select('id');
+  if(erroSB(error,'Não foi possível alterar o pedido do site'))return false;
+  if(!data||!data.length){alert('O pedido do site não foi alterado. Recarregue a página e tente de novo.');return false;}
+  const o=pedidosSite.find(x=>x.id===id);if(o)Object.assign(o,campos);return true;
+}
+async function mudarSitSite(id,situacao){if(await gravarPedidoSite(id,{situacao}))toast('Situação do pedido alterada');renderPedidosSite();}
+function irPedidosSite(){abrirTab('funil');verFunil('vendas');$('funil-site').scrollIntoView({block:'center'});}
+/* ---- criar a proposta com os dados do pedido ---- */
+async function propostaDoSite(id){
+  const o=pedidosSite.find(x=>x.id===id);if(!o)return;
+  await abrirModalCard();if(!$('modal-card').classList.contains('aberto'))return;
+  siteOrcDaProposta=o;
+  const emp=todasEmpresas.find(e=>e.sigla===(SITE_MARCAS[o.marca]||['',''])[1]);if(emp)$('card-empresa-id').value=emp.id;
+  $('card-origem').value='Site / e-mail';
+  $('card-titulo').value=[siteServico(o)||'Pedido pelo site',o.local].filter(Boolean).join(' - ').slice(0,160);
+  mostrarPedidoNaProposta(o);
+  const cli=o.empresa?acharClientePorRotulo(o.empresa):null;
+  if(cli){$('card-cliente').value=rotuloCliente(cli);$('card-contato').dataset.cliente='';await clienteEscolhidoNoCard();}
+  else $('card-cliente-info').textContent=`"${o.empresa||o.nome||'O solicitante'}" não foi achado nos clientes. Confira se já existe com outro nome; se não existir, clique em "+ cadastrar cliente novo" (os dados já vêm preenchidos).`;
+}
+// contato que já existe (mesmo e-mail ou telefone) é escolhido; senão, os campos do contato novo já vêm preenchidos
+function contatoDoPedidoSite(){
+  const o=siteOrcDaProposta,dig=t=>String(t||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,''),em=String(o.email||'').trim().toLowerCase(),tel=dig(o.telefone);
+  const ct=contatosDoCliente.find(c=>(em&&String(c.email||'').trim().toLowerCase()===em)||(tel&&dig(c.telefone)===tel));
+  if(ct){$('card-contato').value=ct.id;return;}
+  if(!o.nome)return;
+  $('card-contato').value='__novo';$('nct-nome').value=o.nome;$('nct-cargo').value=o.cargo||'';$('nct-tel').value=telValido(tel)?fmtTel(tel):'';$('nct-email').value=o.email||'';
+}
+function clienteDoPedidoSite(){const o=siteOrcDaProposta;$('mc-nome').value=semAcento(o.empresa||o.nome||'').toUpperCase();$('mc-razao').value=o.empresa||o.nome||'';
+  const sg=(SITE_MARCAS[o.marca]||['',''])[1];if(sg)checksEmpresas(sg);}
+// o que o cliente escreveu fica à vista na proposta, sem entrar no texto dela (as observações e o escopo saem no PDF)
+function mostrarPedidoNaProposta(o){
+  const b=$('card-site');b.style.display=o?'block':'none';if(!o){b.innerHTML='';return;}
+  b.innerHTML=`<strong>Pedido feito no site ${esc(siteMarca(o))} em ${esc(fmtDataHora(o.criado_em))}</strong><br>${esc([o.empresa,o.nome,fmtTel(o.telefone)||o.telefone,o.email].filter(Boolean).join(' · '))}<br>${esc([o.servico,o.local].filter(Boolean).join(' · '))}${o.mensagem?`<div style="white-space:pre-line;overflow-wrap:anywhere;margin-top:6px">${esc(o.mensagem)}</div>`:''}<div class="dica" style="margin:6px 0 0">Só para consulta: este quadro não sai na proposta.</div>`;
+}
+async function ligarPedidoSite(o,numero){const antes=chavePRP(o.observacao)?'':(o.observacao||'').trim();
+  if(await gravarPedidoSite(o.id,{situacao:'virou_proposta',observacao:[antes,'Proposta '+numero].filter(Boolean).join('\n')}))siteOrcDaProposta=null;}
+/* ---- aviso ao abrir o CRM e a cada 15 minutos ---- */
+function siteVistos(){try{return new Set(JSON.parse(sessionStorage.getItem('bvek_site_vistos')||'[]'));}catch(e){return new Set();}}
+function verificarPedidosSite(){
+  if(!siteOrcOk||!PERM.admin)return;
+  const l=pedidosSite.filter(o=>o.situacao==='novo'),v=siteVistos();
+  if(!l.length){$('modal-site-orc').classList.remove('aberto');return;}
+  if(l.every(o=>v.has(o.id)))return;
+  $('so-lista').innerHTML=l.slice(0,10).map(o=>`<div class="so-aviso"><div><strong>${esc(o.empresa||o.nome||'Pedido')}</strong> <span class="badge badge-cinza">${esc(siteMarca(o))}</span><div style="font-size:13px">${esc([o.servico,o.local].filter(Boolean).join(' · '))}</div><div class="dica" style="margin:0">${esc(esperaSite(o))}</div></div><button type="button" class="btn-sec" data-so-av="${esc(o.id)}">Criar proposta</button></div>`).join('')+(l.length>10?`<p class="dica">E mais ${l.length-10}.</p>`:'');
+  $('so-lista').querySelectorAll('[data-so-av]').forEach(b=>b.onclick=()=>{fecharAvisoSite();propostaDoSite(b.dataset.soAv);});
+  abrirModal('modal-site-orc');
+}
+function fecharAvisoSite(){try{const v=siteVistos();pedidosSite.filter(o=>o.situacao==='novo').forEach(o=>v.add(o.id));sessionStorage.setItem('bvek_site_vistos',JSON.stringify([...v]));}catch(e){}fecharModal('modal-site-orc');}
+setInterval(async()=>{if(typeof PERM==='undefined'||!PERM||!PERM.admin||MODO_RH||document.hidden||!fase2Pronta)return;await carregarPedidosSite();
+  if(tabAtual==='funil'&&!$('funil-site').contains(document.activeElement))renderPedidosSite();verificarPedidosSite();},15*60*1000);
+
 /* ================= INÍCIO ================= */
 ligarArrastarDoc();
 document.querySelectorAll('#rh-subabas .subaba').forEach(s=>s.onclick=()=>{
@@ -22684,7 +22813,7 @@ function itensBusca(){
   if(PERM.rhPessoal)(todosFuncionarios||[]).filter(f=>f.ativo!==false).forEach(f=>l.push({tipo:'Funcionário',titulo:f.nome,sub:[f.cargo,f.cpf].filter(Boolean).join(' · '),ordem:2,ir:()=>abrirFicha(f.id)}));
   document.querySelectorAll('#tabs .tab').forEach(t=>{if(t.style.display==='none')return;const nome=(t.childNodes[0]&&t.childNodes[0].textContent||t.textContent).trim();
     l.push({tipo:'Tela',titulo:nome,sub:'Abrir a tela',ordem:0,ir:()=>abrirTab(t.dataset.tab)});});
-  if(!MODO_RH&&PERM.verLucro&&abaVisivel('projetos'))[['A receber','Tudo o que falta entrar, no funil',()=>{abrirTab('funil');verFunil('receber');}],['Notas e pedidos','Notas fiscais e ordens de compra do cliente',()=>irProjSub('notas')],['Custos × recebido','Resultado dos contratos',()=>irProjSub('custos')],['Cronogramas das obras','Cronograma físico-financeiro',()=>irProjSub('cronogramas')]].forEach(([titulo,sub,ir])=>l.push({tipo:'Tela',titulo,sub,ordem:0,ir}));
+  if(!MODO_RH&&PERM.verLucro&&abaVisivel('projetos'))[['Pedidos do site','Orçamentos pedidos nos sites das marcas',irPedidosSite],['A receber','Tudo o que falta entrar, no funil',()=>{abrirTab('funil');verFunil('receber');}],['Notas e pedidos','Notas fiscais e ordens de compra do cliente',()=>irProjSub('notas')],['Custos × recebido','Resultado dos contratos',()=>irProjSub('custos')],['Cronogramas das obras','Cronograma físico-financeiro',()=>irProjSub('cronogramas')]].forEach(([titulo,sub,ir])=>l.push({tipo:'Tela',titulo,sub,ordem:0,ir}));
   if(abaVisivel('clientes'))todosClientes.filter(c=>c.ativo!==false).forEach(c=>l.push({tipo:'Cliente',titulo:rotuloCliente(c),sub:[c.razao_social||c.empresa_cliente,c.documento].filter(Boolean).join(' · '),ordem:1,ir:()=>abrirModalCliente(c.id)}));
   if(abaVisivel('projetos'))todosProjetos.forEach(p=>{const cli=clientePorId(p.cliente_id),emp=empresaPorId(p.empresa_id);
     l.push({tipo:'Contrato',titulo:`${p.codigo} · ${p.nome||''}`,sub:[cli&&cli.nome,emp&&emp.sigla,p.status].filter(Boolean).join(' · '),ordem:2,ir:()=>abrirModalProjeto(p.id)});});

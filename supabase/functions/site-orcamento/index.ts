@@ -7,6 +7,8 @@
 //
 // Usa os MESMOS segredos das outras funções de e-mail:
 //   MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET, MS_REMETENTE
+// Sai da caixa compartilhada site@bvek.com.br (ou SITE_ORCAMENTO_REMETENTE). Se o
+// Microsoft 365 recusar essa caixa, o aviso sai pela MS_REMETENTE, para não perder pedido.
 // Opcional: SITE_ORCAMENTO_COPIA (e-mail que recebe cópia de todos os pedidos;
 // se não existir, vai cópia para comercial@bvek.com.br).
 //
@@ -109,7 +111,7 @@ Deno.serve(async (req) => {
   <table style="border-collapse:collapse;font-size:14px">${linhas.filter(([, v]) => v).map(([k, v]) =>
       `<tr><td style="padding:4px 14px 4px 0;color:#777;vertical-align:top">${k}</td><td style="padding:4px 0">${esc(String(v))}</td></tr>`).join("")}</table>
   ${reg.mensagem ? `<div style="margin-top:16px;padding:14px;background:#f5f6f4;line-height:1.5">${esc(reg.mensagem).replace(/\n/g, "<br>")}</div>` : ""}
-  <p style="margin-top:20px;font-size:12px;color:#777">Responda este e-mail para falar direto com o cliente. O pedido também ficou registrado no CRM (site_orcamentos).</p></div>`;
+  <p style="margin-top:20px;font-size:12px;color:#777">Responda este e-mail para falar direto com o cliente. O pedido também está no CRM: Funil de Propostas, em Pedidos do site.</p></div>`;
     const msg: Record<string, unknown> = {
       subject: `Orçamento pelo site ${m.nome} — ${reg.empresa || reg.nome}`,
       body: { contentType: "HTML", content: html },
@@ -117,11 +119,17 @@ Deno.serve(async (req) => {
     };
     if (copia && copia.toLowerCase() !== m.email) msg.ccRecipients = [{ emailAddress: { address: copia } }];
     if (reg.email) msg.replyTo = [{ emailAddress: { address: reg.email, name: reg.nome || reg.email } }];
-    const rs = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(remetente)}/sendMail`, {
+    const enviar = (caixa: string) => fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(caixa)}/sendMail`, {
       method: "POST",
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify({ message: msg, saveToSentItems: true }),
     });
+    const caixaSite = Deno.env.get("SITE_ORCAMENTO_REMETENTE") || "site@bvek.com.br";
+    let rs = await enviar(caixaSite);
+    if (rs.status !== 202 && caixaSite.toLowerCase() !== remetente.toLowerCase()) {
+      console.error(`Caixa ${caixaSite} recusada (${rs.status}): ` + (await rs.text()).slice(0, 200));
+      rs = await enviar(remetente);
+    }
     if (rs.status !== 202) throw new Error("Microsoft 365 respondeu " + rs.status + ": " + (await rs.text()).slice(0, 200));
     enviado = true;
   } catch (e) {
