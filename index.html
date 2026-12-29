@@ -1084,6 +1084,10 @@ body.modo-rh #rh-secao-cab:empty{display:none}
 #tabela-rh tr.rh-grupo td{background:#eef3f8;color:#0C4982;font-weight:700;font-size:13px;padding:8px 12px}
 #tabela-rh tr.rh-grupo span{font-weight:500;margin-left:6px;opacity:.75}
 .rh-tipo{font:inherit;font-size:12px;padding:5px 6px;border:1px solid var(--borda);border-radius:6px;background:#fff;width:225px}
+/* v151: obras em andamento no Diário */
+.obras-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:18px}
+.obra-card{background:#fff;border:1px solid var(--borda);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column}
+.obra-cli{font-weight:600;margin-top:6px}.obra-serv{font-size:13px;color:var(--texto2)}.obra-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
 /* v150: coluna A receber e recebimentos da proposta */
 .col-a_receber .coluna-header{background:#fdf0c8;color:#7a5200}
 .rb-barra{height:5px;border-radius:3px;background:#e6ebf0;overflow:hidden;margin:6px 0 2px}.rb-barra>div{height:100%;background:#2e7d32}
@@ -1435,6 +1439,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
           <button class="btn-novo" onclick="novoDiarioAvulso()">+ Diário avulso</button>
         </div>
       </div>
+      <div id="dio-obras"></div>
       <div class="info-box" id="dio-info" style="display:block;line-height:1.5"></div>
       <div class="filtros">
         <select id="dio-projeto" onchange="renderDiarios()"></select>
@@ -2058,6 +2063,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       </div>
     </div>
 
+    <div class="rb-caixa" id="card-oc" style="display:none"></div>
     <div class="rb-caixa" id="card-receb" style="display:none"></div>
 
     <div class="secao">Empresa e cliente</div>
@@ -2508,6 +2514,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       <div class="campo full" id="mpj-pasta-box" style="display:none"><label>Pasta na rede</label><input type="text" id="mpj-pasta" readonly></div>
     </div>
     <div id="mpj-sp"></div>
+    <div id="mpj-oc"></div>
     <div id="mpj-sol"></div>
     <div class="modal-btns">
       <button class="btn-sec" id="mpj-resultado" style="display:none" onclick="fecharModal('modal-projeto');abrirResultadoContrato(projetoEditandoId)">Custos × recebido</button>
@@ -3931,6 +3938,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
     <div class="subabas" id="nfp-subabas">
       <div class="subaba ativo" data-nfp="notas">Notas fiscais <span id="nfp-badge-notas"></span></div>
       <div class="subaba" data-nfp="pedidos">Pedidos do cliente <span id="nfp-badge-pedidos"></span></div>
+      <div class="subaba" data-nfp="notasemail">Notas do e-mail <span id="nfp-badge-notasemail"></span></div>
       <div class="subaba" data-nfp="email">Captura no e-mail</div>
     </div>
     <div class="filtros" id="nfp-filtros" style="margin-top:10px">
@@ -6437,7 +6445,7 @@ function renderCard(c,prox){
   else if(aberto&&!prox)badges+='<span class="badge badge-cinza" title="Nenhuma próxima atividade agendada">sem próximo passo</span>';
   if(aberto&&dias>15)badges+=`<span class="badge badge-parado">${dias}d na etapa</span>`;
   if(c.etapa==='perdida'&&c.motivo_perda)badges+=`<span class="badge badge-atraso">${esc(c.motivo_perda)}</span>`;
-  badges+=badgeCobranca(c,true);badges+=badgeReceb(c); // v150
+  badges+=badgeCobranca(c,true);badges+=badgeReceb(c)+badgeOC(c); // v150/v151
   if(v34Ok&&c.etapa==='fechada')badges+=c.aceite_em?`<span class="badge badge-ok" title="Aceite em ${esc(fmtData(c.aceite_em))}">aceita${c.termino_servico?' · término '+esc(fmtData(c.termino_servico)):''}</span>`:'<span class="badge badge-hoje">aguardando aceite</span>';
   return`<div class="card" draggable="${PERM.funil?'true':'false'}" data-id="${esc(c.id)}">
     <span class="card-empresa-tag tag-${esc(sigla)}">${esc(sigla)}</span>
@@ -6509,7 +6517,7 @@ async function moverCard(id,etapa){
   if(erroSB(error,'Não foi possível mover'))return;
   await carregarCards();renderFunil();
   toast(`Movido para ${ETAPA_LABEL[etapa]}`);
-  if(etapa==='fechada'&&!c.projeto_id&&confirm('Proposta fechada! \nDeseja já criar o contrato (código C###-NNNN) para este atendimento?'))abrirModalProjeto(null,id);
+  if(etapa==='fechada'&&!c.projeto_id)await contratoAoFechar(id); // v151: cria sozinho
   if(etapa==='a_receber'&&!cardRecorrente(c)&&recebInfo(c).semData>0.01)abrirReceb(id); // v150
 }
 async function confirmarPerda(){
@@ -6561,7 +6569,7 @@ async function abrirModalCard(id=null){
   $('card-prob').value='';$('card-origem').value='';$('card-motivo-perda').value='';
   $('card-recorrente').checked=false;$('campo-recorrencia').style.display='none';
   ['btn-excluir','btn-versao','btn-reativar-rev','btn-duplicar','btn-pdf','btn-email-prop','btn-os','btn-os-det','btn-projeto','btn-vincular-proj'].forEach(b=>$(b).style.display='none');duplicandoDe=null;
-  $('etapa-box').style.display='none';$('numero-box').style.display='none';$('perda-box').style.display='none';$('aceite-box').style.display='none';$('card-receb').style.display='none';$('card-colinha').innerHTML='';
+  $('etapa-box').style.display='none';$('numero-box').style.display='none';$('perda-box').style.display='none';$('aceite-box').style.display='none';$('card-receb').style.display='none';$('card-oc').style.display='none';$('card-colinha').innerHTML='';
   $('card-extras').style.display='none';$('novo-contato-box').style.display='none';
   $('cobranca-box').style.display='none';$('card-prox-cobranca').value='';$('cobranca-info').textContent='';
   $('card-cliente-info').textContent='';
@@ -6587,9 +6595,11 @@ async function abrirModalCard(id=null){
     $('projeto-display').innerHTML=proj?`Contrato <span class="cod">${esc(proj.codigo)}</span>`:'';
     if(proj){$('numero-box').style.display='flex';}
     $('btn-projeto').style.display=(['fechada','a_receber'].includes(card.etapa)&&!card.projeto_id)?'inline-block':'none';
-    $('btn-vincular-proj').style.display=(['fechada','a_receber'].includes(card.etapa)&&!card.projeto_id)?'inline-block':'none'; // v120
+    // v120; v151: também antes de fechar (serviço de contrato que já existe) e para trocar o contrato criado sozinho
+    $('btn-vincular-proj').style.display=(card.projeto_id?card.etapa==='fechada':['enviada','cobranca1','cobranca2','fechada','a_receber'].includes(card.etapa))?'inline-block':'none';
+    $('btn-vincular-proj').textContent=card.projeto_id?'Trocar contrato':'Vincular a contrato existente';
     $('card-etapa-select').value=ETAPAS.concat([ETAPA_REVISADA]).some(e=>e.id===card.etapa)?card.etapa:'elaboracao';
-    preencherAceite(card);renderRecebCard();
+    preencherAceite(card);renderRecebCard();renderOCCard();
     $('etapa-desde').textContent=card.etapa_desde?`(desde ${fmtData(card.etapa_desde)})`:'';
     $('card-motivo-perda').value=card.motivo_perda||'';$('card-motivo-detalhe').value=card.motivo_perda_detalhe||'';
     $('perda-box').style.display=card.etapa==='perdida'?'block':'none';
@@ -6788,7 +6798,7 @@ async function salvarCard(){
     fecharModal('modal-card');
     await carregarCards();atualizarDatalists();renderTabAtual();verificarAlertas();
     toast(duplicandoDe?'Proposta duplicada salva: '+numeroProposta({numero_proposta:dados.numero_proposta,versao:1}):'Atendimento salvo');duplicandoDe=null;
-    if(virouFechada&&confirm('Proposta fechada! \nDeseja já criar o contrato (código C###-NNNN)?'))abrirModalProjeto(null,savedId);
+    if(virouFechada)await contratoAoFechar(savedId); // v151: cria sozinho
     if(etapa==='a_receber'&&cardOriginal&&cardOriginal.etapa!=='a_receber'){const c=todosCards.find(x=>x.id===savedId);if(c&&!cardRecorrente(c)&&recebInfo(c).semData>0.01)abrirReceb(savedId);} // v150
   }finally{btn.disabled=false;}
 }
@@ -7199,7 +7209,7 @@ function renderProjetos(){
   let l=filtraEmpresa(todosProjetos).filter(p=>{
     if(st&&p.status!==st)return false;
     const c=clientePorId(p.cliente_id);
-    if(busca&&!norm([p.codigo,p.nome,c&&c.nome,c&&c.codigo,p.local].join(' ')).includes(busca))return false;
+    if(busca&&!norm([p.codigo,p.nome,c&&c.nome,c&&c.codigo,p.local,p.ordem_compra].join(' ')).includes(busca))return false;
     return true;
   });
   const prox=Math.max(0,...todosProjetos.map(p=>p.seq||0))+1;
@@ -7215,7 +7225,7 @@ function renderProjetos(){
     (l.length?fatiaLista('proj',l).map(p=>{const c=clientePorId(p.cliente_id),e=empresaPorId(p.empresa_id),g=grupo(p);
       const cab=g!==null&&g!==grAnt?`<tr class="grupo-linha"><td colspan="7"><strong>${esc(g)}</strong> <span class="dica">${l.filter(x=>grupo(x)===g).length} projeto(s)</span></td></tr>`:'';grAnt=g;
       return cab+`<tr class="clicavel" data-projeto="${esc(p.id)}">
-      <td><span class="cod">${esc(p.codigo)}</span></td><td>${c?esc(c.nome):''}</td><td><strong>${esc(p.nome)}</strong>${p.local?`<div style="font-size:12px;color:var(--texto2)">${esc(p.local)}</div>`:''}</td>
+      <td><span class="cod">${esc(p.codigo)}</span></td><td>${c?esc(c.nome):''}</td><td><strong>${esc(p.nome)}</strong>${p.local?`<div style="font-size:12px;color:var(--texto2)">${esc(p.local)}</div>`:''}${p.ordem_compra?`<div style="font-size:12px;color:var(--texto2)">OC ${esc(p.ordem_compra)}</div>`:''}</td>
       <td>${e?esc(e.sigla):''}</td><td>${esc(p.ano||'')}</td><td><span class="badge ${p.status==='Concluído'?'badge-ok':p.status==='Em andamento'?'badge-hoje':'badge-cinza'}">${esc(p.status)}</span></td>
       <td style="font-size:12px;color:var(--texto2)">${esc(p.pasta_rede||'')}</td></tr>`;}).join('')+htmlMaisLinhas('proj',l.length,7):'<tr><td colspan="7" class="vazio">Nenhum contrato.</td></tr>')+'</tbody>';
   ligarCliques($('tabela-projetos'));ligarOrdenacao('tabela-projetos','proj',renderProjetos);
@@ -7251,6 +7261,7 @@ function abrirModalProjeto(id=null,cardId=null,clienteId=null){
   if($('mpj-med'))$('mpj-med').style.display=id&&PERM.verLucro?'':'none';
   ['mpj-os','mpj-osdet'].forEach(b=>{if($(b))$(b).style.display=id&&PERM.osContrato?'':'none';}); // v135
   renderSolicContrato(id); // v136
+  renderOCContrato(id); // v151
   $('mpj-nfp').style.display=id&&PERM.verLucro?'':'none';
   abrirModal('modal-projeto');
 }
@@ -7266,7 +7277,7 @@ function abrirVincularContrato(cardId){
 function opcoesVincularContrato(){
   const c=todosCards.find(x=>x.id===vpCardId);if(!c)return;
   const todos=$('vp-todos').checked;
-  const l=todosProjetos.filter(p=>(todos||p.cliente_id===c.cliente_id)&&p.status!=='Cancelado').sort((a,b)=>(b.seq||0)-(a.seq||0));
+  const l=todosProjetos.filter(p=>(todos||p.cliente_id===c.cliente_id)&&p.status!=='Cancelado'&&p.id!==c.projeto_id).sort((a,b)=>(b.seq||0)-(a.seq||0));
   const temProp=p=>todosCards.some(k=>k.id!==c.id&&(k.projeto_id===p.id||k.id===p.card_id));
   $('vp-contrato').innerHTML=l.length?'<option value="">Escolha o contrato</option>'+l.map(p=>{const cli=clientePorId(p.cliente_id);
     return`<option value="${esc(p.id)}">${esc(p.codigo)} ${esc(p.nome)}${todos&&cli?' — '+esc(cli.nome):''}${p.status!=='Em andamento'?' ('+esc(p.status)+')':''}${temProp(p)?' · já tem proposta':''}</option>`;}).join(''):'<option value="">Nenhum contrato deste cliente</option>';
@@ -7277,13 +7288,17 @@ async function salvarVincularContrato(){
   if(!c)return;if(!pid){alert('Escolha o contrato.');return;}
   const p=todosProjetos.find(x=>x.id===pid);if(!p)return;
   if(p.cliente_id!==c.cliente_id&&!confirm(`O contrato ${p.codigo} é de outro cliente (${(clientePorId(p.cliente_id)||{}).nome||''}).\n\nO número da proposta vai passar a usar o código desse cliente. Vincular mesmo assim?`))return;
+  const antigo=c.projeto_id?todosProjetos.find(x=>x.id===c.projeto_id):null; // v151: troca de contrato
+  if(antigo&&!confirm(`Trocar o contrato ${antigo.codigo} pelo ${p.codigo}?\n\nA proposta e a ordem de compra dela passam para o ${p.codigo}. Notas, diários e custos já lançados no ${antigo.codigo} continuam lá.`))return;
   const{error}=await sb.from('cards').update({projeto_id:pid}).eq('id',c.id);
   if(erroSB(error,'Não foi possível vincular'))return;
+  if(antigo&&!todosCards.some(k=>k.id!==c.id&&k.projeto_id===antigo.id)&&confirm(`O contrato ${antigo.codigo} ficou sem proposta. Marcar como Cancelado?\n\nO código não é reaproveitado.`))
+    await sb.from('projetos').update({status:'Cancelado',card_id:null}).eq('id',antigo.id);
   if(!p.card_id)await sb.from('projetos').update({card_id:c.id}).eq('id',pid);
   await sb.from('os_detalhes').update({projeto_id:pid}).eq('card_id',c.id);
   fecharModal('modal-vincular-proj');
   await Promise.all([carregarProjetos(),carregarCards()]);renderTabAtual();
-  toast(`Proposta vinculada ao contrato ${p.codigo}`);
+  toast(`Proposta vinculada ao contrato ${p.codigo}`);if(v151Ok)await carregarNFP();
   abrirModalCard(c.id);
 }
 async function salvarProjeto(){
@@ -9478,7 +9493,7 @@ async function abrirDiarios(){
   const sel=$('dio-projeto'),atual=sel.value,ids=[...new Set(todosDiarios.map(d=>d.projeto_id))];
   preencherSelect(sel,todosProjetos.filter(p=>ids.includes(p.id)).map(p=>[p.id,projetoRotulo(p)]),'Todos os projetos');
   if([...sel.options].some(o=>o.value===atual))sel.value=atual;
-  renderDiarios();carregarDiariosBadge();
+  renderDiarios();carregarDiariosBadge();carregarObrasDiario(); // v151
 }
 function renderDiarios(){
   if(!v51DiarioOk)return;
@@ -10348,16 +10363,16 @@ async function carregarNFP(){
   if(!PERM.verLucro)return;
   const[n,p]=await Promise.all([sb.from('notas_fiscais').select('*').order('data_emissao',{ascending:false}),sb.from('pedidos_cliente').select('*').order('criado_em',{ascending:false})]);
   if(n.error||p.error){v80Ok=false;if(!faltaV80(n.error||p.error)&&!/schema cache|does not exist/i.test((n.error||p.error).message||''))console.error(n.error||p.error);nfNotas=[];nfPedidos=[];atualizarBadgeNFP();return;}
-  v80Ok=true;nfNotas=n.data||[];nfPedidos=p.data||[];atualizarBadgeNFP();
+  v80Ok=true;nfNotas=n.data||[];nfPedidos=p.data||[];await carregarNotasEmail();atualizarBadgeNFP();
 }
 const nfValorLiq=n=>Number(n.valor_liquido!=null?n.valor_liquido:n.valor||0);
 const nfAberta=n=>n.situacao==='emitida';
 const nfVencida=n=>nfAberta(n)&&n.vencimento&&n.vencimento<hojeISO();
 function saldoPedido(pd){if(pd.valor==null)return null;return Number(pd.valor)-nfNotas.filter(n=>n.pedido_id===pd.id&&n.situacao!=='cancelada').reduce((t,n)=>t+Number(n.valor||0),0);}
 function atualizarBadgeNFP(){
-  const aCl=nfPedidos.filter(p=>p.situacao==='a_classificar').length,venc=nfNotas.filter(nfVencida).length;
+  const aCl=nfPedidos.filter(p=>p.situacao==='a_classificar').length,venc=nfNotas.filter(nfVencida).length,ne=notasEmail.filter(x=>x.situacao==='a_conferir').length;
   const b=(n,cls,t)=>n?` <span class="badge ${cls}" title="${t}">${n}</span>`:'';
-  if($('nfp-badge'))$('nfp-badge').innerHTML=b(aCl,'badge-hoje','Pedidos do cliente a classificar')+b(venc,'badge-atraso','Notas vencidas sem pagamento');
+  if($('nfp-badge'))$('nfp-badge').innerHTML=b(aCl,'badge-hoje','Pedidos do cliente a classificar')+b(ne,'badge-hoje','Notas do e-mail a conferir')+b(venc,'badge-atraso','Notas vencidas sem pagamento');
   if($('nfp-badge-pedidos'))$('nfp-badge-pedidos').innerHTML=b(aCl,'badge-hoje','A classificar');
   if($('nfp-badge-notas'))$('nfp-badge-notas').innerHTML=b(venc,'badge-atraso','Vencidas');
 }
@@ -10373,7 +10388,8 @@ function renderNFP(){
   document.querySelectorAll('#nfp-subabas .subaba').forEach(s=>s.classList.toggle('ativo',s.dataset.nfp===nfpSub));
   const info=$('nfp-info');info.style.display=v80Ok?'none':'';info.textContent=v80Ok?'':MSG_V80;
   const box=$('nfp-corpo');if(!v80Ok){box.innerHTML='';return;}
-  $('nfp-filtros').style.display=nfpSub==='email'?'none':'';
+  $('nfp-filtros').style.display=['email','notasemail'].includes(nfpSub)?'none':'';
+  if(nfpSub==='notasemail'){renderNotasEmail();return;} // v151
   if(nfpSub==='email'){renderCapturaEmail();return;}
   const sit=$('nfp-sit');
   if(sit.dataset.sub!==nfpSub){sit.dataset.sub=nfpSub;
@@ -10420,12 +10436,13 @@ document.querySelectorAll('#nfp-subabas .subaba').forEach(s=>s.onclick=()=>{nfpS
 /* captura no e-mail */
 async function renderCapturaEmail(){
   const box=$('nfp-corpo');box.innerHTML='<p class="dica">Carregando…</p>';
-  const{data,error}=await sb.from('pedidos_config').select('id,caixas,palavras,ignorar_dominios,dias_primeira,ultima_busca,ultimo_resultado').eq('id',1).maybeSingle();
+  const{data,error}=await sb.from('pedidos_config').select('id,caixas,palavras,ignorar_dominios,dias_primeira,ultima_busca,ultimo_resultado'+(v151Ok?',caixas_notas,notas_resultado':'')).eq('id',1).maybeSingle();
   if(error){box.innerHTML=`<div class="info-box">${esc(faltaV80(error)?MSG_V80:error.message)}</div>`;return;}
   nfCfg=data||{caixas:[],palavras:[],ignorar_dominios:[]};
   box.innerHTML=`<div style="line-height:1.6;font-size:13px;margin-bottom:8px">O CRM lê as caixas abaixo <strong>de hora em hora</strong> (segunda a sexta, 7h às 20h) e cria um <strong>Pedido do cliente — a classificar</strong> para cada e-mail com uma das palavras no assunto ou no texto. Também reconhece no assunto as siglas com número (OC 1234, PC-4500123, PO#789, OF, AF, AC, RC). Os anexos vêm junto. O mesmo e-mail nunca entra duas vezes.</div>
     <div class="form-grid">
       <div class="campo full"><label>Caixas de e-mail lidas (uma por linha)</label><textarea id="pcf-caixas" rows="2" placeholder="andre.lessa@verdebrasilis.com.br">${esc((nfCfg.caixas||[]).join('\n'))}</textarea></div>
+      ${v151Ok?`<div class="campo full"><label>Caixas do financeiro: onde procurar as notas fiscais enviadas aos clientes (uma por linha)</label><textarea id="pcf-notas" rows="2">${esc((nfCfg.caixas_notas||[]).join('\n'))}</textarea><div class="dica">Nestas o CRM só procura e-mail nosso com o XML da nota (as caixas de cima também são olhadas).${nfCfg.notas_resultado?' Última leitura: '+esc(nfCfg.notas_resultado):''}</div></div>`:''}
       <div class="campo full"><label>Palavras-chave (uma por linha; maiúsculas e acentos não importam)</label><textarea id="pcf-palavras" rows="8">${esc((nfCfg.palavras||[]).join('\n'))}</textarea></div>
       <div class="campo full"><label>Ignorar e-mails destes domínios (internos)</label><input type="text" id="pcf-ignorar" value="${esc((nfCfg.ignorar_dominios||[]).join(', '))}"><div class="dica">Separe por vírgula. Assim a nossa própria OS (C###-NNNN-OS) e os e-mails da equipe não viram pedido.</div></div>
       <div class="campo"><label>Primeira busca: quantos dias para trás</label><input type="number" id="pcf-dias" min="1" max="365" value="${esc(nfCfg.dias_primeira||30)}"></div>
@@ -10437,9 +10454,10 @@ async function renderCapturaEmail(){
 async function salvarCapturaEmail(silencioso){
   const lin=t=>[...new Set(String(t||'').split(/\n/).map(x=>x.trim()).filter(Boolean))];
   const caixas=lin($('pcf-caixas').value).map(x=>x.toLowerCase());
-  if(caixas.some(c=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c))){alert('Confira as caixas: um e-mail completo por linha.');return false;}
+  const cxNotas=v151Ok&&$('pcf-notas')?lin($('pcf-notas').value).map(x=>x.toLowerCase()):null;
+  if(caixas.concat(cxNotas||[]).some(c=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c))){alert('Confira as caixas: um e-mail completo por linha.');return false;}
   const d={caixas,palavras:lin($('pcf-palavras').value),ignorar_dominios:[...new Set($('pcf-ignorar').value.split(/[,;\s]+/).map(x=>x.trim().toLowerCase().replace(/^@/,'')).filter(Boolean))],
-    dias_primeira:Math.max(1,Math.min(365,Number($('pcf-dias').value)||30)),atualizado_em:new Date().toISOString()};
+    dias_primeira:Math.max(1,Math.min(365,Number($('pcf-dias').value)||30)),...(cxNotas?{caixas_notas:cxNotas}:{}),atualizado_em:new Date().toISOString()};
   const{error}=await sb.from('pedidos_config').update(d).eq('id',1);if(erroSB(error))return false;
   if(!silencioso)toast('Configuração salva');return true;
 }
@@ -10451,7 +10469,8 @@ async function buscarPedidosEmail(){
     let msg=data&&data.erro;if(error&&!msg){try{msg=(await error.context.json()).erro;}catch(_){msg=error.message;}}
     if(msg){$('pcf-res').innerHTML=`<span style="color:var(--vermelho)">${esc(msg)}</span>`;return;}
     $('pcf-res').innerHTML=esc(data.resumo)+(data.achados&&data.achados.length?'<br>'+data.achados.map(esc).join('<br>'):'')+(data.erros&&data.erros.length?`<br><span style="color:var(--vermelho)">${data.erros.map(esc).join('<br>')}</span>`:'');
-    await carregarNFP();if(data.novos){toast(`${data.novos} pedido(s) novo(s) a classificar`);verificarPedidosUrgentes();}
+    const nt=data.notas;if(nt&&(nt.resumo||(nt.erros||[]).length))$('pcf-res').insertAdjacentHTML('beforeend',`<br><strong>Notas fiscais:</strong> ${esc(nt.resumo||'')}${(nt.achadas||[]).map(x=>'<br>'+esc(x)).join('')}${(nt.erros||[]).map(x=>`<br><span style="color:var(--vermelho)">${esc(x)}</span>`).join('')}`); // v151
+    if(v151Ok)await aposPedidoOuNota();else await carregarNFP();if(data.novos){toast(`${data.novos} pedido(s) novo(s) a classificar`);verificarPedidosUrgentes();}
   }finally{b.disabled=false;}
 }
 
@@ -10583,6 +10602,7 @@ async function salvarNota(){
     if(r.error){if(/notas_fiscais_num_unq|duplicate/i.test(r.error.message||'')){alert('Esta nota (mesmo número e empresa) já está registrada.');return;}erroSB(r.error);return;}
     nfNotas=nfNotas.filter(n=>n.id!==r.data.id);nfNotas.unshift(r.data);
     const notaNova=!nfEditando;fecharModal('modal-nf');atualizarBadgeNFP();aposMudarNFP(!notaNova);if(notaNova)perguntarRecebDaNota(r.data);
+    if(v151Ok&&notasEmail.some(x=>x.situacao==='a_conferir'))sb.rpc('bvek_nota_email_confirmar',{}).then(()=>carregarNotasEmail()); // v151: a mesma nota esperando no e-mail
     toast(querPortal&&!pdf?'Nota salva · sem PDF, nada foi para o portal':'Nota salva');
   }finally{btn.disabled=false;}
 }
@@ -10656,16 +10676,17 @@ function mudouProjetoPedido(){
   if(pj&&!$('pdc-cliente').value.trim()){const c=clientePorId(pj.cliente_id);if(c){$('pdc-cliente').value=rotuloCliente(c);mudouClientePedido();$('pdc-projeto').value=pj.id;}}
   if(pj&&!$('pdc-empresa').value&&pj.empresa_id)$('pdc-empresa').value=pj.empresa_id;
 }
-function abrirPedido(id){
+function abrirPedido(id,preset){
   if(!v80Ok){alert(MSG_V80);return;}
+  pdcPreset=id?null:preset||null; // v151: pedido aberto de dentro da proposta ou do contrato
   const x=id?nfPedidos.find(p=>p.id===id):null;pdcEditando=x?x.id:null;
   $('pdc-titulo').textContent=x?(x.situacao==='a_classificar'?'Pedido do cliente — a classificar':`${x.tipo||'Pedido'} ${x.numero||''}`):'Novo pedido do cliente';
   preencherSelect($('pdc-empresa'),todasEmpresas.map(e=>[e.id,`${e.nome} (${e.sigla})`]),'—');
-  const pj=todosProjetos.find(p=>p.id===(x?x.projeto_id:$('nfp-proj').value)),c=x&&x.cliente_id?clientePorId(x.cliente_id):pj?clientePorId(pj.cliente_id):null;
+  const pj=todosProjetos.find(p=>p.id===(x?x.projeto_id:pdcPreset?pdcPreset.projeto_id:$('nfp-proj').value)),c=x&&x.cliente_id?clientePorId(x.cliente_id):pj?clientePorId(pj.cliente_id):pdcPreset?clientePorId(pdcPreset.cliente_id):null;
   $('pdc-cliente').value=c?rotuloCliente(c):'';mudouClientePedido();$('pdc-projeto').value=pj?pj.id:'';
   $('pdc-tipo').value=x&&x.tipo||'';$('pdc-numero').value=x&&x.numero||'';$('pdc-data').value=x?(x.data_pedido||''):hojeISO();
   $('pdc-valor').value=x&&x.valor!=null?fmtMoeda(x.valor):'';$('pdc-validade').value=x&&x.validade||'';
-  $('pdc-empresa').value=x?(x.empresa_id||''):(pj&&pj.empresa_id||'');$('pdc-descricao').value=x&&x.descricao||'';
+  $('pdc-empresa').value=x?(x.empresa_id||''):(pj&&pj.empresa_id||(pdcPreset&&pdcPreset.empresa_id)||'');$('pdc-descricao').value=x&&x.descricao||'';
   $('pdc-situacao').value=x?(x.situacao==='a_classificar'?'ativo':x.situacao):'ativo';
   $('pdc-obs').value=x&&x.observacoes||'';$('pdc-arquivos').value='';
   const em=$('pdc-email');em.style.display=x&&x.origem==='email'?'':'none';
@@ -10687,7 +10708,7 @@ async function salvarPedido(sitForcada){
   const cli=acharClientePorRotulo($('pdc-cliente').value),pid=$('pdc-projeto').value;
   if(sit!=='descartado'&&sit!=='a_classificar'){
     if(!cli){alert('Escolha o cliente da lista.');return;}
-    if(!pid){alert('Escolha o contrato deste pedido. Se ainda não existe, crie em Contratos e volte aqui (o pedido fica a classificar).');return;}
+    if(!pid&&!(x&&x.card_id)&&!(pdcPreset&&pdcPreset.card_id)){alert('Escolha o contrato deste pedido. Se ainda não existe, crie em Contratos e volte aqui (o pedido fica a classificar).');return;}
   }
   const id=x?x.id:crypto.randomUUID();
   const d={projeto_id:pid||null,cliente_id:cli?cli.id:(x&&x.cliente_id)||null,empresa_id:$('pdc-empresa').value||null,tipo:$('pdc-tipo').value.trim()||null,numero:$('pdc-numero').value.trim()||null,
@@ -10705,10 +10726,10 @@ async function salvarPedido(sitForcada){
       arqs.push({caminho,nome:f.name,tamanho:f.size});
     }
     d.arquivos=arqs;
-    const r=x?await sb.from('pedidos_cliente').update(d).eq('id',id).select().single():await sb.from('pedidos_cliente').insert({...d,id,origem:'manual',criado_por:quemSou()}).select().single();
+    const r=x?await sb.from('pedidos_cliente').update(d).eq('id',id).select().single():await sb.from('pedidos_cliente').insert({...d,id,origem:'manual',criado_por:quemSou(),...(pdcPreset&&pdcPreset.card_id?{card_id:pdcPreset.card_id}:{})}).select().single();
     if(erroSB(r.error))return;
     nfPedidos=nfPedidos.filter(p=>p.id!==id);nfPedidos.unshift(r.data);
-    fecharModal('modal-pedido');atualizarBadgeNFP();aposMudarNFP();toast(sit==='descartado'?'Marcado como "não é pedido"':'Pedido salvo');
+    fecharModal('modal-pedido');atualizarBadgeNFP();aposMudarNFP();aposPedidoOuNota();toast(sit==='descartado'?'Marcado como "não é pedido"':'Pedido salvo');
   }finally{btn.disabled=false;}
 }
 function descartarPedido(){if(confirm('Este e-mail não é um pedido do cliente? Ele sai da lista "a classificar" (fica em Descartados, nada é apagado).'))salvarPedido('descartado');}
@@ -21777,6 +21798,145 @@ async function voltarParaReceber(){
 function podeConcluir(c){
   if(!v150Ok||!c||cardRecorrente(c))return true;const i=recebInfo(c);if(i.falta<=0.01)return true;
   return confirm(`Ainda faltam R$ ${fmtMoeda(i.falta)} desta proposta.\n\nEnquanto houver dinheiro a entrar, o lugar dela é "A receber": quando tudo for recebido ela vai sozinha para Concluídas.\n\nMover para Concluídas mesmo assim?`);
+}
+
+/* ================= v151: NOTA DO E-MAIL → A RECEBER, ORDEM DE COMPRA NO CONTRATO E OBRAS NO DIÁRIO ================= */
+// A função pedidos-email lê a OC do cliente (com a nossa proposta anexada) e a nota que o financeiro manda (XML).
+// O banco liga OC → proposta → contrato e registra a nota sozinho quando tudo bate; o resto fica em "Notas do e-mail".
+let notasEmail=[],v151Ok=false,pdcPreset=null,dioObras=[];
+const MSG_V151='Falta atualizar o banco de dados (v151). No Supabase, abra SQL Editor → New query, cole o arquivo supabase/migracao_crm_v151_nota_email_ordem_compra_obras.sql e clique em Run (depois da v150). Em seguida recarregue a página.';
+async function carregarNotasEmail(){
+  if(!PERM.verLucro)return;
+  const{data,error}=await sb.from('notas_email').select('*').order('emissao',{ascending:false}).order('criado_em',{ascending:false}).limit(500);
+  v151Ok=!error;notasEmail=error?[]:(data||[]);
+  if(error&&!/notas_email|schema cache|does not exist/i.test(error.message||''))console.error(error);
+  const n=notasEmail.filter(x=>x.situacao==='a_conferir').length,b=$('nfp-badge-notasemail');if(b)b.innerHTML=n?` <span class="badge badge-hoje" title="Notas do e-mail a conferir">${n}</span>`:'';
+}
+const pedidosDoCard=c=>nfPedidos.filter(p=>p.card_id===c.id&&['ativo','encerrado','a_classificar'].includes(p.situacao));
+function notasDoCard(c){const ids=new Set(recebDe(c.id).map(r=>r.nota_id).filter(Boolean)),peds=new Set(pedidosDoCard(c).map(p=>p.id));return nfNotas.filter(n=>n.situacao!=='cancelada'&&(ids.has(n.id)||(n.pedido_id&&peds.has(n.pedido_id))));}
+function badgeOC(c){
+  if(!v151Ok||!fase2Pronta||['elaboracao','perdida','concluida','revisada'].includes(c.etapa))return'';
+  const ocs=[...new Set(pedidosDoCard(c).map(p=>p.numero).filter(Boolean))];let h=ocs.map(n=>`<span class="badge badge-cinza" title="Ordem de compra / pedido do cliente">OC ${esc(n)}</span>`).join('');
+  if(!cardRecorrente(c)&&['fechada','a_receber'].includes(c.etapa)){const ns=notasDoCard(c);
+    if(ns.length)h+=`<span class="badge badge-ok" title="Nota fiscal emitida">NF ${esc(ns.map(n=>n.numero).join(', '))}</span>`;
+    else if(c.etapa==='a_receber'&&recebInfo(c).falta>0.01)h+='<span class="badge badge-hoje">falta nota fiscal</span>';}
+  return h;
+}
+function linhasPedidos(l){
+  const R=v=>'R$ '+fmtMoeda(v);
+  return l.length?`<div class="rb-lista">${l.map(p=>{const ns=nfNotas.filter(n=>n.pedido_id===p.id&&n.situacao!=='cancelada');
+    return`<div><span><button type="button" class="btn-link" data-oc="${esc(p.id)}">${esc(p.tipo||'Pedido')} ${esc(p.numero||'(sem número)')}</button>${p.situacao==='a_classificar'?' <span class="badge badge-hoje">a classificar</span>':''}</span><span>${p.valor!=null?esc(R(p.valor))+' · ':''}${ns.length?ns.map(n=>`<button type="button" class="btn-link" data-oc-nf="${esc(n.id)}">nota ${esc(n.numero)}</button>`).join(', '):'sem nota fiscal'}</span></div>`;}).join('')}</div>`
+    :'<div class="dica" style="margin:4px 0 0">Nenhuma. Quando o cliente manda a ordem de compra por e-mail com a nossa proposta anexada, ela aparece aqui sozinha.</div>';
+}
+function ligarPedidos(box){
+  box.querySelectorAll('[data-oc]').forEach(b=>b.onclick=()=>abrirPedido(b.dataset.oc));
+  box.querySelectorAll('[data-oc-nf]').forEach(b=>b.onclick=()=>abrirNota(b.dataset.ocNf));
+}
+function renderOCCard(){
+  const box=$('card-oc'),c=cardOriginal;if(!box)return;
+  if(!v151Ok||!c||!PERM.verLucro||['elaboracao','perdida','revisada'].includes(c.etapa)){box.style.display='none';return;}
+  box.style.display='';
+  box.innerHTML=`<div class="barra-acoes" style="margin:0"><strong>Ordem de compra do cliente</strong><button type="button" class="btn-sec" onclick="novaOC({card_id:cardEditandoId})">+ Ordem de compra</button></div>${linhasPedidos(pedidosDoCard(c))}`;
+  ligarPedidos(box);
+}
+function renderOCContrato(pid){
+  const box=$('mpj-oc');if(!box)return;const p=todosProjetos.find(x=>x.id===pid);
+  if(!pid||!p||!('ordem_compra' in p)){box.innerHTML='';return;}
+  if(PERM.verLucro&&v151Ok){
+    box.innerHTML=`<div class="secao">Ordem de compra do cliente</div><div class="rb-caixa"><div class="barra-acoes" style="margin:0"><span class="dica" style="margin:0">Número do pedido no sistema do cliente e as notas fiscais emitidas para ele.</span><button type="button" class="btn-sec" onclick="novaOC({projeto_id:'${esc(pid)}'})">+ Ordem de compra</button></div>${linhasPedidos(nfPedidos.filter(x=>x.projeto_id===pid&&x.situacao!=='descartado'))}</div>`;
+    ligarPedidos(box);
+  }else box.innerHTML=p.ordem_compra?`<div class="campo full"><label>Ordem de compra do cliente</label><input type="text" readonly value="${esc(p.ordem_compra)}"></div>`:'';
+}
+function novaOC(pre){if(!v151Ok){alert(MSG_V151);return;}
+  const c=pre.card_id?todosCards.find(x=>x.id===pre.card_id):null;
+  abrirPedido(null,{projeto_id:pre.projeto_id||(c&&c.projeto_id)||null,card_id:pre.card_id||null,cliente_id:c?c.cliente_id:null,empresa_id:c?c.empresa_id:null});$('pdc-tipo').value='Ordem de compra';}
+// depois de salvar pedido ou nota: o banco pode ter ligado nota, recebimento, contrato e etapa
+async function aposPedidoOuNota(){
+  if(!v151Ok)return;
+  await Promise.all([carregarNFP(),carregarProjetos(),aposReceb()]);
+  if($('modal-card').classList.contains('aberto'))renderOCCard();
+  if($('modal-projeto').classList.contains('aberto'))renderOCContrato(projetoEditandoId);
+  if($('modal-nfp').classList.contains('aberto'))renderNFP();
+}
+/* ---- notas lidas no e-mail ---- */
+function renderNotasEmail(){
+  const box=$('nfp-corpo');if(!v151Ok){box.innerHTML=`<div class="info-box">${esc(MSG_V151)}</div>`;return;}
+  const dig=s=>String(s||'').replace(/\D/g,''),conf=notasEmail.filter(n=>n.situacao==='a_conferir'),ok=notasEmail.filter(n=>n.situacao!=='a_conferir').slice(0,40),R=v=>v!=null?'R$ '+fmtMoeda(v):'—';
+  const opc=n=>{const cs=new Set(todosClientes.filter(c=>dig(c.documento)&&dig(c.documento).slice(0,8)===String(n.tomador_doc||'').slice(0,8)).map(c=>c.id));
+    const l=todosProjetos.filter(p=>p.status!=='Cancelado').sort((a,b)=>cs.has(b.cliente_id)-cs.has(a.cliente_id)||(b.seq||0)-(a.seq||0));
+    return'<option value="">Escolha o contrato</option>'+l.map(p=>`<option value="${esc(p.id)}">${esc(projetoRotulo(p))}</option>`).join('');};
+  box.innerHTML=`<p class="dica" style="margin-top:10px">Notas que a equipe enviou aos clientes por e-mail, com o XML. Quando o número da ordem de compra leva a um contrato só e o CNPJ confere, a nota é registrada e ligada ao card A receber sozinha. As que ficaram em dúvida estão aqui.</p>
+    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Nota</th><th>Cliente na nota</th><th class="num">Valor</th><th>Por que não entrou sozinha</th><th>Registrar em</th></tr></thead><tbody>${conf.length?conf.map(n=>`<tr><td><strong>${esc(n.numero||'—')}</strong> · ${esc(fmtData(n.emissao))}<div class="dica" style="margin:0">${esc(n.email_assunto||'')}</div>${n.pdf_caminho?`<button class="btn-link" data-ne-pdf="${esc(n.pdf_caminho)}">ver PDF</button>`:''}</td>
+      <td>${esc(n.tomador_nome||'—')}${n.oc?`<div class="dica" style="margin:0">OC ${esc(n.oc)}</div>`:''}</td><td class="num">${esc(R(n.valor))}</td><td style="font-size:12.5px;max-width:240px;white-space:normal">${esc(n.motivo||'')}</td>
+      <td><select data-ne-sel="${esc(n.id)}" style="max-width:240px">${opc(n)}</select><div style="margin-top:4px"><button class="btn-sec" data-ne-ok="${esc(n.id)}">Registrar</button> <button class="btn-link" data-ne-x="${esc(n.id)}">descartar</button></div></td></tr>`).join(''):'<tr><td colspan="5" class="vazio">Nenhuma nota esperando conferência.</td></tr>'}</tbody></table></div>
+    ${ok.length?`<h3 style="margin:16px 0 6px">Já tratadas</h3><div class="tabela-wrap"><table class="tabela"><thead><tr><th>Nota</th><th>Cliente na nota</th><th class="num">Valor</th><th>Contrato</th><th>Situação</th></tr></thead><tbody>${ok.map(n=>{const nf=nfNotas.find(x=>x.id===n.nota_id),pj=nf&&todosProjetos.find(p=>p.id===nf.projeto_id);
+      return`<tr class="${nf?'clicavel':''}" ${nf?`data-ne-nf="${esc(nf.id)}"`:''}><td><strong>${esc(n.numero||'—')}</strong> · ${esc(fmtData(n.emissao))}</td><td>${esc(n.tomador_nome||'—')}${n.oc?`<div class="dica" style="margin:0">OC ${esc(n.oc)}</div>`:''}</td><td class="num">${esc(R(n.valor))}</td><td>${pj?`<span class="cod">${esc(pj.codigo)}</span>`:'—'}</td><td>${n.situacao==='registrada'?'<span class="badge badge-ok">registrada</span>':'<span class="badge badge-cinza">descartada</span>'}${n.aviso?`<div class="dica" style="margin:0">${esc(n.aviso)}</div>`:''}</td></tr>`;}).join('')}</tbody></table></div>`:''}`;
+  box.querySelectorAll('[data-ne-pdf]').forEach(b=>b.onclick=async()=>{const{data,error}=await sb.storage.from('portal').createSignedUrl(b.dataset.nePdf,600);if(erroSB(error,'Não foi possível abrir'))return;window.open(data.signedUrl,'_blank');});
+  box.querySelectorAll('[data-ne-nf]').forEach(t=>t.onclick=()=>abrirNota(t.dataset.neNf));
+  box.querySelectorAll('[data-ne-ok]').forEach(b=>b.onclick=()=>registrarNotaEmail(b.dataset.neOk,b));
+  box.querySelectorAll('[data-ne-x]').forEach(b=>b.onclick=async()=>{if(!confirm('Descartar esta nota? Ela sai da lista de conferência (nada é apagado).'))return;
+    const{error}=await sb.from('notas_email').update({situacao:'descartada',atualizado_em:new Date().toISOString()}).eq('id',b.dataset.neX);if(erroSB(error))return;await carregarNotasEmail();renderNFP();});
+}
+async function registrarNotaEmail(id,btn){
+  const pid=document.querySelector(`[data-ne-sel="${id}"]`).value,p=todosProjetos.find(x=>x.id===pid),n=notasEmail.find(x=>x.id===id);if(!p){alert('Escolha o contrato desta nota.');return;}
+  const dig=s=>String(s||'').replace(/\D/g,''),cli=clientePorId(p.cliente_id)||{};
+  if(dig(cli.documento)&&n.tomador_doc&&dig(cli.documento).slice(0,8)!==n.tomador_doc.slice(0,8)&&!confirm(`A nota foi emitida para ${n.tomador_nome||n.tomador_doc}, mas o contrato ${p.codigo} é de ${cli.nome}.\n\nRegistrar mesmo assim?`))return;
+  btn.disabled=true;
+  try{
+    const{data,error}=await sb.rpc('bvek_nota_email_confirmar',{p_id:id,p_projeto:pid,p_card:null});if(erroSB(error,'Não foi possível registrar'))return;
+    await aposPedidoOuNota();const x=notasEmail.find(k=>k.id===id);
+    if(data!=='registrada'){alert((x&&x.motivo)||'A nota não foi registrada.');return;}
+    toast(`Nota ${n.numero} registrada em ${p.codigo}`);
+    const nf=x&&nfNotas.find(k=>k.id===x.nota_id);if(nf&&!parcelasDaNota(nf.id))perguntarRecebDaNota(nf);
+  }finally{btn.disabled=false;}
+}
+/* ---- contrato criado sozinho ao fechar a proposta ---- */
+async function contratoAoFechar(cardId){
+  const c=todosCards.find(x=>x.id===cardId);if(!c||c.projeto_id||c.etapa!=='fechada')return;
+  const cli=clientePorId(c.cliente_id)||c.clientes||{};
+  const manual=m=>{alert(`Proposta fechada, mas o contrato não foi criado sozinho: ${m}`);abrirModalProjeto(null,cardId);};
+  if(!cli.codigo){manual('o cliente ainda não tem código (C###).');return;}
+  if(!c.empresa_id){manual('falta a empresa executora na proposta.');return;}
+  // outra versão da mesma proposta já tem contrato: é o mesmo
+  const raiz=c.card_pai_id||c.id,irma=todosCards.find(k=>k.id!==c.id&&(k.card_pai_id||k.id)===raiz&&k.projeto_id);
+  if(irma){const{error}=await sb.from('cards').update({projeto_id:irma.projeto_id}).eq('id',c.id);if(erroSB(error))return;await aposContrato();toast('Proposta ligada ao contrato da versão anterior');return;}
+  const outros=todosProjetos.filter(p=>p.cliente_id===c.cliente_id&&p.status==='Em andamento');
+  const{data,error}=await sb.rpc('criar_projeto',{p_cliente:c.cliente_id,p_nome:semAcento(c.titulo||'CONTRATO').toUpperCase().trim(),p_empresa:c.empresa_id,p_card:c.id,p_local:null,p_ano:new Date().getFullYear(),p_status:'Em andamento'});
+  if(error){manual(error.message);return;}
+  await aposContrato();
+  alert(`Proposta fechada. Contrato ${data.codigo} criado e obra aberta no Diário de obra.\n\nFalta atualizar fora do CRM:\n• a planilha de registro de clientes e projetos\n• a pasta na rede: ${data.pasta_rede||''}`+
+    (outros.length?`\n\nEste cliente já tinha contrato em andamento (${outros.slice(0,4).map(p=>p.codigo).join(', ')}). Se o serviço é de um deles, abra a proposta e clique em "Trocar contrato".`:''));
+}
+async function aposContrato(){await Promise.all([carregarProjetos(),carregarCards(),v151Ok?carregarNFP():null]);if(v150Ok)await carregarReceb();renderTabAtual();}
+/* ---- obras em andamento na aba Diário ---- */
+async function carregarObrasDiario(){
+  const box=$('dio-obras');if(!box)return;
+  const{data,error}=await sb.rpc('bvek_obras_diario');if(error){box.innerHTML='';if(!naoTemFuncao(error))console.error(error);return;}
+  dioObras=data||[];renderObrasDiario();
+}
+let dioObrasTodas=false;
+function renderObrasDiario(){
+  const box=$('dio-obras'),l=dioObras.map(o=>({...o,p:todosProjetos.find(x=>x.id===o.projeto_id)})).filter(o=>o.p&&(empresaAtual==='todas'||o.p.empresa_id===empresaAtual)),v=dioObrasTodas?l:l.slice(0,8);
+  if(!l.length){box.innerHTML='';return;}
+  box.innerHTML=`<div class="barra-acoes" style="margin:0 0 8px"><h3 style="margin:0">Obras em andamento <span class="contagem">${l.length}</span></h3>${l.length>8?`<button class="btn-link" onclick="dioObrasTodas=!dioObrasTodas;renderObrasDiario()">${dioObrasTodas?'mostrar menos':'mostrar todas'}</button>`:''}</div>
+    <div class="obras-grade">${v.map(o=>{const c=clientePorId(o.p.cliente_id),e=empresaPorId(o.p.empresa_id);
+      return`<div class="obra-card"><div>${e?`<span class="card-empresa-tag tag-${esc(e.sigla)}">${esc(e.sigla)}</span> `:''}<span class="cod">${esc(o.p.codigo)}</span></div>
+        <div class="obra-cli">${esc(c?c.nome:'—')}</div><div class="obra-serv">${esc(o.servico||o.p.nome)}</div>
+        <div class="dica" style="margin:4px 0">${[o.p.ordem_compra&&'OC '+o.p.ordem_compra,o.p.local,o.termino&&'término '+fmtData(o.termino)].filter(Boolean).map(esc).join(' · ')}</div>
+        <div style="margin-bottom:8px">${o.diarios?`<span class="badge badge-cinza">${o.diarios} diário(s)</span>`:'<span class="badge badge-hoje">nenhum diário ainda</span>'}${o.pendentes?` <span class="badge badge-atraso">${o.pendentes} pendente(s)</span>`:''}${o.ultimo?` <span class="dica" style="display:inline;margin:0">último ${esc(fmtData(o.ultimo))}</span>`:''}</div>
+        <div class="obra-btns"><button class="btn-sec" onclick="diarioHojeObra('${esc(o.projeto_id)}')">Diário de hoje</button>${o.diarios?`<button class="btn-sec" onclick="verObraDiario('${esc(o.projeto_id)}')">Ver diários</button>`:''}</div></div>`;}).join('')}</div>`;
+}
+async function diarioHojeObra(pid){
+  const{data,error}=await sb.from('diarios_obra').select('id').eq('projeto_id',pid).eq('data',hojeISO()).maybeSingle();if(erroSB(error))return;
+  if(data){await abrirDiarios();abrirDiario(data.id);return;}
+  novoDiarioAvulso();const s=$('dio-a-proj');if(s)s.value=pid;
+}
+// todos os diários do contrato, sem depender do período (não gera dias novos)
+async function verObraDiario(pid){
+  const{data,error}=await sb.from('diarios_obra').select('*').eq('projeto_id',pid).order('data',{ascending:false});if(erroSB(error))return;
+  todosDiarios=data||[];const p=todosProjetos.find(x=>x.id===pid);preencherSelect($('dio-projeto'),[[pid,projetoRotulo(p)]],'Todos os projetos');$('dio-projeto').value=pid;$('dio-sit').value='';
+  renderDiarios();$('dio-cont').innerHTML=`${esc($('dio-cont').textContent)} deste contrato, de todas as datas · <button class="btn-link" onclick="$('dio-projeto').value='';abrirDiarios()">voltar ao período</button>`;
+  $('tabela-diarios').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
 /* ================= INÍCIO ================= */

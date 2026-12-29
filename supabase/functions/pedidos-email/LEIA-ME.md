@@ -83,3 +83,16 @@ Encaminhamento automático*. Para caixas da mesma empresa normalmente já funcio
 **Alternativa mais simples de manter:** criar no Microsoft 365 um **grupo** (ex.:
 `adm-pedidos@bvek.com.br`) com a equipe administradora e, na regra, redirecionar para o
 grupo. Quem entra ou sai da equipe é ajustado no grupo, sem mexer na regra.
+
+## Notas fiscais enviadas aos clientes (v151)
+
+Na mesma busca, a função procura a **nota que a nossa equipe mandou ao cliente** (e-mail de
+domínio interno, com o XML da NFS-e anexado) nas caixas dos pedidos e nas **caixas do
+financeiro**, cadastradas em Contratos → Notas e pedidos → Captura no e-mail. O CRM registra a
+nota sozinho quando a ordem de compra leva a um contrato só e o CNPJ confere; senão ela fica em
+**Notas do e-mail** com o motivo.
+
+- Precisa da migração `migracao_crm_v151_nota_email_ordem_compra_obras.sql`.
+- Se aparecer "não tem a permissão Mail.Read" só para uma caixa do financeiro, há uma
+  *Application Access Policy* no Microsoft 365: inclua essa caixa na lista liberada. As outras
+  caixas continuam sendo lidas.
