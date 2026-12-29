@@ -1129,6 +1129,11 @@ table.tabela th.num{text-align:right}
 #abc-grupo{padding:6px 8px;border:1px solid var(--borda);border-radius:6px;font:inherit;font-size:13px}
 .rm-meses{display:flex;gap:18px;align-items:flex-end;overflow-x:auto;padding-bottom:4px}.rm-meses>div{display:flex;flex-direction:column;align-items:center;min-width:76px;font-size:12.5px;gap:2px}.rm-meses span{color:var(--texto2)}.rm-b{width:44px;background:#2E6DB4;border-radius:4px 4px 0 0}
 @media(max-width:900px){.ob-corpo{display:block}.ob-menu{position:static;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--borda);padding:0 0 8px;margin-bottom:14px}.ob-menu button{white-space:nowrap;flex:none}.ob-passos>div{flex-wrap:wrap}.ob-painel .kpi,#funil-med .kpi{padding:12px}.ob-painel .kpi .val,#funil-med .kpi .val{font-size:16px;white-space:nowrap}.fm-tab .fm-nome{min-width:150px;max-width:170px}.seg-g{width:100%}.seg-g button{flex:1;padding:9px 8px}}
+.passos-funil{display:grid;grid-template-columns:5fr 4fr 4fr;gap:10px;margin-bottom:14px}
+.passos-funil button{text-align:left;font:inherit;font-size:13px;line-height:1.45;color:var(--texto);background:#fff;border:1px solid var(--borda);border-radius:10px;padding:10px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.passos-funil button:hover{border-color:var(--verde)}.passos-funil button.ativo{border-color:var(--verde);background:var(--verde-claro)}
+.passos-funil strong{color:var(--verde);font-size:14px}.passos-funil em{font-style:normal;font-weight:400;font-size:12px;color:var(--texto2);margin-left:6px}.passos-funil i{font-style:normal;color:var(--verde);font-weight:600}.passos-funil small{font-size:12px;color:var(--texto2)}
+@media(max-width:900px){.passos-funil{grid-template-columns:1fr;gap:6px}.passos-funil button{padding:8px 12px}.passos-funil small{display:none}}
 #tab-funil.visao-med #funil-caixa,#tab-funil.visao-med #funil-contratos{display:none!important}#med-corpo td input[type=number]{border:1px solid var(--borda);border-radius:6px;padding:6px 8px;font:inherit}
 .card-med{cursor:pointer}.med-acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.med-acoes button{padding:5px 10px;font-size:12px}.med-est{font-weight:400;color:var(--texto2);font-size:11px}
 .obra-card{background:#fff;border:1px solid var(--borda);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column}
@@ -1403,6 +1408,7 @@ table.tabela th.num{text-align:right}
         <div class="seg seg-g" id="funil-visoes" style="display:none"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-novo" id="btn-novo-card" onclick="abrirModalCard()">+ Nova proposta</button></div>
       </div>
+      <div class="passos-funil" id="funil-passos" style="display:none"></div>
       <div class="filtros">
         <input type="search" id="funil-busca" placeholder="Buscar por título, cliente, código ou nº da proposta" oninput="renderFunil()">
         <select id="funil-resp" onchange="renderFunil()"><option value="">Todos os responsáveis</option></select>
@@ -22260,12 +22266,19 @@ function verFunil(v){if(v==='receber'&&!funilTemReceber()){alert(v150Ok?MSG_V152
 function alternarMedicoes(v){verFunil(v===false?'vendas':'receber');}
 function mostrarVisaoFunil(){
   const pode=funilTemReceber();if(!pode)medVisao=false;
-  $('funil-visoes').style.display=pode?'':'none';$('tab-funil').classList.toggle('visao-med',medVisao);
+  $('funil-visoes').style.display=$('funil-passos').style.display=pode?'':'none';if(pode)renderPassosFunil();$('tab-funil').classList.toggle('visao-med',medVisao);
   ['funil-resp','funil-periodo','funil-dica','btn-novo-card'].forEach(i=>{$(i).style.display=medVisao||(i==='btn-novo-card'&&!PERM.funil)?'none':'';});if(pode)$('funil-receb').style.display='none';
   $('funil-med').style.display=medVisao?'':'none';
   if(pode){const t=aReceberTudo(),n=t.l.filter(x=>x.hoje).length;
     $('funil-visoes').innerHTML=`<button type="button" class="${medVisao?'':'ativo'}" onclick="verFunil('vendas')">Propostas</button><button type="button" class="${medVisao?'ativo':''}" onclick="verFunil('receber')">A receber <strong>${esc(curtoV(t.total))}</strong>${n?` <span class="badge badge-atraso" title="precisam de atenção hoje">${n}</span>`:''}</button>`;}
   if(medVisao){$('titulo-funil').textContent='A receber — '+nomeEmpresaAtual();renderQuadroMed();}
+}
+// v153.2: o caminho do serviço, do pedido ao último pagamento, sempre à vista no alto do funil
+function renderPassosFunil(){
+  const f=[['1. Proposta',!medVisao,"verFunil('vendas')",['Cliente pede o orçamento','Elaborar a proposta','Enviar','Cobrar o retorno','Fechou ou perdeu'],'Perdida fica guardada para consulta. Fechada vira contrato sozinha.'],
+    ['2. Obra',false,"irProjSub('lista')",['Cronograma e OS','Executar e preencher o diário','Medir o que foi feito'],'Tudo fica na página da obra, na aba Contratos.'],
+    ['3. A receber',medVisao,"verFunil('receber')",['Cliente aprova a medição','Emitir a nota','Receber no prazo','Concluída'],'Entrou o último pagamento, a obra fica concluída sozinha.']];
+  $('funil-passos').innerHTML=f.map(([t,at,ir,ps,ob])=>`<button type="button" class="${at?'ativo':''}" ${at?'aria-current="step"':''} onclick="${ir}"><strong>${t}${at?' <em>você está aqui</em>':''}</strong><span>${ps.join(' <i>→</i> ')}</span><small>${ob}</small></button>`).join('');
 }
 function acoesMed(x){
   const b=(a,t)=>`<button type="button" class="btn-sec" data-md="${a}">${t}</button>`;
