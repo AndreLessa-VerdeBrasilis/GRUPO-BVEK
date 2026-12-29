@@ -1086,6 +1086,8 @@ body.modo-rh #rh-secao-cab:empty{display:none}
 .rh-tipo{font:inherit;font-size:12px;padding:5px 6px;border:1px solid var(--borda);border-radius:6px;background:#fff;width:225px}
 /* v151: obras em andamento no Diário */
 .obras-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:18px}
+#tab-funil.visao-med #funil-caixa,#tab-funil.visao-med #funil-contratos{display:none!important}#med-corpo td input[type=number]{border:1px solid var(--borda);border-radius:6px;padding:6px 8px;font:inherit}
+.card-med{cursor:pointer}.med-acoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.med-acoes button{padding:5px 10px;font-size:12px}.med-est{font-weight:400;color:var(--texto2);font-size:11px}
 .obra-card{background:#fff;border:1px solid var(--borda);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column}
 .obra-cli{font-weight:600;margin-top:6px}.obra-serv{font-size:13px;color:var(--texto2)}.obra-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
 /* v150: coluna A receber e recebimentos da proposta */
@@ -1355,7 +1357,8 @@ body.modo-rh #rh-secao-cab:empty{display:none}
     <div id="tab-funil" style="display:none">
       <div class="barra-acoes">
         <h2 id="titulo-funil">Funil de propostas</h2>
-        <button class="btn-novo" id="btn-novo-card" onclick="abrirModalCard()">+ Nova proposta</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sec" id="funil-med-btn" style="display:none" onclick="alternarMedicoes()">Medições</button>
+        <button class="btn-novo" id="btn-novo-card" onclick="abrirModalCard()">+ Nova proposta</button></div>
       </div>
       <div class="filtros">
         <input type="search" id="funil-busca" placeholder="Buscar por título, cliente, código ou nº da proposta" oninput="renderFunil()">
@@ -1368,7 +1371,8 @@ body.modo-rh #rh-secao-cab:empty{display:none}
         <button class="btn-sec" id="funil-receb" style="display:none" onclick="abrirRecebRev()"></button>
         <span class="dica" id="funil-dica">Arraste os cards entre as colunas para mudar a etapa.</span>
       </div>
-      <div class="funil-container"><div class="funil" id="funil"></div></div>
+      <div class="funil-container" id="funil-caixa"><div class="funil" id="funil"></div></div>
+      <div id="funil-med" style="display:none"></div>
       <!-- v36: contratos recorrentes / recorrentes ficam no funil -->
       <div class="painel ctf-secao" id="funil-contratos">
         <div class="barra-acoes" style="margin-bottom:8px">
@@ -3324,6 +3328,7 @@ body.modo-rh #rh-secao-cab:empty{display:none}
     <div id="av-docs" class="grupo-aviso"></div>
     <div id="av-cobr" class="grupo-aviso"></div>
     <div id="av-rh" class="grupo-aviso"></div>
+    <div id="av-med" class="grupo-aviso"></div>
     <div id="av-fin" class="grupo-aviso"></div>
     <div id="av-epi" class="grupo-aviso"></div>
     <div class="modal-btns">
@@ -4659,8 +4664,11 @@ body.modo-rh #rh-secao-cab:empty{display:none}
       <div class="campo"><label>Como o cliente paga</label><select id="rb-modo" onchange="rbModo()"><option value="avista">À vista (uma vez)</option><option value="parcelas">Parcelado em partes iguais</option><option value="percentual">Dividido por porcentagem</option><option value="medicao">Por medição</option></select></div>
       <div class="campo" id="rb-box-n"><label id="rb-rot-n">Quantas parcelas</label><input type="number" min="1" max="120" id="rb-n"></div>
       <div class="campo" id="rb-box-perc"><label>Porcentagens (somando 100)</label><input type="text" id="rb-perc" placeholder="30/40/30"></div>
-      <div class="campo"><label>Primeiro recebimento</label><input type="date" id="rb-ini"></div>
-      <div class="campo" id="rb-box-int"><label>Intervalo</label><select id="rb-int"><option value="mes">todo mês</option><option value="7">7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option><option value="45">45 dias</option><option value="60">60 dias</option></select></div>
+      <div class="campo rb-so-med"><label>Adiantamento (%)</label><input type="number" min="0" max="99" step="0.01" id="rb-adi" placeholder="0 = sem adiantamento"></div>
+      <div class="campo rb-so-med"><label>Adiantamento entra em</label><input type="date" id="rb-adi-data"></div>
+      <div class="campo"><label id="rb-rot-ini">Primeiro recebimento</label><input type="date" id="rb-ini"></div>
+      <div class="campo" id="rb-box-int"><label>Intervalo</label><select id="rb-int"><option value="mes">todo mês</option><option value="7">toda semana (7 dias)</option><option value="15">15 dias</option><option value="30">30 dias</option><option value="45">45 dias</option><option value="60">60 dias</option></select></div>
+      <div class="campo rb-so-med"><label>Paga em quantos dias depois da nota</label><input type="number" min="0" max="365" id="rb-prazo"></div>
       <button class="btn-sec" onclick="rbMontar()">Montar</button>
     </div>
     <div class="tabela-wrap"><table class="tabela rb-tab" id="rb-tabela"></table></div>
@@ -4688,6 +4696,20 @@ body.modo-rh #rh-secao-cab:empty{display:none}
     <div id="rbn-lista"></div>
     <p class="dica">Marque mais de um se a nota for paga em parcelas. Marcando um só com valor diferente, vale o valor da nota e a diferença passa para o que falta receber.</p>
     <div class="modal-btns"><button class="btn-cancelar" onclick="fecharModal('modal-receb-nota')">Nenhum destes</button><button class="btn-salvar" onclick="ligarNotaReceb()">Ligar</button></div>
+  </div>
+</div>
+<!-- v152: cobrança de medição ou de nota vencida -->
+<div class="modal-overlay" id="modal-med-cob">
+  <div class="modal">
+    <h2 id="mdc-titulo">Cobrar</h2>
+    <p class="modal-sub" id="mdc-sub"></p>
+    <div class="campo"><label>Para quem</label><select id="mdc-contato" onchange="mudouContatoMed()"></select></div>
+    <div class="form-grid"><div class="campo"><label>E-mail</label><input type="email" id="mdc-email"></div><div class="campo"><label>Celular (WhatsApp)</label><input type="text" id="mdc-fone"></div></div>
+    <div class="campo"><label>Assunto do e-mail</label><input type="text" id="mdc-assunto"></div>
+    <div class="campo"><label>Mensagem (pode alterar)</label><textarea id="mdc-texto" rows="11"></textarea></div>
+    <p class="dica">Nada é enviado sozinho: a mensagem abre no Outlook ou no WhatsApp para você conferir e enviar. A cobrança já fica registrada aqui.</p>
+    <div id="mdc-hist"></div>
+    <div class="modal-btns"><button class="btn-sec" style="margin-right:auto" onclick="cobrarMed('outro')">Já cobrei por outro meio</button><button class="btn-cancelar" onclick="fecharModal('modal-med-cob')">Fechar</button><button class="btn-sec" onclick="cobrarMed('whatsapp')">Abrir no WhatsApp</button><button class="btn-salvar" onclick="cobrarMed('email')">Abrir no e-mail</button></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -6410,6 +6432,7 @@ function renderFunil(){
   });
   const funil=$('funil');funil.innerHTML='';
   {const n=v150Ok&&PERM.verValores?propostasSemData().length:0,b=$('funil-receb');b.style.display=n?'':'none';b.textContent=`Propostas sem data de recebimento (${n})`;} // v150
+  mostrarVisaoFunil();if(medVisao)return; // v152
   ETAPAS.filter(e=>v150Ok||e.id!=='a_receber').forEach(etapa=>{
     const lista=cards.filter(c=>c.etapa===etapa.id||(etapa.id==='cobranca1'&&c.etapa==='nutricao2'));
     const aRec=etapa.id==='a_receber'; // v150: a soma da coluna é o que falta entrar; primeiro o que vence antes
@@ -6445,7 +6468,7 @@ function renderCard(c,prox){
   else if(aberto&&!prox)badges+='<span class="badge badge-cinza" title="Nenhuma próxima atividade agendada">sem próximo passo</span>';
   if(aberto&&dias>15)badges+=`<span class="badge badge-parado">${dias}d na etapa</span>`;
   if(c.etapa==='perdida'&&c.motivo_perda)badges+=`<span class="badge badge-atraso">${esc(c.motivo_perda)}</span>`;
-  badges+=badgeCobranca(c,true);badges+=badgeReceb(c)+badgeOC(c); // v150/v151
+  badges+=badgeCobranca(c,true);badges+=(badgeMed(c)||badgeReceb(c))+badgeOC(c); // v150/v151/v152
   if(v34Ok&&c.etapa==='fechada')badges+=c.aceite_em?`<span class="badge badge-ok" title="Aceite em ${esc(fmtData(c.aceite_em))}">aceita${c.termino_servico?' · término '+esc(fmtData(c.termino_servico)):''}</span>`:'<span class="badge badge-hoje">aguardando aceite</span>';
   return`<div class="card" draggable="${PERM.funil?'true':'false'}" data-id="${esc(c.id)}">
     <span class="card-empresa-tag tag-${esc(sigla)}">${esc(sigla)}</span>
@@ -7976,13 +7999,15 @@ function mostrarAvisosDoDia(){
   try{if(localStorage.getItem(chaveAvisos()))return;}catch(e){}
   const docs=PERM.estagiario?[]:filtraEmpresaDocs(todosDocumentos.filter(d=>(d.situacao||'vigente')==='vigente')).map(d=>({d,s:statusDoc(d)})).filter(x=>x.s.k==='vencido'||x.s.k==='aviso').sort((a,b)=>a.s.n-b.s.n);
   const cobr=PERM.funil?cobrancasDoDia():[];
-  const rhPend=pendenciasRH(),finAv=avisosFinGestao(),epis=avisosEPI();
-  if(!docs.length&&!cobr.length&&!rhPend.length&&!finAv.length&&!epis.length)return;
+  const rhPend=pendenciasRH(),finAv=avisosFinGestao(),epis=avisosEPI(),meds=avisosMedicoes();
+  if(!meds.length&&!docs.length&&!cobr.length&&!rhPend.length&&!finAv.length&&!epis.length)return;
   const nV=docs.filter(x=>x.s.k==='vencido').length;
-  $('av-sub').textContent=[docs.length?`${docs.length} documento(s) ${nV?`(${nV} vencido${nV>1?'s':''}) `:''}precisando de renovação`:'',cobr.length?`${cobr.length} proposta(s) para cobrar retorno`:'',rhPend.length?`${rhPend.length} pendência(s) do RH`:'',finAv.length?`${finAv.length} aviso(s) de mensalidades / normas`:'',epis.length?`${epis.length} EPI para comprar`:''].filter(Boolean).join(' · ');
+  $('av-sub').textContent=[docs.length?`${docs.length} documento(s) ${nV?`(${nV} vencido${nV>1?'s':''}) `:''}precisando de renovação`:'',cobr.length?`${cobr.length} proposta(s) para cobrar retorno`:'',meds.length?`${meds.length} medição(ões) para resolver`:'',rhPend.length?`${rhPend.length} pendência(s) do RH`:'',finAv.length?`${finAv.length} aviso(s) de mensalidades / normas`:'',epis.length?`${epis.length} EPI para comprar`:''].filter(Boolean).join(' · ');
   $('av-docs').innerHTML=docs.length?`<h4>Documentos e certidões</h4><div class="lista-mini">${docs.map(itemDocMini).join('')}</div>`:'';
   $('av-cobr').innerHTML=cobr.length?`<h4>Cobrar retorno de propostas</h4><div class="lista-mini">${cobr.map(itemCobrancaMini).join('')}</div>`:'';
   $('av-btn-cobr').style.display=cobr.length?'':'none';
+  $('av-med').innerHTML=meds.length?`<h4>Medições e cobranças</h4><div class="lista-mini">${meds.map(m=>`<div class="item" data-av-med="1"><span>${esc(m.txt)}</span><span class="badge ${m.cls}">${esc(m.sub)}</span></div>`).join('')}</div>`:'';
+  $('av-med').querySelectorAll('[data-av-med]').forEach(el=>el.onclick=()=>{fecharAvisos(true);abrirTab('funil');alternarMedicoes(true);});
   $('av-rh').innerHTML=rhPend.length?`<h4>RH</h4><div class="lista-mini">${rhPend.map(p=>`<div class="item" data-av-rh="${esc(p.ir)}"><span>${esc(p.txt)}</span>${p.atraso?'<span class="badge badge-atraso">hoje</span>':''}</div>`).join('')}</div>`:'';
   $('av-btn-rh').style.display=rhPend.length?'':'none';
   $('av-fin').innerHTML=finAv.length?`<h4>Mensalidades e normas</h4><div class="lista-mini">${finAv.map(p=>`<div class="item" data-av-fin="${esc(p.ir)}"><span>${esc(p.txt)}</span>${p.atraso?'<span class="badge badge-atraso">atenção</span>':''}</div>`).join('')}</div>`:'';
@@ -10021,7 +10046,7 @@ async function abrirResultadoContrato(pid){
   const[l,c,s]=await Promise.all([sb.from('contratos_lancamentos').select('*').order('data'),
     sb.from('cronograma').select('*').eq('situacao','ativo').not('projeto_id','is',null),
     sb.from('saidas').select('*').not('projeto_id','is',null),carregarNFP()]);
-  {const m=await sb.from('medicoes').select('projeto_id,numero,valor,itens');rcMedicoes=m.error?[]:(m.data||[]);} // v112
+  {const m=await sb.from('medicoes').select('*');rcMedicoes=m.error?[]:(m.data||[]);} // v112
   rcV78=!l.error;if(l.error&&!/contratos_lancamentos|schema cache|does not exist/i.test(l.error.message||''))console.error(l.error);
   rcLanc=l.data||[];rcCrono=c.data||[];rcSaidas=(s.data||[]).filter(x=>x.projeto_id);
   preencherSelect($('rc-proj'),filtraEmpresa(todosProjetos).slice().sort((a,b)=>String(a.codigo).localeCompare(String(b.codigo))).map(p=>[p.id,projetoRotulo(p)]),'Todos os contratos (resumo)');
@@ -10150,15 +10175,16 @@ async function abrirMedicoes(pid){
   renderMedicoes();abrirModal('modal-medicoes');
 }
 const medContratado=its=>its.reduce((t,i)=>t+Number(i.vt||0),0);
-function medAcumAnterior(numero){const a={};medLista.filter(m=>m.numero<numero).forEach(m=>(m.itens||[]).forEach(i=>{a[i.k]=(a[i.k]||0)+Number(i.valor||0);}));return a;}
+// v152: contrato com mais de uma proposta — cada proposta tem o seu acumulado
+function medAcumAnterior(numero,card){const a={};medLista.filter(m=>m.numero<numero&&(m.card_id||null)===(card||null)).forEach(m=>(m.itens||[]).forEach(i=>{a[i.k]=(a[i.k]||0)+Number(i.valor||0);}));return a;}
 function renderMedicoes(){
   const box=$('med-corpo');
   if(!medV112){box.innerHTML='<div class="info-box" style="display:block"><strong>Falta atualizar o banco de dados (v112).</strong> No Supabase, abra <em>SQL Editor → New query</em>, cole o arquivo <code>supabase/migracao_crm_v112_medicoes_contrato.sql</code> e clique em <em>Run</em>.</div>';return;}
   if(medEd){renderEditorMedicao();return;}
   const R=v=>'R$ '+fmtMoeda(v),ult=medLista[medLista.length-1];
-  const contratado=ult?medContratado(ult.itens||[]):0,medido=medLista.reduce((t,m)=>t+Number(m.valor||0),0);
+  const ultPorCard={};medLista.forEach(m=>{ultPorCard[m.card_id||'']=m;});const contratado=Object.values(ultPorCard).reduce((t,m)=>t+medContratado(m.itens||[]),0),adiT=Object.values(ultPorCard).reduce((t,m)=>t+Number(m.adiantamento||0),0),medido=medLista.reduce((t,m)=>t+Number(m.valor||0),0);
   box.innerHTML=`${medLista.length?`<div class="kpis" style="margin-top:4px">
-      <div class="kpi"><div class="rot">Contratado</div><div class="val">${contratado?R(contratado):'—'}</div></div>
+      <div class="kpi"><div class="rot">${adiT?'Contratado em medições':'Contratado'}</div><div class="val">${contratado?R(contratado):'—'}</div>${adiT?`<div class="sub">mais ${R(adiT)} de adiantamento</div>`:''}</div>
       <div class="kpi"><div class="rot">Medido até agora</div><div class="val">${R(medido)}</div><div class="sub">${contratado?String(Math.round(medido/contratado*1000)/10).replace('.',',')+'% executado':''}</div></div>
       <div class="kpi"><div class="rot">Saldo a medir</div><div class="val">${contratado?R(contratado-medido):'—'}</div></div></div>`:''}
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Medição</th><th>Período</th><th class="num">Valor</th><th>Situação</th></tr></thead><tbody>${
@@ -10168,25 +10194,26 @@ function renderMedicoes(){
   box.querySelectorAll('[data-med]').forEach(tr=>tr.onclick=()=>editarMedicao(tr.dataset.med));
   $('med-btn-nova').style.display='';$('med-acoes').style.display='none';
 }
-async function novaMedicao(){
-  const num=(medLista.reduce((t,m)=>Math.max(t,m.numero),0))+1,ult=medLista[medLista.length-1];
-  let itens=[],card=null;
+async function novaMedicao(cardId,medirEm){
+  const num=(medLista.reduce((t,m)=>Math.max(t,m.numero),0))+1,ult=medLista.filter(m=>!cardId||m.card_id===cardId).pop();
+  let itens=[],card=null,adi=ult?Number(ult.adiantamento||0):0;
   if(ult){itens=(ult.itens||[]).map(i=>({...i,perc:0,valor:0}));card=todosCards.find(c=>c.id===ult.card_id)||null;}
   else{
-    card=cardsBaseContrato(medPid)[0]||null;
+    card=(cardId&&todosCards.find(c=>c.id===cardId))||cardsBaseContrato(medPid)[0]||null;
     if(card){const r=await lerItens(card.id),its=(r.data||[]).map(x=>typeof x==='string'?JSON.parse(x):x);
       const titulo={};its.forEach(i=>{const it=String(i.item||'').trim();if(it&&!it.includes('.'))titulo[it]=i.descricao;});
       itens=its.filter(i=>Number(i.valor_total||0)>0).map((i,n)=>{const it=String(i.item||'').trim(),pre=it.split('.')[0];
-        return{k:it||('L'+n),item:it,etapa:it.includes('.')&&titulo[pre]?`${pre}. ${titulo[pre]}`:'',descricao:i.descricao||'',unidade:i.unidade||'',qtd:Number(i.quantidade||0),vt:Number(i.valor_total||0),perc:0,valor:0};});}
+        return{k:it||('L'+n),item:it,etapa:it.includes('.')&&titulo[pre]?`${pre}. ${titulo[pre]}`:'',descricao:i.descricao||'',unidade:i.unidade||'',qtd:Number(i.quantidade||0),vt:Number(i.valor_total||0),perc:0,valor:0};});
+      if(v152Ok&&!cardRecorrente(card)){adi=foraDasMedicoes(card);const T=rb2(card.valor_estimado)||medContratado(itens);if(adi<T)tirarAdiantamento(itens,adi,T);else adi=0;}} // v152: o adiantamento fica fora das medições
     if(!itens.length)itens=[{k:'L1',item:'',etapa:'',descricao:'Serviços do período',unidade:'',qtd:0,vt:0,perc:0,valor:0}];
   }
-  const h=hojeISO(),ini=ult&&ult.periodo_fim?somarDias(ult.periodo_fim,1):h.slice(0,7)+'-01';
-  medEd={id:null,numero:num,card_id:card?card.id:null,periodo_ini:ini,periodo_fim:h<ini?ini:h,itens,situacao:'rascunho',observacoes:''};
+  const h=medirEm||hojeISO(),ini=ult&&ult.periodo_fim?somarDias(ult.periodo_fim,1):v152Ok&&card&&card.aceite_em&&card.aceite_em<=h?card.aceite_em:h.slice(0,7)+'-01';
+  medEd={id:null,adiantamento:adi,numero:num,card_id:card?card.id:null,periodo_ini:ini,periodo_fim:h<ini?ini:h,itens,situacao:'rascunho',observacoes:''};
   renderMedicoes();
 }
 function editarMedicao(id){const m=medLista.find(x=>x.id===id);if(!m)return;medEd=JSON.parse(JSON.stringify(m));medEd.itens=medEd.itens||[];renderMedicoes();}
 function renderEditorMedicao(){
-  const e=medEd,ant=medAcumAnterior(e.numero),R=v=>'R$ '+fmtMoeda(v),pc=v=>String(Math.round(v*10)/10).replace('.',',')+'%';
+  const e=medEd,ant=medAcumAnterior(e.numero,e.card_id),R=v=>'R$ '+fmtMoeda(v),pc=v=>String(Math.round(v*10)/10).replace('.',',')+'%';
   const fat=e.situacao==='faturada';
   let etapa=null;
   const linhas=e.itens.map((i,n)=>{const a=ant[i.k]||0,pa=i.vt?a/i.vt*100:0,acum=i.vt?(a+Number(i.valor||0))/i.vt*100:0,est=acum>100.05;
@@ -10202,7 +10229,8 @@ function renderEditorMedicao(){
       <div class="campo"><label>Situação</label><select id="med-sit">${MED_SIT.map(([k,v])=>`<option value="${k}" ${k===e.situacao?'selected':''}>${v}</option>`).join('')}</select></div>
       <div class="campo"><label>De</label><input type="date" id="med-ini" value="${esc(e.periodo_ini||'')}"></div>
       <div class="campo"><label>Até</label><input type="date" id="med-fim" value="${esc(e.periodo_fim||'')}"></div></div>
-    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Item</th><th>Descrição</th><th class="num">Contratado</th><th class="num">Anterior</th><th class="num">Este período (%)</th><th class="num">Este período (R$)</th><th class="num">Acumulado</th></tr></thead>
+    ${e.adiantamento>0?`<div class="info-box" style="display:block">Valor do contrato: <strong>${R(contr+Number(e.adiantamento))}</strong>. O adiantamento de <strong>${R(e.adiantamento)}</strong> é recebido à parte; as medições somam <strong>${R(contr)}</strong>, e os itens abaixo já estão com esse desconto.</div>`:''}
+    <div class="tabela-wrap"><table class="tabela"><thead><tr><th>Item</th><th>Descrição</th><th class="num">${e.adiantamento>0?'Em medições':'Contratado'}</th><th class="num">Anterior</th><th class="num">Este período (%)</th><th class="num">Este período (R$)</th><th class="num">Acumulado</th></tr></thead>
       <tbody>${linhas}</tbody><tfoot><tr><td colspan="2"><strong>Total</strong></td><td class="num">${contr?R(contr):'—'}</td><td class="num">${R(antT)}</td><td></td><td class="num"><strong id="med-tot">${R(tot)}</strong></td><td class="num">${contr?pc((antT+tot)/contr*100):'—'}</td></tr></tfoot></table></div>
     ${fat?'':`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn-sec" onclick="linhaLivreMedicao()">+ Linha livre</button>${e.itens.some(i=>i.vt)?`<button type="button" class="btn-sec" onclick="medirRestante()">Medir tudo o que falta</button>`:''}</div>`}
     <div class="campo" style="margin-top:10px"><label>Observações (saem no boletim)</label><textarea id="med-obs" rows="2">${esc(e.observacoes||'')}</textarea></div>`;
@@ -10215,20 +10243,21 @@ function renderEditorMedicao(){
 }
 function lerCabMedicao(){if(!medEd||!$('med-ini'))return;medEd.periodo_ini=$('med-ini').value||null;medEd.periodo_fim=$('med-fim').value||null;medEd.situacao=$('med-sit').value;medEd.observacoes=$('med-obs').value;}
 function linhaLivreMedicao(){lerCabMedicao();medEd.itens.push({k:'L'+Date.now(),item:'',etapa:'',descricao:'',unidade:'',qtd:0,vt:0,perc:0,valor:0});renderEditorMedicao();}
-function medirRestante(){lerCabMedicao();const ant=medAcumAnterior(medEd.numero);medEd.itens.forEach(i=>{if(!i.vt)return;i.valor=Math.max(0,Math.round((i.vt-(ant[i.k]||0))*100)/100);i.perc=Math.round(i.valor/i.vt*1000)/10;});renderEditorMedicao();}
+function medirRestante(){lerCabMedicao();const ant=medAcumAnterior(medEd.numero,medEd.card_id);medEd.itens.forEach(i=>{if(!i.vt)return;i.valor=Math.max(0,Math.round((i.vt-(ant[i.k]||0))*100)/100);i.perc=Math.round(i.valor/i.vt*1000)/10;});renderEditorMedicao();}
 function voltarMedicoes(){medEd=null;renderMedicoes();}
 async function salvarMedicao(silencioso){
   lerCabMedicao();const e=medEd;if(!e)return null;
   if(!e.periodo_ini||!e.periodo_fim||e.periodo_fim<e.periodo_ini){alert('Informe o período da medição.');return null;}
   const itens=e.itens.filter(i=>i.vt||Number(i.valor||0)||String(i.descricao||'').trim()).map(i=>({k:i.k,item:i.item,etapa:i.etapa,descricao:i.descricao,unidade:i.unidade,qtd:i.qtd,vt:i.vt,perc:i.perc,valor:Math.round(Number(i.valor||0)*100)/100}));
-  const ant=medAcumAnterior(e.numero),passou=itens.filter(i=>i.vt&&(ant[i.k]||0)+i.valor>i.vt+0.01);
+  const ant=medAcumAnterior(e.numero,e.card_id),passou=itens.filter(i=>i.vt&&(ant[i.k]||0)+i.valor>i.vt+0.01);
   if(passou.length&&!confirm(`${passou.length} item(ns) passam de 100% do contratado. Salvar mesmo assim?`))return null;
   const d={projeto_id:medPid,card_id:e.card_id,numero:e.numero,periodo_ini:e.periodo_ini,periodo_fim:e.periodo_fim,itens,valor:Math.round(itens.reduce((t,i)=>t+i.valor,0)*100)/100,
-    situacao:e.situacao,observacoes:e.observacoes||null,atualizado_em:new Date().toISOString()};
+    situacao:e.situacao,observacoes:e.observacoes||null,...(v152Ok?{adiantamento:Number(e.adiantamento||0)}:{}),atualizado_em:new Date().toISOString()};
   const r=e.id?await sb.from('medicoes').update(d).eq('id',e.id).select().single():await sb.from('medicoes').insert({...d,criado_por:quemSou()}).select().single();
   if(erroSB(r.error))return null;
   medLista=medLista.filter(x=>x.id!==r.data.id).concat(r.data).sort((a,b)=>a.numero-b.numero);medEd=JSON.parse(JSON.stringify(r.data));
   if(!silencioso){toast('Medição salva');renderMedicoes();}
+  if(v152Ok)await aposReceb(); // v152: o recebimento previsto acompanha a medição
   return r.data;
 }
 async function excluirMedicao(){
@@ -10236,13 +10265,13 @@ async function excluirMedicao(){
   if(medLista.some(m=>m.numero>medEd.numero)){alert('Só dá para excluir a última medição do contrato.');return;}
   if(!confirm(`Excluir a medição nº ${String(medEd.numero).padStart(2,'0')}?`))return;
   const{error}=await sb.from('medicoes').delete().eq('id',medEd.id);if(erroSB(error))return;
-  medLista=medLista.filter(x=>x.id!==medEd.id);medEd=null;renderMedicoes();toast('Medição excluída');
+  medLista=medLista.filter(x=>x.id!==medEd.id);medEd=null;renderMedicoes();toast('Medição excluída');if(v152Ok)await aposReceb();
 }
 const nomeMedicao=(p,m)=>`${p.codigo||'CONTRATO'}-MED-${String(m.numero).padStart(2,'0')}`;
 async function boletimMedicao(){
   const m=await salvarMedicao(true);if(!m)return;renderMedicoes();
   const p=todosProjetos.find(x=>x.id===medPid)||{},emp=empresaPorId(p.empresa_id)||{},T=temaEmpresa(emp.sigla),cli=clientePorId(p.cliente_id)||{};
-  const card=todosCards.find(c=>c.id===m.card_id),ant=medAcumAnterior(m.numero),R=v=>'R$ '+fmtMoeda(v),pc=v=>String(Math.round(v*10)/10).replace('.',',')+'%';
+  const card=todosCards.find(c=>c.id===m.card_id),ant=medAcumAnterior(m.numero,m.card_id),R=v=>'R$ '+fmtMoeda(v),pc=v=>String(Math.round(v*10)/10).replace('.',',')+'%';
   const contr=medContratado(m.itens),antT=Object.values(ant).reduce((t,v)=>t+v,0),nome=nomeMedicao(p,m);
   let etapa=null;
   const linhas=m.itens.map(i=>{const a=ant[i.k]||0;const cab=i.etapa&&i.etapa!==etapa?`<tr class="et"><td colspan="7">${esc(i.etapa)}</td></tr>`:'';etapa=i.etapa||etapa;
@@ -10262,8 +10291,8 @@ async function boletimMedicao(){
     <div class="dados"><div><span>Contrato:</span> ${esc(p.codigo||'')} — ${esc(p.nome||'')}</div><div><span>Período:</span> ${esc(fmtData(m.periodo_ini))} a ${esc(fmtData(m.periodo_fim))}</div>
       <div><span>Contratante:</span> ${esc(cli.razao_social||cli.nome||'')}</div><div><span>Contratada:</span> ${esc(emp.nome||'')}</div>
       ${card?`<div><span>Proposta:</span> ${esc(card.numero_proposta||'')}</div>`:''}${p.local?`<div><span>Local:</span> ${esc(p.local)}</div>`:''}</div>
-    <table><thead><tr><th>Item</th><th>Descrição</th><th class="n">Contratado</th><th class="n">Anterior</th><th class="n">Este período</th><th class="n">Acumulado</th><th class="n">Valor do período</th></tr></thead><tbody>${linhas}</tbody></table>
-    <table class="res">${contr?`<tr><td>Valor contratado</td><td class="n">${R(contr)}</td></tr><tr><td>Medido até a medição anterior</td><td class="n">${R(antT)}</td></tr>`:''}
+    <table><thead><tr><th>Item</th><th>Descrição</th><th class="n">${m.adiantamento>0?'Em medições':'Contratado'}</th><th class="n">Anterior</th><th class="n">Este período</th><th class="n">Acumulado</th><th class="n">Valor do período</th></tr></thead><tbody>${linhas}</tbody></table>
+    <table class="res">${contr?`${m.adiantamento>0?`<tr><td>Valor do contrato</td><td class="n">${R(contr+Number(m.adiantamento))}</td></tr><tr><td>Adiantamento (recebido à parte)</td><td class="n">${R(m.adiantamento)}</td></tr>`:''}<tr><td>${m.adiantamento>0?'Valor a receber por medições':'Valor contratado'}</td><td class="n">${R(contr)}</td></tr><tr><td>Medido até a medição anterior</td><td class="n">${R(antT)}</td></tr>`:''}
       <tr><td>Valor desta medição</td><td class="n">${R(m.valor)}</td></tr>${contr?`<tr><td>Acumulado (${pc((antT+m.valor)/contr*100)})</td><td class="n">${R(antT+m.valor)}</td></tr><tr><td>Saldo a medir</td><td class="n">${R(contr-antT-m.valor)}</td></tr>`:''}</table>
     ${m.observacoes?`<div class="obs"><b>Observações:</b> ${esc(m.observacoes)}</div>`:''}
     <div class="junto"><div class="assin"><div>${esc(emp.nome||'Contratada')}<br><small>Responsável pela execução</small></div><div>${esc(cli.razao_social||cli.nome||'Contratante')}<br><small>Aprovação · nome e data</small></div></div></div>
@@ -10272,10 +10301,13 @@ async function boletimMedicao(){
 }
 async function notaDaMedicao(){
   const m=await salvarMedicao(true);if(!m)return;
+  if(m.nota_id&&nfNotas.some(n=>n.id===m.nota_id)){fecharModal('modal-medicoes');abrirNota(m.nota_id);return;}
+  if(!(m.valor>0)){alert('A medição está sem valor.');renderMedicoes();return;}
   const p=todosProjetos.find(x=>x.id===medPid)||{};
-  fecharModal('modal-medicoes');await carregarNFP();abrirNota(null,{projeto_id:medPid});
+  fecharModal('modal-medicoes');await carregarNFP();abrirNota(null,{projeto_id:medPid,card_id:m.card_id});nfMedId=v152Ok?m.id:null;
   $('nf-valor').value=fmtMoeda(m.valor);
   $('nf-descricao').value=`Medição nº ${String(m.numero).padStart(2,'0')} — ${fmtData(m.periodo_ini)} a ${fmtData(m.periodo_fim)}${p.nome?' — '+p.nome:''}`;
+  if(v152Ok){toast('Confira e salve a nota: o prazo para receber começa na data de emissão');return;}
   if(m.situacao!=='faturada')await sb.from('medicoes').update({situacao:'faturada',atualizado_em:new Date().toISOString()}).eq('id',m.id);
   toast('Confira e salve a nota: a medição foi marcada como faturada');
 }
@@ -10290,7 +10322,7 @@ function grupoOrcDaCategoria(cat){
   if(g==='Materiais'||g==='Insumos')return'mat';if(g==='Equipamentos e ferramentas')return'eq';if(g==='Serviços')return'ter';if(g==='Folha de pagamento')return'mo';
   const c=semAcento(cat||'').toLowerCase();if(/terceir|subcontrat/.test(c))return'ter';if(/equipamento/.test(c))return'eq';if(/material|insumo/.test(c))return'mat';return'out';
 }
-let rcMedicoes=[];
+let rcMedicoes=[],nfCardPrazo=null;
 function blocoOrcadoRealizado(pid){
   const card=cardsBaseContrato(pid).find(c=>c.composicao&&Array.isArray(c.composicao.equipe));if(!card)return'';
   let cp;try{cp=calcComposicao(card.composicao);}catch(e){return'';}
@@ -10300,7 +10332,7 @@ function blocoOrcadoRealizado(pid){
   rcSaidas.filter(x=>x.projeto_id===pid).forEach(x=>{real[grupoOrcDaCategoria(x.categoria)]+=Number(x.valor||0);});
   rcLanc.filter(x=>x.projeto_id===pid&&x.tipo==='custo').forEach(x=>{real[grupoOrcDaCategoria(x.categoria)]+=Number(x.valor||0);});
   const tp=Object.values(prev).reduce((a,b)=>a+b,0),tr=Object.values(real).reduce((a,b)=>a+b,0),R=v=>'R$ '+fmtMoeda(v);
-  const meds=rcMedicoes.filter(m=>m.projeto_id===pid),medido=meds.reduce((t,m)=>t+Number(m.valor||0),0),contr=Number(card.valor_estimado||0)||medContratado((meds[meds.length-1]||{}).itens||[]);
+  const meds=rcMedicoes.filter(m=>m.projeto_id===pid),medido=meds.reduce((t,m)=>t+Number(m.valor||0),0),contr=(Number(card.valor_estimado||0)-Number((meds.find(m=>m.adiantamento>0)||{}).adiantamento||0))||medContratado((meds[meds.length-1]||{}).itens||[]);
   const exec=contr>0&&medido>0?Math.min(1,medido/contr):null;
   const barra=(r,p)=>{const pc=p>0?r/p*100:(r>0?100:0);return`<div style="height:6px;border-radius:6px;background:#eef1f5;overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.min(100,pc)}%;background:${pc>100?'var(--vermelho)':'var(--verde)'}"></div></div><span class="dica" style="margin:0">${p>0?String(Math.round(pc)).replace('.',',')+'% do previsto':''}</span>`;};
   let est='';
@@ -10489,7 +10521,8 @@ function mudouProjetoNota(){
   if(peds.some(x=>x.id===v))$('nf-pedido').value=v;else if(peds.filter(x=>x.situacao==='ativo').length===1)$('nf-pedido').value=peds.find(x=>x.situacao==='ativo').id;
   if(pj&&!$('nf-empresa').value&&pj.empresa_id)$('nf-empresa').value=pj.empresa_id;
   // prazo: o da última nota deste contrato
-  if(!nfEditando&&pid&&!$('nf-prazo').value){const ult=nfNotas.find(n=>n.projeto_id===pid&&n.prazo_dias);$('nf-prazo').value=String(ult?ult.prazo_dias:30);calcVencNota();}
+  if(!nfEditando&&pid&&!$('nf-prazo').value){const ult=nfNotas.find(n=>n.projeto_id===pid&&n.prazo_dias),cp=todosCards.filter(c=>c.projeto_id===pid&&ganha(c)&&(!nfCardPrazo||c.id===nfCardPrazo)&&Number((c.pagamento||{}).dias)>0),pz=cp.length===1?Number(cp[0].pagamento.dias):ult?ult.prazo_dias:30; // v152: antes de tudo, o prazo combinado na proposta
+    if(![...$('nf-prazo').options].some(o=>o.value===String(pz)))$('nf-prazo').insertAdjacentHTML('beforeend',`<option value="${pz}">${pz} dias</option>`);$('nf-prazo').value=String(pz);calcVencNota();}
 }
 function calcVencNota(){const e=$('nf-emissao').value,pz=Number($('nf-prazo').value);if(e&&pz)$('nf-vencimento').value=somarDias(e,pz);}
 function mudouSitNota(){
@@ -10498,7 +10531,7 @@ function mudouSitNota(){
 }
 function abrirNota(id,preset){
   if(!v80Ok){alert(MSG_V80);return;}
-  const n=id?nfNotas.find(x=>x.id===id):null;nfEditando=n?n.id:null;nfXmlLido=null;
+  const n=id?nfNotas.find(x=>x.id===id):null;nfEditando=n?n.id:null;nfXmlLido=null;nfMedId=nfRecebId=null;nfCardPrazo=(preset||{}).card_id||null;
   $('nf-titulo').textContent=n?`Nota fiscal ${n.numero}`:'Nova nota fiscal';
   preencherSelect($('nf-empresa'),todasEmpresas.map(e=>[e.id,`${e.nome} (${e.sigla})`]),'Selecione');
   const pr=preset||{},pj=todosProjetos.find(p=>p.id===(n?n.projeto_id:pr.projeto_id||$('nfp-proj').value));
@@ -10601,7 +10634,10 @@ async function salvarNota(){
     const r=nfEditando?await sb.from('notas_fiscais').update(d).eq('id',nfEditando).select().single():await sb.from('notas_fiscais').insert({...d,criado_por:quemSou()}).select().single();
     if(r.error){if(/notas_fiscais_num_unq|duplicate/i.test(r.error.message||'')){alert('Esta nota (mesmo número e empresa) já está registrada.');return;}erroSB(r.error);return;}
     nfNotas=nfNotas.filter(n=>n.id!==r.data.id);nfNotas.unshift(r.data);
-    const notaNova=!nfEditando;fecharModal('modal-nf');atualizarBadgeNFP();aposMudarNFP(!notaNova);if(notaNova)perguntarRecebDaNota(r.data);
+    const notaNova=!nfEditando;
+    if(notaNova&&nfMedId){const u=await sb.from('medicoes').update({nota_id:r.data.id,situacao:'faturada',atualizado_em:new Date().toISOString()}).eq('id',nfMedId);erroSB(u.error,'A nota foi salva, mas não ficou ligada à medição');} // v152
+    else if(notaNova&&nfRecebId){const u=await sb.from('recebimentos_proposta').update({nota_id:r.data.id}).eq('id',nfRecebId).is('nota_id',null);erroSB(u.error,'A nota foi salva, mas não ficou ligada ao recebimento');}
+    fecharModal('modal-nf');atualizarBadgeNFP();aposMudarNFP(!notaNova);if(notaNova)perguntarRecebDaNota(r.data);
     if(v151Ok&&notasEmail.some(x=>x.situacao==='a_conferir'))sb.rpc('bvek_nota_email_confirmar',{}).then(()=>carregarNotasEmail()); // v151: a mesma nota esperando no e-mail
     toast(querPortal&&!pdf?'Nota salva · sem PDF, nada foi para o portal':'Nota salva');
   }finally{btn.disabled=false;}
@@ -21570,7 +21606,7 @@ const rb2=v=>Math.round(Number(v||0)*100)/100;
 async function carregarReceb(){
   if(!PERM.funilVer){todosReceb=[];return;}
   const{data,error}=await lerTudoSB(()=>sb.from('recebimentos_proposta').select('*').order('card_id').order('ordem').order('id'));
-  v150Ok=!error;todosReceb=error?[]:(data||[]);
+  v150Ok=!error;todosReceb=error?[]:preverMedicoes(data||[]);if(v150Ok)await carregarMedicoes(); // v152
   if(error&&!/recebimentos_proposta|schema cache|does not exist/i.test(error.message||''))console.error(error);
 }
 const recebDe=id=>todosReceb.filter(r=>r.card_id===id);
@@ -21612,7 +21648,7 @@ function badgeReceb(c){
   return i.falta>0.01?'<span class="badge badge-hoje">informar quando recebe</span>':'<span class="badge badge-ok">tudo recebido</span>';
 }
 function linhaReceb(c){
-  if(!v150Ok||c.etapa!=='a_receber'||!PERM.verValores||cardRecorrente(c))return'';const i=recebInfo(c);
+  if(!v150Ok||!(c.etapa==='a_receber'||(v152Ok&&c.etapa==='fechada'&&porMedicao(c)&&recebDe(c.id).length))||!PERM.verValores||cardRecorrente(c))return'';const i=recebInfo(c);
   return`<div class="rb-barra" title="recebido ${esc(moedaV(i.quit))} de ${esc(moedaV(i.total))}"><div style="width:${i.total?Math.min(100,100*i.quit/i.total):0}%"></div></div><div class="rb-falta">falta ${esc(moedaV(i.falta))}</div>`;
 }
 function kpiReceb(){
@@ -21639,11 +21675,11 @@ function rbSugestao(c){
   const p=c.pagamento||{},T=rb2(c.valor_estimado);if(!T||!p.tipo||p.tipo==='outra')return[];
   const ini=c.aceite_em||c.data_fechamento_real||hojeISO(),fim=c.termino_servico||fimPorPrazo(ini,c.prazo_execucao_meses,c.prazo_execucao_unidade||'meses')||ini,dias=Number(p.dias||0);
   const pc=v=>Math.round(v/T*1e6)/1e4,out=[];let resto=T;
-  if(/^sinal/.test(p.tipo)&&p.sinal>0&&p.sinal<100){const v=rb2(T*p.sinal/100);resto=rb2(T-v);out.push(rbNovo({descricao:'Sinal',forma:'percentual',percentual:Number(p.sinal),valor:v,vencimento:String(ini).slice(0,10)}));}
+  if(/^sinal/.test(p.tipo)&&p.sinal>0&&p.sinal<100){const v=rb2(T*p.sinal/100);resto=rb2(T-v);out.push(rbNovo({descricao:/medicao$/.test(p.tipo)?'Adiantamento para mobilização':'Sinal',forma:'percentual',percentual:Number(p.sinal),valor:v,vencimento:String(ini).slice(0,10)}));}
   if(/medicao$/.test(p.tipo)){
     const passo={quinzenal:15,semanal:7}[p.periodo],d=Math.max(1,Math.round((new Date(fim+'T12:00:00')-new Date(String(ini).slice(0,10)+'T12:00:00'))/864e5));
     const n=Math.min(60,Math.max(1,Math.round(d/(passo||30.4))));
-    rbDividir(resto,n).forEach((v,k)=>out.push(rbNovo({descricao:`Medição ${String(k+1).padStart(2,'0')} (valor estimado)`,forma:'medicao',percentual:pc(v),valor:v,vencimento:somarDias(passo?somarDias(String(ini).slice(0,10),passo*(k+1)):rbMes(String(ini).slice(0,10),k+1),dias)})));
+    rbDividir(resto,n).forEach((v,k)=>{const dia=passo?somarDias(String(ini).slice(0,10),passo*(k+1)):rbMes(String(ini).slice(0,10),k+1),pz=nPrazoCard(c);out.push(rbNovo({descricao:`Medição ${String(k+1).padStart(2,'0')} (valor estimado)`,forma:'medicao',percentual:pc(v),valor:v,medir_em:dia,prazo_dias:pz,vencimento:somarDias(dia,pz)}));});
   }else out.push(rbNovo({descricao:out.length?'Saldo na conclusão':'Pagamento na conclusão',forma:out.length?'percentual':'avista',percentual:pc(resto),valor:resto,vencimento:somarDias(fim,dias)}));
   return out;
 }
@@ -21655,15 +21691,20 @@ async function abrirReceb(id){
   await Promise.all([carregarReceb(),carregarNFP()]);
   rbCard=c;rbItens=recebDe(id).map(r=>({...r}));rbSug=false;rbMudou=false;
   if(!rbItens.length){rbItens=rbSugestao(c);rbSug=rbMudou=rbItens.length>0;}
-  $('rb-modo').value='parcelas';$('rb-n').value='3';$('rb-perc').value='';$('rb-ini').value=c.termino_servico||hojeISO();$('rb-int').value='mes';rbModo();
+  $('rb-modo').value='parcelas';$('rb-n').value='3';$('rb-perc').value='';$('rb-ini').value=c.termino_servico||hojeISO();$('rb-int').value='mes';
+  {const p=c.pagamento||{},med=porMedicao(c);$('rb-prazo').value=nPrazoCard(c);$('rb-adi').value=/^sinal/.test(p.tipo||'')&&p.sinal||'';$('rb-adi-data').value=String(c.aceite_em||hojeISO()).slice(0,10);if(med){$('rb-modo').value='medicao';$('rb-int').value={semanal:'7',quinzenal:'15'}[p.periodo]||'mes';}}rbModo(); // v152
   renderReceb();abrirModal('modal-receb');
 }
-function rbModo(){const m=$('rb-modo').value;$('rb-box-n').style.display=m==='parcelas'||m==='medicao'?'':'none';$('rb-box-perc').style.display=m==='percentual'?'':'none';$('rb-box-int').style.display=m==='avista'?'none':'';$('rb-rot-n').textContent=m==='medicao'?'Quantas medições':'Quantas parcelas';}
+function rbModo(){const m=$('rb-modo').value;$('rb-box-n').style.display=m==='parcelas'||m==='medicao'?'':'none';$('rb-box-perc').style.display=m==='percentual'?'':'none';$('rb-box-int').style.display=m==='avista'?'none':'';$('rb-rot-n').textContent=m==='medicao'?'Quantas medições':'Quantas parcelas';$('rb-rot-ini').textContent=m==='medicao'?'Data da 1ª medição':'Primeiro recebimento';document.querySelectorAll('.rb-so-med').forEach(e=>e.style.display=m==='medicao'?'':'none');}
 function rbMontar(){
   const c=rbCard,T=rb2(c.valor_estimado);if(!T){alert('A proposta está sem valor. Informe o valor na proposta antes.');return;}
-  const fica=rbItens.filter(r=>r.situacao==='recebida'||r.nota_id),resto=rb2(T-fica.reduce((t,r)=>t+Number(r.valor),0));
+  const fica=rbItens.filter(r=>r.situacao==='recebida'||r.nota_id||r.medicao_id);let resto=rb2(T-fica.reduce((t,r)=>t+Number(r.valor),0));
   if(resto<=0){alert('O que já foi recebido ou já tem nota cobre o valor da proposta: não há o que montar.');return;}
-  const m=$('rb-modo').value,ini=$('rb-ini').value,int=$('rb-int').value;if(!ini){alert('Informe a data do primeiro recebimento.');return;}
+  const m=$('rb-modo').value,ini=$('rb-ini').value,int=$('rb-int').value;if(!ini){alert(m==='medicao'?'Informe a data da primeira medição.':'Informe a data do primeiro recebimento.');return;}
+  // v152: o adiantamento entra à parte e as medições dividem o que sobra
+  const adiP=m==='medicao'?Number($('rb-adi').value)||0:0,prazo=Math.max(0,Math.round(Number($('rb-prazo').value)||0));let adi=null;
+  if(adiP<0||adiP>=100){alert('O adiantamento precisa ficar entre 0 e 99%.');return;}
+  if(adiP&&!fica.some(r=>r.forma!=='medicao')){const v=rb2(T*adiP/100);if(v>=resto){alert('O adiantamento é maior do que falta receber.');return;}resto=rb2(resto-v);adi=rbNovo({descricao:'Adiantamento para mobilização',forma:'percentual',percentual:adiP,valor:v,vencimento:$('rb-adi-data').value||hojeISO()});}
   let ps;
   if(m==='percentual'){ps=$('rb-perc').value.split(/[\/;+ ]+/).map(x=>Number(x.replace('%','').replace(',','.'))).filter(x=>x>0);
     if(!ps.length||Math.abs(ps.reduce((a,b)=>a+b,0)-100)>0.01){alert('Digite as porcentagens separadas por barra, somando 100. Exemplo: 30/40/30');return;}}
@@ -21671,10 +21712,10 @@ function rbMontar(){
   if(rbItens.length>fica.length&&!rbSug&&!confirm('Trocar os recebimentos em aberto por esta nova divisão?\n\nO que já foi recebido ou tem nota fiscal continua.'))return;
   let vs;if(ps){let s=0;vs=ps.map((p,i)=>{const v=i===n-1?rb2(resto-s):rb2(resto*p/100);s+=v;return v;});}else vs=rbDividir(resto,n);
   if(vs.some(v=>v<=0)){alert('O valor é pequeno demais para dividir nessa quantidade.');return;}
-  const data=k=>int==='mes'?rbMes(ini,k):somarDias(ini,Number(int)*k);
-  rbItens=fica.concat(vs.map((v,k)=>rbNovo({forma:{avista:'avista',parcelas:'parcela',percentual:'percentual',medicao:'medicao'}[m],
-    descricao:m==='avista'?'Pagamento à vista':m==='parcelas'?`Parcela ${k+1}/${n}`:m==='medicao'?`Medição ${String(k+1).padStart(2,'0')} (valor estimado)`:`${String(ps[k]).replace('.',',')}% — ${k+1}º pagamento`,
-    percentual:Math.round(v/T*1e6)/1e4,valor:v,vencimento:data(k)})));
+  const data=k=>int==='mes'?rbMes(ini,k):somarDias(ini,Number(int)*k),jaMed=m==='medicao'?fica.filter(r=>r.forma==='medicao').length:0;
+  rbItens=fica.concat(adi||[],vs.map((v,k)=>rbNovo({forma:{avista:'avista',parcelas:'parcela',percentual:'percentual',medicao:'medicao'}[m],
+    descricao:m==='avista'?'Pagamento à vista':m==='parcelas'?`Parcela ${k+1}/${n}`:m==='medicao'?`Medição ${String(k+1+jaMed).padStart(2,'0')} (valor estimado)`:`${String(ps[k]).replace('.',',')}% — ${k+1}º pagamento`,
+    percentual:Math.round(v/T*1e6)/1e4,valor:v,...(m==='medicao'?{medir_em:data(k),prazo_dias:prazo,vencimento:somarDias(data(k),prazo)}:{vencimento:data(k)})})));
   rbSug=false;rbMudou=true;renderReceb();
 }
 function rbLinha(){const T=rb2(rbCard.valor_estimado),falta=rb2(T-rbItens.reduce((t,r)=>t+Number(r.valor),0));rbItens.push(rbNovo({descricao:'Recebimento '+(rbItens.length+1),valor:Math.max(0,falta),percentual:T&&falta>0?Math.round(falta/T*1e6)/1e4:null}));rbMudou=true;renderReceb();}
@@ -21683,6 +21724,7 @@ function rbCampo(id,campo,v){
   if(campo==='valor'){r.valor=parseMoeda(v)||0;r.percentual=T?Math.round(r.valor/T*1e6)/1e4:null;}
   else if(campo==='percentual'){const p=Number(String(v).replace(',','.'));if(p>0&&p<=100&&T){r.percentual=p;r.valor=rb2(T*p/100);}}
   else if(campo==='nota_id'){r.nota_id=v||null;const n=nfNotas.find(x=>x.id===v);if(n&&n.vencimento&&rbItens.filter(x=>x.nota_id===v).length===1)r.vencimento=n.vencimento;}
+  else if(campo==='medir_em'){r.medir_em=v||null;if(r.prazo_dias==null)r.prazo_dias=nPrazoCard(rbCard);if(v&&!r.nota_id)r.vencimento=somarDias(v,r.prazo_dias);} // v152
   else r[campo]=v||null;
   renderReceb();
 }
@@ -21699,7 +21741,7 @@ function renderReceb(){
     return`<tr><td><input type="text" value="${esc(r.descricao)}" ${ch('descricao')} style="min-width:170px"></td>
       <td class="num"><input type="text" inputmode="decimal" class="rb-pc" value="${r.percentual!=null?esc(String(Math.round(r.percentual*100)/100).replace('.',',')):''}" ${ch('percentual')} ${ok?'disabled':''}></td>
       <td class="num"><input type="text" inputmode="numeric" class="rb-vl" value="${esc(fmtMoeda(r.valor))}" oninput="mascaraMoeda(this)" ${ch('valor')} ${ok?'disabled':''}></td>
-      <td><input type="date" value="${esc(r.vencimento||'')}" ${ch('vencimento')} ${ok||umaNota?'disabled':''} ${umaNota&&!ok?'title="A data vem do vencimento da nota fiscal"':''}></td>
+      <td><input type="date" value="${esc(r.vencimento||'')}" ${ch('vencimento')} ${ok||umaNota?'disabled':''} ${umaNota&&!ok?'title="A data vem do vencimento da nota fiscal"':''}>${v152Ok&&r.forma==='medicao'&&!r.nota_id&&!ok?`<div class="dica" style="margin:4px 0 0">medir em <input type="date" value="${esc(r.medir_em||'')}" ${ch('medir_em')} ${r.medicao_id?'disabled title="A medição já foi aberta"':''}></div>`:''}</td>
       <td><select ${ch('nota_id')} ${ok&&r.baixa==='nota'?'disabled':''} style="max-width:190px"><option value="">${notas.length?'sem nota':'nenhuma nota no contrato'}</option>${nt.map(n=>`<option value="${esc(n.id)}" ${n.id===r.nota_id?'selected':''}>${esc(n.numero)} · R$ ${esc(fmtMoeda(n.valor))}</option>`).join('')}</select></td>
       <td>${ok?`<span class="badge badge-ok">recebido ${esc(fmtData(r.recebido_em))}</span><div class="dica" style="margin:0">${esc(R(r.valor_recebido))} · ${{nota:'pela nota fiscal',financeiro:'pelo Financeiro',manual:'marcado à mão'}[r.baixa]||''}</div>`:!r.vencimento?'<span class="badge badge-hoje">sem data</span>':r.vencimento<h?'<span class="badge badge-atraso">vencido</span>':'<span class="badge badge-cinza">a receber</span>'}</td>
       <td style="white-space:nowrap">${ok?(r.baixa==='manual'?`<button class="btn-link" onclick="rbDesfazer('${esc(r.id)}')">desfazer</button>`:''):`<button class="btn-link" onclick="rbRecebi('${esc(r.id)}')">Recebi</button> <button class="btn-link" onclick="rbTirar('${esc(r.id)}')">tirar</button>`}</td></tr>`;}).join('')
@@ -21712,7 +21754,7 @@ async function salvarReceb(calado){
   if(!calado&&Math.abs(dif)>0.01&&!confirm(dif>0?`Faltam R$ ${fmtMoeda(dif)} para fechar o valor da proposta. Essa parte fica como "sem data".\n\nSalvar assim mesmo?`:`A soma passa R$ ${fmtMoeda(-dif)} do valor da proposta (aditivo, por exemplo).\n\nSalvar assim mesmo?`))return false;
   const btn=$('rb-salvar');btn.disabled=true;
   try{
-    const{error}=await sb.rpc('bvek_receb_salvar',{p_card:rbCard.id,p_por:quemSou(),p_itens:l.map((r,i)=>({id:r.id,ordem:i+1,descricao:String(r.descricao).trim(),forma:r.forma,percentual:r.percentual,valor:r.valor,vencimento:r.vencimento||null,nota_id:r.nota_id||null}))});
+    const{error}=await sb.rpc('bvek_receb_salvar',{p_card:rbCard.id,p_por:quemSou(),p_itens:l.map((r,i)=>({id:r.id,ordem:i+1,descricao:String(r.descricao).trim(),forma:r.forma,percentual:r.percentual,valor:r.valor,vencimento:r.vencimento||null,nota_id:r.nota_id||null,...(v152Ok?{medir_em:r.medir_em||null,prazo_dias:r.prazo_dias!=null?r.prazo_dias:null}:{})}))});
     if(erroSB(error,'Não foi possível salvar os recebimentos'))return false;
     await aposReceb();if(!calado)toast('Recebimentos salvos');return true;
   }finally{btn.disabled=false;}
@@ -21937,6 +21979,180 @@ async function verObraDiario(pid){
   todosDiarios=data||[];const p=todosProjetos.find(x=>x.id===pid);preencherSelect($('dio-projeto'),[[pid,projetoRotulo(p)]],'Todos os projetos');$('dio-projeto').value=pid;$('dio-sit').value='';
   renderDiarios();$('dio-cont').innerHTML=`${esc($('dio-cont').textContent)} deste contrato, de todas as datas · <button class="btn-link" onclick="$('dio-projeto').value='';abrirDiarios()">voltar ao período</button>`;
   $('tabela-diarios').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+/* ================= v152: CONTROLE DAS MEDIÇÕES NO FUNIL ================= */
+// Obra recebida por adiantamento + medições. Cada recebimento "por medição" da proposta anda por: a medir → esperando aprovação →
+// falta nota → a receber (o prazo conta da emissão da nota) → recebida; venceu e não entrou = atrasada. O adiantamento fica à parte:
+// as medições somam o valor da proposta menos ele. Tudo é calculado de recebimentos_proposta, medicoes e notas_fiscais.
+let todasMedicoes=[],medCobrancas=[],v152Ok=false,medVisao=false,nfMedId=null,nfRecebId=null,mcLinha=null,mcContatos=[];
+const MSG_V152='Falta atualizar o banco de dados (v152). No Supabase, abra SQL Editor → New query, cole o arquivo supabase/migracao_crm_v152_controle_medicoes.sql e clique em Run (depois da v150 e da v151). Em seguida recarregue a página.';
+const MED_COL=[['medir','A medir','col-elaboracao'],['aprovacao','Esperando aprovação','col-enviada'],['nota','Falta emitir a nota','col-cobranca1'],['areceber','A receber','col-a_receber'],['atrasada','Atrasadas','col-perdida']];
+const MED_COBRAR_APROV=3,MED_COBRAR_PAG=5; // dias para lembrar de cobrar (de novo)
+const nPrazoCard=c=>{const d=c&&c.pagamento&&Number(c.pagamento.dias);return d>=0&&c.pagamento.dias!=null&&c.pagamento.dias!==''?d:30;};
+async function carregarMedicoes(){
+  if(!PERM.verLucro){todasMedicoes=medCobrancas=[];return;}
+  const[m,k]=await Promise.all([lerTudoSB(()=>sb.from('medicoes').select('*').order('id')),lerTudoSB(()=>sb.from('medicoes_cobrancas').select('*').order('id'))]);
+  v152Ok=!k.error;todasMedicoes=m.error?[]:(m.data||[]);medCobrancas=k.error?[]:(k.data||[]).sort((a,b)=>String(b.feita_em).localeCompare(String(a.feita_em)));
+}
+// sem nota o prazo ainda não começou: a previsão nunca fica antes de hoje + prazo (e não aparece como vencida)
+function preverMedicoes(l){
+  const h=hojeISO();
+  l.forEach(r=>{if(r.situacao!=='prevista'||r.forma!=='medicao'||r.nota_id||!r.vencimento)return;
+    const pz=r.prazo_dias!=null?r.prazo_dias:nPrazoCard(todosCards.find(c=>c.id===r.card_id)),min=somarDias(h,pz);
+    if(!r.medir_em)r.medir_em=somarDias(r.vencimento,-pz);r.prazo_dias=pz;if(r.vencimento<min)r.vencimento=min;});
+  return l;
+}
+const porMedicao=c=>ganha(c)&&!cardRecorrente(c)&&(recebDe(c.id).some(r=>r.forma==='medicao')||(c.etapa!=='concluida'&&/medicao$/.test((c.pagamento||{}).tipo||'')));
+const diasEntre=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const nDias=n=>`${n} dia${n===1?'':'s'}`;
+const cobrancasDe=(x,tipo)=>medCobrancas.filter(k=>k.tipo===tipo&&((x.r&&k.receb_id===x.r.id)||(x.m&&k.medicao_id===x.m.id)||(x.n&&k.nota_id===x.n.id)));
+function linhaMed(c,r,m){
+  const h=hojeISO(),n=nfNotas.find(k=>k.id===((r&&r.nota_id)||(m&&m.nota_id))&&k.situacao!=='cancelada')||null;
+  const p=todosProjetos.find(k=>k.id===(m?m.projeto_id:c&&c.projeto_id))||null;
+  const x={id:r?'r'+r.id:'m'+m.id,c,r,m,n,p,valor:Number(r?r.valor:m.valor)||0,nome:m?`Medição ${String(m.numero).padStart(2,'0')}`:r.descricao.replace(' (valor estimado)',''),txt:'',cls:'badge-cinza',data:'9999',hoje:false};
+  if(r?r.situacao==='recebida':n&&n.situacao==='recebida'){x.st='recebida';return x;}
+  if(n){ // o prazo conta da emissão da nota
+    x.data=(r&&parcelasDaNota(n.id)>1?r.vencimento:n.vencimento)||somarDias(n.data_emissao,n.prazo_dias||30);const f=diasEntre(h,x.data);
+    x.st=f<0?'atrasada':'areceber';x.txt=f<0?`venceu há ${nDias(-f)}`:f===0?'vence hoje':`faltam ${nDias(f)}`;x.cls=f<0?'badge-atraso':f<=3?'badge-hoje':'badge-ok';
+  }else if(m&&m.situacao==='aprovada'){x.st='nota';x.data=m.aprovada_em||m.periodo_fim||h;const d=diasEntre(x.data,h);x.txt=d>0?`aprovada há ${nDias(d)}`:'aprovada hoje';x.cls=d>1?'badge-atraso':'badge-hoje';x.hoje=true;}
+  else if(m&&m.situacao==='enviada'){x.st='aprovacao';x.data=m.enviada_em||m.periodo_fim||h;const d=diasEntre(x.data,h);x.txt=d>0?`enviada há ${nDias(d)}`:'enviada hoje';x.cls=d>=MED_COBRAR_APROV?'badge-atraso':'badge-cinza';}
+  else if(m&&m.situacao==='faturada')x.st='semnota'; // medição antiga marcada como faturada sem a nota ligada
+  else if(m){x.st='medir';x.data=m.periodo_fim||h;x.txt='em rascunho';x.cls='badge-hoje';x.hoje=true;}
+  else if(r.forma==='medicao'){x.st='medir';x.data=r.medir_em||'9999';const f=r.medir_em?diasEntre(h,r.medir_em):null;
+    x.txt=f==null?'sem data de medir':f<0?`era para medir em ${fmtData(r.medir_em).slice(0,5)}`:f===0?'medir hoje':`medir em ${fmtData(r.medir_em).slice(0,5)}`;x.cls=f==null?'badge-hoje':f<0?'badge-atraso':f<=3?'badge-hoje':'badge-cinza';x.hoje=f!=null&&f<=0;}
+  else{x.data=r.vencimento||'9999';const f=r.vencimento?diasEntre(h,r.vencimento):0;x.st=f<0?'atrasada':'nota';x.txt=f<0?`previsto para ${fmtData(r.vencimento).slice(0,5)}, sem nota`:r.vencimento?`previsto para ${fmtData(r.vencimento).slice(0,5)}`:'sem data';x.cls=f<0?'badge-atraso':'badge-cinza';x.hoje=f<=3;} // adiantamento
+  if(x.st==='aprovacao'||x.st==='atrasada'){
+    x.cob=cobrancasDe(x,x.st==='aprovacao'?'aprovacao':'pagamento');const lim=x.st==='aprovacao'?MED_COBRAR_APROV:MED_COBRAR_PAG,ult=x.cob[0]?isoLocal(new Date(x.cob[0].feita_em)):null;
+    x.hoje=ult?diasEntre(ult,h)>=lim:x.st==='atrasada'||diasEntre(x.data,h)>=lim;
+  }
+  return x;
+}
+function linhasMedCard(c){return recebDe(c.id).map(r=>linhaMed(c,r,todasMedicoes.find(m=>r.medicao_id===m.id)||null));}
+// medições de contrato que não ocupam um recebimento (contrato recorrente, sem proposta ou sem programação)
+function linhasMedSoltas(){const us=new Set(todosReceb.map(r=>r.medicao_id).filter(Boolean));return todasMedicoes.filter(m=>!us.has(m.id)).map(m=>linhaMed(todosCards.find(c=>c.id===m.card_id)||null,null,m));}
+function linhasMedTodas(){
+  const cs=filtraEmpresa(todosCards).filter(porMedicao);let l=[];
+  cs.forEach(c=>{const k=linhasMedCard(c);let futura=0; // das que ainda não foram medidas, mostra as atrasadas e a próxima
+    k.sort((a,b)=>a.data.localeCompare(b.data)).forEach(x=>{if(x.st==='medir'&&!x.m&&!(x.data<=hojeISO())&&futura++)return;l.push(x);});});
+  const ps=new Set(filtraEmpresa(todosProjetos).map(p=>p.id));
+  return l.concat(linhasMedSoltas().filter(x=>x.p&&ps.has(x.p.id))).filter(x=>MED_COL.some(m=>m[0]===x.st));
+}
+const semProgramacao=()=>filtraEmpresa(todosCards).filter(c=>porMedicao(c)&&!recebDe(c.id).length);
+function badgeMed(c){
+  if(!v152Ok||!PERM.verLucro||!porMedicao(c)||c.etapa==='concluida')return'';
+  if(!recebDe(c.id).length)return'<span class="badge badge-hoje">programar medições</span>';
+  const l=linhasMedCard(c).filter(x=>MED_COL.some(m=>m[0]===x.st));if(!l.length)return'<span class="badge badge-ok">tudo recebido</span>';
+  const ordem={atrasada:0,nota:2,aprovacao:3,medir:4,areceber:5},peso=x=>x.st==='medir'&&x.hoje?1:x.st==='nota'&&!x.hoje?6:ordem[x.st];
+  l.sort((a,b)=>peso(a)-peso(b)||a.data.localeCompare(b.data));const x=l[0],outras=l.filter(y=>y.st!=='medir'||y.hoje).length-(x.st!=='medir'||x.hoje?1:0);
+  const oque={atrasada:'',nota:x.r&&x.r.forma!=='medicao'?'':' · falta nota',aprovacao:' · esperando aprovação',medir:'',areceber:' · a receber'}[x.st];
+  return`<span class="badge ${x.cls}" title="${esc(moedaV(x.valor))}">${esc(x.nome)}${oque}: ${esc(x.txt)}</span>${outras>0?`<span class="badge badge-cinza">+${outras} em andamento</span>`:''}`;
+}
+/* ---- tela ---- */
+function alternarMedicoes(v){if(!v152Ok){alert(MSG_V152);return;}medVisao=v==null?!medVisao:v;renderFunil();window.scrollTo(0,0);}
+function mostrarVisaoFunil(){
+  const pode=PERM.verLucro&&PERM.funil,b=$('funil-med-btn');b.style.display=pode?'':'none';if(!pode||!v152Ok)medVisao=false;
+  $('tab-funil').classList.toggle('visao-med',medVisao);['funil-resp','funil-periodo','funil-dica','funil-receb'].forEach(i=>{if(medVisao)$(i).style.display='none';else if(i!=='funil-receb')$(i).style.display='';});
+  $('funil-med').style.display=medVisao?'':'none';
+  const n=pode&&v152Ok?linhasMedTodas().filter(x=>x.hoje).length+semProgramacao().length:0;
+  b.innerHTML=medVisao?'Voltar ao funil':`Medições${n?` <span class="badge badge-atraso" title="precisam de atenção hoje">${n}</span>`:''}`;
+  if(medVisao){$('titulo-funil').textContent='Medições e cobranças — '+nomeEmpresaAtual();renderQuadroMed();}
+}
+function cartaoMed(x){
+  const cli=x.p?clientePorId(x.p.cliente_id):x.c&&x.c.clientes,b=(a,t,cls)=>`<button type="button" class="${cls||'btn-sec'}" data-md="${a}">${t}</button>`;
+  const acoes={medir:b('medir',x.m?'Continuar a medição':'Medir'),aprovacao:b('cobrar','Cobrar aprovação')+b('aprovar','Foi aprovada'),nota:b('nota','Lançar a nota')+(x.r&&!x.m?b('recebi','Recebi'):''),areceber:b('recebi','Recebi'),atrasada:b('cobrar','Cobrar')+b('recebi','Recebi')}[x.st];
+  return`<div class="card card-med" data-mid="${esc(x.id)}"><div class="card-numero">${esc(x.p?x.p.codigo:x.c?numeroProposta(x.c):'')}</div>
+    <div class="card-titulo">${esc(x.nome)}</div><div class="card-cliente">${esc(cli?cli.nome:'')}${x.p||x.c?` · ${esc((x.p||{}).nome||x.c.titulo||'')}`:''}</div>
+    <div class="card-valor">${esc(moedaV(x.valor))}${x.st==='medir'&&!(x.m&&x.m.valor)?' <span class="med-est">estimado</span>':''}</div>
+    <div class="card-rodape"><span class="badge ${x.cls}">${esc(x.txt)}</span>${x.n?`<span class="badge badge-cinza">NF ${esc(x.n.numero)} de ${esc(fmtData(x.n.data_emissao).slice(0,5))} · vence ${esc(fmtData(x.data).slice(0,5))}</span>`:''}${x.cob&&x.cob.length?`<span class="badge badge-cinza">cobrada ${x.cob.length}x · última ${esc(fmtData(isoLocal(new Date(x.cob[0].feita_em))).slice(0,5))}</span>`:''}${x.cob&&x.hoje?'<span class="badge badge-atraso">cobrar hoje</span>':''}</div>
+    <div class="med-acoes">${acoes}</div></div>`;
+}
+let medLinhasTela=[];
+function renderQuadroMed(){
+  const busca=norm($('funil-busca').value),R=v=>'R$ '+fmtMoeda(v),casa=(...t)=>!busca||norm(t.join(' ')).includes(busca);
+  const cliDe=x=>(x.p?clientePorId(x.p.cliente_id):x.c&&x.c.clientes)||{};
+  medLinhasTela=linhasMedTodas().filter(x=>casa(x.nome,(x.p||{}).codigo,(x.p||{}).nome,(x.c||{}).titulo,(x.c||{}).numero_proposta,cliDe(x).nome,cliDe(x).codigo,(x.n||{}).numero));
+  const sem=semProgramacao(),obras=filtraEmpresa(todosCards).filter(c=>porMedicao(c)&&recebDe(c.id).length&&c.etapa!=='concluida'&&casa(c.titulo,c.numero_proposta,(c.clientes||{}).nome));
+  $('funil-med').innerHTML=`${sem.length?`<div class="info-box" style="display:block;margin-bottom:12px"><strong>Obras por medição ainda sem programação:</strong> ${sem.map(c=>`<button class="btn-link" data-mprog="${esc(c.id)}">${esc(numeroProposta(c)||c.titulo)} ${esc((c.clientes||{}).nome||'')}</button>`).join(' · ')}</div>`:''}
+    <div class="funil-container"><div class="funil">${MED_COL.map(([id,nome,cls])=>{const l=medLinhasTela.filter(x=>x.st===id).sort((a,b)=>a.data.localeCompare(b.data)),t=l.reduce((s,x)=>s+x.valor,0);
+      return`<div class="coluna ${cls}"><div class="coluna-header"><div class="linha1"><span>${nome}</span><span class="contador">${l.length}</span></div><div class="soma">${t?esc(curtoV(t)):'&nbsp;'}</div></div><div class="coluna-body">${l.length?l.map(cartaoMed).join(''):'<div class="coluna-vazia">Nada aqui</div>'}</div></div>`;}).join('')}</div></div>
+    <div class="painel"><h3 style="margin:0 0 8px">Obras por medição</h3><div class="tabela-wrap"><table class="tabela"><thead><tr><th>Obra</th><th class="num">Valor</th><th class="num">Adiantamento</th><th class="num">Em medições</th><th class="num">Já medido</th><th class="num">Com nota</th><th class="num">Recebido</th><th class="num">Falta receber</th><th></th></tr></thead><tbody>${obras.length?obras.map(c=>{
+      const l=linhasMedCard(c),med=l.filter(x=>x.r.forma==='medicao'),s=(a,f)=>a.filter(f).reduce((t,x)=>t+x.valor,0),tm=s(med,()=>1),feito=s(med,x=>x.n||x.st==='recebida'||(x.m&&x.m.situacao!=='rascunho')),i=recebInfo(c);
+      return`<tr><td><span class="cod">${esc(numeroProposta(c)||'')}</span> ${esc(c.titulo||'')}<div class="dica" style="margin:0">${esc((c.clientes||{}).nome||'')} · ${med.filter(x=>x.n||x.m||x.st==='recebida').length} de ${med.length} medições</div></td><td class="num">${esc(R(i.total))}</td><td class="num">${esc(R(s(l,x=>x.r.forma!=='medicao')))}</td><td class="num">${esc(R(tm))}</td><td class="num">${esc(R(feito))}<div class="dica" style="margin:0">${tm?Math.round(feito/tm*100):0}%</div></td><td class="num">${esc(R(s(l,x=>x.n)))}</td><td class="num">${esc(R(i.quit))}</td><td class="num"><strong>${esc(R(i.falta))}</strong></td><td style="white-space:nowrap"><button class="btn-link" data-mprog="${esc(c.id)}">programação</button> <button class="btn-link" data-mcard="${esc(c.id)}">proposta</button></td></tr>`;}).join(''):'<tr><td colspan="9" class="vazio">Nenhuma obra por medição em andamento. Na proposta, escolha a condição de pagamento por medição ou monte a programação em Recebimentos.</td></tr>'}</tbody></table></div>
+    <p class="dica">O prazo para receber começa a contar na emissão da nota. Antes dela, a data é só uma previsão e vai sendo empurrada, para o fluxo de caixa não contar dinheiro que ainda não pode entrar.</p></div>`;
+  $('funil-med').querySelectorAll('[data-mprog]').forEach(b=>b.onclick=()=>abrirReceb(b.dataset.mprog));
+  $('funil-med').querySelectorAll('[data-mcard]').forEach(b=>b.onclick=()=>abrirModalCard(b.dataset.mcard));
+  $('funil-med').querySelectorAll('.card-med').forEach(el=>el.onclick=ev=>{const x=medLinhasTela.find(k=>k.id===el.dataset.mid),b=ev.target.closest('[data-md]');if(x)acaoMed(x,b?b.dataset.md:'abrir');});
+}
+async function acaoMed(x,a){
+  if(a==='cobrar')return abrirCobrancaMed(x);
+  if(a==='abrir'&&x.n)return abrirNota(x.n.id);
+  if(a==='recebi'){
+    if(!x.r)return marcarNotaRecebida(x.n.id);
+    rbCard=x.c;rbItens=recebDe(x.c.id).map(r=>({...r}));rbSug=rbMudou=false;return rbRecebi(x.r.id);
+  }
+  if(a==='aprovar'){
+    if(!confirm(`${x.nome} — R$ ${fmtMoeda(x.valor)}\n\nO cliente aprovou esta medição?`))return;
+    const{error}=await sb.from('medicoes').update({situacao:'aprovada',atualizado_em:new Date().toISOString()}).eq('id',x.m.id);if(erroSB(error))return;
+    await aposReceb();toast('Aprovada: agora é só emitir a nota');return;
+  }
+  if(!x.p){alert('Esta proposta ainda não tem contrato. Gere ou vincule o contrato na proposta antes de medir ou lançar a nota.');return abrirModalCard(x.c.id);}
+  if(a==='nota'&&!x.m){await carregarNFP();abrirNota(null,{projeto_id:x.p.id});nfRecebId=x.r.id;$('nf-valor').value=fmtMoeda(x.valor);$('nf-descricao').value=`${x.r.descricao} — ${x.p.nome||''}`;if(x.r.vencimento>=hojeISO()){$('nf-prazo').value='';$('nf-vencimento').value=x.r.vencimento;}return;}
+  if(!x.m&&x.r.forma!=='medicao')return abrirReceb(x.c.id);
+  await abrirMedicoes(x.p.id);if(x.m)editarMedicao(x.m.id);else await novaMedicao(x.c.id,x.r.medir_em);
+  if(a==='nota')await notaDaMedicao();
+}
+/* ---- cobrança: o CRM deixa a mensagem pronta; a pessoa confere e envia ---- */
+async function abrirCobrancaMed(x){
+  mcLinha=x;const cid=x.p?x.p.cliente_id:x.c&&x.c.cliente_id;
+  const cs=await sb.from('contatos').select('*').eq('cliente_id',cid).order('principal',{ascending:false});mcContatos=cs.data||[];
+  mcLinha.link='';if(x.n&&x.n.pdf_caminho){const s=await sb.storage.from('portal').createSignedUrl(x.n.pdf_caminho,30*86400);if(s.data)mcLinha.link=s.data.signedUrl;}
+  $('mdc-titulo').textContent=x.st==='aprovacao'?'Cobrar a aprovação da medição':'Cobrar o pagamento';
+  $('mdc-sub').textContent=`${x.p?x.p.codigo+' · ':''}${x.nome} — R$ ${fmtMoeda(x.valor)} · ${x.txt}`;
+  preencherSelect($('mdc-contato'),[...mcContatos.map(c=>[c.id,`${c.nome}${c.cargo?' ('+c.cargo+')':''}`]),['outro','Outra pessoa…']]);
+  if(!mcContatos.length)$('mdc-contato').value='outro';else{const f=mcContatos.find(c=>/financ|pagar|compra/i.test(`${c.cargo||''} ${c.nome||''}`));$('mdc-contato').value=(x.st==='atrasada'&&f?f:mcContatos.find(c=>x.c&&c.id===x.c.contato_id)||mcContatos[0]).id;}
+  mudouContatoMed();histCobrancaMed();abrirModal('modal-med-cob');
+}
+function mudouContatoMed(){
+  const x=mcLinha,c=mcContatos.find(k=>k.id===$('mdc-contato').value),p=x.p||{},emp=empresaPorId(p.empresa_id||(x.c||{}).empresa_id),R='R$ '+fmtMoeda(x.n?nfValorLiq(x.n):x.valor),oc=p.ordem_compra?`, ordem de compra ${p.ordem_compra}`:'';
+  $('mdc-email').value=c&&c.email||'';$('mdc-fone').value=c&&c.telefone||'';
+  const obra=`${p.codigo||(x.c?numeroProposta(x.c):'')}${p.nome||x.c?' — '+(p.nome||x.c.titulo):''}${oc}`,vez=(x.cob||[]).length,quem=primeiroNomeTxt(meuPerfil&&meuPerfil.nome),ola=`Olá${c?', '+primeiroNomeTxt(c.nome):''}! Tudo bem?`;
+  let ass,t;
+  if(x.st==='aprovacao'){ass=`Aprovação da ${x.nome.toLowerCase()} — ${p.codigo||''}`;
+    t=`Enviamos em ${fmtData(x.m.enviada_em)} o boletim da ${x.nome.toLowerCase()} do serviço ${obra}, referente ao período de ${fmtData(x.m.periodo_ini)} a ${fmtData(x.m.periodo_fim)}, no valor de R$ ${fmtMoeda(x.m.valor)}.\n\n${vez?'Ainda não recebemos a aprovação e dependemos dela':'Precisamos da aprovação'} para emitir a nota fiscal. Você consegue nos dar um retorno? Se houver algum ponto a ajustar, é só nos avisar que revisamos com vocês.`;}
+  else if(x.n){ass=`Nota fiscal ${x.n.numero} em aberto — ${p.codigo||''}`;
+    t=`A nota fiscal ${x.n.numero}, emitida em ${fmtData(x.n.data_emissao)} (${x.nome.toLowerCase()} do serviço ${obra}), no valor de ${R}, venceu em ${fmtData(x.data)} e ainda não identificamos o pagamento.\n\nVocê consegue verificar e nos informar a data prevista? Se já foi pago, por favor nos envie o comprovante para darmos baixa.${mcLinha.link?`\n\nNota fiscal: ${mcLinha.link}`:''}`;}
+  else{ass=`${x.nome} — ${p.codigo||''}`;t=`O pagamento do ${x.nome.toLowerCase()} do serviço ${obra}, no valor de ${R}, estava previsto para ${fmtData(x.data)} e ainda não identificamos a entrada.\n\nVocê consegue verificar e nos informar a data prevista? Se já foi pago, por favor nos envie o comprovante para darmos baixa.`;}
+  $('mdc-assunto').value=ass.replace(/ — $/,'');$('mdc-texto').value=`${ola}\n\n${t}\n\nAgradecemos a atenção.\n${quem?quem+' — ':''}${emp?emp.nome:'Grupo BVEK'}`;
+}
+function histCobrancaMed(){
+  const l=cobrancasDe(mcLinha,mcLinha.st==='aprovacao'?'aprovacao':'pagamento');mcLinha.cob=l;
+  $('mdc-hist').innerHTML=l.length?`<h4 style="margin:12px 0 4px">Cobranças já feitas</h4><div class="rb-lista">${l.map(k=>`<div><span>${esc(fmtData(isoLocal(new Date(k.feita_em))))} · ${{email:'e-mail',whatsapp:'WhatsApp',outro:'outro meio'}[k.canal]}${k.para?' · '+esc(k.para):''}</span><span>${esc(k.feita_por||'')} <button type="button" class="btn-link" onclick="tirarCobrancaMed('${esc(k.id)}')">tirar</button></span></div>`).join('')}</div>`:'';
+}
+async function cobrarMed(canal){
+  const x=mcLinha,msg=$('mdc-texto').value.trim(),em=$('mdc-email').value.trim();let url='',para='';
+  if(canal==='email'){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){alert('Informe o e-mail.');return;}para=em;url=`https://outlook.office.com/mail/deeplink/compose?to=${encodeURIComponent(em)}&subject=${encodeURIComponent($('mdc-assunto').value)}&body=${encodeURIComponent(msg)}`;}
+  if(canal==='whatsapp'){let n=$('mdc-fone').value.replace(/\D/g,'');if(n.length===10||n.length===11)n='55'+n;if(n.length<12||n.length>13){alert('Informe um celular com DDD.');return;}para=$('mdc-fone').value;url=`https://wa.me/${n}?text=${encodeURIComponent(msg)}`;}
+  if(url)window.open(url,'_blank','noopener');
+  const{error}=await sb.from('medicoes_cobrancas').insert({id:crypto.randomUUID(),projeto_id:x.p?x.p.id:null,card_id:x.c?x.c.id:null,receb_id:x.r?x.r.id:null,medicao_id:x.m?x.m.id:null,nota_id:x.n?x.n.id:null,tipo:x.st==='aprovacao'?'aprovacao':'pagamento',canal,para:para||null,mensagem:canal==='outro'?null:msg,feita_por:quemSou()});
+  if(erroSB(error))return;await carregarMedicoes();histCobrancaMed();renderTabAtual();
+  toast(url?'Mensagem aberta para você conferir e enviar. A cobrança ficou registrada':'Cobrança registrada');
+}
+async function tirarCobrancaMed(id){if(!confirm('Tirar esta cobrança do histórico?'))return;const{error}=await sb.from('medicoes_cobrancas').delete().eq('id',id);if(erroSB(error))return;await carregarMedicoes();histCobrancaMed();renderTabAtual();}
+/* ---- avisos ao abrir o CRM ---- */
+function avisosMedicoes(){
+  if(!v152Ok||!PERM.verLucro||!PERM.funil)return[];const o={medir:'medir',aprovacao:'cobrar a aprovação',nota:'emitir a nota',atrasada:'cobrar o pagamento'};
+  return linhasMedTodas().filter(x=>x.hoje&&o[x.st]).sort((a,b)=>a.data.localeCompare(b.data)).map(x=>({txt:`${x.p?x.p.codigo+' · ':''}${x.nome}: ${o[x.st]} (R$ ${fmtMoeda(x.valor)})`,sub:x.txt,cls:x.cls}));
+}
+// adiantamento e outros valores recebidos fora das medições: as medições somam o resto
+function foraDasMedicoes(card){
+  const T=rb2(card.valor_estimado),l=v150Ok?recebDe(card.id):[];
+  if(l.some(r=>r.forma==='medicao'))return rb2(l.filter(r=>r.forma!=='medicao').reduce((t,r)=>t+Number(r.valor),0));
+  const p=card.pagamento||{};return p.tipo==='sinal_medicao'&&p.sinal>0&&p.sinal<100?rb2(T*p.sinal/100):0;
+}
+function tirarAdiantamento(itens,adi,total){ // cada item cai na mesma proporção; os centavos ficam no último
+  if(!(adi>0)||!(total>adi))return itens;const f=1-adi/total,alvo=rb2(itens.reduce((t,i)=>t+i.vt,0)*f);
+  itens.forEach(i=>{i.vt=rb2(i.vt*f);});const u=itens[itens.length-1];if(u)u.vt=rb2(u.vt+alvo-itens.reduce((t,i)=>t+i.vt,0));return itens;
 }
 
 /* ================= INÍCIO ================= */

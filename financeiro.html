@@ -331,6 +331,8 @@ async function carregarCRM(){
   const[rb,cr]=await Promise.all([lerTudo('recebimentos_proposta','*,cards(titulo,numero_proposta,etapa,cliente_id,projeto_id)',q=>q.order('id')),sb.from('contratos_recorrentes').select('card_id').not('card_id','is',null)]);
   const recor=new Set((cr.data||[]).map(c=>c.card_id));
   F.receb=rb.error?[]:(rb.data||[]).filter(r=>r.cards&&['fechada','a_receber','concluida'].includes(r.cards.etapa)&&!recor.has(r.card_id));
+  // v152: medição ainda sem nota — o prazo só começa na emissão; a previsão nunca fica antes de hoje + prazo
+  F.receb.forEach(r=>{if(r.situacao==='prevista'&&r.forma==='medicao'&&!r.nota_id&&r.vencimento){const min=somaDias(hoje(),r.prazo_dias!=null?r.prazo_dias:30);if(r.vencimento<min)r.vencimento=min;}});
   const ct=await sb.from('cartoes').select('id,banco');const bancoCartao={};(ct.data||[]).forEach(c=>{bancoCartao[c.id]=(c.banco||'Itaú Empresas').trim();});
   F.notasTodas=nf.data||[];F.notas=F.notasTodas.filter(n=>n.situacao==='emitida');F.sdCartao=sd.data||[];F.pags=pg.data||[];F.mens=ms.data||[];
   // v125: uma fatura por banco do cartão (cada banco debita a sua). Com um banco só no mês, a referência continua "AAAA-MM" (como antes).
